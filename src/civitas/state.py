@@ -131,6 +131,43 @@ class State:
                                             "destination": dest, "destination_id": dest_id,
                                             "cents": amount, "reason": reason})
 
+    def validate_dimensions(self, scenario) -> None:
+        """Check every persisted array and all ID domains against the schema."""
+        n, ns = scenario.population, len(scenario.sectors)
+        h = (n + scenario.household_size - 1) // scenario.household_size
+        nf = ns * scenario.firms_per_sector
+        specs = {
+            "household_of_agent": ((n,), np.int64), "participation": ((n,), np.bool_),
+            "skills": ((n, ns), np.float64), "last_employment": ((n,), np.int32),
+            "firm_active": ((nf,), np.bool_),
+        }
+        for name in ("household_cash", "household_savings", "household_loan_assets_cents"):
+            specs[name] = ((h,), np.int64)
+        for name in ("firm_cash", "firm_capital", "firm_inventory_basis_cents", "firm_capital_basis_cents",
+                     "firm_loan_liabilities_cents", "inventory", "prices", "last_sales"):
+            specs[name] = ((nf,), np.int64)
+        for name in ("last_unmet", "cumulative_output", "cumulative_consumption",
+                     "cumulative_capital_goods_converted", "cumulative_inventory_liquidated"):
+            specs[name] = ((ns,), np.int64)
+        for name, (shape, dtype) in specs.items():
+            a = getattr(self, name)
+            if not isinstance(a, np.ndarray) or a.shape != shape or a.dtype != np.dtype(dtype):
+                raise ValueError(f"checkpoint/state dimensions or dtype invalid: {name}")
+        if np.any(self.household_of_agent < 0) or np.any(self.household_of_agent >= h):
+            raise ValueError("agent household ID out of range")
+        if np.any(self.last_employment < -1) or np.any(self.last_employment >= nf):
+            raise ValueError("employment firm ID out of range")
+        if not np.isfinite(self.skills).all() or np.any(self.skills < 0) or np.any(self.skills > 100):
+            raise ValueError("skills must be finite and in [0,100]")
+        if len(self.firm_owner_households) != nf:
+            raise ValueError("owner registry dimensions do not match firms")
+        for owners in self.firm_owner_households:
+            if (not isinstance(owners, np.ndarray) or owners.dtype != np.dtype(np.int64) or owners.ndim != 1 or
+                    np.any(owners < 0) or np.any(owners >= h) or len(np.unique(owners)) != len(owners)):
+                raise ValueError("invalid or duplicate owner registry IDs")
+        if self.resource > scenario.resource_capacity or self.initial_resource > scenario.resource_capacity:
+            raise ValueError("resource stock exceeds scenario capacity")
+
     def validate(self, expected_resources: int | None = None) -> None:
         for name in ("step", "gov_cash", "resource", "initial_total_money", "initial_resource",
                      "initial_capital_total", "cumulative_capital_added", "cumulative_capital_depreciated",

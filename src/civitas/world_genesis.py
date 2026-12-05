@@ -274,7 +274,7 @@ def _sample_accounts(field: str, spec: dict, base: np.ndarray, seed: int) -> np.
         if not np.all(base == base[0]):
             raise ValueError("lognormal unpreserved requires equal baseline units")
         samples = np.rint(samples * int(base[0]))
-        if not np.all(np.isfinite(samples)) or np.any(samples > I64MAX):
+        if not np.all(np.isfinite(samples)) or np.any(samples >= float(1 << 63)):
             raise ValueError("sampled monetary values overflow signed int64")
         samples = np.asarray(samples, dtype=np.int64)
     if sum(map(int, samples)) > I64MAX:
@@ -316,7 +316,7 @@ def apply_initialization(state: State, scenario: Scenario) -> None:
         multipliers = (np.full(len(state.prices), float(d["value"]))
                        if d["distribution"] == "fixed" else rng.uniform(d["low"], d["high"], size=len(state.prices)))
         values = np.rint(state.prices.astype(np.float64) * multipliers)
-        if not np.all(np.isfinite(values)) or np.any(values > I64MAX):
+        if not np.all(np.isfinite(values)) or np.any(values >= float(1 << 63)):
             raise ValueError("generated price overflow")
         state.prices = np.maximum(scenario.price_floor_cents, values.astype(np.int64))
     if "skills" in config:

@@ -1,6 +1,12 @@
 """Portable checkpoints, recorded metrics, and SQLite experiment metadata."""
 from __future__ import annotations
+from contextlib import contextmanager
 import csv
+import math
+import os
+import re
+import tempfile
+import zipfile
 import hashlib
 import json
 import platform
@@ -11,6 +17,7 @@ import numpy as np
 from civitas import __version__
 from civitas.model import Scenario
 from civitas.state import State, LoanContract
+from civitas.numeric import exact_sum
 
 
 def canonical_json(obj: Any) -> str:
@@ -21,7 +28,125 @@ def config_digest(c: Scenario) -> str:
     return hashlib.sha256(canonical_json(c.to_dict()).encode()).hexdigest()
 
 
+# The current local workstation is intentionally bounded; a larger archive
+# requires an explicit future format/limit review, not unbounded decompression.
+MAX_CHECKPOINT_BYTES = 512 * 1024 * 1024
+MAX_CHECKPOINT_MEMBERS = 64
+_MEMBER_NAME = re.compile(r"[A-Za-z0-9_]+[.]npy")
+
+
+def _preflight_checkpoint(source) -> None:
+    """Check ZIP/NPY lengths before NumPy can allocate from untrusted headers."""
+    try:
+        with zipfile.ZipFile(source) as archive:
+            members = archive.infolist()
+            if not members or len(members) > MAX_CHECKPOINT_MEMBERS:
+                raise ValueError("invalid checkpoint member count")
+            names = [entry.filename for entry in members]
+            if len(set(names)) != len(names):
+                raise ValueError("duplicate checkpoint member")
+            if sum(entry.file_size for entry in members) > MAX_CHECKPOINT_BYTES:
+                raise ValueError("checkpoint uncompressed size exceeds limit")
+            for entry in members:
+                if (not _MEMBER_NAME.fullmatch(entry.filename) or entry.is_dir() or
+                        entry.flag_bits & 1 or entry.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)):
+                    raise ValueError("invalid checkpoint archive member")
+                with archive.open(entry) as member:
+                    version = np.lib.format.read_magic(member)
+                    if version == (1, 0):
+                        shape, _, dtype = np.lib.format.read_array_header_1_0(member)
+                    elif version == (2, 0):
+                        shape, _, dtype = np.lib.format.read_array_header_2_0(member)
+                    else:
+                        raise ValueError("unsupported checkpoint NPY header version")
+                    if dtype.hasobject or dtype.kind not in "biufU" or len(shape) > 2:
+                        raise ValueError("unsupported checkpoint array type or rank")
+                    if any(dim < 0 for dim in shape):
+                        raise ValueError("invalid checkpoint array shape")
+                    expected = member.tell() + math.prod(shape) * dtype.itemsize
+                    if expected != entry.file_size or expected > MAX_CHECKPOINT_BYTES:
+                        raise ValueError("checkpoint NPY shape/length mismatch")
+    except (zipfile.BadZipFile, EOFError, OSError) as exc:
+        raise ValueError("invalid checkpoint archive") from exc
+
+
+@contextmanager
+def _validated_npz(path: Path):
+    with path.open("rb") as source:
+        _preflight_checkpoint(source)
+        source.seek(0)
+        with np.load(source, allow_pickle=False) as arrays:
+            yield arrays
+
+
+def _scalar_int(z, name: str) -> int:
+    value = z[name]
+    if value.shape != () or value.dtype != np.dtype(np.int64):
+        raise ValueError(f"checkpoint scalar {name} must be signed int64")
+    return int(value)
+
+
+def _scalar_string(z, name: str) -> str:
+    value = z[name]
+    if value.shape != () or value.dtype.kind != "U":
+        raise ValueError(f"checkpoint scalar {name} must be Unicode")
+    return str(value)
+
+
+def _strict_json(value: str):
+    def pairs(items):
+        obj = {}
+        for key, item in items:
+            if key in obj:
+                raise ValueError(f"duplicate JSON key: {key}")
+            obj[key] = item
+        return obj
+    def reject_constant(token):
+        raise ValueError(f"nonfinite JSON value: {token}")
+    return json.loads(value, object_pairs_hook=pairs, parse_constant=reject_constant)
+
+
+def _validate_rng(rng: dict) -> None:
+    try:
+        probe = np.random.PCG64()
+        probe.state = rng
+    except (TypeError, ValueError, KeyError, OverflowError) as exc:
+        raise ValueError("invalid checkpoint PCG64 state") from exc
+
+
+def _validate_checkpoint_state(scenario: Scenario, state: State) -> None:
+    state.validate_dimensions(scenario)
+    state.validate(expected_resources=state.initial_resource + state.cumulative_resource_regenerated -
+                   state.cumulative_resource_extracted)
+    expected = (state.cumulative_output.astype(object) - state.cumulative_consumption -
+                state.cumulative_capital_goods_converted - state.cumulative_inventory_liquidated)
+    observed = [exact_sum(row) for row in state.inventory.reshape(len(scenario.sectors), scenario.firms_per_sector)]
+    if not np.array_equal(expected, observed):
+        raise ValueError("checkpoint finished-goods conservation violated")
+
+
 def checkpoint_save(path: str | Path, scenario: Scenario, state: State, rng_state: dict) -> None:
+    """Validate and atomically replace a checkpoint; a failed write preserves the prior file."""
+    scenario.validate()
+    _validate_checkpoint_state(scenario, state)
+    _validate_rng(rng_state)
+    target = Path(path)
+    if target.suffix != ".npz":
+        target = Path(str(target) + ".npz")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, temp = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".npz", dir=target.parent)
+    os.close(fd)
+    temporary = Path(temp)
+    try:
+        _write_checkpoint(temporary, scenario, state, rng_state)
+        with temporary.open("rb") as source:
+            _preflight_checkpoint(source)
+        os.replace(temporary, target)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _write_checkpoint(path: str | Path, scenario: Scenario, state: State, rng_state: dict) -> None:
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     owners = state.firm_owner_households
@@ -73,17 +198,23 @@ def checkpoint_save(path: str | Path, scenario: Scenario, state: State, rng_stat
 
 
 def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
-    with np.load(Path(path), allow_pickle=False) as z:
-        version = int(z["checkpoint_version"])
+    with _validated_npz(Path(path)) as z:
+        version = _scalar_int(z, "checkpoint_version")
         if version not in (1, 2, 3, 4, 5, 6):
             raise ValueError("unsupported checkpoint format")
-        software_version = str(z["software_version"])
+        software_version = _scalar_string(z, "software_version")
         expected_version = {1: "0.1.0", 2: "0.2.0.dev0", 3: __version__, 4: __version__, 5: __version__, 6: __version__}[version]
         if software_version != expected_version:
             raise ValueError("checkpoint software version differs; migration required")
-        scenario = Scenario.from_dict(json.loads(str(z["config_json"])))
+        scenario = Scenario.from_dict(_strict_json(_scalar_string(z, "config_json")))
         offsets = z["owner_offsets"]
         ids = z["owner_ids"]
+        nf = len(scenario.sectors) * scenario.firms_per_sector
+        if (offsets.dtype != np.dtype(np.int64) or offsets.shape != (nf + 1,) or
+                ids.dtype != np.dtype(np.int64) or ids.ndim != 1 or offsets[0] != 0 or
+                offsets[-1] != len(ids) or np.any(offsets < 0) or
+                np.any(offsets[1:] < offsets[:-1])):
+            raise ValueError("checkpoint owner offsets/IDs invalid")
         owners = tuple(ids[int(offsets[i]):int(offsets[i+1])].copy() for i in range(len(offsets) - 1))
         fields = ("household_of_agent", "participation", "skills", "household_cash", "firm_cash",
                   "inventory", "prices", "last_sales", "last_unmet", "last_employment",
@@ -96,9 +227,9 @@ def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
         if version in (2, 3, 4, 5, 6):
             arrays["firm_capital"] = z["firm_capital"].copy()
             arrays["cumulative_capital_goods_converted"] = z["cumulative_capital_goods_converted"].copy()
-            capital_scalars = dict(initial_capital_total=int(z["initial_capital_total"]),
-                                   cumulative_capital_added=int(z["cumulative_capital_added"]),
-                                   cumulative_capital_depreciated=int(z["cumulative_capital_depreciated"]))
+            capital_scalars = dict(initial_capital_total=_scalar_int(z, "initial_capital_total"),
+                                   cumulative_capital_added=_scalar_int(z, "cumulative_capital_added"),
+                                   cumulative_capital_depreciated=_scalar_int(z, "cumulative_capital_depreciated"))
         else:
             if scenario.capital_enabled:
                 raise ValueError("legacy checkpoint cannot enable capital")
@@ -115,6 +246,10 @@ def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
             arrays["firm_inventory_basis_cents"] = np.zeros(nf, dtype=np.int64)
             arrays["firm_capital_basis_cents"] = np.zeros(nf, dtype=np.int64)
         if version in (5, 6):
+            loan_fields = ("loan_lender_ids", "loan_borrower_ids", "loan_principal_cents", "loan_origin_steps")
+            loan_arrays = [z[name] for name in loan_fields]
+            if any(a.dtype != np.dtype(np.int64) or a.ndim != 1 or a.shape != loan_arrays[0].shape for a in loan_arrays):
+                raise ValueError("checkpoint loan arrays invalid")
             loans = [LoanContract(int(h), int(f), int(amt), int(step))
                      for h, f, amt, step in zip(z["loan_lender_ids"],
                                                  z["loan_borrower_ids"],
@@ -132,36 +267,20 @@ def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
             raise ValueError("lifecycle-enabled checkpoint requires format 6")
         lifecycle = ({'firm_active': z['firm_active'].copy(),
                       'cumulative_inventory_liquidated': z['cumulative_inventory_liquidated'].copy(),
-                      'cumulative_capital_liquidated': int(z['cumulative_capital_liquidated'])}
+                      'cumulative_capital_liquidated': _scalar_int(z, "cumulative_capital_liquidated")}
                      if version == 6 else {})
         state = State(
             loans=loans, **lifecycle,
-            step=int(z["step"]), gov_cash=int(z["gov_cash"]), resource=int(z["resource"]),
-            initial_total_money=int(z["initial_total_money"]),
-            initial_resource=int(z["initial_resource"]),
-            cumulative_resource_extracted=int(z["cumulative_resource_extracted"]),
-            cumulative_resource_regenerated=int(z["cumulative_resource_regenerated"]),
+            step=_scalar_int(z, "step"), gov_cash=_scalar_int(z, "gov_cash"), resource=_scalar_int(z, "resource"),
+            initial_total_money=_scalar_int(z, "initial_total_money"),
+            initial_resource=_scalar_int(z, "initial_resource"),
+            cumulative_resource_extracted=_scalar_int(z, "cumulative_resource_extracted"),
+            cumulative_resource_regenerated=_scalar_int(z, "cumulative_resource_regenerated"),
             firm_owner_households=owners, **capital_scalars, **arrays,
         )
-        rng = json.loads(str(z["rng_json"]))
-    # Validate checkpoint shapes as well as invariants before resuming.
-    h = (scenario.population + scenario.household_size - 1) // scenario.household_size
-    nf = len(scenario.sectors) * scenario.firms_per_sector
-    if (len(state.household_cash) != h or len(state.household_savings) != h or len(state.household_loan_assets_cents) != h or
-            len(state.firm_loan_liabilities_cents) != nf or len(state.participation) != scenario.population
-            or state.skills.shape != (scenario.population, len(scenario.sectors))
-            or len(state.firm_cash) != nf or len(owners) != nf
-            or len(state.firm_capital) != nf or len(state.firm_inventory_basis_cents) != nf
-            or len(state.firm_capital_basis_cents) != nf
-            or len(state.cumulative_capital_goods_converted) != len(scenario.sectors)):
-        raise ValueError("checkpoint dimensions do not match scenario")
-    state.validate(expected_resources=state.initial_resource + state.cumulative_resource_regenerated - state.cumulative_resource_extracted)
-    expected_stock = state.cumulative_output - state.cumulative_consumption - state.cumulative_capital_goods_converted - state.cumulative_inventory_liquidated
-    observed_stock = state.inventory.reshape(len(scenario.sectors), scenario.firms_per_sector).sum(axis=1)
-    if not np.array_equal(expected_stock, observed_stock):
-        raise ValueError("checkpoint finished-goods conservation violated")
-    if any((np.any(owner < 0) or np.any(owner >= h) or len(np.unique(owner)) != len(owner)) for owner in owners):
-        raise ValueError("checkpoint ownership IDs invalid")
+        rng = _strict_json(_scalar_string(z, "rng_json"))
+        _validate_rng(rng)
+    _validate_checkpoint_state(scenario, state)
     return scenario, state, rng
 
 

@@ -44,6 +44,7 @@ class Simulation:
         self.state = state if state is not None else self._initialize()
         if rng_state is not None:
             self.rng.bit_generator.state = rng_state
+        self.state.validate_dimensions(scenario)
         # Access assignments are derived from immutable IDs, not fresh RNG draws.
         # All treatment arms therefore share identical agent/firm initial states,
         # RNG consumption and ownership draws when initialized from a snapshot.
@@ -129,6 +130,7 @@ class Simulation:
         its array references on rollback; prior returned Periods remain intact.
         """
         state = self.state
+        state.validate_dimensions(self.scenario)
         state.validate()
         before = deepcopy(state)
         rng_before = deepcopy(self.rng.bit_generator.state)

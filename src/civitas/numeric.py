@@ -22,7 +22,17 @@ def checked_i64(value, *, label: str = "value", nonnegative: bool = False) -> in
 
 def exact_sum(values) -> int:
     """No NumPy fixed-width accumulator: result is an unbounded Python int."""
-    return sum(int(value) for value in np.asarray(values).flat)
+    a = np.asarray(values)
+    if not a.size:
+        return 0
+    if a.dtype.kind == "b":
+        return int(np.count_nonzero(a))
+    if a.dtype.kind in "iu":
+        low, high = int(a.min()), int(a.max())
+        # Prove every possible partial sum fits, not merely the final sum.
+        if max(abs(low), abs(high)) * a.size <= I64_MAX:
+            return int(a.sum(dtype=np.int64))
+    return sum(integer(value) for value in a.flat)
 
 
 def exact_dot(left, right) -> int:

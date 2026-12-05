@@ -108,11 +108,13 @@ class Scenario:
 
     @classmethod
     def from_dict(cls, raw: dict[str, Any]) -> Scenario:
+        if not isinstance(raw, dict):
+            raise ValueError("scenario must be a JSON object")
         allowed = set(cls.__dataclass_fields__)
         extra = set(raw) - allowed - {"schema_version"}
         if extra:
             raise ValueError(f"unknown scenario fields: {sorted(extra)}")
-        if raw.get("schema_version", 1) != 1:
+        if type(raw.get("schema_version", 1)) is not int or raw.get("schema_version", 1) != 1:
             raise ValueError("unsupported scenario schema_version")
         values = {k: v for k, v in raw.items() if k != "schema_version"}
         if "sectors" in values:
@@ -222,6 +224,13 @@ class Scenario:
         i64max = (1 << 63) - 1
         n_households = (self.population + self.household_size - 1) // self.household_size
         n_firms = self.firms_per_sector * len(self.sectors)
+        # Bound known dense arrays and owner records before any allocation.
+        # The estimate is a lower bound on full process memory, not a RAM promise.
+        owner_count = min(n_households, max(1, round(n_households * self.ownership_fraction))) if n_households else 0
+        dense_bytes = (self.population * (13 + 8 * len(self.sectors)) + n_households * 24 +
+                       n_firms * (65 + 8 * owner_count) + len(self.sectors) * 32)
+        if dense_bytes > 512 * 1024 * 1024:
+            raise ValueError("scenario dense state estimate exceeds 512 MiB workstation limit")
         if n_firms > (1 << 31) - 1:
             raise ValueError("firm IDs exceed signed int32 employment storage")
         initial_money = (n_households * self.initial_household_cash_cents +
@@ -253,7 +262,7 @@ class Scenario:
             raise ValueError("automation adoption must remain in [0,1]")
         if self.automation_shock_step is not None and (type(self.automation_shock_step) is not int or self.automation_shock_step < 0):
             raise ValueError("automation_shock_step must be a nonnegative step index")
-        if not self.sectors or len({s.name for s in self.sectors}) != len(self.sectors):
+        if not self.sectors or any(type(s.name) is not str for s in self.sectors) or len({s.name for s in self.sectors}) != len(self.sectors):
             raise ValueError("nonempty sectors with unique names required")
         if self.household_savings_rate and self.savings_emergency_food_enabled and self.savings_essential_sector not in {s.name for s in self.sectors}:
             raise ValueError("savings_essential_sector must identify a sector when savings enabled")
