@@ -13,6 +13,7 @@ import numpy as np
 from civitas.state import LoanContract, State
 from civitas.economy_costs import checked_add_i64
 from civitas.numeric import add_at
+from civitas.claims import settlement_plan
 
 
 @dataclass
@@ -23,6 +24,10 @@ class CreditFlows:
     household_principal_advanced: np.ndarray
     household_principal_repaid: np.ndarray
     household_principal_defaulted: np.ndarray
+    maturity_due_cents: int = 0
+    maturity_liquidity_gap_cents: int = 0
+    maturity_default_cents: int = 0
+    liquidation_default_cents: int = 0
 
     @classmethod
     def empty(cls, state: State) -> CreditFlows:
@@ -32,13 +37,19 @@ class CreditFlows:
 
 
 def service_loans(state: State, *, repayment_fraction: float, term: int,
-                  reserve_cents: int, flows: CreditFlows) -> None:
+                  reserve_cents: int, flows: CreditFlows,
+                  priority_rule: str = 'legacy_fifo') -> None:
     """Repay from current firm cash above reserve, then write off matured debt.
 
     Operates at beginning of a period, prior to labor expenditures. A contract
     is mature once step-opened_step >= term, with no grace period. Default is
     a balance-sheet loss to lender and a debt-extinguishment gain to borrower.
     """
+    if priority_rule == "seniority_pro_rata_v1":
+        _service_priority(state,repayment_fraction,term,reserve_cents,flows)
+        return
+    if priority_rule != "legacy_fifo":
+        raise ValueError("unknown creditor priority")
     rate = Fraction(str(repayment_fraction))
     budgets = [(max(0, int(x) - reserve_cents) * rate.numerator) // rate.denominator
                for x in state.firm_cash]
@@ -72,6 +83,64 @@ def service_loans(state: State, *, repayment_fraction: float, term: int,
         elif loan.outstanding_cents:
             active.append(loan)
     state.loans = active
+
+
+def pay_principal(state: State, loan: LoanContract, amount: int, flows: CreditFlows)->None:
+    if not amount:
+        return
+    if type(amount) is not int or not 0<amount<=loan.outstanding_cents:
+        raise ValueError("payment exceeds claim")
+    f,h=loan.borrower_firm,loan.lender_household
+    state.transfer("firm",f,"savings",h,amount,"loan_repayment")
+    loan.outstanding_cents-=amount
+    state.firm_loan_liabilities_cents[f]-=amount
+    state.household_loan_assets_cents[h]-=amount
+    add_at(flows.firm_principal_repaid,f,amount)
+    add_at(flows.household_principal_repaid,h,amount)
+
+def writeoff_principal(state: State, loan: LoanContract, flows: CreditFlows)->int:
+    amount=loan.outstanding_cents
+    if not amount:
+        return 0
+    f,h=loan.borrower_firm,loan.lender_household
+    state.household_loan_assets_cents[h]-=amount
+    state.firm_loan_liabilities_cents[f]-=amount
+    add_at(flows.firm_principal_defaulted,f,amount)
+    add_at(flows.household_principal_defaulted,h,amount)
+    item=state.journal.setdefault("loan_default_noncash",{"cents":0,"count":0})
+    item["cents"]+=amount
+    item["count"]+=1
+    if state.trace_enabled:
+        state.noncash_events.append({"reason":"loan_default_noncash",
+            "lender_household":h,"borrower_firm":f,"cents":amount})
+    loan.outstanding_cents=0
+    return amount
+
+def _service_priority(state,repayment_fraction,term,reserve_cents,flows):
+    if (type(term) is not int or term<1 or type(reserve_cents) is not int or reserve_cents<0
+            or not 0<=repayment_fraction<=1):
+        raise ValueError("invalid synthetic loan contract parameters")
+    rate=Fraction(str(repayment_fraction))
+    groups={}
+    for loan in state.loans:
+        groups.setdefault(loan.borrower_firm,[]).append(loan)
+    for firm,contracts in sorted(groups.items()):
+        matured=[loan for loan in contracts if state.step-loan.opened_step>=term]
+        current=[loan for loan in contracts if state.step-loan.opened_step<term]
+        due=sum(l.outstanding_cents for l in matured)
+        cash=int(state.firm_cash[firm])
+        flows.maturity_due_cents+=due
+        flows.maturity_liquidity_gap_cents+=max(0,due-cash)
+        # At contractual maturity the cash reserve does not outrank principal.
+        plan=settlement_plan(matured,cash,rule="seniority_pro_rata_v1")
+        for loan,paid in zip(matured,plan,strict=True):
+            pay_principal(state,loan,paid,flows)
+            flows.maturity_default_cents+=writeoff_principal(state,loan,flows)
+        budget=max(0,int(state.firm_cash[firm])-reserve_cents)*rate.numerator//rate.denominator
+        plan=settlement_plan(current,budget,rule="seniority_pro_rata_v1")
+        for loan,paid in zip(current,plan,strict=True):
+            pay_principal(state,loan,paid,flows)
+    state.loans=[loan for loan in state.loans if loan.outstanding_cents]
 
 
 def available_credit(state: State, firm: int, caps: np.ndarray,

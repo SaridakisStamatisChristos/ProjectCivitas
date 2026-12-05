@@ -101,6 +101,7 @@ class Scenario:
     savings_essential_sector: str = "food"
     # Optional fixed-slot firm insolvency and owner-funded restart.
     firm_identity_mode: str = "fixed_slot"  # fixed_slot | legal_entity_v1
+    creditor_priority_rule: str = "legacy_fifo"  # legacy_fifo | seniority_pro_rata_v1
     firm_lifecycle_enabled: bool = False
     firm_reentry_enabled: bool = False
     firm_reentry_contribution_cents: int = 0
@@ -144,6 +145,8 @@ class Scenario:
         # every pre-Genesis scenario. Omit the optional field when disabled.
         if data["world_genesis"] is None:
             del data["world_genesis"]
+        if data['creditor_priority_rule'] == 'legacy_fifo':
+            del data['creditor_priority_rule']
         if data['firm_identity_mode'] == 'fixed_slot':
             del data['firm_identity_mode']
         # Preserve canonical pre-lifecycle scenario digests.
@@ -226,6 +229,10 @@ class Scenario:
                 raise ValueError(f"{name} must be boolean")
         if type(self.firm_identity_mode) is not str or self.firm_identity_mode not in {"fixed_slot","legal_entity_v1"}:
             raise ValueError("invalid firm identity mode")
+        if type(self.creditor_priority_rule) is not str or self.creditor_priority_rule not in {"legacy_fifo","seniority_pro_rata_v1"}:
+            raise ValueError("invalid creditor priority rule")
+        if self.creditor_priority_rule != "legacy_fifo" and self.firm_identity_mode != "legal_entity_v1":
+            raise ValueError("versioned creditor priority requires legal entity mode")
         if self.firm_identity_mode == "legal_entity_v1" and not self.firm_lifecycle_enabled:
             raise ValueError("legal entity registry requires lifecycle accounting")
         if self.firm_reentry_enabled and not self.firm_lifecycle_enabled:

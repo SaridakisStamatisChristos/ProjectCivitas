@@ -12,7 +12,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 import numpy as np
 from civitas.state import State
-from civitas.finance import CreditFlows
+from civitas.finance import CreditFlows, pay_principal, writeoff_principal
+from civitas.claims import classify_firm, settlement_plan
 from civitas.numeric import add_at, checked_i64
 
 
@@ -27,6 +28,8 @@ class LifecycleFlows:
     entries: int = 0
     inventory_scrapped: int = 0
     capital_scrapped: int = 0
+    book_insolvencies: int = 0
+    exhausted_closures: int = 0
 
     @classmethod
     def empty(cls, state: State) -> 'LifecycleFlows':
@@ -74,37 +77,16 @@ def reenter(state: State, *, contribution_cents: int, flows: LifecycleFlows) -> 
 
 def liquidate(state: State, firm: int, *, credit: CreditFlows,
               flows: LifecycleFlows, cost_basis_enabled: bool,
-              firms_per_sector: int) -> None:
+              firms_per_sector: int, priority_rule: str = 'legacy_fifo') -> None:
     """Terminate one active firm, tracing loan settlement and tangible losses."""
     if not state.firm_active[firm]:
         raise ValueError('cannot liquidate an already inactive firm')
-    remaining = []
-    for contract in state.loans:
-        if contract.borrower_firm != firm:
-            remaining.append(contract)
-            continue
-        h, debt = contract.lender_household, contract.outstanding_cents
-        payment = min(int(state.firm_cash[firm]), debt)
-        if payment:
-            state.transfer('firm', firm, 'savings', h, payment, 'loan_repayment')
-            state.firm_loan_liabilities_cents[firm] -= payment
-            state.household_loan_assets_cents[h] -= payment
-            add_at(credit.firm_principal_repaid, firm, payment)
-            add_at(credit.household_principal_repaid, h, payment)
-            debt -= payment
-        if debt:
-            state.firm_loan_liabilities_cents[firm] -= debt
-            state.household_loan_assets_cents[h] -= debt
-            add_at(credit.firm_principal_defaulted, firm, debt)
-            add_at(credit.household_principal_defaulted, h, debt)
-            journal = state.journal.setdefault('loan_default_noncash', {'cents': 0, 'count': 0})
-            add_at(journal, 'cents', debt)
-            add_at(journal, 'count', 1)
-            if state.trace_enabled:
-                state.noncash_events.append({'reason': 'loan_default_noncash',
-                                             'lender_household': h,
-                                             'borrower_firm': int(firm), 'cents': debt})
-    state.loans = remaining
+    contracts=[loan for loan in state.loans if loan.borrower_firm==firm]
+    payments=settlement_plan(contracts,int(state.firm_cash[firm]),rule=priority_rule)
+    for contract,payment in zip(contracts,payments,strict=True):
+        pay_principal(state,contract,payment,credit)
+        credit.liquidation_default_cents+=writeoff_principal(state,contract,credit)
+    state.loans=[loan for loan in state.loans if loan.borrower_firm!=firm]
     inv, cap = int(state.inventory[firm]), int(state.firm_capital[firm])
     inv_basis, cap_basis = (int(state.firm_inventory_basis_cents[firm]),
                             int(state.firm_capital_basis_cents[firm]))
@@ -155,19 +137,16 @@ def liquidate(state: State, firm: int, *, credit: CreditFlows,
 
 def close_insolvent(state: State, *, credit: CreditFlows,
                     flows: LifecycleFlows, cost_basis_enabled: bool,
-                    firms_per_sector: int) -> None:
+                    firms_per_sector: int, priority_rule: str = 'legacy_fifo',
+                    credit_term: int = 1) -> None:
     """Close negative-book-equity or completely exhausted active firm slots."""
     for firm, active in enumerate(state.firm_active):
         if not active:
             continue
-        equity = (int(state.firm_cash[firm]) +
-                  (int(state.firm_inventory_basis_cents[firm]) +
-                   int(state.firm_capital_basis_cents[firm]) if cost_basis_enabled else 0) -
-                  int(state.firm_loan_liabilities_cents[firm]))
-        exhausted = (int(state.firm_cash[firm]) == 0 and
-                     int(state.inventory[firm]) == 0 and
-                     int(state.firm_capital[firm]) == 0)
-        if equity < 0 or exhausted:
+        distress=classify_firm(state,firm,credit_term,cost_basis_enabled=cost_basis_enabled)
+        if distress.book_insolvent or distress.exhausted:
+            flows.book_insolvencies+=int(distress.book_insolvent)
+            flows.exhausted_closures+=int(distress.exhausted and not distress.book_insolvent)
             liquidate(state, firm, credit=credit, flows=flows,
                       cost_basis_enabled=cost_basis_enabled,
-                      firms_per_sector=firms_per_sector)
+                      firms_per_sector=firms_per_sector,priority_rule=priority_rule)

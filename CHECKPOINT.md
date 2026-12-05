@@ -8,6 +8,8 @@
 - Next dependency-ready work: B1, opt-in stable non-reused legal identity registry with explicit slot mapping and checkpoint integration; then B2 priority and insolvency distinction, B3 salvage, B4 funded incorporation and B5 independent audits. Do not equate fixed slot re-entry with genuine incorporation. B–J remain open; full release matrices deferred until F/J. Version remains 0.2.0.dev0.
 - Direct local checkout unavailable in this chat (Git DNS failure); verified execution on native GitHub Actions runners. Resolve closure head with git rev-parse HEAD; qualification report references immutable exact tested source.
 
+- B1 qualified: `c9de2a37b39891f8f15fd62efcb3b796208210b9`, [CI 47584782455](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47584782455), 304 passed, legacy parity/CLI green. Legal registry, permanent IDs, format 7, loan identity binding and independent replay implemented; earlier modes unchanged. B2 implements versioned priority and distress metrics; await exact-head checks before marking B2 closed. Next after B2: B3 real salvage and cash/title replay.
+
 ---
 
 # 2026-11-16 — creditor-protected dividend control (experimental v0.2)

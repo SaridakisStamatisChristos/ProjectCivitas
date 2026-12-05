@@ -200,7 +200,7 @@ class Simulation:
             service_loans(s, repayment_fraction=c.credit_repayment_fraction,
                           term=c.credit_term_periods,
                           reserve_cents=c.credit_firm_cash_reserve_cents,
-                          flows=credit_flows)
+                          flows=credit_flows,priority_rule=c.creditor_priority_rule)
         firm_consumption_cogs = np.zeros(nf, dtype=np.int64)
         firm_capital_goods_cogs = np.zeros(nf, dtype=np.int64)
         firm_uncapitalized_labor_cost = np.zeros(nf, dtype=np.int64)
@@ -632,7 +632,8 @@ class Simulation:
         if c.firm_lifecycle_enabled:
             close_insolvent(s, credit=credit_flows, flows=lifecycle_flows,
                             cost_basis_enabled=c.cost_basis_accounting_enabled,
-                            firms_per_sector=nfirm_sector)
+                            firms_per_sector=nfirm_sector,priority_rule=c.creditor_priority_rule,
+                            credit_term=c.credit_term_periods)
         # Verify each household and each firm's period cash-flow identities,
         # not merely the aggregate stock of money.
         household_expected = (household_opening_assets + wages - household_taxes +
@@ -841,6 +842,19 @@ class Simulation:
                 "firm_liquidation_inventory_units": lifecycle_flows.inventory_scrapped,
                 "firm_liquidation_capital_units": lifecycle_flows.capital_scrapped,
                 "firm_liquidation_basis_cents": exact_sum(lifecycle_flows.firm_asset_writeoffs)
+            })
+        if c.creditor_priority_rule == "seniority_pro_rata_v1":
+            if credit_flows.maturity_default_cents!=credit_flows.maturity_liquidity_gap_cents:
+                raise AssertionError("matured principal loss differs from liquidity gap")
+            if credit_flows.maturity_default_cents+credit_flows.liquidation_default_cents!=exact_sum(credit_flows.firm_principal_defaulted):
+                raise AssertionError("default causes do not sum to principal writeoffs")
+            metrics.update({
+                "matured_principal_due_cents":credit_flows.maturity_due_cents,
+                "maturity_liquidity_gap_cents":credit_flows.maturity_liquidity_gap_cents,
+                "contractual_maturity_default_cents":credit_flows.maturity_default_cents,
+                "liquidation_default_cents":credit_flows.liquidation_default_cents,
+                "book_insolvency_closures":lifecycle_flows.book_insolvencies,
+                "exhaustion_only_closures":lifecycle_flows.exhausted_closures,
             })
         if s.firm_registry is not None:
             metrics['legal_firms_created_total'] = len(s.firm_registry.records)
