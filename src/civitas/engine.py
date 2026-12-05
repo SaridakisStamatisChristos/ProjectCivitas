@@ -633,7 +633,7 @@ class Simulation:
             close_insolvent(s, credit=credit_flows, flows=lifecycle_flows,
                             cost_basis_enabled=c.cost_basis_accounting_enabled,
                             firms_per_sector=nfirm_sector,priority_rule=c.creditor_priority_rule,
-                            credit_term=c.credit_term_periods)
+                            credit_term=c.credit_term_periods,scenario=c)
         # Verify each household and each firm's period cash-flow identities,
         # not merely the aggregate stock of money.
         household_expected = (household_opening_assets + wages - household_taxes +
@@ -651,7 +651,8 @@ class Simulation:
                          firm_dividend_payments + credit_flows.firm_principal_advanced -
                          credit_flows.firm_principal_repaid +
                          lifecycle_flows.firm_contributions -
-                         lifecycle_flows.firm_distributions)
+                         lifecycle_flows.firm_distributions + lifecycle_flows.salvage_cash_received -
+                         lifecycle_flows.salvage_cash_paid)
         firm_flow_discrepancy = exact_sum(np.abs(s.firm_cash - firm_expected))
         if firm_flow_discrepancy:
             raise AssertionError("firm cash-flow reconciliation violated")
@@ -670,7 +671,9 @@ class Simulation:
                         credit_flows.firm_principal_defaulted.astype(object) +
                         lifecycle_flows.firm_contributions.astype(object) -
                         lifecycle_flows.firm_distributions.astype(object) -
-                        lifecycle_flows.firm_asset_writeoffs.astype(object))
+                        lifecycle_flows.firm_asset_writeoffs.astype(object) +
+                        lifecycle_flows.salvage_cash_received.astype(object) -
+                        lifecycle_flows.salvage_basis_sold.astype(object))
             firm_book_equity_discrepancy = sum(abs(int(a-b)) for a,b in zip(closing,expected))
             if firm_book_equity_discrepancy:
                 raise AssertionError("firm book-equity reconciliation violated")
@@ -842,6 +845,15 @@ class Simulation:
                 "firm_liquidation_inventory_units": lifecycle_flows.inventory_scrapped,
                 "firm_liquidation_capital_units": lifecycle_flows.capital_scrapped,
                 "firm_liquidation_basis_cents": exact_sum(lifecycle_flows.firm_asset_writeoffs)
+            })
+        if c.firm_salvage_enabled:
+            metrics.update({
+                "firm_salvage_inventory_units":lifecycle_flows.salvage_inventory_units,
+                "firm_salvage_capital_units":lifecycle_flows.salvage_capital_units,
+                "firm_salvage_inventory_sales_cents":lifecycle_flows.salvage_inventory_cents,
+                "firm_salvage_capital_sales_cents":lifecycle_flows.salvage_capital_cents,
+                "firm_salvage_basis_sold_cents":exact_sum(lifecycle_flows.salvage_basis_sold),
+                "firm_salvage_realized_gain_cents":exact_sum(lifecycle_flows.salvage_cash_received)-exact_sum(lifecycle_flows.salvage_basis_sold),
             })
         if c.creditor_priority_rule == "seniority_pro_rata_v1":
             if credit_flows.maturity_default_cents!=credit_flows.maturity_liquidity_gap_cents:

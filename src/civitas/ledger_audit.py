@@ -39,6 +39,8 @@ TRANSFER_RULES = {
     "firm_capital_contribution": ("household", "firm"),
     "firm_liquidation_distribution": ("firm", "household"),
     "firm_liquidation_escheat": ("firm", "government"),
+    "firm_salvage_inventory": ("firm","firm"),
+    "firm_salvage_capital": ("firm","firm"),
 }
 NONCASH_WRITE_OFF = "loan_default_noncash"
 
@@ -58,6 +60,8 @@ REASON_METRICS = {
     "firm_capital_contribution": "firm_reentry_contributions_cents",
     "firm_liquidation_distribution": "firm_liquidation_distributions_cents",
     "firm_liquidation_escheat": "firm_liquidation_escheat_cents",
+    "firm_salvage_inventory": "firm_salvage_inventory_sales_cents",
+    "firm_salvage_capital": "firm_salvage_capital_sales_cents",
     NONCASH_WRITE_OFF: "loan_defaults_cents",
 }
 

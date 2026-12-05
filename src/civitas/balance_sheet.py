@@ -231,6 +231,8 @@ def audit_book_period(opening: BookSnapshot, closing: State,
             elif kind == "firm_liquidation":
                 earnings[event["firm"]] -= (event["inventory_basis_cents"] +
                                                event["capital_basis_cents"])
+            elif kind in ("salvage_inventory","salvage_capital"):
+                earnings[event["seller"]]-=event["seller_basis_cents"]
             elif kind == "consumer_sale":
                 earnings[event["firm"]] -= event["basis_cents"]
             elif kind == "convert_capital" and event["supplier"] != event["buyer"]:
@@ -241,7 +243,7 @@ def audit_book_period(opening: BookSnapshot, closing: State,
             wages[event["source_id"]] += cents
         elif reason == "sale":
             earnings[event["destination_id"]] += cents
-        elif reason == "capital_purchase":
+        elif reason in ("capital_purchase","firm_salvage_inventory","firm_salvage_capital"):
             earnings[event["destination_id"]] += cents
         elif reason in ("dividend", "firm_liquidation_distribution",
                         "firm_liquidation_escheat"):

@@ -102,6 +102,10 @@ class Scenario:
     # Optional fixed-slot firm insolvency and owner-funded restart.
     firm_identity_mode: str = "fixed_slot"  # fixed_slot | legal_entity_v1
     creditor_priority_rule: str = "legacy_fifo"  # legacy_fifo | seniority_pro_rata_v1
+    firm_salvage_enabled: bool = False
+    salvage_price_bps: int = 5000
+    salvage_buyer_cash_reserve_cents: int = 0
+    salvage_max_units_per_buyer: int = 100
     firm_lifecycle_enabled: bool = False
     firm_reentry_enabled: bool = False
     firm_reentry_contribution_cents: int = 0
@@ -145,6 +149,9 @@ class Scenario:
         # every pre-Genesis scenario. Omit the optional field when disabled.
         if data["world_genesis"] is None:
             del data["world_genesis"]
+        if not data['firm_salvage_enabled'] and data['salvage_price_bps']==5000 and data['salvage_buyer_cash_reserve_cents']==0 and data['salvage_max_units_per_buyer']==100:
+            for field in ('firm_salvage_enabled','salvage_price_bps','salvage_buyer_cash_reserve_cents','salvage_max_units_per_buyer'):
+                del data[field]
         if data['creditor_priority_rule'] == 'legacy_fifo':
             del data['creditor_priority_rule']
         if data['firm_identity_mode'] == 'fixed_slot':
@@ -229,6 +236,16 @@ class Scenario:
                 raise ValueError(f"{name} must be boolean")
         if type(self.firm_identity_mode) is not str or self.firm_identity_mode not in {"fixed_slot","legal_entity_v1"}:
             raise ValueError("invalid firm identity mode")
+        if type(self.firm_salvage_enabled) is not bool:
+            raise ValueError("firm_salvage_enabled must be boolean")
+        if self.firm_salvage_enabled and self.creditor_priority_rule!="seniority_pro_rata_v1":
+            raise ValueError("salvage requires explicit priority and legal identity rules")
+        for field in ("salvage_price_bps","salvage_buyer_cash_reserve_cents","salvage_max_units_per_buyer"):
+            value=getattr(self,field)
+            if type(value) is not int or not 0<=value<=(1<<63)-1:
+                raise ValueError(f"invalid {field}")
+        if self.salvage_price_bps>10000 or self.salvage_max_units_per_buyer<1:
+            raise ValueError("invalid salvage price or bid limit")
         if type(self.creditor_priority_rule) is not str or self.creditor_priority_rule not in {"legacy_fifo","seniority_pro_rata_v1"}:
             raise ValueError("invalid creditor priority rule")
         if self.creditor_priority_rule != "legacy_fifo" and self.firm_identity_mode != "legal_entity_v1":

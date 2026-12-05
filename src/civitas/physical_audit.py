@@ -90,13 +90,20 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
     consumption_sectors = [0] * len(scenario.sectors)
     sales = Counter()
     purchases = Counter()
+    salvage=Counter()
+    salvage_units=Counter()
+    salvage_cash=Counter()
+    salvage_basis=0
+    salvage_pairs=set()
+    liquidated=set()
     expenses = Counter()
     production_basis_by_firm = Counter()
     consumer_cogs = capital_cogs = depreciation_cogs = 0
     produced_firms = set()
     last_stage = -1
     stage = {"depreciate": 0, "regenerate": 1, "manufacture": 2,
-             "consumer_sale": 3, "convert_capital": 4, "firm_liquidation": 5}
+             "consumer_sale": 3, "convert_capital": 4, "firm_liquidation": 5,
+             "salvage_inventory":5,"salvage_capital":5}
     for i, event in enumerate(events):
         if type(event) is not dict or type(event.get("kind")) is not str:
             raise PhysicalAuditError(f"physical event {i}: invalid schema")
@@ -106,6 +113,8 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
             "firm_liquidation": {"kind", "firm", "inventory_units",
                                  "capital_units", "inventory_basis_cents",
                                  "capital_basis_cents"},
+            "salvage_inventory":{"kind","seller","buyer","units","seller_basis_cents","cash_cents"},
+            "salvage_capital":{"kind","seller","buyer","units","seller_basis_cents","cash_cents"},
             "depreciate": {"kind", "firm", "units", "basis_cents"},
             "manufacture": {"kind", "firm", "units", "resource_units", "basis_cents"},
             "consumer_sale": {"kind", "firm", "household", "units", "basis_cents", "price_cents"},
@@ -123,6 +132,7 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
             return v
         if kind == "firm_liquidation":
             f = firm("firm")
+            liquidated.add(f)
             units_inv = _integer(event, "inventory_units")
             units_cap = _integer(event, "capital_units")
             inv_cost = _integer(event, "inventory_basis_cents")
@@ -143,6 +153,43 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
                 raise PhysicalAuditError("resource regeneration overflows signed-int64")
             resource += units
             regenerated += units
+            continue
+        if kind in ("salvage_inventory","salvage_capital"):
+            seller,buyer=firm("seller"),firm("buyer")
+            asset=kind.removeprefix("salvage_")
+            if (not scenario.firm_salvage_enabled or seller==buyer or seller in liquidated or buyer in liquidated
+                    or (seller,buyer,asset) in salvage_pairs or units>scenario.salvage_max_units_per_buyer):
+                raise PhysicalAuditError("invalid or duplicate salvage title transfer")
+            # Identify the legal entity occupying each slot before liquidation.
+            if period.firm_period_ids is None or any(period.firm_period_ids[f] is None for f in (seller,buyer)):
+                raise PhysicalAuditError("salvage references vacant legal entity slot")
+            if seller not in {e["firm"] for e in period.lifecycle_transactions if e["kind"]=="firm_liquidation"}:
+                raise PhysicalAuditError("salvage seller is not a liquidated estate")
+            salvage_pairs.add((seller,buyer,asset))
+            if asset=="inventory":
+                if seller//scenario.firms_per_sector!=buyer//scenario.firms_per_sector:
+                    raise PhysicalAuditError("finished-goods salvage crosses product types")
+                stocks,bases=inventory,inv_basis
+                reference=opening.prices[seller]
+            else:
+                if not scenario.capital_enabled:
+                    raise PhysicalAuditError("capital salvage requires productive capital")
+                stocks,bases=capital,cap_basis
+                reference=next(s.price_cents for s in scenario.sectors if s.name==scenario.capital_input_sector)
+            price=reference*scenario.salvage_price_bps//10000
+            cash=_integer(event,"cash_cents",positive=True)
+            removed=_integer(event,"seller_basis_cents")
+            if (cash!=price*units or stocks[seller]<units or
+                    removed!=bases[seller]*units//stocks[seller]):
+                raise PhysicalAuditError("salvage payment or historical cost is inconsistent")
+            stocks[seller]-=units; bases[seller]-=removed
+            stocks[buyer]+=units; bases[buyer]+=cash
+            if any(not 0<=x<=MAX_I64 for x in (stocks[seller],bases[seller],stocks[buyer],bases[buyer])):
+                raise PhysicalAuditError("salvage stocks out of range")
+            salvage[(asset,buyer,seller,cash)]+=1
+            salvage_units[asset]+=units
+            salvage_cash[asset]+=cash
+            salvage_basis+=removed
             continue
         if kind == "depreciate":
             f = firm("firm")
@@ -246,6 +293,10 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
                                for tx in period.transactions if tx.get("reason") == "capital_purchase")
     monetary_fees = Counter((tx["source_id"], tx["cents"])
                             for tx in period.transactions if tx.get("reason") == "resource_fee")
+    monetary_salvage=Counter((tx["reason"].removeprefix("firm_salvage_"),tx["source_id"],tx["destination_id"],tx["cents"])
+        for tx in period.transactions if tx.get("reason") in ("firm_salvage_inventory","firm_salvage_capital"))
+    if salvage!=monetary_salvage:
+        raise PhysicalAuditError("salvage title transfers disagree with cash settlement")
     if sales != monetary_sales or purchases != monetary_capital:
         raise PhysicalAuditError("physical sales/capital conversions disagree with cash settlement")
     # One extraction fee per producing firm, rather than per individual item.
@@ -283,6 +334,15 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
         "capital_investment_goods_value_cents": sum(
             event["price_cents"] for event in events if event["kind"] == "convert_capital"),
     }
+    if scenario.firm_salvage_enabled:
+        expected_metrics.update({
+            "firm_salvage_inventory_units":salvage_units["inventory"],
+            "firm_salvage_capital_units":salvage_units["capital"],
+            "firm_salvage_inventory_sales_cents":salvage_cash["inventory"],
+            "firm_salvage_capital_sales_cents":salvage_cash["capital"],
+            "firm_salvage_basis_sold_cents":salvage_basis,
+            "firm_salvage_realized_gain_cents":sum(salvage_cash.values())-salvage_basis,
+        })
     if scenario.firm_lifecycle_enabled:
         expected_metrics.update({
             "firm_liquidation_inventory_units": liquidation_inventory,

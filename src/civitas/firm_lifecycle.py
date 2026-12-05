@@ -13,7 +13,9 @@ from dataclasses import dataclass
 import numpy as np
 from civitas.state import State
 from civitas.finance import CreditFlows, pay_principal, writeoff_principal
-from civitas.claims import classify_firm, settlement_plan
+from civitas.claims import settlement_plan
+from civitas.salvage import sell_assets
+from civitas.model import Scenario
 from civitas.numeric import add_at, checked_i64
 
 
@@ -24,6 +26,13 @@ class LifecycleFlows:
     firm_distributions: np.ndarray
     household_distributions: np.ndarray
     firm_asset_writeoffs: np.ndarray
+    salvage_cash_received: np.ndarray
+    salvage_cash_paid: np.ndarray
+    salvage_basis_sold: np.ndarray
+    salvage_inventory_units: int = 0
+    salvage_capital_units: int = 0
+    salvage_inventory_cents: int = 0
+    salvage_capital_cents: int = 0
     liquidations: int = 0
     entries: int = 0
     inventory_scrapped: int = 0
@@ -36,7 +45,8 @@ class LifecycleFlows:
         nf, h = len(state.firm_cash), len(state.household_cash)
         return cls(np.zeros(nf, dtype=np.int64), np.zeros(h, dtype=np.int64),
                    np.zeros(nf, dtype=np.int64), np.zeros(h, dtype=np.int64),
-                   np.zeros(nf, dtype=np.int64))
+                   np.zeros(nf, dtype=np.int64),np.zeros(nf,dtype=np.int64),
+                   np.zeros(nf,dtype=np.int64),np.zeros(nf,dtype=np.int64))
 
 
 def reenter(state: State, *, contribution_cents: int, flows: LifecycleFlows) -> None:
@@ -77,10 +87,13 @@ def reenter(state: State, *, contribution_cents: int, flows: LifecycleFlows) -> 
 
 def liquidate(state: State, firm: int, *, credit: CreditFlows,
               flows: LifecycleFlows, cost_basis_enabled: bool,
-              firms_per_sector: int, priority_rule: str = 'legacy_fifo') -> None:
+              firms_per_sector: int, priority_rule: str = 'legacy_fifo',
+              scenario: Scenario | None = None) -> None:
     """Terminate one active firm, tracing loan settlement and tangible losses."""
     if not state.firm_active[firm]:
         raise ValueError('cannot liquidate an already inactive firm')
+    if scenario is not None and scenario.firm_salvage_enabled:
+        sell_assets(state,firm,scenario,flows)
     contracts=[loan for loan in state.loans if loan.borrower_firm==firm]
     payments=settlement_plan(contracts,int(state.firm_cash[firm]),rule=priority_rule)
     for contract,payment in zip(contracts,payments,strict=True):
@@ -138,15 +151,18 @@ def liquidate(state: State, firm: int, *, credit: CreditFlows,
 def close_insolvent(state: State, *, credit: CreditFlows,
                     flows: LifecycleFlows, cost_basis_enabled: bool,
                     firms_per_sector: int, priority_rule: str = 'legacy_fifo',
-                    credit_term: int = 1) -> None:
+                    credit_term: int = 1, scenario: Scenario | None = None) -> None:
     """Close negative-book-equity or completely exhausted active firm slots."""
     for firm, active in enumerate(state.firm_active):
         if not active:
             continue
-        distress=classify_firm(state,firm,credit_term,cost_basis_enabled=cost_basis_enabled)
-        if distress.book_insolvent or distress.exhausted:
-            flows.book_insolvencies+=int(distress.book_insolvent)
-            flows.exhausted_closures+=int(distress.exhausted and not distress.book_insolvent)
+        equity=int(state.firm_cash[firm])-int(state.firm_loan_liabilities_cents[firm])
+        if cost_basis_enabled:
+            equity+=int(state.firm_inventory_basis_cents[firm])+int(state.firm_capital_basis_cents[firm])
+        exhausted=not(int(state.firm_cash[firm]) or int(state.inventory[firm]) or int(state.firm_capital[firm]))
+        if equity<0 or exhausted:
+            flows.book_insolvencies+=int(equity<0)
+            flows.exhausted_closures+=int(exhausted and equity>=0)
             liquidate(state, firm, credit=credit, flows=flows,
                       cost_basis_enabled=cost_basis_enabled,
-                      firms_per_sector=firms_per_sector,priority_rule=priority_rule)
+                      firms_per_sector=firms_per_sector,priority_rule=priority_rule,scenario=scenario)
