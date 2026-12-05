@@ -48,8 +48,7 @@ civitas resume --checkpoint results/fresh/checkpoint.npz --steps 2 --output resu
 
 For offline installation prepare compatible wheels on the target platform:
 `python -m pip wheel . -w wheelhouse` then
-`python -m pip install --no-index --find-links wheelhouse civitas` (use the
-distribution name from pyproject.toml if different). Keep the original result
+`python -m pip install --no-index --find-links wheelhouse civitas-sim`. Keep the original result
 directory and immutable scenario JSON for exact replay.
 
 ## Evidence gates

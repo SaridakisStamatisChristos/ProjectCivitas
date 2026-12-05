@@ -1,0 +1,1936 @@
+{
+  "baseline": "77eed02ff5071e1914bb7403c3f181d7d248f3d3",
+  "tree": "9f4b1fb10fb6e60c06b747f79df200df1ff37929",
+  "files": [
+    {
+      "path": ".gitignore",
+      "git_blob_sha": "72c04dfee2a5dde0f3173e823b7e96b9f6bf06ae",
+      "bytes": 86
+    },
+    {
+      "path": "CHANGELOG.md",
+      "git_blob_sha": "907d8330eec1d04b56f7b500f9adf603b541169d",
+      "bytes": 14151
+    },
+    {
+      "path": "CHECKPOINT.md",
+      "git_blob_sha": "b52f2d54364fbc612024693534148e72754c3952",
+      "bytes": 47446
+    },
+    {
+      "path": "LICENSE",
+      "git_blob_sha": "108000b4f83651f6ca4ed753c6831b39a432b3cf",
+      "bytes": 1077
+    },
+    {
+      "path": "README.md",
+      "git_blob_sha": "01cc16e2e309ac820b81f6d4700cedea95f81708",
+      "bytes": 26782
+    },
+    {
+      "path": "benchmarks/README.md",
+      "git_blob_sha": "1fe3147fc15ee02049d2b6e548c01988d91acf29",
+      "bytes": 489
+    },
+    {
+      "path": "benchmarks/benchmark.py",
+      "git_blob_sha": "86f0af92d05df6a865599c09bd6b83d74fe24d10",
+      "bytes": 2073
+    },
+    {
+      "path": "benchmarks/observed_2026_11_13.json",
+      "git_blob_sha": "46808e618f5d4db750c60e567adaf8748cf30a93",
+      "bytes": 1164
+    },
+    {
+      "path": "docs/architecture.md",
+      "git_blob_sha": "7763277b8a5b246d048bed278cf7eb7f6b1ae569",
+      "bytes": 3676
+    },
+    {
+      "path": "docs/economy_completion_roadmap.md",
+      "git_blob_sha": "18febe1c3d442762b5744374c8439337473a797d",
+      "bytes": 9247
+    },
+    {
+      "path": "docs/mathematical_model.md",
+      "git_blob_sha": "23ceee0a75fbd2429f25e481ce7e61c25afe3a54",
+      "bytes": 7021
+    },
+    {
+      "path": "docs/roadmap.md",
+      "git_blob_sha": "4cb327abd39c20eeb6b99bdc5a15cd425d3bb199",
+      "bytes": 4077
+    },
+    {
+      "path": "docs/scientific_assumptions.md",
+      "git_blob_sha": "fea686a8acdc154eea3231fc3b7579c0225edb09",
+      "bytes": 3662
+    },
+    {
+      "path": "docs/v02_book_balance_sheets.md",
+      "git_blob_sha": "3c93c99982b6b3121b4186dbd8805af31def67a1",
+      "bytes": 5821
+    },
+    {
+      "path": "docs/v02_capital_model.md",
+      "git_blob_sha": "07eee584622cb1b1338f46f691f5bf3c62e771f6",
+      "bytes": 8033
+    },
+    {
+      "path": "docs/v02_cost_basis_accounting.md",
+      "git_blob_sha": "9ee011cc0abc02cabbb976e182c8fd356cb1657e",
+      "bytes": 6186
+    },
+    {
+      "path": "docs/v02_credit_resource_accounting.md",
+      "git_blob_sha": "5bf8ce8e252425611b7764d66dd70c8adce8bd55",
+      "bytes": 6638
+    },
+    {
+      "path": "docs/v02_demand_diagnostics.md",
+      "git_blob_sha": "18d2c3e38417db9457a0e503c5d36be67b9acd9c",
+      "bytes": 6635
+    },
+    {
+      "path": "docs/v02_dividend_solvency.md",
+      "git_blob_sha": "4432aa22a325aa185ed9e3c2cccb759738226eeb",
+      "bytes": 4401
+    },
+    {
+      "path": "docs/v02_firm_lifecycle.md",
+      "git_blob_sha": "4e8435c777a175a13ae80f1fd9b4b15d2f1c0594",
+      "bytes": 5817
+    },
+    {
+      "path": "docs/v02_market_mechanisms.md",
+      "git_blob_sha": "87258fec0b8589a8f4173050e135f247b98bc28d",
+      "bytes": 8541
+    },
+    {
+      "path": "docs/v02_matched_market_access.md",
+      "git_blob_sha": "d5569cc2ebc5fecdc3d08958b9c8431f88fd491d",
+      "bytes": 5717
+    },
+    {
+      "path": "docs/v02_physical_ledger_audit.md",
+      "git_blob_sha": "d418697db3fa169020fb561b3fd40bd3dd5ba176",
+      "bytes": 5186
+    },
+    {
+      "path": "docs/v02_population_normalization.md",
+      "git_blob_sha": "1e373ba6bddf756298179d22c49044ea1d8429be",
+      "bytes": 4603
+    },
+    {
+      "path": "docs/v02_price_hiring_rules.md",
+      "git_blob_sha": "bce4a936ef700bbaabba6204c2c42a732b848380",
+      "bytes": 4228
+    },
+    {
+      "path": "docs/v02_region_information.md",
+      "git_blob_sha": "b8d6b83fecdd0d4d58ed8b5af00b09907981b85a",
+      "bytes": 6331
+    },
+    {
+      "path": "docs/v02_region_information_checkpoint.md",
+      "git_blob_sha": "7ea43ed487509a1a19420943e3a963bd813fe8ab",
+      "bytes": 768
+    },
+    {
+      "path": "docs/v02_savings_profit.md",
+      "git_blob_sha": "0a389cee5857d0b3cc4ae7b093b9a72164d7bfcf",
+      "bytes": 6501
+    },
+    {
+      "path": "docs/v02_transaction_ledger_audit.md",
+      "git_blob_sha": "c8a92691e925d7c98ca678210a6bc44a8d23b642",
+      "bytes": 4636
+    },
+    {
+      "path": "docs/v02_world_genesis.md",
+      "git_blob_sha": "2f011e6012a40a7db2f7567b85fdc1c3a1491f6d",
+      "bytes": 8225
+    },
+    {
+      "path": "docs/validation.md",
+      "git_blob_sha": "77b60739165ff2592883e8718d7d34e9ff536c35",
+      "bytes": 8364
+    },
+    {
+      "path": "pyproject.toml",
+      "git_blob_sha": "dbb13d11c3a3947c4e812022ff2db04185c697f6",
+      "bytes": 542
+    },
+    {
+      "path": "research/README.md",
+      "git_blob_sha": "5cc406af8cf427ad7443e3a43f39320020528483",
+      "bytes": 905
+    },
+    {
+      "path": "research/analyze_capital.py",
+      "git_blob_sha": "d23cfaed9ad6a9cbe40bae9e486f28c6532df79a",
+      "bytes": 4363
+    },
+    {
+      "path": "research/analyze_market_ablation.py",
+      "git_blob_sha": "9cbc4b1b3ab5beb61028e2c6f000409b0cb940ce",
+      "bytes": 4228
+    },
+    {
+      "path": "research/audit_credit_pathways.py",
+      "git_blob_sha": "b05eeb53995e4fd320593682517258d1c9914aba",
+      "bytes": 4335
+    },
+    {
+      "path": "research/audit_demand_diagnostics.py",
+      "git_blob_sha": "e1cee29f932a162987e28fed8dde0e344bd7109e",
+      "bytes": 7118
+    },
+    {
+      "path": "research/audit_price_hiring_stability.py",
+      "git_blob_sha": "2a1c3f56f9db72dcb6128f98d42e485732d7b566",
+      "bytes": 6561
+    },
+    {
+      "path": "research/initial_experiment.md",
+      "git_blob_sha": "067321fb42558476c8ec3ec4adfb9b5f970ccf6c",
+      "bytes": 4273
+    },
+    {
+      "path": "research/initial_summary.json",
+      "git_blob_sha": "16d9a303896486ad7e956e3ec6e305b7351195f9",
+      "bytes": 2857
+    },
+    {
+      "path": "research/restore_credit_pathways.py",
+      "git_blob_sha": "dc1c03f32d5dd7de3b0534864fb104fd6e6f0b9f",
+      "bytes": 2128
+    },
+    {
+      "path": "research/restore_demand_diagnostics.py",
+      "git_blob_sha": "548e90e0143c4a8b806ccba6995db407c5dc89a0",
+      "bytes": 2387
+    },
+    {
+      "path": "research/restore_price_hiring_stability.py",
+      "git_blob_sha": "e7f65c6df9abebb6c185c50083392b3612d7e7a3",
+      "bytes": 3001
+    },
+    {
+      "path": "research/run_book_balance_closure.py",
+      "git_blob_sha": "72e66faf9e244b753e5c781516968213040408f1",
+      "bytes": 9246
+    },
+    {
+      "path": "research/run_cost_basis_comparison.py",
+      "git_blob_sha": "7da1f974c73f9187151d37bbb61946a70e073e53",
+      "bytes": 7249
+    },
+    {
+      "path": "research/run_credit_experiment.py",
+      "git_blob_sha": "7e7969de7f0dc54c693ccc8de91d55fffc90e600",
+      "bytes": 7167
+    },
+    {
+      "path": "research/run_credit_pathways.py",
+      "git_blob_sha": "0369d2f82aadba4b0e20fba735ede8b144d8bd26",
+      "bytes": 16550
+    },
+    {
+      "path": "research/run_credit_sensitivity.py",
+      "git_blob_sha": "b508666323af68549935c073db634f60e20cc70c",
+      "bytes": 14174
+    },
+    {
+      "path": "research/run_demand_diagnostics.py",
+      "git_blob_sha": "5d0b8f06df55b4e3fb210b7448b95a336ec042f4",
+      "bytes": 15264
+    },
+    {
+      "path": "research/run_firm_lifecycle.py",
+      "git_blob_sha": "cb7e64d9d4369a73ba3badc27cda6d154d2cfef5",
+      "bytes": 9166
+    },
+    {
+      "path": "research/run_ledger_closure.py",
+      "git_blob_sha": "2af625e1a913224b2bcdb82bbfd4376738d4852b",
+      "bytes": 7531
+    },
+    {
+      "path": "research/run_market_ablation.py",
+      "git_blob_sha": "c384d91427323bf8540487730cda5419e1b90d99",
+      "bytes": 8162
+    },
+    {
+      "path": "research/run_market_factorial.py",
+      "git_blob_sha": "c88cfaa7ce08d5e3549b88234321116ca6aee36f",
+      "bytes": 11388
+    },
+    {
+      "path": "research/run_market_partition_control.py",
+      "git_blob_sha": "e52a4977d293b517158d2cf660d12a09b9fef22f",
+      "bytes": 5109
+    },
+    {
+      "path": "research/run_matched_market_access.py",
+      "git_blob_sha": "83455ad17eb593ca7a8a34c26b2a186e13d2e2be",
+      "bytes": 17259
+    },
+    {
+      "path": "research/run_physical_closure.py",
+      "git_blob_sha": "e7f9258a9b140ce40266b8f31ce079de75250314",
+      "bytes": 9375
+    },
+    {
+      "path": "research/run_population_normalized.py",
+      "git_blob_sha": "599f0d748274957743a66ebddd95327fb9344a8e",
+      "bytes": 7717
+    },
+    {
+      "path": "research/run_price_hiring_stability.py",
+      "git_blob_sha": "946d3c786034ab0f40c017ab980c116d068947b9",
+      "bytes": 11081
+    },
+    {
+      "path": "research/run_region_density.py",
+      "git_blob_sha": "2cda9705672255c6f7d9f37bfd419b260c2cbb8a",
+      "bytes": 10252
+    },
+    {
+      "path": "research/run_region_information.py",
+      "git_blob_sha": "71ddb4910eb7853d9d90b1fb9b96c0a1c632d647",
+      "bytes": 13720
+    },
+    {
+      "path": "research/run_savings_sensitivity.py",
+      "git_blob_sha": "c01f30f5e54399f27e12507930569384ea0b28b9",
+      "bytes": 8045
+    },
+    {
+      "path": "research/v02_book_balance_6seed/active_credit.jsonl",
+      "git_blob_sha": "372f4a1a66a32853cdac4040e14869cb838e3d05",
+      "bytes": 1528
+    },
+    {
+      "path": "research/v02_book_balance_6seed/periods.jsonl",
+      "git_blob_sha": "d9dace3b280f289c32dc6e231fbd08bb7df9e44f",
+      "bytes": 117070
+    },
+    {
+      "path": "research/v02_book_balance_6seed/summary.json",
+      "git_blob_sha": "b0818f62326cea23c2ade7d69933f116e343850c",
+      "bytes": 726
+    },
+    {
+      "path": "research/v02_book_balance_experiment.md",
+      "git_blob_sha": "48b9036125102961542666e90192e61c8f2a6868",
+      "bytes": 2341
+    },
+    {
+      "path": "research/v02_capital_experiment.md",
+      "git_blob_sha": "73912c63ed564116954fe7ceb17c5c088cb0576e",
+      "bytes": 6851
+    },
+    {
+      "path": "research/v02_capital_paired.json",
+      "git_blob_sha": "13b1925f8775624f86bce5910bd71474e85e7c7f",
+      "bytes": 4788
+    },
+    {
+      "path": "research/v02_capital_summary.json",
+      "git_blob_sha": "f5085398e28aae8ae4198bc88fd468ad0b86f4ae",
+      "bytes": 5683
+    },
+    {
+      "path": "research/v02_cost_basis_10000_8/periods.csv",
+      "git_blob_sha": "76cfe4244162bdee388d37d0f11cceb48f71e777",
+      "bytes": 43929
+    },
+    {
+      "path": "research/v02_cost_basis_10000_8/summary.json",
+      "git_blob_sha": "030cda6ffd104401211658eb40e6fc69d27659ee",
+      "bytes": 6960
+    },
+    {
+      "path": "research/v02_cost_basis_experiment.md",
+      "git_blob_sha": "ba1e2500036c359c283a713b84fc7c7fafe20e26",
+      "bytes": 3476
+    },
+    {
+      "path": "research/v02_credit_experiment_1000/periods.csv",
+      "git_blob_sha": "00536ea55e37b0ccb840d59de7a556b6d0b510bd",
+      "bytes": 185670
+    },
+    {
+      "path": "research/v02_credit_experiment_1000/summary.json",
+      "git_blob_sha": "aae1e7942841baafbe4416edee974da2ce17f832",
+      "bytes": 17206
+    },
+    {
+      "path": "research/v02_credit_experiment_10000/periods.csv",
+      "git_blob_sha": "ea89a34cf070689ec72b6fcc4910cdb9eeb7a99d",
+      "bytes": 125270
+    },
+    {
+      "path": "research/v02_credit_experiment_10000/summary.json",
+      "git_blob_sha": "6e9b8301a479a886dc578cdb80e64cc0d90f9d6b",
+      "bytes": 16621
+    },
+    {
+      "path": "research/v02_credit_legacy_parity.json",
+      "git_blob_sha": "3ab8edc459ecba4c1fa17e923675b4cbc48c01e9",
+      "bytes": 509
+    },
+    {
+      "path": "research/v02_credit_pathways_10000/seed_0001.json.gz",
+      "git_blob_sha": "96cd27edd90e45f46fc623274b834d46216c9329",
+      "bytes": 28786
+    },
+    {
+      "path": "research/v02_credit_pathways_10000/seed_0002.json.gz",
+      "git_blob_sha": "85cc9eeb999a160de56ac3fc9925fc317ea73783",
+      "bytes": 30099
+    },
+    {
+      "path": "research/v02_credit_pathways_10000/seed_0003.json.gz",
+      "git_blob_sha": "5fa5fb082f6c96a44b4f141c7d8e52ba70de4539",
+      "bytes": 30231
+    },
+    {
+      "path": "research/v02_credit_pathways_10000/seed_0004.json.gz",
+      "git_blob_sha": "116ab5f874d5200c03a4a7e76c9283fd9b1898e8",
+      "bytes": 30381
+    },
+    {
+      "path": "research/v02_credit_pathways_10000/seed_0005.json.gz",
+      "git_blob_sha": "0e3e1756f94947318955844a7bd4c217e4c9cfb7",
+      "bytes": 30377
+    },
+    {
+      "path": "research/v02_credit_pathways_10000/seed_0006.json.gz",
+      "git_blob_sha": "30ea9e8dbbe94e8cb98fa240bdc3afb2442d4855",
+      "bytes": 29028
+    },
+    {
+      "path": "research/v02_credit_pathways_10000/summary.json",
+      "git_blob_sha": "f38bd89e6b5a75a6dac95deaf1c458046527a357",
+      "bytes": 41883
+    },
+    {
+      "path": "research/v02_credit_pathways_experiment.md",
+      "git_blob_sha": "2b41f3bf9b4b6cdb07f599ce97da243f1d6e72bb",
+      "bytes": 8183
+    },
+    {
+      "path": "research/v02_credit_resource_experiment.md",
+      "git_blob_sha": "c230d23a6116502dc6fd28ae0f3ea82dcec1dd49",
+      "bytes": 4850
+    },
+    {
+      "path": "research/v02_credit_sensitivity_10000/seed_0001.json",
+      "git_blob_sha": "771696ba06ac5adbd82850ac6cd4a37778b37d82",
+      "bytes": 243632
+    },
+    {
+      "path": "research/v02_credit_sensitivity_10000/seed_0002.json",
+      "git_blob_sha": "b91dd165003646e1a546b033743d476a0e8595fd",
+      "bytes": 243591
+    },
+    {
+      "path": "research/v02_credit_sensitivity_10000/seed_0003.json",
+      "git_blob_sha": "17043c3eb553123d9048fa317d0012181366fa1a",
+      "bytes": 243639
+    },
+    {
+      "path": "research/v02_credit_sensitivity_10000/seed_0004.json",
+      "git_blob_sha": "7e55ce21da6dd4d2d46506a3ab85098c578023a4",
+      "bytes": 243617
+    },
+    {
+      "path": "research/v02_credit_sensitivity_10000/seed_0005.json",
+      "git_blob_sha": "f301553e6d94e572de8310f38846ff58997fb000",
+      "bytes": 243592
+    },
+    {
+      "path": "research/v02_credit_sensitivity_10000/seed_0006.json",
+      "git_blob_sha": "198cc482bccd43fbbb9ba1230352225ae558c084",
+      "bytes": 243623
+    },
+    {
+      "path": "research/v02_credit_sensitivity_10000/seed_0007.json",
+      "git_blob_sha": "d789c34e594bc56fac0769a143c492a32fa6ad1c",
+      "bytes": 243586
+    },
+    {
+      "path": "research/v02_credit_sensitivity_10000/seed_0008.json",
+      "git_blob_sha": "0859595c187d96de3f8cda2a228328502198ffac",
+      "bytes": 243637
+    },
+    {
+      "path": "research/v02_credit_sensitivity_10000/summary.json",
+      "git_blob_sha": "3c337c84f88494cde5d5b498f3feb20d3255b2ca",
+      "bytes": 16338
+    },
+    {
+      "path": "research/v02_credit_sensitivity_experiment.md",
+      "git_blob_sha": "41906830cec6635c6337aff599bb57f2f9600701",
+      "bytes": 7210
+    },
+    {
+      "path": "research/v02_demand_contraction_experiment.md",
+      "git_blob_sha": "76cac6e2f5846be8604b15ed60a6ff24afb1fabd",
+      "bytes": 5770
+    },
+    {
+      "path": "research/v02_demand_diagnostics/summary.json",
+      "git_blob_sha": "5c49a93025824a1d909e2f485219617df6c23e0e",
+      "bytes": 38733
+    },
+    {
+      "path": "research/v02_demand_diagnostics_raw.zip",
+      "git_blob_sha": "10850eaecd68977ba45bc98c5357129ef7be41d7",
+      "bytes": 332923
+    },
+    {
+      "path": "research/v02_firm_lifecycle_12seed/summary.json",
+      "git_blob_sha": "18a0a316f8fef66d3c47a8c1604bde347db22e60",
+      "bytes": 691
+    },
+    {
+      "path": "research/v02_firm_lifecycle_12seed_raw.tar.xz",
+      "git_blob_sha": "1dd4fe258cf133a7897338c29dedcdf067d09ddf",
+      "bytes": 3160
+    },
+    {
+      "path": "research/v02_firm_lifecycle_experiment.md",
+      "git_blob_sha": "cb15d02b410a7a36df3dc09bc6abca92db292e98",
+      "bytes": 3588
+    },
+    {
+      "path": "research/v02_market_ablation_12/cheapest_only/cheapest_only_periods.csv",
+      "git_blob_sha": "7885123d70c0f5221b195f505e2d0d563f833f05",
+      "bytes": 61757
+    },
+    {
+      "path": "research/v02_market_ablation_12/cheapest_only/cheapest_only_scenario.json",
+      "git_blob_sha": "787450cfb749039240ae5ba6aa27ff2a7d9760b5",
+      "bytes": 1839
+    },
+    {
+      "path": "research/v02_market_ablation_12/cheapest_only/metadata.json",
+      "git_blob_sha": "06fb75a33f7809dbeef9a4db47fe678b71a65e9d",
+      "bytes": 656
+    },
+    {
+      "path": "research/v02_market_ablation_12/cheapest_only/summary.json",
+      "git_blob_sha": "179696e71a98bd8ca6d1b7ccc4827797c19db9bd",
+      "bytes": 3733
+    },
+    {
+      "path": "research/v02_market_ablation_12/combined_analysis.json",
+      "git_blob_sha": "cf4f1da1931e328d95471a54c22370576fdb4e67",
+      "bytes": 63081
+    },
+    {
+      "path": "research/v02_market_ablation_12/favorite_first/favorite_first_periods.csv",
+      "git_blob_sha": "084f4c84ed5f2618ae7d1d2624e36eb009b03466",
+      "bytes": 57190
+    },
+    {
+      "path": "research/v02_market_ablation_12/favorite_first/favorite_first_scenario.json",
+      "git_blob_sha": "a11b822553bfda739c76e5fb540423eb158a5eca",
+      "bytes": 1840
+    },
+    {
+      "path": "research/v02_market_ablation_12/favorite_first/metadata.json",
+      "git_blob_sha": "eaf6aa9dbbce69c0bbd7f3d43856f3a4561acfca",
+      "bytes": 657
+    },
+    {
+      "path": "research/v02_market_ablation_12/favorite_first/summary.json",
+      "git_blob_sha": "16317c77a030c66a37fdd857cf874b513d7ec53d",
+      "bytes": 3762
+    },
+    {
+      "path": "research/v02_market_ablation_12/fixed_prices/fixed_prices_periods.csv",
+      "git_blob_sha": "40f95b6bfe243c51216b6e766e0af4b7ece559f3",
+      "bytes": 51575
+    },
+    {
+      "path": "research/v02_market_ablation_12/fixed_prices/fixed_prices_scenario.json",
+      "git_blob_sha": "d6570ddacd72c3751ab03471ba99cde0826473a7",
+      "bytes": 1832
+    },
+    {
+      "path": "research/v02_market_ablation_12/fixed_prices/metadata.json",
+      "git_blob_sha": "3628cc2053702a82b2c408efda10900207848ec0",
+      "bytes": 656
+    },
+    {
+      "path": "research/v02_market_ablation_12/fixed_prices/summary.json",
+      "git_blob_sha": "9748da3ed8818c5160ae4d46f05f3081601805c7",
+      "bytes": 3502
+    },
+    {
+      "path": "research/v02_market_ablation_12/golden_reference_audit.json",
+      "git_blob_sha": "e9f7876c96575c9dc044d4bde793362083afb1e9",
+      "bytes": 312
+    },
+    {
+      "path": "research/v02_market_ablation_12/household_id_ration/household_id_ration_periods.csv",
+      "git_blob_sha": "b846e18001e8007110b8db9ab6bb2755f636ce3b",
+      "bytes": 60202
+    },
+    {
+      "path": "research/v02_market_ablation_12/household_id_ration/household_id_ration_scenario.json",
+      "git_blob_sha": "7bc75148b3f1fd09019f66be217abcb7964047b9",
+      "bytes": 1848
+    },
+    {
+      "path": "research/v02_market_ablation_12/household_id_ration/metadata.json",
+      "git_blob_sha": "c7dbc985ae3fd9ee4cf7789c4570ac34336be69d",
+      "bytes": 657
+    },
+    {
+      "path": "research/v02_market_ablation_12/household_id_ration/summary.json",
+      "git_blob_sha": "860acd24cc3102a67272046e45e263c787e2483c",
+      "bytes": 3719
+    },
+    {
+      "path": "research/v02_market_ablation_12/reference/metadata.json",
+      "git_blob_sha": "1bd403be9ee4037e9c67520f43ce2adca322b715",
+      "bytes": 657
+    },
+    {
+      "path": "research/v02_market_ablation_12/reference/reference_periods.csv",
+      "git_blob_sha": "4d3f48877f336ccb58c28413d447538c476e7e3e",
+      "bytes": 60303
+    },
+    {
+      "path": "research/v02_market_ablation_12/reference/reference_scenario.json",
+      "git_blob_sha": "9efe9ea40f48690b42657d3fb238e0ad4e8186eb",
+      "bytes": 1832
+    },
+    {
+      "path": "research/v02_market_ablation_12/reference/summary.json",
+      "git_blob_sha": "0a06905c60d8bc32f990c3de2322b334a735416d",
+      "bytes": 3748
+    },
+    {
+      "path": "research/v02_market_ablation_12/stationary_hiring/metadata.json",
+      "git_blob_sha": "49ecb805bd286f103fe5c975306e75d7748c0d4c",
+      "bytes": 657
+    },
+    {
+      "path": "research/v02_market_ablation_12/stationary_hiring/stationary_hiring_periods.csv",
+      "git_blob_sha": "b0d4f8b4b34c07194a57b521f586e3858ee772d8",
+      "bytes": 58242
+    },
+    {
+      "path": "research/v02_market_ablation_12/stationary_hiring/stationary_hiring_scenario.json",
+      "git_blob_sha": "1b9d0cbb7e07a536f71781bb238c45386d551d4d",
+      "bytes": 1842
+    },
+    {
+      "path": "research/v02_market_ablation_12/stationary_hiring/summary.json",
+      "git_blob_sha": "70c4762546ab02e89e2c2e2baa08ec3cbb240bd8",
+      "bytes": 3756
+    },
+    {
+      "path": "research/v02_market_ablation_experiment.md",
+      "git_blob_sha": "71474cdde800f5e23c6292d97dd41de1a1932e57",
+      "bytes": 5631
+    },
+    {
+      "path": "research/v02_market_density_10000_experiment.md",
+      "git_blob_sha": "a34451e08e6e796e3f71d81284b144d558e26191",
+      "bytes": 4152
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b0p0h0_metadata.json",
+      "git_blob_sha": "16472726d2f967221ce8e65baa3e53d269431282",
+      "bytes": 1250
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b0p0h0_periods.csv",
+      "git_blob_sha": "b7bc5e05d0a1c2749b7856c184c43a359f9b30c4",
+      "bytes": 40140
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b0p0h0_scenario.json",
+      "git_blob_sha": "e771595da2284af8e95e750792daeaab5d4afce5",
+      "bytes": 1823
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b0p0h1_metadata.json",
+      "git_blob_sha": "b04c58e23e11f739b51bd31d6546aededd136b87",
+      "bytes": 1250
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b0p0h1_periods.csv",
+      "git_blob_sha": "9a4f54fdad66d2ec54cff8e899028985751be86e",
+      "bytes": 38933
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b0p0h1_scenario.json",
+      "git_blob_sha": "ffb670e5c4d0f9ff4a09168642ad6060b513bd5f",
+      "bytes": 1825
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b0p1h0_metadata.json",
+      "git_blob_sha": "333e9338b7b0023d5d6b15acac4db5306daece9a",
+      "bytes": 1250
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b0p1h0_periods.csv",
+      "git_blob_sha": "8b86a998aecd879c16550148a76377c2b0fdcaba",
+      "bytes": 34518
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b0p1h0_scenario.json",
+      "git_blob_sha": "2b5c9fab22fb605c12ca9df56383a338d8e9f73e",
+      "bytes": 1822
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b0p1h1_metadata.json",
+      "git_blob_sha": "00d1dc294223184691722d9b1319de48c6d79708",
+      "bytes": 1250
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b0p1h1_periods.csv",
+      "git_blob_sha": "f5002ddb8ca02c3bfe0f270a99a09326c821485b",
+      "bytes": 34346
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b0p1h1_scenario.json",
+      "git_blob_sha": "9a285bd07ad9d95744636cd07745b8f23c473b74",
+      "bytes": 1824
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b1p0h0_metadata.json",
+      "git_blob_sha": "2e20950f7d3549706f9b8bf089557faa9a6f81d0",
+      "bytes": 1250
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b1p0h0_periods.csv",
+      "git_blob_sha": "c28797e3a0b2b55ccc48433782e9a7169d5c1676",
+      "bytes": 38168
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b1p0h0_scenario.json",
+      "git_blob_sha": "9f0e2e360e7f878fe69a0db6105d8bea3d2518b5",
+      "bytes": 1826
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b1p0h1_metadata.json",
+      "git_blob_sha": "62463296fd93f5accf530bb256264dd229d8cf81",
+      "bytes": 1249
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b1p0h1_periods.csv",
+      "git_blob_sha": "453b7536f013fdd0736b4e70d8503ee7fedaadfe",
+      "bytes": 37492
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b1p0h1_scenario.json",
+      "git_blob_sha": "ea7eb431606ff5b1a39cec22c94554cc90015e52",
+      "bytes": 1828
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b1p1h0_metadata.json",
+      "git_blob_sha": "564586b5914f9295bc7ec7a9082d8746b58ec9e8",
+      "bytes": 1250
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b1p1h0_periods.csv",
+      "git_blob_sha": "ba41a9b6d8b60c82553b86297313545b7a06f43a",
+      "bytes": 34171
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b1p1h0_scenario.json",
+      "git_blob_sha": "dc233eeb7ba67c9d4b49d850de4a65050e377142",
+      "bytes": 1825
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b1p1h1_metadata.json",
+      "git_blob_sha": "af96993b56d421abdbf87dafdc6e3e56ccaa3d3a",
+      "bytes": 1248
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b1p1h1_periods.csv",
+      "git_blob_sha": "fe44312e86a22c57010e3d61c7043bf1a02fa3bb",
+      "bytes": 33212
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/b1p1h1_scenario.json",
+      "git_blob_sha": "d0bacbdb8fccf28a32655faa762d666c983aa374",
+      "bytes": 1827
+    },
+    {
+      "path": "research/v02_market_factorial_8seed/factorial_analysis.json",
+      "git_blob_sha": "aa82b81c751a01590975685365443c6475b2a3d2",
+      "bytes": 83639
+    },
+    {
+      "path": "research/v02_market_factorial_experiment.md",
+      "git_blob_sha": "dda30948233aa6bf3913956d584a03f01383cfd0",
+      "bytes": 7998
+    },
+    {
+      "path": "research/v02_market_partition_30/metadata.json",
+      "git_blob_sha": "39545f79975905e1a3d3e0ab4ab30b8bc80d5528",
+      "bytes": 526
+    },
+    {
+      "path": "research/v02_market_partition_30/periods.csv",
+      "git_blob_sha": "059252df8a849db14b63bca64fe8e2b598a91492",
+      "bytes": 59197
+    },
+    {
+      "path": "research/v02_market_partition_30/summary.json",
+      "git_blob_sha": "53857955dd0d23176e255317b8c801805cfe414c",
+      "bytes": 3181
+    },
+    {
+      "path": "research/v02_matched_market_30/metadata.json",
+      "git_blob_sha": "74f756c64abb3a85d2546ed5e7bd84f9a9d00397",
+      "bytes": 5741
+    },
+    {
+      "path": "research/v02_matched_market_30/periods.csv",
+      "git_blob_sha": "1ffee790740d80e42d82d85c6923db636bebbf13",
+      "bytes": 276427
+    },
+    {
+      "path": "research/v02_matched_market_30/scenario_seed1.json",
+      "git_blob_sha": "95f78a8defb3ed182ea9675bfe7511c7affcb804",
+      "bytes": 1923
+    },
+    {
+      "path": "research/v02_matched_market_30/summary.json",
+      "git_blob_sha": "00668455c5658ec90535f6ff9adf6726748a8980",
+      "bytes": 17107
+    },
+    {
+      "path": "research/v02_matched_market_access_experiment.md",
+      "git_blob_sha": "8975368512d59ebfaf208e2feb1ee3f6e34648ae",
+      "bytes": 4193
+    },
+    {
+      "path": "research/v02_physical_ledger_20/summary.json",
+      "git_blob_sha": "39164bf70f9c1ecb9a37f64c6a238bbc25b944c7",
+      "bytes": 110956
+    },
+    {
+      "path": "research/v02_physical_ledger_experiment.md",
+      "git_blob_sha": "33d57280b29f7e8eca33dadcdf9397f8667b4441",
+      "bytes": 2947
+    },
+    {
+      "path": "research/v02_population_normalization_experiment.md",
+      "git_blob_sha": "5136823a5bf61d9c58da782f7a69d13f5b766b09",
+      "bytes": 8712
+    },
+    {
+      "path": "research/v02_population_normalized_1000/initial_audit.json",
+      "git_blob_sha": "6d85864e0e7c348ee808328c6dce81d28f602703",
+      "bytes": 5469
+    },
+    {
+      "path": "research/v02_population_normalized_1000/metadata.json",
+      "git_blob_sha": "47821d9de5fbadbf05e7307341d22d7ac32c97c5",
+      "bytes": 446
+    },
+    {
+      "path": "research/v02_population_normalized_1000/o03_s00_periods.csv",
+      "git_blob_sha": "9f07e98e6211cb56d5bb356a8375726e08772975",
+      "bytes": 82660
+    },
+    {
+      "path": "research/v02_population_normalized_1000/o03_s15_periods.csv",
+      "git_blob_sha": "d7ba15921f14fe56410b447d28d7cf8ab5f7f360",
+      "bytes": 86344
+    },
+    {
+      "path": "research/v02_population_normalized_1000/o03_s30_periods.csv",
+      "git_blob_sha": "058b7c3754a79372e9e0e217b47de1b2c407a3f6",
+      "bytes": 86852
+    },
+    {
+      "path": "research/v02_population_normalized_1000/o08_s00_periods.csv",
+      "git_blob_sha": "ac01342ec0d04eee6ef686bc31fa9ce8f33054ca",
+      "bytes": 82694
+    },
+    {
+      "path": "research/v02_population_normalized_1000/o08_s15_periods.csv",
+      "git_blob_sha": "aa0571aa897b2607ee0560bc12b05a10a2ec86d9",
+      "bytes": 86266
+    },
+    {
+      "path": "research/v02_population_normalized_1000/o08_s30_periods.csv",
+      "git_blob_sha": "7da4f47569ec17f243f03a6a9018db971a5b83ac",
+      "bytes": 86925
+    },
+    {
+      "path": "research/v02_population_normalized_1000/paired_contrasts.json",
+      "git_blob_sha": "c2ba37c19d09b6bb32733bd65140edf2af594d75",
+      "bytes": 2847
+    },
+    {
+      "path": "research/v02_population_normalized_1000/summary.json",
+      "git_blob_sha": "79b2d6844b9f1e7b356263d5c32a6be800b19be4",
+      "bytes": 10261
+    },
+    {
+      "path": "research/v02_population_normalized_10000/initial_audit.json",
+      "git_blob_sha": "68acf5cfe353779df2d1b8c44cdbc971024bcc19",
+      "bytes": 5487
+    },
+    {
+      "path": "research/v02_population_normalized_10000/metadata.json",
+      "git_blob_sha": "941d993daebb0188c2afd124ac80c8d17e90e30d",
+      "bytes": 448
+    },
+    {
+      "path": "research/v02_population_normalized_10000/o03_s00_periods.csv",
+      "git_blob_sha": "fbe3c6e0f03cc95f933bdfda1c5e0fae3ff66582",
+      "bytes": 88964
+    },
+    {
+      "path": "research/v02_population_normalized_10000/o03_s15_periods.csv",
+      "git_blob_sha": "034a149cb7bc137bb79439237992005c721155e5",
+      "bytes": 93723
+    },
+    {
+      "path": "research/v02_population_normalized_10000/o03_s30_periods.csv",
+      "git_blob_sha": "541b4d549fb79a67508d30ddb11b9adbe15050e8",
+      "bytes": 93866
+    },
+    {
+      "path": "research/v02_population_normalized_10000/o08_s00_periods.csv",
+      "git_blob_sha": "da5e1bbd4f9f6d1c9a640e33bdfb5c5d2deb02c8",
+      "bytes": 89112
+    },
+    {
+      "path": "research/v02_population_normalized_10000/o08_s15_periods.csv",
+      "git_blob_sha": "38336dd1f1eb602db80aab0ee5ede838f9202ce7",
+      "bytes": 93913
+    },
+    {
+      "path": "research/v02_population_normalized_10000/o08_s30_periods.csv",
+      "git_blob_sha": "26f14017a6c4f083061c070e4e170a0a1a4029ba",
+      "bytes": 94125
+    },
+    {
+      "path": "research/v02_population_normalized_10000/paired_contrasts.json",
+      "git_blob_sha": "d0288d3613a3ac7286a94449daba904198322eed",
+      "bytes": 2815
+    },
+    {
+      "path": "research/v02_population_normalized_10000/summary.json",
+      "git_blob_sha": "26b59f1d1919cb58db0144ec7e745cef88427193",
+      "bytes": 10223
+    },
+    {
+      "path": "research/v02_price_hiring_10000_72/summary.json",
+      "git_blob_sha": "1c7e25ff2cb9c6ea2a05ddd49f3f7abf36cc954a",
+      "bytes": 57558
+    },
+    {
+      "path": "research/v02_price_hiring_10000_72_raw.tar.xz",
+      "git_blob_sha": "385fa51287dc1eff857bdcafdda1b82da979f3cb",
+      "bytes": 258120
+    },
+    {
+      "path": "research/v02_price_hiring_2000_72/summary.json",
+      "git_blob_sha": "b6b8539572dcf9fdfd4dd3bbde341b8d90930a3d",
+      "bytes": 57146
+    },
+    {
+      "path": "research/v02_price_hiring_2000_72_raw.tar.xz",
+      "git_blob_sha": "c89b0222475b60a394ae8330f06033c2ae32daf0",
+      "bytes": 244444
+    },
+    {
+      "path": "research/v02_price_hiring_stability_experiment.md",
+      "git_blob_sha": "3f74c1b4ebf0e9790ad3ec34cfeb88fd54a6c75c",
+      "bytes": 6744
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f10_s001.csv",
+      "git_blob_sha": "3c16525d1effb1e923de6383fcb35678d2d3f7f4",
+      "bytes": 8769
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f10_s001.json",
+      "git_blob_sha": "022e6f976d6ebe1db4ab00f50f410ec16bb0e97a",
+      "bytes": 496
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f10_s002.csv",
+      "git_blob_sha": "35799b1f0da767788dbae45e09d72e925901c606",
+      "bytes": 8794
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f10_s002.json",
+      "git_blob_sha": "ef57141af371116f8ce9d699f1571e6bba8a911c",
+      "bytes": 497
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f10_s003.csv",
+      "git_blob_sha": "e37858353657d0854dd060ea5908d3dd9ef6c5d0",
+      "bytes": 8766
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f10_s003.json",
+      "git_blob_sha": "cc324dbb2321dce55d09943c1ab97508801b20aa",
+      "bytes": 496
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f10_s004.csv",
+      "git_blob_sha": "7c7059820ca9a144d15e10af79ad096a05708f7c",
+      "bytes": 8765
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f10_s004.json",
+      "git_blob_sha": "37098883baa3a333725cd86060f2f2e22cbd3e74",
+      "bytes": 496
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f10_s005.csv",
+      "git_blob_sha": "cc0f54534558b10c0c5f4cf721568d946b932634",
+      "bytes": 8761
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f10_s005.json",
+      "git_blob_sha": "8901b4540ed2d705933fcff04805b2b5fef45e13",
+      "bytes": 496
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f10_s006.csv",
+      "git_blob_sha": "825ed794e396f7ec984a8229dd8fe7ff2c06ebd7",
+      "bytes": 8682
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f10_s006.json",
+      "git_blob_sha": "5957bc8d369fa0dcc298db8a487e5eba861ebf84",
+      "bytes": 496
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f10_s007.csv",
+      "git_blob_sha": "d99929e5358b2df02c2aa482f686a0783a091f0d",
+      "bytes": 8767
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f10_s007.json",
+      "git_blob_sha": "3c7a11ec0238b6dc1b8787a8f97ce7f3298e5dc7",
+      "bytes": 496
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f10_s008.csv",
+      "git_blob_sha": "9439c17879e70dbe717cc46c1e00f0783ac6ba71",
+      "bytes": 8793
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f10_s008.json",
+      "git_blob_sha": "d069432ad823853c6522da566683f8b3aed0be32",
+      "bytes": 496
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f20_s001.csv",
+      "git_blob_sha": "1e554ba9556fe2f42153a7a343b72aad15385416",
+      "bytes": 8857
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f20_s001.json",
+      "git_blob_sha": "205b59aab9631e7a9979c6d0352739b17b2c24b7",
+      "bytes": 496
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f20_s002.csv",
+      "git_blob_sha": "7e4557b003b6326ba8bf1d3cf2c3c2ac8c5e0ebb",
+      "bytes": 8865
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f20_s002.json",
+      "git_blob_sha": "99d675f8ceda8d8d6ee5193f2075bfc037a56f53",
+      "bytes": 496
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f20_s003.csv",
+      "git_blob_sha": "b177652771cf49d0da1bff26d80288e9866e8a0a",
+      "bytes": 8873
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f20_s003.json",
+      "git_blob_sha": "53a82cff1dd6f490ff3217b624456c544b187285",
+      "bytes": 496
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f20_s004.csv",
+      "git_blob_sha": "ccf43bf427f8ce3fe015f8addde5d4dccc38a69e",
+      "bytes": 8859
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f20_s004.json",
+      "git_blob_sha": "ec80680c367fa9e71e5c3ae270e8813b550a643b",
+      "bytes": 496
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f20_s005.csv",
+      "git_blob_sha": "20974f5bb340b48f72689528b5767129db6d97f9",
+      "bytes": 8856
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f20_s005.json",
+      "git_blob_sha": "80b6f9e016941fe5ef5ff8f9a0af57822fc22258",
+      "bytes": 496
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f20_s006.csv",
+      "git_blob_sha": "085f0ec93d37b26eb6e51176d93bdf5d448ce5b3",
+      "bytes": 8871
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f20_s006.json",
+      "git_blob_sha": "8e359e08f59ba86449f6e7bf8ced1ebd855150c7",
+      "bytes": 496
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f20_s007.csv",
+      "git_blob_sha": "f773e5fbc51800150e37d69f08ab9f4e07a15e82",
+      "bytes": 8853
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f20_s007.json",
+      "git_blob_sha": "54237b12127a314a7a3316c6a09c9a205a21c629",
+      "bytes": 497
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f20_s008.csv",
+      "git_blob_sha": "af18280688076bb8078dc1504ef302ce2c34c48d",
+      "bytes": 8849
+    },
+    {
+      "path": "research/v02_region_density_10000/shards/f20_s008.json",
+      "git_blob_sha": "446f74494c7a02ae5728b97ab896ba342704e1f3",
+      "bytes": 496
+    },
+    {
+      "path": "research/v02_region_density_10000/summary.json",
+      "git_blob_sha": "05c3b35665d01e32ce8a17b1256ca2c9f74adbe9",
+      "bytes": 15641
+    },
+    {
+      "path": "research/v02_region_information_1000/metadata.json",
+      "git_blob_sha": "0058c2f15fb9b3469f746f7d021b4d97381c5a7a",
+      "bytes": 17197
+    },
+    {
+      "path": "research/v02_region_information_1000/periods.csv",
+      "git_blob_sha": "82e831dba440c310834fe1699b279445d1074120",
+      "bytes": 538635
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0001.csv",
+      "git_blob_sha": "470b896ec49be4d0201c01b0bea024d541225a0f",
+      "bytes": 18071
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0001.json",
+      "git_blob_sha": "49d4c4b318d65457e3462b0a70b3cec65fb7bda0",
+      "bytes": 515
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0002.csv",
+      "git_blob_sha": "4d7e7d324e39b90a5e8ff1d8979df65122d9d3f8",
+      "bytes": 17867
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0002.json",
+      "git_blob_sha": "dcfd2b719a9d5e1c76ceb49837c3e12c1e21f0e0",
+      "bytes": 515
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0003.csv",
+      "git_blob_sha": "5d41414870e64101134b2036365148e73cd216fe",
+      "bytes": 18051
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0003.json",
+      "git_blob_sha": "be38cb36029e4d1e924683d5d85c54fa7c2fa12c",
+      "bytes": 514
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0004.csv",
+      "git_blob_sha": "67318027cfedc455dba2d87bad1400155bea2333",
+      "bytes": 18026
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0004.json",
+      "git_blob_sha": "67c229bea02818d3484d19264a58fd5012eb80ad",
+      "bytes": 514
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0005.csv",
+      "git_blob_sha": "de0551042c01d1c1b65990565e0b1cecec993a8d",
+      "bytes": 18074
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0005.json",
+      "git_blob_sha": "c86d67df27c05793ddb1e1dfd706ac199776c592",
+      "bytes": 515
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0006.csv",
+      "git_blob_sha": "70d5058225b8ea84e2b80c6d3ebb1874de5241aa",
+      "bytes": 18003
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0006.json",
+      "git_blob_sha": "fb9ddf222ad6278b4450aa41f9ee06ea36f37494",
+      "bytes": 515
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0007.csv",
+      "git_blob_sha": "a38dafcaf9b830f62b36d19d45871b71a6a060fb",
+      "bytes": 18053
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0007.json",
+      "git_blob_sha": "cd3943f93c38bd176926b460443049b4111d94e4",
+      "bytes": 515
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0008.csv",
+      "git_blob_sha": "2a40005eed9cdd34edd8c42baf87f578b0e02bcd",
+      "bytes": 17985
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0008.json",
+      "git_blob_sha": "07f40356bb7165b54036d140023c134bdb8a194a",
+      "bytes": 514
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0009.csv",
+      "git_blob_sha": "d77b1098962f6f7d483179022da90e04c5e63128",
+      "bytes": 18016
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0009.json",
+      "git_blob_sha": "b46c4ffb000ca7805020763a99b5273cc46b0d3b",
+      "bytes": 514
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0010.csv",
+      "git_blob_sha": "1ba528c93dfc25d6585abe1b764bb17baf49ed23",
+      "bytes": 18198
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0010.json",
+      "git_blob_sha": "5104b8289351604c20c9f8356e4af041e3fc319f",
+      "bytes": 516
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0011.csv",
+      "git_blob_sha": "7ed47bd34e21c8aa07c7051264a0ccddb1caa816",
+      "bytes": 18220
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0011.json",
+      "git_blob_sha": "7a9177f782feea0bf4c1769527db43d772249a89",
+      "bytes": 515
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0012.csv",
+      "git_blob_sha": "4265ead419fd1e23d27a1d8b59ff2e0ef3d53a56",
+      "bytes": 18237
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0012.json",
+      "git_blob_sha": "eb37ea2058b0f728f673fe7212a1cd12f697f254",
+      "bytes": 516
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0013.csv",
+      "git_blob_sha": "36d15e14995fa253d9aa550860e51c736fa57e4a",
+      "bytes": 18212
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0013.json",
+      "git_blob_sha": "e9cf2d1dae14acdcaefd23c8db2d2b50e95b65c2",
+      "bytes": 515
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0014.csv",
+      "git_blob_sha": "ac1b5e813c6af5b5a8330cad388ea3edd50e0220",
+      "bytes": 18174
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0014.json",
+      "git_blob_sha": "e91c81b3cbd936538b1892909a6860dbe7993321",
+      "bytes": 516
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0015.csv",
+      "git_blob_sha": "fd048ee85808c9ba0f4b8aca81c180f2a5e3fc9f",
+      "bytes": 18272
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0015.json",
+      "git_blob_sha": "26d25758f6abd5e3c1793ed1c2cc97485329f607",
+      "bytes": 515
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0016.csv",
+      "git_blob_sha": "b6c7339de543fb5c92dde8cd3f17213882572027",
+      "bytes": 18203
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0016.json",
+      "git_blob_sha": "35485170c6d87457adf70b3be9ec306471ab08a5",
+      "bytes": 516
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0017.csv",
+      "git_blob_sha": "d78095fa5798d002e3d39929272df74dcf1d94b5",
+      "bytes": 18228
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0017.json",
+      "git_blob_sha": "df44aa615e4ef50737d17d98af6f77012ceb9632",
+      "bytes": 516
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0018.csv",
+      "git_blob_sha": "278c779e9f94be75b3a1a5bf7f474cfc5ed0608e",
+      "bytes": 18193
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0018.json",
+      "git_blob_sha": "bbc7d8da8a2eb69b8b1113be4674a4ab1996bb3b",
+      "bytes": 516
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0019.csv",
+      "git_blob_sha": "3866e85e7f29c520371fc19ffce4489e5f912fc6",
+      "bytes": 18229
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0019.json",
+      "git_blob_sha": "d89c35b08caf720e80c9e7749eacff85ec2ff1aa",
+      "bytes": 514
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0020.csv",
+      "git_blob_sha": "53348753f073dec260baf6c65fa9f112c816a4ef",
+      "bytes": 18242
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0020.json",
+      "git_blob_sha": "8aa96b0ff820fb26c187fc5fc425ac71226b7db9",
+      "bytes": 515
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0021.csv",
+      "git_blob_sha": "5d8c289fc480da7b006cedfe2a26348656c84f5c",
+      "bytes": 18213
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0021.json",
+      "git_blob_sha": "3ebd7b510cae4939d564d47adc938c699986ce35",
+      "bytes": 516
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0022.csv",
+      "git_blob_sha": "14d139c41f4367a3a5732b8b10db5ae61eccd113",
+      "bytes": 18230
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0022.json",
+      "git_blob_sha": "bda6cde81ab2f1c36865cb8527fd67dcf665f9e3",
+      "bytes": 516
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0023.csv",
+      "git_blob_sha": "06deabacf78db3cf3455278709dac64823633bd5",
+      "bytes": 18247
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0023.json",
+      "git_blob_sha": "8227819cbbd50db830974b717977b785d2077530",
+      "bytes": 515
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0024.csv",
+      "git_blob_sha": "8de507c993f30ee4bf9213a9da44ecfe4b20d318",
+      "bytes": 18270
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0024.json",
+      "git_blob_sha": "679997c410b8b48336dafc8ac51d232cb375b11e",
+      "bytes": 516
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0025.csv",
+      "git_blob_sha": "417d77c926cc983ae21b5b43db3b25e68341b312",
+      "bytes": 18184
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0025.json",
+      "git_blob_sha": "ea2377e133ef58c6f8612e466d1e0b12454fb6b9",
+      "bytes": 515
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0026.csv",
+      "git_blob_sha": "269ba16cf1e5bf14a58a7d55ed98af584ce7ad83",
+      "bytes": 18219
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0026.json",
+      "git_blob_sha": "509974e2faaf8abac1f834f0c620b18cfc9743bb",
+      "bytes": 516
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0027.csv",
+      "git_blob_sha": "250ba25c414cfbec3af52cb6a1b99b54316ed7d0",
+      "bytes": 18195
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0027.json",
+      "git_blob_sha": "d016d2e16b30e0955b4f88e2d3edb47998b12dff",
+      "bytes": 516
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0028.csv",
+      "git_blob_sha": "ca9ffbba777be3fa47a0a809e91516779365a89d",
+      "bytes": 18223
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0028.json",
+      "git_blob_sha": "130ca681a236b5ac35021dc51f4e27f184a40c37",
+      "bytes": 516
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0029.csv",
+      "git_blob_sha": "3ab0b60455b26ea33fb2052a0f1cc07009c34c03",
+      "bytes": 18213
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0029.json",
+      "git_blob_sha": "82f7944d8a9f849de7d960be1be78ac9705a6292",
+      "bytes": 516
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0030.csv",
+      "git_blob_sha": "e8420c4762ed7dc948209ac69c3a1056dcce30d5",
+      "bytes": 18206
+    },
+    {
+      "path": "research/v02_region_information_1000/shards/seed_0030.json",
+      "git_blob_sha": "ba789511f83e9088e93224b20f5ba6b0ff9068a9",
+      "bytes": 516
+    },
+    {
+      "path": "research/v02_region_information_1000/summary.json",
+      "git_blob_sha": "9362e0a6a6800b7e22a96d9fab0abffee7a13e30",
+      "bytes": 33633
+    },
+    {
+      "path": "research/v02_region_information_10000_smoke/metadata.json",
+      "git_blob_sha": "5c527ff0af0f6f2fc78cca5eda31644542c5f3aa",
+      "bytes": 1281
+    },
+    {
+      "path": "research/v02_region_information_10000_smoke/periods.csv",
+      "git_blob_sha": "07c3170ea664e35f8bcb148eb1bcff2ee97779fb",
+      "bytes": 4790
+    },
+    {
+      "path": "research/v02_region_information_10000_smoke/shards/seed_0001.csv",
+      "git_blob_sha": "b10402ffef763e2f28c5e49a4ea04a20d5e9fcfd",
+      "bytes": 2507
+    },
+    {
+      "path": "research/v02_region_information_10000_smoke/shards/seed_0001.json",
+      "git_blob_sha": "7af325d8f05c30be0443cf28d60bf9f652ec8002",
+      "bytes": 514
+    },
+    {
+      "path": "research/v02_region_information_10000_smoke/shards/seed_0002.csv",
+      "git_blob_sha": "b5c6a772b0613580a5daa8ada78e75c48c09aed8",
+      "bytes": 2494
+    },
+    {
+      "path": "research/v02_region_information_10000_smoke/shards/seed_0002.json",
+      "git_blob_sha": "ca3127eb1fa72106a1318f1fef6c9207fb0954de",
+      "bytes": 513
+    },
+    {
+      "path": "research/v02_region_information_10000_smoke/summary.json",
+      "git_blob_sha": "e6380c282ebb472c1c1bb30749e836da27f68497",
+      "bytes": 32856
+    },
+    {
+      "path": "research/v02_region_information_experiment.md",
+      "git_blob_sha": "bb655e27f614dfd27fc60700f6b670fd87af67de",
+      "bytes": 5942
+    },
+    {
+      "path": "research/v02_savings_ownership_experiment.md",
+      "git_blob_sha": "7ee0bfe3453cd4119373b3dddc736da75fc551f9",
+      "bytes": 8094
+    },
+    {
+      "path": "research/v02_savings_results_1000/final_period.csv",
+      "git_blob_sha": "02963b980a2dafcd4260eb379de92a29e4f44eb2",
+      "bytes": 28025
+    },
+    {
+      "path": "research/v02_savings_results_1000/metadata.json",
+      "git_blob_sha": "2322edb1999a3fe43ff8dd9fe149e2aa24ebf1b2",
+      "bytes": 1300
+    },
+    {
+      "path": "research/v02_savings_results_1000/paired_contrasts.json",
+      "git_blob_sha": "42b9600b2177e45316551f38fca6a886d88ce041",
+      "bytes": 24836
+    },
+    {
+      "path": "research/v02_savings_results_1000/summary.json",
+      "git_blob_sha": "3aa1962925ee5478c76285bea0d7ef4f27c2bfca",
+      "bytes": 11873
+    },
+    {
+      "path": "research/v02_savings_results_10000/final_period.csv",
+      "git_blob_sha": "d154a19b0fbf41e935e806337666a0fe8ac66cdd",
+      "bytes": 29447
+    },
+    {
+      "path": "research/v02_savings_results_10000/metadata.json",
+      "git_blob_sha": "725be41eabe35dde33870453111bd8cf6645f185",
+      "bytes": 1301
+    },
+    {
+      "path": "research/v02_savings_results_10000/paired_contrasts.json",
+      "git_blob_sha": "f5b8e1d8fc6bf42d5f75e7c2c63867ddedbc5fac",
+      "bytes": 25243
+    },
+    {
+      "path": "research/v02_savings_results_10000/summary.json",
+      "git_blob_sha": "0476186e20c5f8aeb35d2b567a4d9f04fe6ed0f8",
+      "bytes": 12055
+    },
+    {
+      "path": "research/v02_transaction_ledger_15/summary.json",
+      "git_blob_sha": "94909e281cbab1ed63caa66f86be81e4878b3246",
+      "bytes": 5579
+    },
+    {
+      "path": "research/v02_transaction_ledger_audit_experiment.md",
+      "git_blob_sha": "079bb7480d052caca02f03dbfc1ca224ac1acec2",
+      "bytes": 4457
+    },
+    {
+      "path": "research/verify_legacy_parity.py",
+      "git_blob_sha": "335f21d9c10b0e40cf929f6bec572502e38c34de",
+      "bytes": 2745
+    },
+    {
+      "path": "scenarios/automation_shock.json",
+      "git_blob_sha": "7b6d50e56241e86cf6df9a15b813d86b67bef4e6",
+      "bytes": 1311
+    },
+    {
+      "path": "scenarios/capital_concentrated_ownership.json",
+      "git_blob_sha": "37cb068c5fcf37568a37fe44f27a8e61b6513017",
+      "bytes": 1572
+    },
+    {
+      "path": "scenarios/capital_depreciation_only.json",
+      "git_blob_sha": "1ed3b330bd82d1fe6b92e2794bacdc13670bdba1",
+      "bytes": 1567
+    },
+    {
+      "path": "scenarios/capital_reinvestment.json",
+      "git_blob_sha": "240b2a8c95e0520c306eab83711b26e3d855aa39",
+      "bytes": 1562
+    },
+    {
+      "path": "scenarios/cost_basis_reinvestment.json",
+      "git_blob_sha": "b11dfc126f0b1bbd9a8e79144c1db05224e8ce40",
+      "bytes": 1619
+    },
+    {
+      "path": "scenarios/credit_0_resourcefee_0.json",
+      "git_blob_sha": "2e18b819330e06592525af27abb829b00fccaf39",
+      "bytes": 602
+    },
+    {
+      "path": "scenarios/credit_0_resourcefee_20.json",
+      "git_blob_sha": "d299a77432f8d4bef97bb3921ce92b1d545576a0",
+      "bytes": 604
+    },
+    {
+      "path": "scenarios/credit_1_resourcefee_0.json",
+      "git_blob_sha": "3427e1d4a6bc121ccdec112333d377178dedbb6a",
+      "bytes": 601
+    },
+    {
+      "path": "scenarios/credit_1_resourcefee_20.json",
+      "git_blob_sha": "9408580f040aaa4a081a7648e8a179f442636f61",
+      "bytes": 603
+    },
+    {
+      "path": "scenarios/credit_research_base.json",
+      "git_blob_sha": "bd62f904cc9a135aa23e6f9cfb17a32e11bc8741",
+      "bytes": 526
+    },
+    {
+      "path": "scenarios/market.json",
+      "git_blob_sha": "33b92e736b8ca568fd8d220af85eaef97134d409",
+      "bytes": 1302
+    },
+    {
+      "path": "scenarios/mixed_redistributive.json",
+      "git_blob_sha": "f7af8bcf52e9216c2de3fff01f7333a1f429e756",
+      "bytes": 1317
+    },
+    {
+      "path": "scenarios/population_normalized/o03_s00_n1000.json",
+      "git_blob_sha": "e5ed786bdb7b21faec17c361aae041776a3a4a4b",
+      "bytes": 1719
+    },
+    {
+      "path": "scenarios/population_normalized/o03_s00_n10000.json",
+      "git_blob_sha": "98e1dec5fb398f862f95d590d8e265e602be6939",
+      "bytes": 1724
+    },
+    {
+      "path": "scenarios/population_normalized/o03_s15_n1000.json",
+      "git_blob_sha": "d6dc7a34fb517f124eecb6ca473e8354840df3d0",
+      "bytes": 1720
+    },
+    {
+      "path": "scenarios/population_normalized/o03_s15_n10000.json",
+      "git_blob_sha": "5860d4024769ff86581eafed423abdb4bc8d8c4f",
+      "bytes": 1725
+    },
+    {
+      "path": "scenarios/population_normalized/o03_s30_n1000.json",
+      "git_blob_sha": "2683d9c093f8958efc67205b39cc16f745195710",
+      "bytes": 1719
+    },
+    {
+      "path": "scenarios/population_normalized/o03_s30_n10000.json",
+      "git_blob_sha": "bd75dc90e52db6c32f5ea7003fb0db9ced45834c",
+      "bytes": 1724
+    },
+    {
+      "path": "scenarios/population_normalized/o08_s00_n1000.json",
+      "git_blob_sha": "d4308ddd16c5824e15164f8c6e2c1edb0670a31e",
+      "bytes": 1719
+    },
+    {
+      "path": "scenarios/population_normalized/o08_s00_n10000.json",
+      "git_blob_sha": "c22d8bffd6ede98a7e73f1721d8821d5851b87ce",
+      "bytes": 1724
+    },
+    {
+      "path": "scenarios/population_normalized/o08_s15_n1000.json",
+      "git_blob_sha": "d6c47064db53b74ed969a6bc5762a4eaafa1c266",
+      "bytes": 1720
+    },
+    {
+      "path": "scenarios/population_normalized/o08_s15_n10000.json",
+      "git_blob_sha": "55abbe217fde226643773eb0582deffebd2da923",
+      "bytes": 1725
+    },
+    {
+      "path": "scenarios/population_normalized/o08_s30_n1000.json",
+      "git_blob_sha": "9ce154157fa4ab58d471f71ac92095b6a62fbdc4",
+      "bytes": 1719
+    },
+    {
+      "path": "scenarios/population_normalized/o08_s30_n10000.json",
+      "git_blob_sha": "c30389f57713f77fa3d32f8a691a92d57ba8a944",
+      "bytes": 1724
+    },
+    {
+      "path": "scenarios/region_information_local_shuffled_2quotes.json",
+      "git_blob_sha": "d01e48936d21171382ded228c0699b4a30b3ae36",
+      "bytes": 2070
+    },
+    {
+      "path": "scenarios/region_information_open_full.json",
+      "git_blob_sha": "4de23b05726f65200cb2db78aaab61f8a5fc2486",
+      "bytes": 2041
+    },
+    {
+      "path": "scenarios/resource_scarcity.json",
+      "git_blob_sha": "f8cbbcf255d36df9ca31f350b9461968edd03bf1",
+      "bytes": 1312
+    },
+    {
+      "path": "scenarios/savings_ownership/savings_o03_s00.json",
+      "git_blob_sha": "7851820719941ae160fd19ceeef3c0875b1a6bff",
+      "bytes": 1713
+    },
+    {
+      "path": "scenarios/savings_ownership/savings_o03_s15.json",
+      "git_blob_sha": "3e62cd142298b35db42ae1209e95ebe543f427cb",
+      "bytes": 1714
+    },
+    {
+      "path": "scenarios/savings_ownership/savings_o03_s30.json",
+      "git_blob_sha": "08c666a5779e2749bd0d699510c52ebf6ba2c556",
+      "bytes": 1713
+    },
+    {
+      "path": "scenarios/savings_ownership/savings_o08_s00.json",
+      "git_blob_sha": "2bc822fa74e779865fb4deb3b9e2bcaf92fcb693",
+      "bytes": 1713
+    },
+    {
+      "path": "scenarios/savings_ownership/savings_o08_s15.json",
+      "git_blob_sha": "24d416db02159d3c18e38b9526b4b1b07c0329b1",
+      "bytes": 1714
+    },
+    {
+      "path": "scenarios/savings_ownership/savings_o08_s30.json",
+      "git_blob_sha": "c6d8b986641f46c344cca845b5eedb62b93e163d",
+      "bytes": 1713
+    },
+    {
+      "path": "scenarios/v02_firm_lifecycle.json",
+      "git_blob_sha": "61fad49a8dba9c46be69d2928500d871de5f008a",
+      "bytes": 2151
+    },
+    {
+      "path": "scenarios/world_genesis/configured.json",
+      "git_blob_sha": "4f3221a6ad647d36b18052f2b60a950c57e4ff0b",
+      "bytes": 559
+    },
+    {
+      "path": "scenarios/world_genesis/hybrid.json",
+      "git_blob_sha": "4dc14c065946347c96c64290919077a99f5a9f3d",
+      "bytes": 757
+    },
+    {
+      "path": "scenarios/world_genesis/randomized.json",
+      "git_blob_sha": "38530052d19873dfdce846e82a30421bbea2bb63",
+      "bytes": 1301
+    },
+    {
+      "path": "src/civitas/__init__.py",
+      "git_blob_sha": "e7d353f486f5ae82483fa51153ae38cfc326c913",
+      "bytes": 69
+    },
+    {
+      "path": "src/civitas/__main__.py",
+      "git_blob_sha": "3a875eb96722d838708af128c8620534a27417d4",
+      "bytes": 54
+    },
+    {
+      "path": "src/civitas/balance_sheet.py",
+      "git_blob_sha": "2dbd96a609fc6420e794ee9d983edfaab008bfb7",
+      "bytes": 15845
+    },
+    {
+      "path": "src/civitas/cli.py",
+      "git_blob_sha": "6b15612bb531352fbdb889e74cebcf3d15171a3f",
+      "bytes": 7630
+    },
+    {
+      "path": "src/civitas/dividend_policy.py",
+      "git_blob_sha": "40f5c4ec90fcea898a47b9798d040fecba35c594",
+      "bytes": 1496
+    },
+    {
+      "path": "src/civitas/economy_costs.py",
+      "git_blob_sha": "3e1ae8ab3443bc742d94e5ee61bf0644227ea934",
+      "bytes": 1591
+    },
+    {
+      "path": "src/civitas/engine.py",
+      "git_blob_sha": "b18838e7b0bb8a06e70e03051f14231dbd2ca25c",
+      "bytes": 50531
+    },
+    {
+      "path": "src/civitas/finance.py",
+      "git_blob_sha": "c38cc8af7ed2e072c0fa95327f8165cb15f1f8cc",
+      "bytes": 5506
+    },
+    {
+      "path": "src/civitas/firm_lifecycle.py",
+      "git_blob_sha": "e361e44055acefd1f0b0299e388158eeff9b1805",
+      "bytes": 7867
+    },
+    {
+      "path": "src/civitas/firm_lifecycle_audit.py",
+      "git_blob_sha": "c4d8c36b52bf201bb8b2f4f5c59e363b3a5f0584",
+      "bytes": 5181
+    },
+    {
+      "path": "src/civitas/ledger_audit.py",
+      "git_blob_sha": "0adb230af2ee6db1fc81b65f75469d11a5ddf603",
+      "bytes": 11452
+    },
+    {
+      "path": "src/civitas/market_rules.py",
+      "git_blob_sha": "941fd14f15a9acbabeb6920507809ad8f1bb2ee0",
+      "bytes": 1609
+    },
+    {
+      "path": "src/civitas/metrics.py",
+      "git_blob_sha": "3918881e262a8ea1349d3a42639228810e05ddb7",
+      "bytes": 1955
+    },
+    {
+      "path": "src/civitas/model.py",
+      "git_blob_sha": "82273a64f12977c541e2db2fabdd3a39c66f432b",
+      "bytes": 15860
+    },
+    {
+      "path": "src/civitas/normalization.py",
+      "git_blob_sha": "9439825578cfb36da63fb4bb7e3fbfd36572d9ba",
+      "bytes": 4406
+    },
+    {
+      "path": "src/civitas/persistence.py",
+      "git_blob_sha": "4671b071a2f7e52c77f95b0064d70e98ada7f0c0",
+      "bytes": 14340
+    },
+    {
+      "path": "src/civitas/physical_audit.py",
+      "git_blob_sha": "596095308741950f330238928e4a854f4a82744a",
+      "bytes": 16006
+    },
+    {
+      "path": "src/civitas/state.py",
+      "git_blob_sha": "27f6f7d82603ff24ba9e5f18a8b4a90e44aa3f5b",
+      "bytes": 9547
+    },
+    {
+      "path": "src/civitas/world_genesis.py",
+      "git_blob_sha": "0553e6f07b5b18e633e3e1d46b64545a0a87707d",
+      "bytes": 23656
+    },
+    {
+      "path": "tests/test_balance_sheet.py",
+      "git_blob_sha": "a92dbf7d1c2c2a190c8831431a310c94650fbca5",
+      "bytes": 11867
+    },
+    {
+      "path": "tests/test_book_research.py",
+      "git_blob_sha": "cfcb1fa26cba5ba0fd7748d6e98018252cedc9f1",
+      "bytes": 1413
+    },
+    {
+      "path": "tests/test_capital.py",
+      "git_blob_sha": "d7b68dbf9c2de3fcd51a1d894e3f257fe3e8061f",
+      "bytes": 9656
+    },
+    {
+      "path": "tests/test_cost_basis_accounting.py",
+      "git_blob_sha": "5638bd4ab950a7f4bbf3b75216ffef389f37845f",
+      "bytes": 5997
+    },
+    {
+      "path": "tests/test_credit_pathways.py",
+      "git_blob_sha": "e3a5ddd0de59ac889482906c1ae8519bb6830e6a",
+      "bytes": 6457
+    },
+    {
+      "path": "tests/test_credit_sensitivity.py",
+      "git_blob_sha": "e845aa3159bb2534462c366785bf48c051661b6d",
+      "bytes": 3828
+    },
+    {
+      "path": "tests/test_demand_diagnostics.py",
+      "git_blob_sha": "79eb6728c13a46a63bb04e9524e360c6a4737156",
+      "bytes": 5141
+    },
+    {
+      "path": "tests/test_dividend_policy.py",
+      "git_blob_sha": "8a8f8f866eb87d6c017e9e6b7b6dec6a06ccd09c",
+      "bytes": 3038
+    },
+    {
+      "path": "tests/test_financial_intermediation.py",
+      "git_blob_sha": "c9e3af7759d3613d1930bcad3e205db7748285a2",
+      "bytes": 9820
+    },
+    {
+      "path": "tests/test_firm_lifecycle.py",
+      "git_blob_sha": "3f7a78450e3bf913aca6674b430fb71c47b6c093",
+      "bytes": 9923
+    },
+    {
+      "path": "tests/test_ledger_audit.py",
+      "git_blob_sha": "491ffacc3dfb6373e3f54d7d36136468ffc4f5e2",
+      "bytes": 10793
+    },
+    {
+      "path": "tests/test_market_factorial.py",
+      "git_blob_sha": "482b1bb62508c0fff61f497d923292314b79aa81",
+      "bytes": 2730
+    },
+    {
+      "path": "tests/test_market_mechanisms.py",
+      "git_blob_sha": "048114870eb336ccd02311a1e3731301d001ff40",
+      "bytes": 4575
+    },
+    {
+      "path": "tests/test_matched_market_access.py",
+      "git_blob_sha": "dde2c0d61d98c35ce185c4d7d4191add91d9553b",
+      "bytes": 7902
+    },
+    {
+      "path": "tests/test_normalization.py",
+      "git_blob_sha": "81b1229f167707b7bdb8b69efcbafcabfe9c893b",
+      "bytes": 4361
+    },
+    {
+      "path": "tests/test_physical_audit.py",
+      "git_blob_sha": "14758a9eb26556292f80dec4698c9234c3dca892",
+      "bytes": 12043
+    },
+    {
+      "path": "tests/test_price_hiring_stability.py",
+      "git_blob_sha": "64dc7ab3b8ecaef348142f09dd0ec09d3f8e29c9",
+      "bytes": 10145
+    },
+    {
+      "path": "tests/test_randomized_invariants.py",
+      "git_blob_sha": "d7b7a66b258bf82dc78d28ed53eb1adc3a728077",
+      "bytes": 2870
+    },
+    {
+      "path": "tests/test_region_density.py",
+      "git_blob_sha": "c99f6f7feb5777e4d5e497920bf191e0bca75a8b",
+      "bytes": 2018
+    },
+    {
+      "path": "tests/test_region_information.py",
+      "git_blob_sha": "6dc2280574d60c99dd6bb153c3ab947a669e7194",
+      "bytes": 7702
+    },
+    {
+      "path": "tests/test_savings_profit.py",
+      "git_blob_sha": "8fc9d82295c6e76b715a226edc9dad6acf39dcd2",
+      "bytes": 7908
+    },
+    {
+      "path": "tests/test_simulation.py",
+      "git_blob_sha": "c2caf70ff7b4460f01ab45f5dd81e99f6890c977",
+      "bytes": 7431
+    },
+    {
+      "path": "tests/test_world_genesis.py",
+      "git_blob_sha": "cb707463206a898af041654ab28a81a75ed16983",
+      "bytes": 9726
+    }
+  ]
+}
