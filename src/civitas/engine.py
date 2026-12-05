@@ -15,7 +15,7 @@ import numpy as np
 from civitas.model import Scenario
 from civitas.state import State
 from civitas.numeric import (add_at, add_nonnegative, checked_i64, exact_sum,
-                             exact_dot, floor_stock_fraction)
+                             exact_dot, floor_stock_fraction, floor_fraction)
 from civitas.economy_costs import allocated_basis, checked_add_i64
 from civitas.finance import CreditFlows, service_loans, available_credit, originate
 from civitas.market_rules import expected_sales, updated_price
@@ -359,14 +359,14 @@ class Simulation:
         # Labor-income taxes follow payroll. Government starts with zero money.
         tax_revenue = 0
         for h in np.flatnonzero(wages):
-            tax = math.floor(int(wages[h]) * c.tax_rate)
+            tax = floor_fraction(int(wages[h]), c.tax_rate)
             if tax:
                 s.transfer("household", int(h), "government", 0, tax, "wage_tax")
                 tax_revenue += tax
                 add_at(household_taxes, h, tax)
         transfer_spending = 0
         if H and tax_revenue:
-            budget = math.floor(tax_revenue * c.redistribution_share)
+            budget = floor_fraction(tax_revenue, c.redistribution_share)
             eligible = max(1, math.ceil(H * c.transfer_recipient_fraction))
             # Bottom ranked households by gross wage, stable household-ID tie-break.
             recipients = np.argsort(wages, kind="stable")[:eligible]
@@ -510,7 +510,7 @@ class Simulation:
                 target = math.ceil(int(desired_output[f]) * (1 + c.capital_target_buffer)
                                    / c.capital_output_per_unit)
                 need = max(0, target - int(s.firm_capital[f]))
-                budget = math.floor(int(s.firm_cash[f]) * c.capital_investment_budget_share)
+                budget = floor_fraction(int(s.firm_cash[f]), c.capital_investment_budget_share)
                 for supplier in suppliers:
                     if not need or (budget <= 0 and not c.credit_enabled):
                         break
@@ -584,7 +584,7 @@ class Simulation:
         for f in range(nf):
             profit = int(firm_cost_basis_earnings[f] if c.cost_basis_accounting_enabled
                          else firm_profit_proxy[f])
-            distributed = min(int(s.firm_cash[f]), math.floor(max(0, profit) * c.dividend_share))
+            distributed = min(int(s.firm_cash[f]), floor_fraction(max(0, profit), c.dividend_share))
             # The opt-in liquidator assumes zero recovery for noncash assets.
             # Preserve creditors' full outstanding principal before any owner payout.
             if getattr(c, "firm_lifecycle_enabled", False):
@@ -616,7 +616,7 @@ class Simulation:
         if c.household_savings_rate:
             net_income = wages.astype(object) - household_taxes + household_transfers + household_dividends
             for h in range(H):
-                amount = min(math.floor(int(net_income[h]) * c.household_savings_rate),
+                amount = min(floor_fraction(max(0, int(net_income[h])), c.household_savings_rate),
                              max(0, int(s.household_cash[h]) - c.household_liquidity_floor_cents))
                 if amount > 0:
                     s.transfer("household", h, "savings", h, amount, "savings_deposit")

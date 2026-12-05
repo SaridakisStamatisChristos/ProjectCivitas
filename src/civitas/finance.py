@@ -87,7 +87,11 @@ def originate(state: State, firm: int, cents: int, caps: np.ndarray,
     caps is a per-lender, per-period budget initialized by the caller. The
     transfer uses real savings; contracts + bilateral totals are recorded.
     """
-    if type(cents) is not int or cents < 0 or len(caps) != len(state.household_savings):
+    if type(firm) is not int or not 0 <= firm < len(state.firm_cash):
+        raise ValueError("unknown borrower firm")
+    if (type(cents) is not int or cents < 0 or not isinstance(caps, np.ndarray)
+            or caps.dtype != np.int64 or caps.shape != state.household_savings.shape
+            or not caps.flags.writeable or np.any(caps < 0)):
         raise ValueError("invalid requested principal or savings funding budget")
     remaining = cents
     if not remaining:

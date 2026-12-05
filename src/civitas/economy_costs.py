@@ -7,7 +7,7 @@ There is no floating arithmetic, market revaluation or invisible cash flow.
 """
 from __future__ import annotations
 
-I64_MAX = (1 << 63) - 1
+from civitas.numeric import I64_MAX, integer
 
 
 def allocated_basis(*, stock_units: int, stock_cost_cents: int, withdrawn_units: int) -> int:
@@ -30,6 +30,7 @@ def allocated_basis(*, stock_units: int, stock_cost_cents: int, withdrawn_units:
 
 def checked_add_i64(old: int, added: int) -> int:
     """Reject overflow before writing back to a NumPy int64 account."""
+    old, added = integer(old), integer(added)
     if old < 0 or added < 0 or old + added > I64_MAX:
         raise OverflowError("historical cost basis cannot fit signed int64")
     return old + added

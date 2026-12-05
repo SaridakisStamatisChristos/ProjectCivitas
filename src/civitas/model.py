@@ -23,7 +23,12 @@ class Sector:
 
     @staticmethod
     def from_dict(raw: dict[str, Any]) -> Sector:
-        return Sector(**raw)
+        if not isinstance(raw, dict):
+            raise ValueError("sector must be a JSON object")
+        try:
+            return Sector(**raw)
+        except TypeError as exc:
+            raise ValueError("invalid sector fields") from exc
 
 
 @dataclass(frozen=True)
@@ -118,8 +123,13 @@ class Scenario:
             raise ValueError("unsupported scenario schema_version")
         values = {k: v for k, v in raw.items() if k != "schema_version"}
         if "sectors" in values:
+            if not isinstance(values["sectors"], (list, tuple)):
+                raise ValueError("sectors must be a sequence")
             values["sectors"] = tuple(Sector.from_dict(s) for s in values["sectors"])
-        obj = cls(**values)
+        try:
+            obj = cls(**values)
+        except TypeError as exc:
+            raise ValueError("invalid scenario fields") from exc
         obj.validate()
         return obj
 
@@ -201,9 +211,9 @@ class Scenario:
             raise ValueError("market_regions must be a positive integer")
         if self.firms_per_sector % self.market_regions != 0:
             raise ValueError("market_regions must divide firms_per_sector exactly")
-        if self.household_region_assignment not in {"modulo", "balanced_shuffle"} or type(self.household_region_assignment) is not str:
+        if type(self.household_region_assignment) is not str or self.household_region_assignment not in {"modulo", "balanced_shuffle"}:
             raise ValueError("household_region_assignment must be modulo or balanced_shuffle")
-        if self.buyer_price_information not in {"full", "two_quotes"} or type(self.buyer_price_information) is not str:
+        if type(self.buyer_price_information) is not str or self.buyer_price_information not in {"full", "two_quotes"}:
             raise ValueError("buyer_price_information must be full or two_quotes")
         for field_name in ("restrict_household_sales", "restrict_labor_hiring"):
             if type(getattr(self, field_name)) is not bool:
@@ -222,6 +232,8 @@ class Scenario:
         # NumPy arrays/checkpoints use signed int64; refuse initial states that
         # could wrap *before* the first accounting invariant is evaluated.
         i64max = (1 << 63) - 1
+        if self.population > i64max or self.household_size > i64max or self.firms_per_sector > i64max:
+            raise ValueError("population or entity count exceeds signed int64 storage")
         n_households = (self.population + self.household_size - 1) // self.household_size
         n_firms = self.firms_per_sector * len(self.sectors)
         # Bound known dense arrays and owner records before any allocation.
@@ -254,10 +266,6 @@ class Scenario:
                              ("firm_reentry_contribution_cents", self.firm_reentry_contribution_cents)):
             if value > i64max:
                 raise ValueError(f"{label} exceeds signed int64 storage")
-        if self.cost_basis_accounting_enabled and self.capital_enabled:
-            k = next((q for q in self.sectors if q.name == self.capital_input_sector), None)
-            if k is not None and (k.price_cents * self.initial_capital_units_per_firm * n_firms > i64max):
-                raise ValueError("initial historical capital cost basis exceeds signed int64")
         if self.automation_base + self.automation_shock_increase > 1:
             raise ValueError("automation adoption must remain in [0,1]")
         if self.automation_shock_step is not None and (type(self.automation_shock_step) is not int or self.automation_shock_step < 0):
@@ -284,3 +292,7 @@ class Scenario:
             if (sector.price_cents > i64max or sector.wage_cents > i64max or
                     sector.resource_per_unit > i64max):
                 raise ValueError("sector numeric parameter exceeds signed int64")
+        if self.cost_basis_accounting_enabled and self.capital_enabled:
+            k = next((q for q in self.sectors if q.name == self.capital_input_sector), None)
+            if k is not None and (k.price_cents * self.initial_capital_units_per_firm * n_firms > i64max):
+                raise ValueError("initial historical capital cost basis exceeds signed int64")

@@ -73,6 +73,14 @@ def seed_run(seed: int) -> dict:
         sim=Simulation(config,state=deepcopy(base_state),rng_state=deepcopy(rng_state))
         periods=sim.run(c.steps)
         for period in periods:
+            # The disabled control retains the old metric schema. Normalize only
+            # this experiment's reporting records, never the engine schema.
+            if not active:
+                if period.lifecycle_transactions:
+                    raise AssertionError('disabled lifecycle emitted transitions')
+                period.metrics = dict(period.metrics, firm_active_count=len(sim.state.firm_cash),
+                    firm_liquidations=0, firm_reentries=0,
+                    firm_liquidation_inventory_units=0, firm_liquidation_capital_units=0)
             m=period.metrics
             for key in ('money_discrepancy_cents','resource_discrepancy_units',
                         'goods_discrepancy_units','capital_discrepancy_units',

@@ -6,6 +6,7 @@ The historical default is mathematically unchanged. Prices are integer cents.
 from __future__ import annotations
 
 import math
+from fractions import Fraction
 
 
 def expected_sales(*, rule: str, period: int, sector_household_demand: float,
@@ -29,7 +30,18 @@ def expected_sales(*, rule: str, period: int, sector_household_demand: float,
 
 def updated_price(*, current: int, stock: int, units_sold: int,
                   excess_threshold: int, adjustment: float, floor: int) -> int:
-    """Unmodified historical price transition; affordability guard is applied by caller."""
+    """Historical price transition with exact large-integer boundary arithmetic."""
+    if not 0 <= adjustment <= 1:
+        raise ValueError("price adjustment outside [0,1]")
+    if adjustment == 0:
+        return max(floor, current) if (stock == 0 and units_sold > 0) or stock > excess_threshold else current
+    if current > (1 << 53) - 1:
+        q = Fraction(str(adjustment))
+        if stock == 0 and units_sold > 0:
+            return max(floor, -(-(current * (q.denominator + q.numerator)) // q.denominator))
+        if stock > excess_threshold:
+            return max(floor, current * (q.denominator - q.numerator) // q.denominator)
+        return current
     if stock == 0 and units_sold > 0:
         return max(floor, math.ceil(current * (1 + adjustment)))
     if stock > excess_threshold:

@@ -76,3 +76,20 @@ def floor_stock_fraction(stock: np.ndarray, rate: float) -> np.ndarray:
     fraction = Fraction(str(rate))
     return np.array([int(value) * fraction.numerator // fraction.denominator
                      for value in stock], dtype=np.int64)
+
+
+def floor_fraction(value: int, rate: float) -> int:
+    """Historical rounding at ordinary scales; exact decimal rates at large scales."""
+    import math
+    from fractions import Fraction
+    value = integer(value)
+    if value < 0 or not 0 <= rate <= 1:
+        raise ValueError("nonnegative value and rate in [0,1] required")
+    if rate == 0:
+        return 0
+    if rate == 1:
+        return value
+    if value <= (1 << 53) - 1:
+        return math.floor(value * rate)
+    q = Fraction(str(rate))
+    return value * q.numerator // q.denominator
