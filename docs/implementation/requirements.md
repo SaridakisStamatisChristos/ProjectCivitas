@@ -1,0 +1,58 @@
+# CIVITAS master implementation — requirement-to-evidence register
+
+Source: CIVITAS Master Implementation Handoff v1.0, 2026-12-06. Baseline `77eed02ff5071e1914bb7403c3f181d7d248f3d3`; stable `85d9671978df6ce40a58e895aee5cb1d2a938a58`. Rows describe observed or historical implementation leads, not accepted gates. No row is CLOSED yet. OPEN includes uninspected functionality; PARTIAL means prior implementation or partial inspection, not current runtime evidence. Paths with bare filenames refer to `src/civitas/` unless otherwise indicated.
+
+| ID | Requirement | State | Implementation / historical evidence | Current gate evidence / next action |
+|---|---|---|---|---|
+| A1 | Repository and causal recovery | PARTIAL | Live branches, commit/tree, compare, prior checkpoint; branch created | No exact-head runtime result; Complete source/test and evidence inventory; tags endpoint unavailable |
+| A2 | Integrated regression baseline | OPEN | tests/; docs/v02_dividend_solvency.md | No exact-head runtime result; Run combined tests; compare v0.1 trajectories and migrated checkpoint |
+| A3 | Numeric and transactional safety | PARTIAL | src/civitas/state.py; model.py; docs/architecture.md | No exact-head runtime result; Exact reductions, checked intermediates, atomic step, malformed state/config |
+| A4 | Contracts and portable development | PARTIAL | pyproject.toml; docs/architecture.md; src/civitas/cli.py | No exact-head runtime result; Supported Windows/Ubuntu execution, scoped and release CI |
+| A5 | Reproducible research baseline | PARTIAL | research/; benchmarks/; CHECKPOINT.md | No exact-head runtime result; Reconstruct archives; execute selected replication and benchmark |
+| B1 | Legal economic identity and registry | PARTIAL | src/civitas/state.py; firm_lifecycle.py; docs/v02_firm_lifecycle.md | No exact-head runtime result; Non-reused identity and mapping; preserve fixed slots |
+| B2 | Insolvency and claims | PARTIAL | src/civitas/dividend_policy.py; firm_lifecycle.py; finance.py | No exact-head runtime result; Explicit priority, recovery and distinction of failure modes |
+| B3 | Salvage and liquidation market | OPEN | Existing zero-salvage assumption in docs/v02_dividend_solvency.md | No exact-head runtime result; Actual buyer, cash/title, carrying basis, scrapping |
+| B4 | Genuine incorporation and ownership | PARTIAL | Fixed-slot owner-funded re-entry | No exact-head runtime result; Distinct funded firm identities and equity subscriptions |
+| B5 | Lifecycle research and verification | PARTIAL | research/v02_firm_lifecycle_12seed/summary.json; firm_lifecycle_audit.py | No exact-head runtime result; New independent audit and paired controls |
+| C1 | Typed commodities and units | OPEN | Legacy sector abstraction | No exact-head runtime result; Versioned typed commodities |
+| C2 | Input-output recipes and procurement | OPEN | Legacy sector abstraction | No exact-head runtime result; Input constrained network and delivery timing |
+| C3 | Inventory, logistics and title | PARTIAL | state.py; economy_costs.py; physical_audit.py | No exact-head runtime result; Intermediate goods and transit ownership/costs |
+| C4 | Multiple resources/environment accounts | PARTIAL | state.py; model.py | No exact-head runtime result; Multiple stocks, extraction and emissions |
+| C5 | Network research and audit | OPEN | Existing physical ledger evidence only | No exact-head runtime result; Independent analytical chains and paired experiments |
+| D1 | Financial domain/contract specification | PARTIAL | docs/v02_credit_resource_accounting.md; balance_sheet.py | No exact-head runtime result; Explicit base/broad money, journal and sector consolidation |
+| D2 | Interest-bearing direct credit | PARTIAL | finance.py; state.py | No exact-head runtime result; Interest, schedules, delinquency and rounding |
+| D3 | Banking mode | OPEN | Existing bilateral credit only | No exact-head runtime result; Coherent bank settlement and counterparties |
+| D4 | Fiscal and monetary authority | PARTIAL | model.py; engine.py | No exact-head runtime result; Debt, budget and explicit authority |
+| D5 | Financial stress and verification | PARTIAL | research/run_credit_sensitivity.py; ledger_audit.py | No exact-head runtime result; Three-mode experiments and full financial identities |
+| E1 | Replication and diagnosis | PARTIAL | research/v02_demand_contraction_experiment.md | No exact-head runtime result; Reproduce retained results with source/config identity |
+| E2 | Mechanism alternatives and falsification | PARTIAL | market_rules.py; model.py; research/run_market_factorial.py | No exact-head runtime result; Validate alternatives and held-out controls |
+| E3 | Statistical experiment framework | PARTIAL | research/run_region_density.py; CLI suite | No exact-head runtime result; General resumable shards and paired statistics |
+| E4 | Long-horizon and scale qualification | PARTIAL | benchmarks/; research/v02_price_hiring_10000_72/ | No exact-head runtime result; Run required matrix and record deferred cells |
+| E5 | Scientific validity/calibration pathway | PARTIAL | docs/scientific_assumptions.md; docs/validation.md | No exact-head runtime result; Calibration interfaces and synthetic held-out example |
+| F1 | SDK/CLI/experiment management | PARTIAL | src/civitas/cli.py; persistence.py; pyproject.toml | No exact-head runtime result; Public SDK, audit/inspect/compare/export and validation |
+| F2 | Scientific visualization | OPEN | Metrics exist | No exact-head runtime result; Generate real figures and exports |
+| F3 | Interactive workstation | OPEN | No UI in tree | No exact-head runtime result; Local editor/run/recovery/comparison/export |
+| F4 | Documentation/examples/packaging | PARTIAL | README.md; LICENSE; pyproject.toml | No exact-head runtime result; Graphical outputs, notices, wheel/source install |
+| F5 | v0.2 candidate | OPEN | Package 0.2.0.dev0 | No exact-head runtime result; A–F closure; exact-SHA full qualification; ordinary PR |
+| G1 | Population lifecycle | OPEN | Fixed population baseline | No exact-head runtime result; Stable IDs, demographic events, estate settlement |
+| G2 | Skills, education and needs | PARTIAL | state.py; model.py | No exact-head runtime result; Lifecycle participation and resource-accounted education |
+| G3 | Spatial regions and migration | PARTIAL | model.py; docs/v02_region_information.md | No exact-head runtime result; Location/capacity/migration and transfer accounting |
+| G4 | Housing and public services | OPEN | No verified implementation | No exact-head runtime result; Capacity, title and resource/funding reconciliation |
+| G5 | Demographic research | OPEN | No verified implementation | No exact-head runtime result; Matched experiments, estate and demographic audits |
+| H1 | Institutional contract and rights | OPEN | No verified implementation | No exact-head runtime result; Versioned authority and effective dates |
+| H2 | Collective decisions and voting | OPEN | No verified implementation | No exact-head runtime result; Voting/eligibility/ties/abstention |
+| H3 | Fiscal governance and public goods | OPEN | Baseline fiscal transfers only | No exact-head runtime result; Bounded enacted policy and feasible projects |
+| H4 | Institutional alternatives | OPEN | Baseline ownership arrays | No exact-head runtime result; Control rights, profit/loss and transitions |
+| H5 | Governance experiment suite | OPEN | No verified implementation | No exact-head runtime result; Matched controls and governance/economy audit |
+| I1 | Technology registry | PARTIAL | model.py exogenous automation | No exact-head runtime result; Versioned techniques and prerequisites |
+| I2 | Research and innovation investment | OPEN | No verified implementation | No exact-head runtime result; Finite R&D inputs and seeded success/failure |
+| I3 | Diffusion and adoption | OPEN | No verified implementation | No exact-head runtime result; Prerequisites, costs and transition delay |
+| I4 | Automation/labor/structural change | PARTIAL | model.py; engine.py | No exact-head runtime result; Technology-linked recipes, skills, retraining and entry |
+| I5 | Technology research | OPEN | Legacy automation scenarios only | No exact-head runtime result; Paired innovation/diffusion experiments |
+| J1 | Social networks and interaction | OPEN | No verified implementation | No exact-head runtime result; Bounded graphs and identity-safe replay |
+| J2 | Integrated world orchestration | PARTIAL | world_genesis.py; scenarios/world_genesis/ | No exact-head runtime result; Cross-module events and disabled-mode parity |
+| J3 | Multi-society interaction and shocks | OPEN | Regional market access only | No exact-head runtime result; Common-currency settlement and consolidation |
+| J4 | Emergent behavior observatory | OPEN | No verified implementation | No exact-head runtime result; Null models, actual figures and comparisons |
+| J5 | v0.3 candidate | OPEN | No qualified v0.2 substrate | No exact-head runtime result; G–J closure and exact-SHA full qualification |
+
+For each later change add exact source SHA, code/test IDs, experiment artifact identity, execution environment and limitations. Do not copy historical PASS into current gates.

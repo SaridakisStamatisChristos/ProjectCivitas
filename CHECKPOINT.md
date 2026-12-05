@@ -1,3 +1,14 @@
+# Master implementation continuation — 2026-12-06
+
+- Branch: `feature/civitas-master-a-j`, created from verified `77eed02ff5071e1914bb7403c3f181d7d248f3d3` (27 commits ahead of stable main, zero behind; tree `9f4b1fb10fb6e60c06b747f79df200df1ff37929`). Stable main: `85d9671978df6ce40a58e895aee5cb1d2a938a58`.
+- Repository tree: 428 entries including 275 research files, 23 docs files, 17 Python package files and 23 test files (inventory counts are paths, not tests). Existing evidence preserved. No workflow files in the original tree; no runs or PRs returned at kickoff. Tag list endpoint unsupported by connector.
+- Historical lifecycle result: 24 simulations, 576 audited periods; historical dividend-only archive 255 tests and earlier lifecycle 260 tests are not a combined-head result.
+- This increment adds executable legacy trajectory/real checkpoint migration comparison and Linux scoped regression workflow; no simulation semantics changed. Runtime/CI not yet observed; no A–J subcampaign CLOSED.
+- Register: `docs/implementation/requirements.md`. A1 inventory and A2 combined baseline remain active. Next: collect exact-SHA pytest counts and legacy parity result, diagnose any failures, then audit A3 monetary/physical intermediate arithmetic and fail-closed state transitions. Windows, full release matrix and all release gates remain OPEN. Do not merge or tag.
+- Local checkout unavailable in this chat (Git DNS failure); GitHub connector can inspect/write repository, Actions needed for whole-tree execution. Exact current SHA can be resolved with `git rev-parse HEAD`.
+
+---
+
 # 2026-11-16 — creditor-protected dividend control (experimental v0.2)
 
 - Added `src/civitas/dividend_policy.py`; opt-in lifecycle firms now limit dividends to the minimum of the historical proposed dividend, positive cost-basis equity, and cash exceeding outstanding principal. Under the existing zero-salvage liquidator this stops owner payouts from consuming lender recovery cash.
