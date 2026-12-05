@@ -100,6 +100,7 @@ class Scenario:
     savings_emergency_food_enabled: bool = True
     savings_essential_sector: str = "food"
     # Optional fixed-slot firm insolvency and owner-funded restart.
+    firm_identity_mode: str = "fixed_slot"  # fixed_slot | legal_entity_v1
     firm_lifecycle_enabled: bool = False
     firm_reentry_enabled: bool = False
     firm_reentry_contribution_cents: int = 0
@@ -143,6 +144,8 @@ class Scenario:
         # every pre-Genesis scenario. Omit the optional field when disabled.
         if data["world_genesis"] is None:
             del data["world_genesis"]
+        if data['firm_identity_mode'] == 'fixed_slot':
+            del data['firm_identity_mode']
         # Preserve canonical pre-lifecycle scenario digests.
         if not data["firm_lifecycle_enabled"] and not data["firm_reentry_enabled"]:
             for key in ("firm_lifecycle_enabled", "firm_reentry_enabled",
@@ -221,6 +224,10 @@ class Scenario:
         for name in ("firm_lifecycle_enabled", "firm_reentry_enabled"):
             if type(getattr(self, name)) is not bool:
                 raise ValueError(f"{name} must be boolean")
+        if type(self.firm_identity_mode) is not str or self.firm_identity_mode not in {"fixed_slot","legal_entity_v1"}:
+            raise ValueError("invalid firm identity mode")
+        if self.firm_identity_mode == "legal_entity_v1" and not self.firm_lifecycle_enabled:
+            raise ValueError("legal entity registry requires lifecycle accounting")
         if self.firm_reentry_enabled and not self.firm_lifecycle_enabled:
             raise ValueError("firm re-entry requires lifecycle accounting")
         if self.firm_lifecycle_enabled and not self.cost_basis_accounting_enabled:

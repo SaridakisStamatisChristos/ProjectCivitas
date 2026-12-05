@@ -369,6 +369,8 @@ def state_fingerprint(state: State) -> str:
     sha.update(canonical({"resource": state.resource, "gov_cash": state.gov_cash,
                           "initial_total_money": state.initial_total_money,
                           "initial_capital_total": state.initial_capital_total}).encode())
+    if state.firm_registry is not None:
+        sha.update(canonical(state.firm_registry.to_dict()).encode())
     return sha.hexdigest()
 
 

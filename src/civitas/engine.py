@@ -33,6 +33,8 @@ class Period:
     physical_transactions: list[dict] = field(default_factory=list)
     book_balance_report: dict[str, int] | None = None
     lifecycle_transactions: list[dict] = field(default_factory=list)
+    firm_identity_transactions: list[dict] = field(default_factory=list)
+    firm_period_ids: list[int | None] | None = None
 
 
 class Simulation:
@@ -114,6 +116,9 @@ class Simulation:
             # Independent substreams preserve legacy market RNG consumption.
             from civitas.world_genesis import apply_initialization
             apply_initialization(state, c)
+        if c.firm_identity_mode == "legal_entity_v1":
+            from civitas.firm_registry import FirmRegistry
+            state.firm_registry = FirmRegistry.initial(state,c)
         return state
 
     @property
@@ -154,6 +159,7 @@ class Simulation:
         # Capture only in opt-in trace mode; no hot-path array copies otherwise.
         if s.trace_enabled:
             opening_active = tuple(bool(v) for v in s.firm_active)
+            opening_registry = deepcopy(s.firm_registry)
             from civitas.ledger_audit import capture_opening
             opening_ledger = capture_opening(s)
             from civitas.physical_audit import capture_physical_opening
@@ -169,6 +175,7 @@ class Simulation:
         s.noncash_events = []
         s.physical_events = []
         s.lifecycle_events = []
+        s.firm_identity_events = []
         wages = np.zeros(H, dtype=np.int64)
         household_income = np.zeros(H, dtype=np.int64)
         household_taxes = np.zeros(H, dtype=np.int64)
@@ -699,6 +706,8 @@ class Simulation:
         s.last_sales[:] = sold
         s.last_unmet[:] = stock_unmet
         s.step = checked_i64(s.step + 1, nonnegative=True, label="step")
+        if s.firm_registry is not None:
+            s.firm_registry.validate(s,c)
         s.validate(expected_resources=(s.initial_resource + s.cumulative_resource_regenerated - s.cumulative_resource_extracted))
         expected_stock = (s.cumulative_output.astype(object) - s.cumulative_consumption -
                           s.cumulative_capital_goods_converted -
@@ -833,9 +842,14 @@ class Simulation:
                 "firm_liquidation_capital_units": lifecycle_flows.capital_scrapped,
                 "firm_liquidation_basis_cents": exact_sum(lifecycle_flows.firm_asset_writeoffs)
             })
+        if s.firm_registry is not None:
+            metrics['legal_firms_created_total'] = len(s.firm_registry.records)
+            metrics['legal_firms_closed_total'] = sum(r.closed_step is not None for r in s.firm_registry.records)
         period = Period(metrics, {key: dict(value) for key, value in s.journal.items()},
                         list(s.transaction_events), list(s.noncash_events), list(s.physical_events),
-                        lifecycle_transactions=list(s.lifecycle_events))
+                        lifecycle_transactions=list(s.lifecycle_events),
+                        firm_identity_transactions=list(s.firm_identity_events),
+                        firm_period_ids=([s.firm_registry.id_at_period(f,s.step) for f in range(nf)] if s.firm_registry is not None else None))
         if s.trace_enabled:
             from civitas.ledger_audit import audit_period
             audit_period(opening_ledger, s, period)
@@ -845,6 +859,9 @@ class Simulation:
             period.book_balance_report = audit_book_period(opening_book, s, period, c)
             from civitas.firm_lifecycle_audit import audit_firm_lifecycle
             audit_firm_lifecycle(opening_active, s, period)
+            if opening_registry is not None:
+                from civitas.firm_identity_audit import audit_firm_identity
+                audit_firm_identity(opening_registry,s,period)
         return period
 
     def run(self, steps: int | None = None) -> list[Period]:

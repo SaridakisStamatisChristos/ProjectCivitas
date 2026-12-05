@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import numpy as np
 from civitas.numeric import I64_MAX, checked_i64, exact_sum, integer
+from civitas.firm_registry import FirmRegistry
 
 
 @dataclass
@@ -11,6 +12,7 @@ class LoanContract:
     borrower_firm: int
     outstanding_cents: int
     opened_step: int
+    borrower_legal_id: int | None = None
 
 
 @dataclass
@@ -58,6 +60,8 @@ class State:
     cumulative_inventory_liquidated: np.ndarray = field(default_factory=lambda: np.empty(0, dtype=np.int64))
     cumulative_capital_liquidated: int = 0
     lifecycle_events: list[dict] = field(default_factory=list)
+    firm_registry: FirmRegistry | None = None
+    firm_identity_events: list[dict] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if len(self.firm_active) == 0:
@@ -165,6 +169,10 @@ class State:
             if (not isinstance(owners, np.ndarray) or owners.dtype != np.dtype(np.int64) or owners.ndim != 1 or
                     np.any(owners < 0) or np.any(owners >= h) or len(np.unique(owners)) != len(owners)):
                 raise ValueError("invalid or duplicate owner registry IDs")
+        if (self.firm_registry is not None) != (scenario.firm_identity_mode == "legal_entity_v1"):
+            raise ValueError("state identity mode differs from scenario")
+        if self.firm_registry is not None:
+            self.firm_registry.validate(self, scenario)
         if self.resource > scenario.resource_capacity or self.initial_resource > scenario.resource_capacity:
             raise ValueError("resource stock exceeds scenario capacity")
 
@@ -215,6 +223,12 @@ class State:
                     type(contract.outstanding_cents) is int and contract.outstanding_cents > 0 and
                     type(contract.opened_step) is int and 0 <= contract.opened_step <= self.step):
                 raise AssertionError("invalid outstanding loan contract")
+            if self.firm_registry is not None:
+                if (type(contract.borrower_legal_id) is not int or
+                        self.firm_registry.resolve(contract.borrower_legal_id) != contract.borrower_firm):
+                    raise ValueError("loan references stale legal firm")
+            elif contract.borrower_legal_id is not None:
+                raise ValueError("legacy loan cannot carry a legal entity ID")
             claims[contract.lender_household] += contract.outstanding_cents
             debts[contract.borrower_firm] += contract.outstanding_cents
         if (claims != [int(x) for x in self.household_loan_assets_cents] or

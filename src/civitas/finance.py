@@ -93,6 +93,7 @@ def originate(state: State, firm: int, cents: int, caps: np.ndarray,
             or caps.dtype != np.int64 or caps.shape != state.household_savings.shape
             or not caps.flags.writeable or np.any(caps < 0)):
         raise ValueError("invalid requested principal or savings funding budget")
+    legal_id = state.firm_registry.active_id(firm) if state.firm_registry is not None else None
     remaining = cents
     if not remaining:
         return 0
@@ -122,5 +123,5 @@ def originate(state: State, firm: int, cents: int, caps: np.ndarray,
         caps[h] -= amount
         add_at(flows.household_principal_advanced, h, amount)
         add_at(flows.firm_principal_advanced, firm, amount)
-        state.loans.append(LoanContract(h, firm, amount, state.step))
+        state.loans.append(LoanContract(h, firm, amount, state.step, legal_id))
     return cents

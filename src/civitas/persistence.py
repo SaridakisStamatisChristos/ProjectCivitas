@@ -154,7 +154,8 @@ def _write_checkpoint(path: str | Path, scenario: Scenario, state: State, rng_st
     owner_offsets = np.r_[0, np.cumsum(owner_sizes)]
     owner_ids = np.concatenate(owners) if len(owners) else np.array([], dtype=np.int64)
     np.savez_compressed(
-        target, checkpoint_version=np.array(6 if scenario.firm_lifecycle_enabled else
+        target, checkpoint_version=np.array(7 if state.firm_registry is not None else
+                                            6 if scenario.firm_lifecycle_enabled else
                                             5 if scenario.credit_enabled else
                                             (4 if scenario.cost_basis_accounting_enabled else 3),
                                             dtype=np.int64),
@@ -194,16 +195,19 @@ def _write_checkpoint(path: str | Path, scenario: Scenario, state: State, rng_st
             'cumulative_inventory_liquidated': state.cumulative_inventory_liquidated,
             'cumulative_capital_liquidated': np.array(state.cumulative_capital_liquidated, dtype=np.int64)}
            if scenario.firm_lifecycle_enabled else {}),
+        **({'firm_registry_json':np.array(canonical_json(state.firm_registry.to_dict())),
+            'loan_borrower_legal_ids':np.array([loan.borrower_legal_id for loan in state.loans],dtype=np.int64)}
+           if state.firm_registry is not None else {}),
     )
 
 
 def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
     with _validated_npz(Path(path)) as z:
         version = _scalar_int(z, "checkpoint_version")
-        if version not in (1, 2, 3, 4, 5, 6):
+        if version not in (1, 2, 3, 4, 5, 6, 7):
             raise ValueError("unsupported checkpoint format")
         software_version = _scalar_string(z, "software_version")
-        expected_version = {1: "0.1.0", 2: "0.2.0.dev0", 3: __version__, 4: __version__, 5: __version__, 6: __version__}[version]
+        expected_version = {1: "0.1.0", 2: "0.2.0.dev0", 3: __version__, 4: __version__, 5: __version__, 6: __version__, 7: __version__}[version]
         if software_version != expected_version:
             raise ValueError("checkpoint software version differs; migration required")
         scenario = Scenario.from_dict(_strict_json(_scalar_string(z, "config_json")))
@@ -220,11 +224,11 @@ def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
                   "inventory", "prices", "last_sales", "last_unmet", "last_employment",
                   "cumulative_output", "cumulative_consumption")
         arrays = {f: z[f].copy() for f in fields}
-        arrays["household_savings"] = (z["household_savings"].copy() if version in (3,4,5,6)
+        arrays["household_savings"] = (z["household_savings"].copy() if version in (3,4,5,6,7)
                                        else np.zeros(len(arrays["household_cash"]), dtype=np.int64))
         nf = len(scenario.sectors) * scenario.firms_per_sector
         ns = len(scenario.sectors)
-        if version in (2, 3, 4, 5, 6):
+        if version in (2, 3, 4, 5, 6, 7):
             arrays["firm_capital"] = z["firm_capital"].copy()
             arrays["cumulative_capital_goods_converted"] = z["cumulative_capital_goods_converted"].copy()
             capital_scalars = dict(initial_capital_total=_scalar_int(z, "initial_capital_total"),
@@ -237,7 +241,7 @@ def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
             arrays["cumulative_capital_goods_converted"] = np.zeros(ns, dtype=np.int64)
             capital_scalars = dict(initial_capital_total=0, cumulative_capital_added=0,
                                    cumulative_capital_depreciated=0)
-        if version in (4, 5, 6):
+        if version in (4, 5, 6, 7):
             arrays["firm_inventory_basis_cents"] = z["firm_inventory_basis_cents"].copy()
             arrays["firm_capital_basis_cents"] = z["firm_capital_basis_cents"].copy()
         else:
@@ -245,7 +249,7 @@ def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
                 raise ValueError("historical-cost checkpoint requires format 4; cannot fabricate missing cost history")
             arrays["firm_inventory_basis_cents"] = np.zeros(nf, dtype=np.int64)
             arrays["firm_capital_basis_cents"] = np.zeros(nf, dtype=np.int64)
-        if version in (5, 6):
+        if version in (5, 6, 7):
             loan_fields = ("loan_lender_ids", "loan_borrower_ids", "loan_principal_cents", "loan_origin_steps")
             loan_arrays = [z[name] for name in loan_fields]
             if any(a.dtype != np.dtype(np.int64) or a.ndim != 1 or a.shape != loan_arrays[0].shape for a in loan_arrays):
@@ -263,12 +267,22 @@ def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
             loans = []
             arrays["household_loan_assets_cents"] = np.zeros(len(arrays["household_cash"]), dtype=np.int64)
             arrays["firm_loan_liabilities_cents"] = np.zeros(nf, dtype=np.int64)
-        if scenario.firm_lifecycle_enabled and version != 6:
+        if (scenario.firm_identity_mode == "legal_entity_v1") != (version == 7):
+            raise ValueError("legal identity mode requires checkpoint format 7")
+        if scenario.firm_lifecycle_enabled and version not in (6,7):
             raise ValueError("lifecycle-enabled checkpoint requires format 6")
         lifecycle = ({'firm_active': z['firm_active'].copy(),
                       'cumulative_inventory_liquidated': z['cumulative_inventory_liquidated'].copy(),
                       'cumulative_capital_liquidated': _scalar_int(z, "cumulative_capital_liquidated")}
-                     if version == 6 else {})
+                     if version in (6,7) else {})
+        if version==7:
+            from civitas.firm_registry import FirmRegistry
+            lifecycle['firm_registry']=FirmRegistry.from_dict(_strict_json(_scalar_string(z,'firm_registry_json')))
+            legal_ids=z['loan_borrower_legal_ids']
+            if legal_ids.dtype!=np.dtype(np.int64) or legal_ids.shape!=(len(loans),):
+                raise ValueError('invalid legal loan identity array')
+            for loan,firm_id in zip(loans,legal_ids,strict=True):
+                loan.borrower_legal_id=int(firm_id)
         state = State(
             loans=loans, **lifecycle,
             step=_scalar_int(z, "step"), gov_cash=_scalar_int(z, "gov_cash"), resource=_scalar_int(z, "resource"),
@@ -319,6 +333,11 @@ def save_run(directory: str | Path, scenario: Scenario, periods: list,
                 for period in periods:
                     for event in period.lifecycle_transactions:
                         f.write(canonical_json({"step": period.metrics["step"], **event}) + "\n")
+        if scenario.firm_identity_mode == "legal_entity_v1":
+            with (target / "firm_identity_transactions.jsonl").open("w",encoding="utf-8") as f:
+                for period in periods:
+                    f.write(canonical_json({"step":period.metrics["step"],"slot_to_legal_id":period.firm_period_ids,
+                                             "transitions":period.firm_identity_transactions})+"\n")
         with (target / "book_balance_reports.jsonl").open("w", encoding="utf-8") as f:
             for period in periods:
                 if period.book_balance_report is None:

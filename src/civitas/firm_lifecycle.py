@@ -56,6 +56,10 @@ def reenter(state: State, *, contribution_cents: int, flows: LifecycleFlows) -> 
             continue
         if int(state.firm_cash[f]) != 0 or int(state.inventory[f]) or int(state.firm_capital[f]) or int(state.firm_loan_liabilities_cents[f]):
             raise AssertionError('closed slot must have zero cash, assets and liabilities')
+        if state.firm_registry is not None:
+            record = state.firm_registry.open(f,state.step,tuple(map(int,owners)),contribution_cents)
+            if state.trace_enabled:
+                state.firm_identity_events.append({"kind":"identity_open","record":record.to_dict()})
         for h, amount in contributions:
             if amount:
                 state.transfer('household', h, 'firm', f, amount, 'firm_capital_contribution')
@@ -136,6 +140,10 @@ def liquidate(state: State, firm: int, *, credit: CreditFlows,
             state.transfer('firm', firm, 'government', 0, residue,
                            'firm_liquidation_escheat')
             add_at(flows.firm_distributions, firm, residue)
+    if state.firm_registry is not None:
+        record = state.firm_registry.close(firm,state.step+1)
+        if state.trace_enabled:
+            state.firm_identity_events.append({'kind':'identity_close','record':record.to_dict()})
     state.firm_active[firm] = False
     if state.trace_enabled:
         state.lifecycle_events.append({'kind': 'firm_liquidation', 'firm': int(firm),
