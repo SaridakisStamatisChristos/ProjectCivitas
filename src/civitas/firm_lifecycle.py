@@ -13,6 +13,7 @@ from dataclasses import dataclass
 import numpy as np
 from civitas.state import State
 from civitas.finance import CreditFlows
+from civitas.numeric import add_at, checked_i64
 
 
 @dataclass
@@ -58,8 +59,8 @@ def reenter(state: State, *, contribution_cents: int, flows: LifecycleFlows) -> 
         for h, amount in contributions:
             if amount:
                 state.transfer('household', h, 'firm', f, amount, 'firm_capital_contribution')
-                flows.household_contributions[h] += amount
-                flows.firm_contributions[f] += amount
+                add_at(flows.household_contributions, h, amount)
+                add_at(flows.firm_contributions, f, amount)
         state.firm_active[f] = True
         if state.trace_enabled:
             state.lifecycle_events.append({'kind': 'firm_reentry', 'firm': int(f),
@@ -84,17 +85,17 @@ def liquidate(state: State, firm: int, *, credit: CreditFlows,
             state.transfer('firm', firm, 'savings', h, payment, 'loan_repayment')
             state.firm_loan_liabilities_cents[firm] -= payment
             state.household_loan_assets_cents[h] -= payment
-            credit.firm_principal_repaid[firm] += payment
-            credit.household_principal_repaid[h] += payment
+            add_at(credit.firm_principal_repaid, firm, payment)
+            add_at(credit.household_principal_repaid, h, payment)
             debt -= payment
         if debt:
             state.firm_loan_liabilities_cents[firm] -= debt
             state.household_loan_assets_cents[h] -= debt
-            credit.firm_principal_defaulted[firm] += debt
-            credit.household_principal_defaulted[h] += debt
+            add_at(credit.firm_principal_defaulted, firm, debt)
+            add_at(credit.household_principal_defaulted, h, debt)
             journal = state.journal.setdefault('loan_default_noncash', {'cents': 0, 'count': 0})
-            journal['cents'] += debt
-            journal['count'] += 1
+            add_at(journal, 'cents', debt)
+            add_at(journal, 'count', 1)
             if state.trace_enabled:
                 state.noncash_events.append({'reason': 'loan_default_noncash',
                                              'lender_household': h,
@@ -113,9 +114,9 @@ def liquidate(state: State, firm: int, *, credit: CreditFlows,
     state.firm_capital[firm] = 0
     state.firm_inventory_basis_cents[firm] = 0
     state.firm_capital_basis_cents[firm] = 0
-    state.cumulative_inventory_liquidated[firm // firms_per_sector] += inv
-    state.cumulative_capital_liquidated += cap
-    flows.firm_asset_writeoffs[firm] = inv_basis + cap_basis
+    add_at(state.cumulative_inventory_liquidated, firm // firms_per_sector, inv)
+    state.cumulative_capital_liquidated = checked_i64(state.cumulative_capital_liquidated + cap, nonnegative=True, label="cumulative capital liquidated")
+    flows.firm_asset_writeoffs[firm] = checked_i64(inv_basis + cap_basis, nonnegative=True, label="liquidation writeoff")
     flows.inventory_scrapped += inv
     flows.capital_scrapped += cap
     # After repaying creditors, return only existing cash to registered owners.
@@ -129,12 +130,12 @@ def liquidate(state: State, firm: int, *, credit: CreditFlows,
                 if paid:
                     state.transfer('firm', firm, 'household', int(owner), paid,
                                    'firm_liquidation_distribution')
-                    flows.firm_distributions[firm] += paid
-                    flows.household_distributions[int(owner)] += paid
+                    add_at(flows.firm_distributions, firm, paid)
+                    add_at(flows.household_distributions, int(owner), paid)
         else:
             state.transfer('firm', firm, 'government', 0, residue,
                            'firm_liquidation_escheat')
-            flows.firm_distributions[firm] += residue
+            add_at(flows.firm_distributions, firm, residue)
     state.firm_active[firm] = False
     if state.trace_enabled:
         state.lifecycle_events.append({'kind': 'firm_liquidation', 'firm': int(firm),

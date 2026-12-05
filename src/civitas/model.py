@@ -139,6 +139,8 @@ class Scenario:
         return {"schema_version": 1, **data}
 
     def validate(self) -> None:
+        if not isinstance(self.sectors, (tuple, list)) or not self.sectors or any(not isinstance(q, Sector) for q in self.sectors):
+            raise ValueError("nonempty sequence of Sector definitions required")
         from civitas.world_genesis import validate_resolved
         validate_resolved(self.world_genesis, self)
         for name in ("population", "steps", "seed", "initial_household_cash_cents",
@@ -159,7 +161,7 @@ class Scenario:
                      "transfer_recipient_fraction", "dividend_share", "ownership_fraction",
                      "buyer_cheapest_probability"):
             value = getattr(self, name)
-            if not isinstance(value, (float, int)) or not 0 <= value <= 1:
+            if type(value) not in (float, int) or not 0 <= value <= 1:
                 raise ValueError(f"{name} must be in [0,1]")
         for name in ("regeneration_rate", "output_inventory_buffer", "price_adjustment",
                      "automation_base", "automation_shock_increase",
@@ -167,7 +169,7 @@ class Scenario:
                      "capital_target_buffer", "price_affordability_floor", "household_savings_rate",
                      "credit_repayment_fraction", "credit_lender_savings_share"):
             value = getattr(self, name)
-            if not isinstance(value, (float, int)) or not 0 <= value <= 1:
+            if type(value) not in (float, int) or not 0 <= value <= 1:
                 raise ValueError(f"{name} must be in [0,1]")
         if type(self.savings_emergency_food_enabled) is not bool:
             raise ValueError("savings_emergency_food_enabled must be boolean")
@@ -220,6 +222,8 @@ class Scenario:
         i64max = (1 << 63) - 1
         n_households = (self.population + self.household_size - 1) // self.household_size
         n_firms = self.firms_per_sector * len(self.sectors)
+        if n_firms > (1 << 31) - 1:
+            raise ValueError("firm IDs exceed signed int32 employment storage")
         initial_money = (n_households * self.initial_household_cash_cents +
                          n_firms * self.initial_firm_cash_cents)
         initial_capital = n_firms * (self.initial_capital_units_per_firm if self.capital_enabled else 0)
@@ -229,6 +233,10 @@ class Scenario:
                              ("initial_resource", self.initial_resource),
                              ("household_liquidity_floor_cents", self.household_liquidity_floor_cents),
                              ("population", self.population),
+                             ("steps", self.steps),
+                             ("household_size", self.household_size),
+                             ("price_floor_cents", self.price_floor_cents),
+                             ("capital_output_per_unit", self.capital_output_per_unit),
                              ("initial_household_cash_cents", self.initial_household_cash_cents),
                              ("initial_firm_cash_cents", self.initial_firm_cash_cents),
                              ("resource_extraction_fee_cents_per_unit", self.resource_extraction_fee_cents_per_unit),
@@ -252,13 +260,15 @@ class Scenario:
         if self.capital_enabled and self.capital_input_sector not in {s.name for s in self.sectors}:
             raise ValueError("capital_input_sector must identify an existing goods sector")
         for sector in self.sectors:
-            if not sector.name or not 0 <= sector.demand_probability <= 1:
+            if (type(sector.name) is not str or not sector.name or
+                    type(sector.demand_probability) not in (float, int) or
+                    not 0 <= sector.demand_probability <= 1):
                 raise ValueError("invalid sector name/probability")
             if type(sector.price_cents) is not int or sector.price_cents < 1:
                 raise ValueError("sector price_cents must be a positive integer")
             if type(sector.wage_cents) is not int or sector.wage_cents < 0:
                 raise ValueError("sector wage_cents must be nonnegative")
-            if not 0 < sector.productivity <= 100 or not isinstance(sector.productivity, (int, float)):
+            if type(sector.productivity) not in (int, float) or not 0 < sector.productivity <= 100:
                 raise ValueError("sector productivity must be in (0,100]")
             if type(sector.resource_per_unit) is not int or sector.resource_per_unit < 1:
                 raise ValueError("sector resource_per_unit must be a positive integer")

@@ -7,12 +7,15 @@ No issuance, mortality or reproduction. v0.2 adds optional physical capital, sav
 """
 from __future__ import annotations
 from dataclasses import dataclass, field
+from copy import deepcopy
 import math
 from typing import Any
 import numpy as np
 
 from civitas.model import Scenario
 from civitas.state import State
+from civitas.numeric import (add_at, add_nonnegative, checked_i64, exact_sum,
+                             exact_dot, floor_stock_fraction)
 from civitas.economy_costs import allocated_basis, checked_add_i64
 from civitas.finance import CreditFlows, service_loans, available_credit, originate
 from civitas.market_rules import expected_sales, updated_price
@@ -96,7 +99,7 @@ class Simulation:
             firm_loan_liabilities_cents=np.zeros(nf, dtype=np.int64), loans=[],
             prices=np.array([sector.price_cents for sector in c.sectors for _ in range(c.firms_per_sector)], dtype=np.int64),
             resource=c.initial_resource,
-            initial_total_money=int(hh.sum()) + int(ff.sum()),
+            initial_total_money=exact_sum(hh) + exact_sum(ff),
             initial_resource=c.initial_resource,
             firm_owner_households=tuple(owners),
             last_sales=np.zeros(nf, dtype=np.int64),
@@ -120,6 +123,30 @@ class Simulation:
         return c.automation_base + extra
 
     def step(self) -> Period:
+        """Commit one complete period, or restore state and RNG on rejection.
+
+        The engine is synchronous. Preserve the authoritative State object and
+        its array references on rollback; prior returned Periods remain intact.
+        """
+        state = self.state
+        state.validate()
+        before = deepcopy(state)
+        rng_before = deepcopy(self.rng.bit_generator.state)
+        try:
+            return self._step()
+        except BaseException:
+            for name, saved in vars(before).items():
+                current = getattr(state, name)
+                if (isinstance(current, np.ndarray) and isinstance(saved, np.ndarray)
+                        and current.shape == saved.shape and current.dtype == saved.dtype
+                        and current.flags.writeable):
+                    np.copyto(current, saved)
+                else:
+                    setattr(state, name, saved)
+            self.rng.bit_generator.state = rng_before
+            raise
+
+    def _step(self) -> Period:
         s = self.state
         c = self.scenario
         # Capture only in opt-in trace mode; no hot-path array copies otherwise.
@@ -146,7 +173,7 @@ class Simulation:
         household_transfers = np.zeros(H, dtype=np.int64)
         household_dividends = np.zeros(H, dtype=np.int64)
         household_purchase_spending = np.zeros(H, dtype=np.int64)
-        household_opening_assets = s.household_cash.copy() + s.household_savings.copy()
+        household_opening_assets = s.household_cash.astype(object) + s.household_savings
         household_opening_claims = s.household_loan_assets_cents.copy()
         firm_opening_cash = s.firm_cash.copy()
         firm_opening_debt = s.firm_loan_liabilities_cents.copy()
@@ -189,7 +216,7 @@ class Simulation:
         # round down independently each period (declared coarse model rule).
         capital_depreciated = 0
         if c.capital_enabled:
-            losses = np.floor(s.firm_capital.astype(np.float64) * c.capital_depreciation_rate).astype(np.int64)
+            losses = floor_stock_fraction(s.firm_capital, c.capital_depreciation_rate)
             if c.cost_basis_accounting_enabled:
                 for f in range(nf):
                     loss = int(losses[f])
@@ -205,8 +232,8 @@ class Simulation:
                                                   "basis_cents": int(firm_book_depreciation_cost[f])})
             s.firm_capital -= losses
             capital_depreciation_losses = losses
-            capital_depreciated = int(losses.sum())
-            s.cumulative_capital_depreciated += capital_depreciated
+            capital_depreciated = exact_sum(losses)
+            s.cumulative_capital_depreciated = checked_i64(s.cumulative_capital_depreciated + capital_depreciated, nonnegative=True, label="cumulative_capital_depreciated")
         # Logistic restoration. Depleted stock of zero is an absorbing state.
         if c.resource_capacity:
             regenerated = min(c.resource_capacity - s.resource,
@@ -216,7 +243,7 @@ class Simulation:
         if s.trace_enabled and regenerated:
             s.physical_events.append({"kind": "regenerate", "units": int(regenerated)})
         s.resource += regenerated
-        s.cumulative_resource_regenerated += regenerated
+        s.cumulative_resource_regenerated = checked_i64(s.cumulative_resource_regenerated + regenerated, nonnegative=True, label="cumulative_resource_regenerated")
 
         # Hiring is explicitly sequential, rotating the firm priority each step.
         # No agent can be hired twice.  Firm cash limits wage offers.
@@ -244,9 +271,9 @@ class Simulation:
             if not need:
                 continue
             expected_units_per_worker = sector.productivity * (1 + automation)
-            worker_count = min(int(candidate.sum()),
+            worker_count = min(exact_sum(candidate),
                                math.ceil(need / expected_units_per_worker),
-                               int(s.firm_cash[f]) // sector.wage_cents if sector.wage_cents else int(candidate.sum()))
+                               int(s.firm_cash[f]) // sector.wage_cents if sector.wage_cents else exact_sum(candidate))
             if worker_count <= 0:
                 continue
             available = np.flatnonzero(candidate)
@@ -261,9 +288,9 @@ class Simulation:
                 for hh, count in zip(indices, counts):
                     amount = int(count) * sector.wage_cents
                     s.transfer("firm", f, "household", int(hh), amount, "wages")
-                    wages[hh] += amount
-                    household_income[hh] += amount
-                    firm_wages[f] += amount
+                    add_at(wages, hh, amount)
+                    add_at(household_income, hh, amount)
+                    add_at(firm_wages, f, amount)
             # Productivity depends on actual hired workers' heterogeneous skills.
             labor_potential[f] = min(need, math.floor(float(s.skills[selected, sec].sum()) * expected_units_per_worker))
 
@@ -276,26 +303,31 @@ class Simulation:
                                 c.resource_extraction_fee_cents_per_unit)
                 labor_potential[f] = min(int(labor_potential[f]),
                                          int(s.firm_cash[f]) // fee_per_good)
-        requested = int(np.dot(labor_potential, resource_cost))
+        requested = exact_dot(labor_potential, resource_cost)
         if requested <= s.resource:
             production[:] = labor_potential
         elif requested > 0:
             ratio = s.resource / requested
-            production[:] = np.floor(labor_potential * ratio).astype(np.int64)
-            remaining = s.resource - int(np.dot(production, resource_cost))
+            if requested > (1 << 53) - 1:
+                production[:] = [int(x) * s.resource // requested for x in labor_potential]
+            else:
+                production[:] = np.floor(labor_potential * ratio).astype(np.int64)
+            remaining = s.resource - exact_dot(production, resource_cost)
+            if remaining < 0:
+                raise AssertionError("preliminary resource allocation exceeds available stock")
             while remaining > 0:
                 changed = False
                 for j in range(nf):
                     f = (s.step + j) % nf
                     if production[f] < labor_potential[f] and remaining >= resource_cost[f]:
-                        production[f] += 1
+                        add_at(production, f, 1)
                         remaining -= int(resource_cost[f])
                         changed = True
                 if not changed:
                     break
-        used_resource = int(np.dot(production, resource_cost))
+        used_resource = exact_dot(production, resource_cost)
         s.resource -= used_resource
-        s.cumulative_resource_extracted += used_resource
+        s.cumulative_resource_extracted = checked_i64(s.cumulative_resource_extracted + used_resource, nonnegative=True, label="cumulative_resource_extracted")
         if c.resource_extraction_fee_cents_per_unit:
             for f in range(nf):
                 amount = (int(production[f]) * int(resource_cost[f]) *
@@ -318,9 +350,9 @@ class Simulation:
                                                "resource_units": int(count) * int(resource_cost[f]),
                                                "basis_cents": (int(firm_wages[f]) + int(firm_resource_fees[f])
                                                                if c.cost_basis_accounting_enabled else 0)})
-        s.inventory += production
+        add_nonnegative(s.inventory, production)
         for k in range(ns):
-            s.cumulative_output[k] += int(production[k * nfirm_sector:(k + 1) * nfirm_sector].sum())
+            add_at(s.cumulative_output, k, exact_sum(production[k * nfirm_sector:(k + 1) * nfirm_sector]))
 
         # Labor-income taxes follow payroll. Government starts with zero money.
         tax_revenue = 0
@@ -329,7 +361,7 @@ class Simulation:
             if tax:
                 s.transfer("household", int(h), "government", 0, tax, "wage_tax")
                 tax_revenue += tax
-                household_taxes[h] += tax
+                add_at(household_taxes, h, tax)
         transfer_spending = 0
         if H and tax_revenue:
             budget = math.floor(tax_revenue * c.redistribution_share)
@@ -342,8 +374,8 @@ class Simulation:
                 if amount:
                     s.transfer("government", 0, "household", int(h), amount, "transfer")
                     transfer_spending += amount
-                    household_income[h] += amount
-                    household_transfers[h] += amount
+                    add_at(household_income, h, amount)
+                    add_at(household_transfers, h, amount)
 
         # Period draws are fixed-shape for every sector, independent of stock.
         # Unaffordable attempted demands are NOT counted as stock shortages.
@@ -376,7 +408,7 @@ class Simulation:
                     ids = market_sellers[region]
                     by_price = regional_by_price[region]
                 if not ids:
-                    stock_unmet[k] += 1
+                    add_at(stock_unmet, k, 1)
                     continue
                 # Search information is distinct from legal access: in the
                 # two-quote arm, households can trade with only two observed
@@ -393,12 +425,12 @@ class Simulation:
                 purchasing_power = (int(s.household_cash[h]) +
                                     (int(s.household_savings[h]) if emergency_access else 0))
                 if all(int(s.prices[f]) > purchasing_power for f in ids):
-                    budget_unmet[k] += 1
+                    add_at(budget_unmet, k, 1)
                     if len(eligible_ids) > len(ids) and any(
                         int(s.inventory[f]) > 0 and int(s.prices[f]) <= purchasing_power
                         for f in eligible_ids if f not in ids
                     ):
-                        missed_quote_opportunities[k] += 1
+                        add_at(missed_quote_opportunities, k, 1)
                     continue
                 favorite = ids[(int(h) + s.step) % len(ids)]
                 if c.buyer_seller_rule == "cheapest":
@@ -419,21 +451,21 @@ class Simulation:
                             s.transfer("savings", int(h), "household", int(h), shortfall, "savings_withdrawal")
                             purchasing_power = int(s.household_cash[h])
                         s.transfer("household", int(h), "firm", f, price, "sale")
-                        household_purchase_spending[h] += price
+                        add_at(household_purchase_spending, h, price)
                         taken = 0
                         if c.cost_basis_accounting_enabled:
                             taken = allocated_basis(stock_units=int(s.inventory[f]),
                                                     stock_cost_cents=int(s.firm_inventory_basis_cents[f]),
                                                     withdrawn_units=1)
                             s.firm_inventory_basis_cents[f] -= taken
-                            firm_consumption_cogs[f] += taken
+                            add_at(firm_consumption_cogs, f, taken)
                         if s.trace_enabled:
                             s.physical_events.append({"kind": "consumer_sale", "firm": f,
                                                       "household": int(h), "units": 1,
                                                       "basis_cents": int(taken), "price_cents": price})
                         s.inventory[f] -= 1
-                        sold[f] += 1
-                        sale_revenues[f] += price
+                        add_at(sold, f, 1)
+                        add_at(sale_revenues, f, price)
                         bought = True
                         break
                 if not bought:
@@ -441,14 +473,14 @@ class Simulation:
                         int(s.inventory[f]) > 0 and int(s.prices[f]) <= purchasing_power
                         for f in eligible_ids if f not in ids
                     ):
-                        missed_quote_opportunities[k] += 1
+                        add_at(missed_quote_opportunities, k, 1)
                     if any(int(s.inventory[f]) and int(s.prices[f]) <= int(s.household_cash[h]) for f in ids):
                         raise AssertionError("affordable inventory failed to clear")
                     if any(int(s.prices[f]) <= int(s.household_cash[h]) for f in ids):
-                        stock_unmet[k] += 1
+                        add_at(stock_unmet, k, 1)
                     else:
-                        budget_unmet[k] += 1
-            s.cumulative_consumption[k] += int(sold[sector_ids].sum())
+                        add_at(budget_unmet, k, 1)
+            add_at(s.cumulative_consumption, k, exact_sum(sold[sector_ids]))
         # Investment is physical conversion of already-produced goods into capital.
         # Monetary purchases are firm-to-firm transfers; own-firm conversion
         # requires a goods stock but never fabricates a cash movement.
@@ -499,8 +531,8 @@ class Simulation:
                     if supplier != f:
                         s.transfer("firm", f, "firm", supplier, value, "capital_purchase")
                         capital_purchases += value
-                        capital_purchase_spending[f] += value
-                        capital_sale_revenues[supplier] += value
+                        add_at(capital_purchase_spending, f, value)
+                        add_at(capital_sale_revenues, supplier, value)
                     # When supplier == f, this is a documented internal inventory
                     # conversion; its valuation is imputed, not a transfer.
                     consumed_basis = acquisition_basis = 0
@@ -510,7 +542,7 @@ class Simulation:
                                                         withdrawn_units=int(units))
                         s.firm_inventory_basis_cents[supplier] -= consumed_basis
                         if supplier != f:
-                            firm_capital_goods_cogs[supplier] += consumed_basis
+                            add_at(firm_capital_goods_cogs, supplier, consumed_basis)
                         acquisition_basis = value if supplier != f else consumed_basis
                         s.firm_capital_basis_cents[f] = checked_add_i64(
                             int(s.firm_capital_basis_cents[f]), int(acquisition_basis))
@@ -521,9 +553,9 @@ class Simulation:
                                                   "capital_cost_cents": int(acquisition_basis),
                                                   "price_cents": int(value)})
                     s.inventory[supplier] -= units
-                    s.firm_capital[f] += units
-                    s.cumulative_capital_goods_converted[capital_sec] += units
-                    s.cumulative_capital_added += units
+                    add_at(s.firm_capital, f, units)
+                    add_at(s.cumulative_capital_goods_converted, capital_sec, units)
+                    s.cumulative_capital_added = checked_i64(s.cumulative_capital_added + units, nonnegative=True, label="cumulative_capital_added")
                     capital_added += units
                     investment_imputed_value += value
                     need -= units
@@ -539,11 +571,11 @@ class Simulation:
                                    if sec.name == c.capital_input_sector)
             quotes = s.prices[capital_sec_idx * nfirm_sector:(capital_sec_idx + 1) * nfirm_sector]
             capital_quote = int(quotes.min())
-        depreciation_expense_cents = capital_depreciation_losses * capital_quote
-        firm_operating_surplus = (sale_revenues + capital_sale_revenues -
+        depreciation_expense_cents = capital_depreciation_losses.astype(object) * capital_quote
+        firm_operating_surplus = (sale_revenues.astype(object) + capital_sale_revenues -
                                   firm_wages - firm_resource_fees)
         firm_profit_proxy = firm_operating_surplus - depreciation_expense_cents
-        firm_cost_basis_earnings = (sale_revenues + capital_sale_revenues -
+        firm_cost_basis_earnings = (sale_revenues.astype(object) + capital_sale_revenues -
                                     firm_consumption_cogs - firm_capital_goods_cogs -
                                     firm_uncapitalized_labor_cost - firm_book_depreciation_cost)
         dividends = 0
@@ -568,9 +600,9 @@ class Simulation:
                     amount = base + (1 if j < remainder else 0)
                     if amount:
                         s.transfer("firm", f, "household", int(h), amount, "dividend")
-                        household_income[h] += amount
-                        household_dividends[h] += amount
-                        firm_dividend_payments[f] += amount
+                        add_at(household_income, h, amount)
+                        add_at(household_dividends, h, amount)
+                        add_at(firm_dividend_payments, f, amount)
                         dividends += amount
 
         # Savings are non-interest-bearing cash, not bank deposits.
@@ -580,7 +612,7 @@ class Simulation:
         # an explicit liquidity floor. Moves are internal balance transfers.
         savings_deposits = 0
         if c.household_savings_rate:
-            net_income = wages - household_taxes + household_transfers + household_dividends
+            net_income = wages.astype(object) - household_taxes + household_transfers + household_dividends
             for h in range(H):
                 amount = min(math.floor(int(net_income[h]) * c.household_savings_rate),
                              max(0, int(s.household_cash[h]) - c.household_liquidity_floor_cents))
@@ -600,21 +632,21 @@ class Simulation:
                               credit_flows.household_principal_repaid -
                               lifecycle_flows.household_contributions +
                               lifecycle_flows.household_distributions)
-        household_actual = s.household_cash + s.household_savings
-        household_flow_discrepancy = int(np.abs(household_actual - household_expected).sum())
+        household_actual = s.household_cash.astype(object) + s.household_savings
+        household_flow_discrepancy = exact_sum(np.abs(household_actual - household_expected))
         if household_flow_discrepancy:
             raise AssertionError("household cash-flow reconciliation violated")
-        firm_expected = (firm_opening_cash + sale_revenues + capital_sale_revenues -
+        firm_expected = (firm_opening_cash.astype(object) + sale_revenues + capital_sale_revenues -
                          firm_wages - firm_resource_fees - capital_purchase_spending -
                          firm_dividend_payments + credit_flows.firm_principal_advanced -
                          credit_flows.firm_principal_repaid +
                          lifecycle_flows.firm_contributions -
                          lifecycle_flows.firm_distributions)
-        firm_flow_discrepancy = int(np.abs(s.firm_cash - firm_expected).sum())
+        firm_flow_discrepancy = exact_sum(np.abs(s.firm_cash - firm_expected))
         if firm_flow_discrepancy:
             raise AssertionError("firm cash-flow reconciliation violated")
         if s.gov_cash != (government_opening_cash + tax_revenue +
-                          int(firm_resource_fees.sum()) - transfer_spending +
+                          exact_sum(firm_resource_fees) - transfer_spending +
                           s.journal.get("firm_liquidation_escheat", {}).get("cents", 0)):
             raise AssertionError("government cash-flow reconciliation violated")
 
@@ -661,104 +693,104 @@ class Simulation:
                 min_affordable = math.ceil(H * c.price_affordability_floor)
                 if int(np.count_nonzero(affordable)) < min_affordable:
                     prospect = int(s.prices[f])
-            s.prices[f] = prospect
+            s.prices[f] = checked_i64(prospect, nonnegative=True, label="posted price")
         s.last_sales[:] = sold
         s.last_unmet[:] = stock_unmet
-        s.step += 1
+        s.step = checked_i64(s.step + 1, nonnegative=True, label="step")
         s.validate(expected_resources=(s.initial_resource + s.cumulative_resource_regenerated - s.cumulative_resource_extracted))
-        expected_stock = (s.cumulative_output - s.cumulative_consumption -
+        expected_stock = (s.cumulative_output.astype(object) - s.cumulative_consumption -
                           s.cumulative_capital_goods_converted -
                           s.cumulative_inventory_liquidated)
-        observed_stock = np.array([int(s.inventory[k * nfirm_sector:(k+1)*nfirm_sector].sum()) for k in range(ns)])
+        observed_stock = np.array([exact_sum(s.inventory[k * nfirm_sector:(k+1)*nfirm_sector]) for k in range(ns)], dtype=object)
         if not np.array_equal(expected_stock, observed_stock):
             raise AssertionError("physical product identity violated")
 
         from civitas.metrics import gini, household_equity_values
-        disposable_income = wages - household_taxes + household_transfers + household_dividends
+        disposable_income = wages.astype(object) - household_taxes + household_transfers + household_dividends
         if np.any(disposable_income < 0):
             raise AssertionError("negative household disposable income")
-        if int(disposable_income.sum()) != (int(wages.sum()) - tax_revenue +
+        if exact_sum(disposable_income) != (exact_sum(wages) - tax_revenue +
                                             transfer_spending + dividends):
             raise AssertionError("household income flow identity violated")
         equity = household_equity_values(s, c)
-        modeled_net_worth = (s.household_cash + s.household_savings + equity +
+        modeled_net_worth = (s.household_cash.astype(object) + s.household_savings + equity +
                              s.household_loan_assets_cents)
-        expected_claims = (household_opening_claims +
+        expected_claims = (household_opening_claims.astype(object) +
                            credit_flows.household_principal_advanced -
                            credit_flows.household_principal_repaid -
                            credit_flows.household_principal_defaulted)
         if not np.array_equal(expected_claims, s.household_loan_assets_cents):
             raise AssertionError("household loan-claim reconciliation violated")
-        expected_debts = (firm_opening_debt + credit_flows.firm_principal_advanced -
+        expected_debts = (firm_opening_debt.astype(object) + credit_flows.firm_principal_advanced -
                           credit_flows.firm_principal_repaid -
                           credit_flows.firm_principal_defaulted)
         if not np.array_equal(expected_debts, s.firm_loan_liabilities_cents):
             raise AssertionError("firm debt reconciliation violated")
         employee_count = int((s.last_employment >= 0).sum())
-        workforce_count = int(s.participation.sum())
-        total_sales = int(sold.sum())
-        transaction_price = (float(np.dot(sold, old_prices)) / total_sales if total_sales else None)
+        workforce_count = exact_sum(s.participation)
+        total_sales = exact_sum(sold)
+        transaction_price = (float(exact_dot(sold, old_prices)) / total_sales if total_sales else None)
         metrics = {
             "step": s.step, "population": c.population, "households": H,
             "labor_force": workforce_count, "labor_participation_rate": (workforce_count / c.population if c.population else None),
             "employed": employee_count, "employment_rate": (employee_count / workforce_count if workforce_count else None),
-            "production_units": int(production.sum()), "consumption_units": total_sales,
-            "production_by_sector": {q.name: int(production[i*nfirm_sector:(i+1)*nfirm_sector].sum()) for i,q in enumerate(c.sectors)},
-            "consumption_by_sector": {q.name: int(sold[i*nfirm_sector:(i+1)*nfirm_sector].sum()) for i,q in enumerate(c.sectors)},
+            "production_units": exact_sum(production), "consumption_units": total_sales,
+            "production_by_sector": {q.name: exact_sum(production[i*nfirm_sector:(i+1)*nfirm_sector]) for i,q in enumerate(c.sectors)},
+            "consumption_by_sector": {q.name: exact_sum(sold[i*nfirm_sector:(i+1)*nfirm_sector]) for i,q in enumerate(c.sectors)},
             "quoted_price_mean_cents": (float(np.mean(s.prices)) if nf else None),
             "transaction_weighted_price_cents": transaction_price,
             "mean_household_income_cents": (float(household_income.mean()) if H else None),
             "income_gini": gini(household_income),
             "mean_household_disposable_income_cents": (float(disposable_income.mean()) if H else None),
             "disposable_income_gini": gini(disposable_income),
-            "disposable_income_total_cents": int(disposable_income.sum()),
-            "household_gross_wages_cents": int(wages.sum()),
-            "household_income_tax_cents": int(household_taxes.sum()),
-            "household_transfer_income_cents": int(household_transfers.sum()),
-            "household_dividend_income_cents": int(household_dividends.sum()),
+            "disposable_income_total_cents": exact_sum(disposable_income),
+            "household_gross_wages_cents": exact_sum(wages),
+            "household_income_tax_cents": exact_sum(household_taxes),
+            "household_transfer_income_cents": exact_sum(household_transfers),
+            "household_dividend_income_cents": exact_sum(household_dividends),
             "mean_household_modeled_net_worth_cents": (float(modeled_net_worth.mean()) if H else None),
             "modeled_net_worth_gini": gini(modeled_net_worth),
-            "equity_asset_value_cents": int(equity.sum()),
+            "equity_asset_value_cents": exact_sum(equity),
             "mean_household_liquid_wealth_cents": (float(s.household_cash.mean()) if H else None),
             "liquid_wealth_gini": gini(s.household_cash),
-            "household_savings_stock_cents": int(s.household_savings.sum()),
-            "household_loan_assets_cents": int(s.household_loan_assets_cents.sum()),
-            "firm_loan_liabilities_cents": int(s.firm_loan_liabilities_cents.sum()),
-            "loan_origination_cents": int(credit_flows.firm_principal_advanced.sum()),
-            "loan_repayment_cents": int(credit_flows.firm_principal_repaid.sum()),
-            "loan_defaults_cents": int(credit_flows.firm_principal_defaulted.sum()),
-            "loan_discrepancy_cents": (int(s.household_loan_assets_cents.sum()) -
-                                       int(s.firm_loan_liabilities_cents.sum())),
+            "household_savings_stock_cents": exact_sum(s.household_savings),
+            "household_loan_assets_cents": exact_sum(s.household_loan_assets_cents),
+            "firm_loan_liabilities_cents": exact_sum(s.firm_loan_liabilities_cents),
+            "loan_origination_cents": exact_sum(credit_flows.firm_principal_advanced),
+            "loan_repayment_cents": exact_sum(credit_flows.firm_principal_repaid),
+            "loan_defaults_cents": exact_sum(credit_flows.firm_principal_defaulted),
+            "loan_discrepancy_cents": (exact_sum(s.household_loan_assets_cents) -
+                                       exact_sum(s.firm_loan_liabilities_cents)),
             "household_savings_deposited_cents": savings_deposits,
             "household_savings_withdrawn_cents": s.journal.get("savings_withdrawal", {}).get("cents", 0),
-            "household_monetary_assets_cents": int((s.household_cash + s.household_savings).sum()),
-            "household_monetary_assets_gini": gini(s.household_cash + s.household_savings),
+            "household_monetary_assets_cents": exact_sum(s.household_cash.astype(object) + s.household_savings),
+            "household_monetary_assets_gini": gini(s.household_cash.astype(object) + s.household_savings),
             "household_cashflow_discrepancy_cents": household_flow_discrepancy,
             "firm_cashflow_discrepancy_cents": firm_flow_discrepancy,
             "government_tax_revenue_cents": tax_revenue,
-            "government_resource_fee_cents": int(firm_resource_fees.sum()),
+            "government_resource_fee_cents": exact_sum(firm_resource_fees),
             "government_transfer_cents": transfer_spending,
             "government_balance_cents": s.gov_cash,
-            "wages_cents": int(firm_wages.sum()), "dividends_cents": dividends,
-            "sales_cents": int(sale_revenues.sum()),
-            "firm_capital_sales_revenue_cents": int(capital_sale_revenues.sum()),
-            "firm_operating_cash_surplus_cents": int(firm_operating_surplus.sum()),
-            "firm_capital_depreciation_expense_cents": int(depreciation_expense_cents.sum()),
-            "firm_profit_proxy_cents": int(firm_profit_proxy.sum()),
+            "wages_cents": exact_sum(firm_wages), "dividends_cents": dividends,
+            "sales_cents": exact_sum(sale_revenues),
+            "firm_capital_sales_revenue_cents": exact_sum(capital_sale_revenues),
+            "firm_operating_cash_surplus_cents": exact_sum(firm_operating_surplus),
+            "firm_capital_depreciation_expense_cents": exact_sum(depreciation_expense_cents),
+            "firm_profit_proxy_cents": exact_sum(firm_profit_proxy),
             "firm_cost_basis_accounting_enabled": c.cost_basis_accounting_enabled,
-            "firm_inventory_historical_cost_cents": int(s.firm_inventory_basis_cents.sum()),
-            "firm_capital_historical_cost_cents": int(s.firm_capital_basis_cents.sum()),
-            "firm_resource_input_fees_cents": int(firm_resource_fees.sum()),
-            "firm_consumer_cogs_cents": int(firm_consumption_cogs.sum()),
-            "firm_capital_goods_cogs_cents": int(firm_capital_goods_cogs.sum()),
-            "firm_uncapitalized_labor_cost_cents": int(firm_uncapitalized_labor_cost.sum()),
-            "firm_book_depreciation_cents": int(firm_book_depreciation_cost.sum()),
-            "firm_cost_basis_earnings_cents": (int(firm_cost_basis_earnings.sum()) if c.cost_basis_accounting_enabled else None),
+            "firm_inventory_historical_cost_cents": exact_sum(s.firm_inventory_basis_cents),
+            "firm_capital_historical_cost_cents": exact_sum(s.firm_capital_basis_cents),
+            "firm_resource_input_fees_cents": exact_sum(firm_resource_fees),
+            "firm_consumer_cogs_cents": exact_sum(firm_consumption_cogs),
+            "firm_capital_goods_cogs_cents": exact_sum(firm_capital_goods_cogs),
+            "firm_uncapitalized_labor_cost_cents": exact_sum(firm_uncapitalized_labor_cost),
+            "firm_book_depreciation_cents": exact_sum(firm_book_depreciation_cost),
+            "firm_cost_basis_earnings_cents": (exact_sum(firm_cost_basis_earnings) if c.cost_basis_accounting_enabled else None),
             "firm_book_equity_discrepancy_cents": firm_book_equity_discrepancy,
             "resource_stock": s.resource, "resource_extracted": used_resource,
             "resource_regenerated": regenerated,
             "automation_adoption": automation,
-            "capital_stock_units": int(s.firm_capital.sum()),
+            "capital_stock_units": exact_sum(s.firm_capital),
             "capital_added_units": capital_added,
             "capital_depreciated_units": capital_depreciated,
             "capital_investment_goods_value_cents": investment_imputed_value,
@@ -766,7 +798,7 @@ class Simulation:
             "capital_discrepancy_units": (s.initial_capital_total + s.cumulative_capital_added -
                                           s.cumulative_capital_depreciated -
                                           s.cumulative_capital_liquidated -
-                                          int(s.firm_capital.sum())),
+                                          exact_sum(s.firm_capital)),
             # Mechanism diagnostics; not a welfare objective or real-world index.
             "quoted_price_spread_mean_cents": float(np.mean([
                 int(s.prices[k*nfirm_sector:(k+1)*nfirm_sector].max()) -
@@ -774,30 +806,30 @@ class Simulation:
                 for k in range(ns)])),
             "seller_sales_hhi_mean": float(np.mean([
                 float(np.sum((sold[k*nfirm_sector:(k+1)*nfirm_sector] /
-                              int(sold[k*nfirm_sector:(k+1)*nfirm_sector].sum())) ** 2))
-                if int(sold[k*nfirm_sector:(k+1)*nfirm_sector].sum()) else None
+                              exact_sum(sold[k*nfirm_sector:(k+1)*nfirm_sector])) ** 2))
+                if exact_sum(sold[k*nfirm_sector:(k+1)*nfirm_sector]) else None
                 for k in range(ns)
-                if int(sold[k*nfirm_sector:(k+1)*nfirm_sector].sum())])) if int(sold.sum()) else None,
+                if exact_sum(sold[k*nfirm_sector:(k+1)*nfirm_sector])])) if exact_sum(sold) else None,
             "active_sellers": int(np.count_nonzero(sold)),
-            "unmet_stock_demand_units": int(stock_unmet.sum()),
-            "unmet_budget_demand_units": int(budget_unmet.sum()),
-            "information_missed_purchase_opportunities": int(missed_quote_opportunities.sum()),
+            "unmet_stock_demand_units": exact_sum(stock_unmet),
+            "unmet_budget_demand_units": exact_sum(budget_unmet),
+            "information_missed_purchase_opportunities": exact_sum(missed_quote_opportunities),
             "total_money_cents": s.total_money(),
             "money_discrepancy_cents": s.total_money() - s.initial_total_money,
             "resource_discrepancy_units": s.initial_resource + s.cumulative_resource_regenerated - s.cumulative_resource_extracted - s.resource,
-            "goods_discrepancy_units": int(np.abs(expected_stock - observed_stock).sum()),
+            "goods_discrepancy_units": exact_sum(np.abs(expected_stock - observed_stock)),
         }
         if c.firm_lifecycle_enabled:
             metrics.update({
                 "firm_active_count": int(np.count_nonzero(s.firm_active)),
                 "firm_liquidations": lifecycle_flows.liquidations,
                 "firm_reentries": lifecycle_flows.entries,
-                "firm_reentry_contributions_cents": int(lifecycle_flows.firm_contributions.sum()),
-                "firm_liquidation_distributions_cents": int(lifecycle_flows.household_distributions.sum()),
+                "firm_reentry_contributions_cents": exact_sum(lifecycle_flows.firm_contributions),
+                "firm_liquidation_distributions_cents": exact_sum(lifecycle_flows.household_distributions),
                 "firm_liquidation_escheat_cents": s.journal.get("firm_liquidation_escheat", {}).get("cents", 0),
                 "firm_liquidation_inventory_units": lifecycle_flows.inventory_scrapped,
                 "firm_liquidation_capital_units": lifecycle_flows.capital_scrapped,
-                "firm_liquidation_basis_cents": int(lifecycle_flows.firm_asset_writeoffs.sum())
+                "firm_liquidation_basis_cents": exact_sum(lifecycle_flows.firm_asset_writeoffs)
             })
         period = Period(metrics, {key: dict(value) for key, value in s.journal.items()},
                         list(s.transaction_events), list(s.noncash_events), list(s.physical_events),

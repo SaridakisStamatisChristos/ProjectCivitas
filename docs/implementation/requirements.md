@@ -5,8 +5,8 @@ Source: CIVITAS Master Implementation Handoff v1.0, 2026-12-06. Baseline `77eed0
 | ID | Requirement | State | Implementation / historical evidence | Current gate evidence / next action |
 |---|---|---|---|---|
 | A1 | Repository and causal recovery | PARTIAL | Live branches, commit/tree, compare, prior checkpoint; branch created | No exact-head runtime result; Complete source/test and evidence inventory; tags endpoint unavailable |
-| A2 | Integrated regression baseline | OPEN | tests/; docs/v02_dividend_solvency.md | No exact-head runtime result; Run combined tests; compare v0.1 trajectories and migrated checkpoint |
-| A3 | Numeric and transactional safety | PARTIAL | src/civitas/state.py; model.py; docs/architecture.md | No exact-head runtime result; Exact reductions, checked intermediates, atomic step, malformed state/config |
+| A2 | Integrated regression baseline | VERIFIED | tests/; tools/qualification/legacy_parity.py | SHA 24648d9e5b8e05b480dbfdbfe3c73a838622609e, Actions run 47582909805: 267 passed, 12 fresh/restart parity cases, CLI smoke. Subsequent code edits require re-verification. |
+| A3 | Numeric and transactional safety | PARTIAL | src/civitas/numeric.py, engine.py, state.py, finance.py, firm_lifecycle.py, metrics.py, model.py; tests/test_numeric_transaction_safety.py | Checked stock/flow operations and step rollback implemented; awaiting CI. Archive and remaining arithmetic audit open. |
 | A4 | Contracts and portable development | PARTIAL | pyproject.toml; docs/architecture.md; src/civitas/cli.py | No exact-head runtime result; Supported Windows/Ubuntu execution, scoped and release CI |
 | A5 | Reproducible research baseline | PARTIAL | research/; benchmarks/; CHECKPOINT.md | No exact-head runtime result; Reconstruct archives; execute selected replication and benchmark |
 | B1 | Legal economic identity and registry | PARTIAL | src/civitas/state.py; firm_lifecycle.py; docs/v02_firm_lifecycle.md | No exact-head runtime result; Non-reused identity and mapping; preserve fixed slots |

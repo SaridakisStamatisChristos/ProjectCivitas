@@ -12,6 +12,7 @@ import numpy as np
 
 from civitas.state import LoanContract, State
 from civitas.economy_costs import checked_add_i64
+from civitas.numeric import add_at
 
 
 @dataclass
@@ -50,15 +51,15 @@ def service_loans(state: State, *, repayment_fraction: float, term: int,
             loan.outstanding_cents -= paid
             state.firm_loan_liabilities_cents[f] -= paid
             state.household_loan_assets_cents[h] -= paid
-            flows.firm_principal_repaid[f] += paid
-            flows.household_principal_repaid[h] += paid
+            add_at(flows.firm_principal_repaid, f, paid)
+            add_at(flows.household_principal_repaid, h, paid)
             budgets[f] -= paid
         if loan.outstanding_cents and state.step - loan.opened_step >= term:
             amount = loan.outstanding_cents
             state.household_loan_assets_cents[h] -= amount
             state.firm_loan_liabilities_cents[f] -= amount
-            flows.firm_principal_defaulted[f] += amount
-            flows.household_principal_defaulted[h] += amount
+            add_at(flows.firm_principal_defaulted, f, amount)
+            add_at(flows.household_principal_defaulted, h, amount)
             # Explicit noncash journal; never misreport as a monetary transfer.
             item = state.journal.setdefault("loan_default_noncash", {"cents": 0, "count": 0})
             item["cents"] += amount
@@ -105,15 +106,17 @@ def originate(state: State, firm: int, cents: int, caps: np.ndarray,
     if remaining:
         raise ValueError("loan amount exceeds genuinely available savings")
     checked_add_i64(int(state.firm_cash[firm]), cents)
+    checked_add_i64(int(flows.firm_principal_advanced[firm]), cents)
     checked_add_i64(int(state.firm_loan_liabilities_cents[firm]), cents)
     for h, amount in plan:
         checked_add_i64(int(state.household_loan_assets_cents[h]), amount)
+        checked_add_i64(int(flows.household_principal_advanced[h]), amount)
     for h, amount in plan:
         state.transfer("savings", h, "firm", firm, amount, "loan_origination")
-        state.household_loan_assets_cents[h] += amount
-        state.firm_loan_liabilities_cents[firm] += amount
+        add_at(state.household_loan_assets_cents, h, amount)
+        add_at(state.firm_loan_liabilities_cents, firm, amount)
         caps[h] -= amount
-        flows.household_principal_advanced[h] += amount
-        flows.firm_principal_advanced[firm] += amount
+        add_at(flows.household_principal_advanced, h, amount)
+        add_at(flows.firm_principal_advanced, firm, amount)
         state.loans.append(LoanContract(h, firm, amount, state.step))
     return cents

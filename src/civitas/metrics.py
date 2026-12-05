@@ -7,10 +7,10 @@ def gini(values: np.ndarray) -> float | None:
     """Gini of nonnegative monetary income/wealth; zero total -> undefined."""
     x = np.sort(np.asarray(values, dtype=np.float64))
     n = len(x)
+    if not np.isfinite(x).all() or (x < 0).any():
+        raise ValueError("Gini requires finite nonnegative measurements")
     if n == 0 or float(x.sum()) <= 0:
         return None
-    if (x < 0).any():
-        raise ValueError("Gini requires nonnegative measurements")
     return float((2.0 * np.dot(np.arange(1, n + 1), x) / (n * x.sum())) - (n + 1) / n)
 
 
@@ -22,7 +22,7 @@ def household_equity_values(state, scenario) -> np.ndarray:
     lowest current posted quote in the capital input sector. Firm capitalization
     is a modeling convention, not conserved financial wealth.
     """
-    wealth = np.zeros(len(state.household_cash), dtype=np.int64)
+    wealth = np.zeros(len(state.household_cash), dtype=object)
     if not wealth.size:
         return wealth
     capital_price = 0

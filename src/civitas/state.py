@@ -2,6 +2,7 @@
 from __future__ import annotations
 from dataclasses import dataclass, field
 import numpy as np
+from civitas.numeric import I64_MAX, checked_i64, exact_sum, integer
 
 
 @dataclass
@@ -65,19 +66,19 @@ class State:
             self.cumulative_inventory_liquidated = np.zeros(len(self.cumulative_output), dtype=np.int64)
 
     def total_money(self) -> int:
-        return (int(self.household_cash.sum()) + int(self.household_savings.sum()) +
-                int(self.firm_cash.sum()) + int(self.gov_cash))
+        return (exact_sum(self.household_cash) + exact_sum(self.household_savings) +
+                exact_sum(self.firm_cash) + int(self.gov_cash))
 
     def transfer(self, source: str, source_id: int, dest: str, dest_id: int,
                  amount: int, reason: str) -> None:
         """Atomic conserved transfer. Mutates nothing on invalid transaction."""
-        if not isinstance(amount, (int, np.integer)) or amount < 0:
+        amount = integer(amount, label="transfer amount")
+        if amount < 0:
             raise ValueError("transfer amount must be nonnegative integer cents")
-        amount = int(amount)
-        if amount == 0:
-            return
+        if type(reason) is not str or not reason:
+            raise ValueError("transfer reason must be a nonempty string")
         def balance(kind: str, idx: int) -> int:
-            if type(idx) not in (int, np.int32, np.int64) or idx < 0:
+            if isinstance(idx, (bool, np.bool_)) or not isinstance(idx, (int, np.integer)) or idx < 0:
                 raise IndexError("account id must be a nonnegative integer")
             if kind == "government":
                 if idx != 0:
@@ -92,7 +93,11 @@ class State:
                 raise IndexError(f"account {kind}:{idx} out of range")
             return int(accounts[kind][idx])
         available = balance(source, source_id)
-        balance(dest, dest_id)  # validate destination before any mutation
+        destination_balance = balance(dest, dest_id)
+        if amount == 0:
+            return
+        if available < 0 or destination_balance < 0:
+            raise ValueError("cannot transfer from or to an invalid negative balance")
         if available < amount:
             raise ValueError(f"insufficient funds: {source}:{source_id}, {reason}")
         if source == dest and source_id == dest_id:
@@ -100,8 +105,7 @@ class State:
         # All stored account balances are serialised as signed int64. Even if
         # the source can pay, crediting an almost-full destination must fail
         # atomically instead of wrapping around in NumPy arithmetic.
-        i64max = (1 << 63) - 1
-        if amount > i64max or balance(dest, dest_id) > i64max - amount:
+        if amount > I64_MAX or destination_balance > I64_MAX - amount:
             raise OverflowError("transfer destination exceeds signed int64")
         if source == "household":
             self.household_cash[source_id] -= amount
@@ -128,6 +132,22 @@ class State:
                                             "cents": amount, "reason": reason})
 
     def validate(self, expected_resources: int | None = None) -> None:
+        for name in ("step", "gov_cash", "resource", "initial_total_money", "initial_resource",
+                     "initial_capital_total", "cumulative_capital_added", "cumulative_capital_depreciated",
+                     "cumulative_resource_extracted", "cumulative_resource_regenerated", "cumulative_capital_liquidated"):
+            checked_i64(getattr(self, name), label=name, nonnegative=True)
+        for name in ("household_cash", "household_savings", "firm_cash", "firm_capital",
+                     "firm_inventory_basis_cents", "firm_capital_basis_cents", "household_loan_assets_cents",
+                     "firm_loan_liabilities_cents", "inventory", "prices", "last_sales", "last_unmet",
+                     "cumulative_output", "cumulative_consumption", "cumulative_capital_goods_converted",
+                     "cumulative_inventory_liquidated"):
+            value = getattr(self, name)
+            if not isinstance(value, np.ndarray) or value.ndim != 1 or value.dtype != np.dtype(np.int64):
+                raise ValueError(f"{name} must be a one-dimensional signed-int64 array")
+            if np.any(value < 0):
+                raise AssertionError(f"negative {name}")
+        if not np.isfinite(self.skills).all():
+            raise ValueError("nonfinite agent skills")
         if (len(self.firm_active) != len(self.firm_cash) or
                 len(self.cumulative_inventory_liquidated) != len(self.cumulative_output) or
                 self.cumulative_capital_liquidated < 0 or
@@ -165,13 +185,13 @@ class State:
             raise AssertionError("bilateral credit asset/liability imbalance")
         if (self.firm_capital < 0).any():
             raise AssertionError("negative firm physical capital")
-        if (int(self.firm_capital.sum()) != self.initial_capital_total +
+        if (exact_sum(self.firm_capital) != self.initial_capital_total +
                 self.cumulative_capital_added - self.cumulative_capital_depreciated -
                 self.cumulative_capital_liquidated):
             raise AssertionError("physical capital stock identity violated")
         if (self.cumulative_capital_goods_converted < 0).any():
             raise AssertionError("negative converted goods total")
-        if int(self.cumulative_capital_goods_converted.sum()) != self.cumulative_capital_added:
+        if exact_sum(self.cumulative_capital_goods_converted) != self.cumulative_capital_added:
             raise AssertionError("capital goods conversion identity violated")
         if (self.inventory < 0).any() or self.resource < 0:
             raise AssertionError("negative physical stock")
