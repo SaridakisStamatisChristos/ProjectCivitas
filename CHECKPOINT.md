@@ -8,6 +8,9 @@
 - Register: `docs/implementation/requirements.md`. A3 increment: exact resource dot products and stock reductions, checked array increments, unbounded derived monetary intermediates, rollback of period state and RNG on rejection, strict numeric validation, and adversarial tests. Checkpoint archive/shape hardening implemented, new CI pending. Remaining: inspect exact-head CI, audit remaining direct API and rate edge cases, complete A3 before portable qualification. Windows, full release matrix and all release gates remain OPEN. Do not merge or tag.
 - Local checkout unavailable in this chat (Git DNS failure); GitHub connector can inspect/write repository, Actions needed for whole-tree execution. Exact current SHA can be resolved with `git rev-parse HEAD`.
 
+- A3 archive/identity CI: [run 47583705098](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47583705098), exact SHA `8ae2d261354e1eb24c5842f63b6c5c8e3a7cb364`: 288 passed in 23.99s, legacy parity and CLI smoke passed. Later SHA `95398d844c0e263ea3a45d4c720a43e96d86d1dc` adds monetary rate boundary guards and fixes the lifecycle runner's disabled-arm reporting defect; its CI must be checked.
+- Portable and research baseline workflows now defined: verify exact-head native platform jobs, restored evidence and benchmark report before closing A. Do not start B until A gates are recorded. Full release matrix still deferred.
+
 ---
 
 # 2026-11-16 — creditor-protected dividend control (experimental v0.2)
