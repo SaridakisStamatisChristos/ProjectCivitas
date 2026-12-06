@@ -1,3 +1,9 @@
+# I4 CLOSED — next I5
+
+Exact source 32105976fb1b8ba581271f240ff34c0caef1bc10; scoped regression 47653851759: 503 passed in 51.45s, legacy and migration green. Fixed-demand labor and zero-resource production, capital bounds, sector entry, altered intermediate procurement, buffered logistics, environmental flows, exact restart and physical tamper rejection verified. 44/50 closed. I5 next: source-bound factorial across innovation, diffusion, ownership, reinvestment, automation and training. Main and qualified v0.2 RC protected.
+
+---
+
 # I4 REVIEW REPAIR — scoped qualification pending
 
 Corrected environmental coefficient field names and added combined buffered-logistics and environmental deployment tests. Preserve exact prior source evidence; qualify latest head before I5. 43/50 closed. No merge.
