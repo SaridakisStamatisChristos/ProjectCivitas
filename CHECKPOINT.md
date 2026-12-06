@@ -1,3 +1,9 @@
+# H5 CLOSED — Campaign H qualified; next I1
+
+Exact source 57206314fe9fb4511f8b2dd27480d33ea3372769; scoped regression 47643332866: 474 passed in 62.06s, legacy and migration green. Research 47643332898 green; artifact 15984049811, 36 cells, 1728 periods, 864 negative-control period pairs, all initial state and initial/end RNG fingerprints matched within seeds, 4525940 aggregate tax cents and 4956500 aggregate worker-surplus cents across all runs. Synthetic ballots/three seeds, one private organization treatment; no empirical predictions or rankings. 40/50 closed. I1 next: technology registry, prerequisites, capital/input feasibility, immutable versioned recipes, technology state transitions and checkpoint. Main and qualified v0.2 RC protected.
+
+---
+
 # H5 IMPLEMENTED — source-bound research qualification pending
 
 36 matched cells (3 voting rules × 2 enactment modes × 2 control forms × 3 seeds), 48 periods each. Predetermined ballots distinguish plurality, runoff and no proportional seat majority. Actual fiscal settlement bounds, turnout, matched negative controls, paired contrasts and plots. No normative rankings. 39/50 closed. H5 requires exact-head scoped regression and completed research artifact before I1. No merge.
