@@ -1,3 +1,10 @@
+# CIVITAS continuation checkpoint — J3 implementation pending qualification
+
+- 47/50 closed; J3 implemented, scoped CI required. Common-currency trade, migration and knowledge route shocks; actual settlement audit. Next J4 observatory, then J5 full release qualification.
+- Preserve main and release/v0.2.0rc1.
+
+---
+
 # CIVITAS continuation checkpoint — J2 qualified
 
 - 47/50 closed; next J3 multi-society interaction and shocks.

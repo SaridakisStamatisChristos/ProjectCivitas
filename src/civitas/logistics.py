@@ -152,6 +152,8 @@ def procure_buffered(state,c,network,production,flows):
             suppliers=sorted(range(k*c.firms_per_sector,(k+1)*c.firms_per_sector),
                              key=lambda i:(int(state.prices[i]),i))
             for seller in suppliers:
+                from civitas.societies import firm_trade
+                if not firm_trade(c,seller,f,state.step):continue
                 if seller==f or not state.firm_active[seller] or not want:continue
                 quote=int(state.prices[seller])
                 units=min(want,int(state.inventory[seller]),budget//quote,

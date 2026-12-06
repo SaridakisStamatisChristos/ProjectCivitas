@@ -51,6 +51,8 @@ def access(s,c,r,slot):
     """Return denial or a specific licensed counterparty and exact price."""
     mode=c.technology["adoption"]["mode"];name=r["technique"];firm=r["firm_id"]
     if mode=="none":return "diffusion_disabled",None,0
+    from civitas.societies import knowledge_allowed
+    if not knowledge_allowed(s,c,name,slot,s.step):return "society_embargo",None,0
     owner=rights(s,c,name)
     if owner!="open" and owner!=firm:
         sponsor=slot_of(s,owner)
@@ -172,7 +174,7 @@ def validate_state(s,c):
         if type(r) is not dict or set(r)!=fields or r["at_step"]!=date or r["complete_at"]!=date+q["delay"] or r["firm_id"]!=firm or r["technique"]!=name:
             raise ValueError("adoption record identity/date mismatch")
         if r["status"]=="denied":
-            if r["reason"] not in {"diffusion_disabled","inactive","unavailable","prerequisite","pending","already_adopted","sector","exclusive_right","no_regional_source","capital","labor","unfunded","capacity"} or r["training"]!=[] or r["payments"]!=[] or r["licensor"] is not None or any(r[k]!=0 for k in ("fee_cents","license_cents","cents")):raise ValueError("invalid denied adoption")
+            if r["reason"] not in {"diffusion_disabled","inactive","unavailable","prerequisite","pending","already_adopted","sector","exclusive_right","no_regional_source","society_embargo","capital","labor","unfunded","capacity"} or r["training"]!=[] or r["payments"]!=[] or r["licensor"] is not None or any(r[k]!=0 for k in ("fee_cents","license_cents","cents")):raise ValueError("invalid denied adoption")
             continue
         if raw["mode"]=="none" or r["status"] not in ("pending","adopted","cancelled") or ((r["complete_at"]>=s.step)!=(r["status"]=="pending")) or (r["status"]=="cancelled" and r["reason"] not in {"inactive","sector","capital","skill"}) or (r["status"]!="cancelled" and r["reason"] is not None):
             raise ValueError("invalid adoption lifecycle")
@@ -183,6 +185,8 @@ def validate_state(s,c):
         if r["status"]=="adopted" and legal.closed_step is not None and legal.closed_step<=r["complete_at"]:raise ValueError("adopted after closure")
         if pending.get(firm,-1)>date:raise ValueError("overlapping adoption transitions")
         pending[firm]=r["complete_at"]
+        from civitas.societies import knowledge_allowed
+        if not knowledge_allowed(s,c,name,slot,date):raise ValueError("historically prohibited knowledge exchange")
         owner=rights(s,c,name);license=q["license_cents"] if owner!="open" and owner!=firm else 0
         if license:
             if raw["mode"]!="market" or owner>=len(s.firm_registry.records):raise ValueError("unauthorized license")

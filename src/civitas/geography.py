@@ -47,6 +47,7 @@ def validate_state(s,c):
     if any(n>cap for n,cap in zip(p,c.geography["capacities"])):raise ValueError("regional population capacity exceeded")
 
 def advance(s,c):
+    from civitas.societies import allowed as exchange_allowed
     raw=c.geography;d=s.demography
     sizes,pop=counts(s,c);caps=raw["capacities"]
     routes=None if raw.get("routes") is None else set(map(tuple,raw["routes"]))
@@ -61,6 +62,7 @@ def advance(s,c):
         cost=n*raw.get("cost_cents_per_person",0);resource=n*raw.get("resource_units_per_person",0)
         if origin==k:status="same_region"
         elif routes is not None and (origin,k) not in routes:status="restricted"
+        elif not exchange_allowed(c,"migration",origin,k,s.step):status="society_embargo"
         elif n>limit:status="quota"
         elif pop[k]+n>caps[k]:status="capacity"
         elif cost>int(s.household_cash[h]):status="unfunded"
@@ -78,6 +80,7 @@ def advance(s,c):
 
 def audit(before,after,events,c):
     """Independent pure-list replay of legal access, occupancy and settled travel."""
+    from civitas.societies import allowed as exchange_allowed
     raw=c.geography;regions=list(before.demography.regions);cash=list(map(int,before.household_cash));gov=before.gov_cash
     n=[0]*len(regions);population=[0]*c.market_regions
     for p,h in enumerate(before.household_of_agent):
@@ -89,7 +92,7 @@ def audit(before,after,events,c):
         if h>=len(n) or not n[h]:expected.append(dict(**row,status="ineligible",origin=None));continue
         origin=regions[h];size=n[h];row.update(origin=origin,people=size)
         cost=size*raw.get("cost_cents_per_person",0);units=size*raw.get("resource_units_per_person",0)
-        reasons=[(origin==k,"same_region"),(raw.get("routes") is not None and [origin,k] not in raw["routes"],"restricted"),(size>limit,"quota"),(population[k]+size>raw["capacities"][k],"capacity"),(cost>cash[h],"unfunded"),(units>resource,"resource")]
+        reasons=[(origin==k,"same_region"),(raw.get("routes") is not None and [origin,k] not in raw["routes"],"restricted"),(not exchange_allowed(c,"migration",origin,k,before.step),"society_embargo"),(size>limit,"quota"),(population[k]+size>raw["capacities"][k],"capacity"),(cost>cash[h],"unfunded"),(units>resource,"resource")]
         status=next((label for failed,label in reasons if failed),"moved")
         if status=="moved":
             cash[h]-=cost;gov+=cost;resource-=units;used+=units;limit-=size;population[origin]-=size;population[k]+=size;regions[h]=k

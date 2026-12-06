@@ -29,6 +29,8 @@ def sell_assets(state: State, seller: int, scenario: Scenario, flows: LifecycleF
         if not unit_price:
             continue
         for buyer in range(len(state.firm_cash)):
+            from civitas.societies import firm_trade
+            if not firm_trade(scenario,seller,buyer,state.step):continue
             if not int(stock[seller]):
                 break
             if (buyer==seller or not state.firm_active[buyer] or

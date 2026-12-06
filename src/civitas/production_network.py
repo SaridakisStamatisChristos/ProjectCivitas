@@ -140,6 +140,8 @@ def _plan(state:State,c:Scenario,network:ProductionNetwork,buyer:int,output:int)
         suppliers=sorted(range(sector*c.firms_per_sector,(sector+1)*c.firms_per_sector),
                          key=lambda f:(int(state.prices[f]),f))
         for seller in suppliers:
+            from civitas.societies import firm_trade
+            if not firm_trade(c,seller,buyer,state.step):continue
             if seller==buyer or not state.firm_active[seller] or not remaining:continue
             price=int(state.prices[seller])
             units=min(remaining,int(state.inventory[seller]),budget//price,

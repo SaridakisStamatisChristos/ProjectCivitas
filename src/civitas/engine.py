@@ -46,6 +46,7 @@ class Period:
     technology_transactions: list[dict] = field(default_factory=list)
     social_transactions: list[dict] = field(default_factory=list)
     orchestration_events: list[dict] = field(default_factory=list)
+    society_transactions: list[dict] = field(default_factory=list)
 
 
 class Simulation:
@@ -322,6 +323,10 @@ class Simulation:
                 period.metrics.update(state.demography.cohort_metrics(state.step,self.scenario))
                 period.metrics.update(demography_births=sum(e['kind']=='birth' for e in events),demography_deaths=sum(e['kind']=='death' for e in events),demography_formations=sum(e['kind']=='formation' for e in events),demography_dissolutions=sum(e['kind']=='dissolution' for e in events),demography_estate_distributions_cents=sum(e['cents'] for e in events if e['kind']=='cash' and e['reason']=='estate_distribution'))
                 state.validate_dimensions(self.scenario)
+            if self.scenario.societies is not None:
+                from civitas.societies import settle
+                period.society_transactions,metrics=settle(state,self.scenario,period)
+                period.metrics.update(metrics)
             period.orchestration_events=tracker.finish(state.step)
             return period
         except BaseException:
@@ -672,9 +677,12 @@ class Simulation:
                           if bool(s.firm_active[f])]
             # Price lists are local only when household-to-firm access is gated.
             # The unconstrained path is unchanged from previous releases.
-            market_sellers = ({r: [f for f in sector_ids if self.firm_regions[f] == r]
+            from civitas.societies import allowed as exchange_allowed
+            market_sellers = ({r: [f for f in sector_ids
+                                  if (not c.restrict_household_sales or self.firm_regions[f] == r)
+                                  and exchange_allowed(c,"trade",self.firm_regions[f],r,s.step)]
                                for r in range(c.market_regions)}
-                              if c.restrict_household_sales else None)
+                              if c.restrict_household_sales or c.societies is not None else None)
             global_by_price = sorted(sector_ids, key=lambda f: (int(s.prices[f]), (f + s.step) % nf))
             regional_by_price = ({r: sorted(firms, key=lambda f: (int(s.prices[f]), (f + s.step) % nf))
                                   for r, firms in market_sellers.items()}
@@ -807,6 +815,8 @@ class Simulation:
                 need = max(0, target - int(s.firm_capital[f]))
                 budget = floor_fraction(int(s.firm_cash[f]), c.capital_investment_budget_share)
                 for supplier in suppliers:
+                    from civitas.societies import firm_trade
+                    if not firm_trade(c,supplier,f,s.step):continue
                     if not need or (budget <= 0 and not c.credit_enabled):
                         break
                     price = int(s.prices[supplier])
