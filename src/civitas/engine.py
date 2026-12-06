@@ -222,7 +222,7 @@ class Simulation:
                 opening=deepcopy(state)
                 services=serve(state,effective_scenario)
                 audit_services(opening,state,services,effective_scenario)
-            period=self._step(effective_scenario,policy_values)
+            period=self._step()
             if policy_enabled(self.scenario):
                 audit_execution(state,period,effective_scenario,policy_values)
                 period.metrics.update(institution_policies_enacted=sum(x["status"]=="enacted" for x in enactments),institution_policies_rejected=sum(x["status"]=="rejected" for x in enactments),institution_projects_executed=sum(x["status"]=="executed" for x in enactments),institution_project_spending_cents=sum(x["cents"] for x in enactments),institution_project_resource_units=sum(x["resource_units"] for x in enactments),institution_project_service_units=sum(x["units"] for x in enactments),institution_effective_tax_rate_bps=policy_values.get("tax_rate_bps"),institution_effective_redistribution_bps=policy_values.get("redistribution_bps"))
@@ -266,10 +266,10 @@ class Simulation:
                 self.agent_regions=self.household_regions[state.household_of_agent]
             raise
 
-    def _step(self, effective_scenario=None, policy_values=None) -> Period:
+    def _step(self) -> Period:
         s = self.state
-        c = self.scenario if effective_scenario is None else effective_scenario
-        policy_values={} if policy_values is None else policy_values
+        from civitas.policy import effective
+        c,policy_values=effective(s,self.scenario)
         catalog=None
         if c.commodity_catalog is not None:
             from civitas.commodities import CommodityCatalog

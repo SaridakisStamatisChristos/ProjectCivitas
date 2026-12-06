@@ -1,3 +1,9 @@
+# H3 rollback-interface repair — qualification pending
+
+Run 47641938855: 467 passed, 1 failure in existing late-injection rollback test (changed private _step call signature). Restored no-argument _step and derive effective policy from authoritative enacted records inside it. H3 remains IMPLEMENTED, 37/50 closed; rerun scoped qualification then H4. No merge.
+
+---
+
 # H3 IMPLEMENTED — scoped qualification pending
 
 Prospective policy enactment, bounded exact-bps tax/redistribution, effective transfer/service budgets, funded physical public projects, independent authorization/counterparty/resource audit, metrics and persistence tests. 37/50 closed. Next inspect scoped CI and repair, close H3, then H4 ownership/control alternatives. No merge or full release matrix.
