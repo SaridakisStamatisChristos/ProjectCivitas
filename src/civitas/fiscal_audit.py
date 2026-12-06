@@ -70,7 +70,7 @@ def audit_fiscal(book,closing,period,scenario):
     # and ordinary redistribution, before household consumption and investment.
     after_opening={"firm_capital_contribution","bank_capital_contribution","bank_withdrawal","bank_deposit",
                    "loan_repayment","loan_interest_payment","bank_loan_repayment","bank_interest_payment",
-                   "wages","resource_fee","wage_tax","transfer"}
+                   "wages","resource_fee","intermediate_purchase","wage_tax","transfer"}
     while cursor<len(tx) and tx[cursor]["reason"] in after_opening:
         apply(tx[cursor]);cursor+=1
     budget=min(balances["government"][0],raw["transfer_budget_cents"])

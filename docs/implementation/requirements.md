@@ -22,8 +22,8 @@ Source: CIVITAS Master Implementation Handoff v1.0, 2026-12-06. Baseline `77eed0
 | D1 | Financial domain/contract specification | CLOSED | financial-contract.md; financial_contract.py; test_financial_contract.py | 357 tests passed at cea8e60; scoped CI 47617382447; reference journal only; production D2–D4 open |
 | D2 | Interest-bearing direct credit | CLOSED | interest.py; finance.py; interest-credit.md; integrated state, book/claim audit and format 11 | 22628c5; Actions 47621619436: 365 passed, exact legacy and recovery green; lifecycle 47621619425 green |
 | D3 | Banking mode | CLOSED | banking.py; bank_audit.py; banking.md; format 12 | c57b1fb; Actions 47622387174: 370 passed, legacy and CLI green; solvent queue, insolvency haircut, wind-down, checkpoint tests |
-| D4 | Fiscal and monetary authority | IMPLEMENTED | fiscal.py; fiscal_audit.py; fiscal.md; format 13 | Await exact-head CI; funded dated bond claims, coupons, budget constraints, fixed base/broad money |
-| D5 | Financial stress and verification | PARTIAL | research/run_credit_sensitivity.py; ledger_audit.py | No exact-head runtime result; Three-mode experiments and full financial identities |
+| D4 | Fiscal and monetary authority | CLOSED | fiscal.py; fiscal_audit.py; fiscal.md; format 13 | 5301f8a; 47622815965: 374 passed, legacy/CLI green; funded treasury debt and budget |
+| D5 | Financial stress and verification | IMPLEMENTED | research/run_financial_systems.py; fixed new-contract rate shock; integrated tests and CI | Await exact-head paired experiment and regression results |
 | E1 | Replication and diagnosis | PARTIAL | research/v02_demand_contraction_experiment.md | No exact-head runtime result; Reproduce retained results with source/config identity |
 | E2 | Mechanism alternatives and falsification | PARTIAL | market_rules.py; model.py; research/run_market_factorial.py | No exact-head runtime result; Validate alternatives and held-out controls |
 | E3 | Statistical experiment framework | PARTIAL | research/run_region_density.py; CLI suite | No exact-head runtime result; General resumable shards and paired statistics |

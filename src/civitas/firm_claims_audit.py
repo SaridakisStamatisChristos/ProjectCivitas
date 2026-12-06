@@ -178,7 +178,7 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
             f = tx["destination_id"]
             x=[-1 if tx["reason"]=="bank_loan_origination" else tx["source_id"], f, tx["cents"], book.step,period.firm_period_ids[f]]
             if interest:
-                x.extend([next_id,tx["cents"],c.credit_term_periods,c.credit_interest_bps,0,0,book.step])
+                x.extend([next_id,tx["cents"],c.credit_term_periods,(c.credit_rate_shock_bps if c.credit_rate_shock_step is not None and book.step>=c.credit_rate_shock_step else c.credit_interest_bps),0,0,book.step])
                 next_id+=1;record(x,"originate",cents=x[2],rate_bps=x[8],term_periods=x[7],opened_step=x[3])
             contracts.append(x)
         cursor += 1

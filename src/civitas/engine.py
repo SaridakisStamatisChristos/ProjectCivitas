@@ -605,7 +605,7 @@ class Simulation:
                                             (budget + headroom) // price)
                         shortfall = max(0, desired_units * price - budget)
                         if shortfall:
-                            originate(s, f, shortfall, lending_caps, credit_flows,rate_bps=c.credit_interest_bps,
+                            originate(s, f, shortfall, lending_caps, credit_flows,rate_bps=c.credit_rate_at(s.step),
                                       term_periods=c.credit_term_periods if c.credit_interest_bps is not None else None,bank_config=bank_config)
                             budget += shortfall
                     units = min(need, int(s.inventory[supplier]), budget // price)

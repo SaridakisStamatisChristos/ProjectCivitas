@@ -92,6 +92,8 @@ class Scenario:
     credit_max_principal_per_firm_cents: int = 200_000
     credit_term_periods: int = 4
     credit_interest_bps: int | None = None
+    credit_rate_shock_step: int | None = None
+    credit_rate_shock_bps: int | None = None
     banking: dict[str, Any] | None = None
     fiscal: dict[str, Any] | None = None
     credit_repayment_fraction: float = 0.25
@@ -160,6 +162,8 @@ class Scenario:
             del data["fiscal"]
         if data["banking"] is None:
             del data["banking"]
+        if data["credit_rate_shock_step"] is None:
+            del data["credit_rate_shock_step"];del data["credit_rate_shock_bps"]
         if data["credit_interest_bps"] is None:
             del data["credit_interest_bps"]
         if data["production_network"] is None:
@@ -184,6 +188,9 @@ class Scenario:
                         "firm_reentry_contribution_cents"):
                 del data[key]
         return {"schema_version": 1, **data}
+
+    def credit_rate_at(self,step:int)->int|None:
+        return self.credit_rate_shock_bps if self.credit_rate_shock_step is not None and step>=self.credit_rate_shock_step else self.credit_interest_bps
 
     def validate(self) -> None:
         if not isinstance(self.sectors, (tuple, list)) or not self.sectors or any(not isinstance(q, Sector) for q in self.sectors):
@@ -239,6 +246,11 @@ class Scenario:
             bank=BankConfig.from_dict(self.banking)
             if self.credit_interest_bps is None or bank.owner_count>(self.population+self.household_size-1)//self.household_size:
                 raise ValueError("banking requires interest credit and funded household investors")
+        if (self.credit_rate_shock_step is None)!=(self.credit_rate_shock_bps is None):
+            raise ValueError("rate shock requires step and rate")
+        if self.credit_rate_shock_step is not None:
+            if self.credit_interest_bps is None or type(self.credit_rate_shock_step) is not int or not 0<=self.credit_rate_shock_step<=2**63-1 or type(self.credit_rate_shock_bps) is not int or not 0<=self.credit_rate_shock_bps<=10000:
+                raise ValueError("invalid interest rate shock")
         if self.credit_interest_bps is not None:
             if type(self.credit_interest_bps) is not int or not 0<=self.credit_interest_bps<=10000:
                 raise ValueError("interest must be integer basis points in [0,10000]")
