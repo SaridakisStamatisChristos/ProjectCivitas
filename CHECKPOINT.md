@@ -1,3 +1,9 @@
+# G5 CLOSED — next H1
+
+Exact source bb69cea8d6b75dd439346bb70bf006950bb4d0db; scoped 47637584523: 436 passed, legacy and migration green. Demographic research 47637584595: 24 cells, 1728 periods, all initial state/RNG and ending RNG matched for three seeds; all independent roll-forward/capacity checks passed; artifact 15981794051. A–G closed, 35/50. Next H1 versioned institutional contract and rights, authorized governance lifecycle and effective timestamps. Main and qualified F5 branch remain protected.
+
+---
+
 # G4 CLOSED; G5 research committed — verification pending
 
 G4 exact source 8dc9c07eedd9e01838879deb4ab82041cd6b2c41; scoped Actions 47637281316: 436 passed, legacy and migration green. 34/50 closed. G5 cohort skill metrics and source-bound 24×72-period factorial experiment (population shock × mobility restrictions × training, 3 matched seeds) plus independent demographic roll-forward checks, real SVG/JSON output. Next inspect scoped and demographic research jobs; repair; close G5 only when both green, then H1. No merge.
