@@ -1,15 +1,15 @@
-## 0.3.0rc1 — integrated candidate under qualification
+## 0.3.0rc1 — qualified integrated candidate (2026-12-06)
 
 - Campaigns G–J: demographic and geographic evolution, institutions and policy, funded research and adoption, bounded social networks, deterministic integrated Genesis, common-currency exchange/shocks and observed society analytics.
 - SDK, CLI and local workstation expose society scenarios, trajectories, timelines and network figures.
 - Validated v0.3 development formats 14–17 join supported legacy migrations; historical replay remains source/runtime-bound.
-- Exact candidate qualification required; no main merge or stable release authorized.
+- All 50 A–J gates closed; 522 tests per native configuration, 9/9 qualification jobs passed. Integrated into main with history and evidence preserved. See [J5 qualification](docs/implementation/J5-qualification.md). This version retains release-candidate semantics.
 
-## 0.2.0rc1 — candidate under qualification
+## 0.2.0rc1 — historical qualified economic candidate
 
 - Freeze A–F scope and qualify the exact source across native Python/OS matrix.
 - Accept validated v0.2.0.dev0 checkpoint formats 3–13 explicitly; source-bound historical runs keep original replay identity.
-- No stable release or main merge authorized.
+- Historical F5 qualification: 410 tests per native configuration and 9/9 jobs passed. Superseded by the integrated v0.3.0rc1 candidate.
 
 ## 0.2.0 development — F1–F4
 

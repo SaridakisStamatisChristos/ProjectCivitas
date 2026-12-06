@@ -1,5 +1,7 @@
 # J5 qualification — v0.3.0rc1
 
+> Subsequent disposition (2026-12-06): owner-authorized [PR #2](https://github.com/SaridakisStamatisChristos/ProjectCivitas/pull/2) and [PR #3](https://github.com/SaridakisStamatisChristos/ProjectCivitas/pull/3) merged the candidate and evidence into main. The qualification record below is preserved as written at closure, including historical pre-merge statements. The frozen tested source remains unchanged.
+
 **CLOSED** 2026-12-06. All 50 A–J campaign gates have recorded closure evidence. Exact executable source `5f4e20b22f8cee10465469ea46ec99c9b25c10ac`, preserved on `release/v0.3.0rc1`. [PR #2](https://github.com/SaridakisStamatisChristos/ProjectCivitas/pull/2) remains open for review and must not be merged without owner authorization.
 
 ## Exact-candidate release evidence

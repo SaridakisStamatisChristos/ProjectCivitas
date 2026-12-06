@@ -1,21 +1,37 @@
 # CIVITAS
 **Computational laboratory for reproducible artificial economies and societies**
 
-Current development train: **0.3.0rc1 (candidate under qualification)** · Python 3.11+ · MIT · local-first, CPU-only, no network service required.
+**v0.3.0rc1 — qualified release candidate** · Python 3.11–3.14 verified · MIT · local-first · CPU-only
+
+[![Qualification: 9/9 passed](https://img.shields.io/badge/qualification-9%2F9%20passed-brightgreen)](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47657362760) [![Campaigns: 50/50](https://img.shields.io/badge/campaigns-50%2F50-brightgreen)](docs/implementation/requirements.md) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 ![CIVITAS architecture](docs/assets/architecture.svg)
 
-CIVITAS simulates heterogeneous households, firms, markets, production, resources, financial claims and fiscal policy. Campaigns A–E qualified the economic substrate; F exposes it through a public SDK, command line, scientific plots and a local browser workstation. The v0.2 economic candidate was qualified separately. Campaigns G–J extend the economic substrate with demographic, institutional, technological and social dynamics, integrated regional exchange and an evidence-bound observatory. The v0.3 candidate is subject to final qualification and is not a stable release. Main remains unchanged.
+CIVITAS simulates heterogeneous households, firms, markets, production, resources, financial claims and fiscal policy. Campaigns A–E qualified the economic substrate; F exposes it through a public SDK, command line, scientific plots and a local browser workstation. The v0.2 economic candidate was qualified separately. Campaigns G–J extend the economic substrate with demographic, institutional, technological and social dynamics, integrated regional exchange and an evidence-bound observatory. All 50 engineering campaign gates closed on December 6, 2026. The qualified candidate and final evidence are integrated into `main`. This is a research release candidate, not an empirically validated predictive model.
+
+## At a glance
+
+| 50/50 campaign gates | 522 distinct tests | 8 native configurations | 9/9 qualification jobs |
+|---|---|---|---|
+| A1–J5 closed | Per configuration | Ubuntu / Windows, Python 3.11–3.14 | Includes installed Chromium |
+
+- **Model:** deterministic economic and artificial society simulation, configurable institutions, research and exchange.
+- **Workflow:** reproducible Genesis, SDK, CLI, editable local browser workstation, resumable experiments and observatory.
+- **Evidence:** integer-account reconciliation, checkpoint migration, source-bound replay, audited event streams and archived synthetic research.
+
+[Final J5 qualification](docs/implementation/J5-qualification.md) · [Qualification run](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47657362760) · [Release notes](docs/release-notes-v0.3.0rc1.md)
 
 ## Run locally
 
-Clone the development branch and enter its root. Create a virtual environment:
+Clone the repository and enter its root. Create a virtual environment:
 
 ```sh
+git clone https://github.com/SaridakisStamatisChristos/ProjectCivitas.git
+cd ProjectCivitas
 python -m venv .venv
 ```
 
-Activate with `source .venv/bin/activate` (Ubuntu/macOS) or `.venv\Scripts\Activate.ps1` (Windows PowerShell). Install the optional scientific plots and tests:
+Activate with `source .venv/bin/activate` (Ubuntu/macOS) or `.venv\Scripts\Activate.ps1` (Windows PowerShell). Install the project with optional scientific plots and tests (initial dependency installation may require internet access):
 
 ```sh
 python -m pip install '.[plot,test]'
@@ -75,9 +91,11 @@ The chart uses the archived [reference period records](research/v02_market_ablat
 | Research | Replication, factorial experiments, resumable shards, scale and synthetic calibration |
 | Workstation | Source-bound artifacts, replay, scientific plots, local interactive execution |
 
-Monetary values are model units, not real currency forecasts. Physical quantities have explicit commodity units. Missing metrics are not zero; mixed-unit aggregates are rejected. Seed uncertainty is Monte Carlo variation, not empirical confidence. Behavioral rules and synthetic calibration do not establish external scientific validity. Current development does not claim general-equilibrium optimality or predictive policy validity.
+Monetary values are model units, not real currency forecasts. Physical quantities have explicit commodity units. Missing metrics are not zero; mixed-unit aggregates are rejected. Seed uncertainty is Monte Carlo variation, not empirical confidence. Behavioral rules and synthetic calibration do not establish external scientific validity. CIVITAS does not claim general-equilibrium optimality or predictive policy validity. Network figures are bounded to 2,000 people; full graph data is available as JSON.
 
 ## Qualification and development
+
+The exact tested executable source is [`5f4e20b`](https://github.com/SaridakisStamatisChristos/ProjectCivitas/commit/5f4e20b22f8cee10465469ea46ec99c9b25c10ac), frozen on `release/v0.3.0rc1`. The final matrix passed 522 tests on each of eight native configurations (4,176 executions, not distinct tests), plus Chromium. It verified built and installed distributions, legacy parity, actual prior-source checkpoint migrations 3–17, exact integrated 12-period restart (5+7), replayed event streams, and CSV/SVG/JSON observatory exports. See the [J5 report](docs/implementation/J5-qualification.md) and [F5 report](docs/implementation/F5-qualification.md). The evidence is specific to the tested source/runtime; subsequent documentation changes do not constitute a fresh qualification.
 
 - [Requirements and exact evidence register](docs/implementation/requirements.md)
 - [Durable continuation checkpoint](CHECKPOINT.md)

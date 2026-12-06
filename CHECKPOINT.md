@@ -1,3 +1,11 @@
+# CIVITAS — main consolidation (2026-12-06)
+
+- Owner-authorized integration completed: [PR #2](https://github.com/SaridakisStamatisChristos/ProjectCivitas/pull/2) includes PR #1; [PR #3](https://github.com/SaridakisStamatisChristos/ProjectCivitas/pull/3) preserves final documentation evidence. Consolidated main commit `11ae616a423ec2595b57a7c94b16d5e7c0238d57`.
+- All 50 campaign gates closed. Frozen candidate source and prior evidence remain intact. Historical checkpoints below are preserved as written; their pre-merge status statements are not current instructions.
+- Package version remains `0.3.0rc1`. See [release notes](docs/release-notes-v0.3.0rc1.md) for publication context.
+
+---
+
 # CIVITAS continuation checkpoint — J5 qualified / A–J complete
 
 - **50/50 campaign gates CLOSED**, December 6, 2026. No further implementation campaign remains in the master handoff.
