@@ -88,6 +88,9 @@ def metric_unit(c: Scenario, metric: str) -> str:
             return commodity_unit(cat.capital)
     if field in SCALAR_UNITS:
         return SCALAR_UNITS[field]
+    if field in {'demography_children','demography_working_age','demography_older','demography_births','demography_deaths','education_completed','education_unfunded','education_capacity_denied'}:return 'persons or person-sessions (model count)'
+    if field in {'demography_estates','demography_formations','demography_dissolutions'}:return 'household accounts (model count)'
+    if field=='mean_living_skill':return 'dimensionless synthetic skill index'
     # Monetary fields use explicit suffix conventions in engine metrics.
     if field.endswith("_cents"):
         return "model cents (book values where explicitly labeled)"

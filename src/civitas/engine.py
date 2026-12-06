@@ -39,6 +39,7 @@ class Period:
     bank_transactions: list[dict] = field(default_factory=list)
     fiscal_transactions: list[dict] = field(default_factory=list)
     demographic_transactions: list[dict] = field(default_factory=list)
+    education_transactions: list[dict] = field(default_factory=list)
 
 
 class Simulation:
@@ -147,6 +148,9 @@ class Simulation:
                 np.random.default_rng(np.random.SeedSequence([c.seed,c.region_assignment_seed,20261113])).shuffle(regions)
             state.demography=DemographicState.initial(state,c,regions)
             state.participation[:]=[p and -b>=c.demography.get('adult_age_years',18)*c.demography.get('periods_per_year',12) for p,b in zip(state.demography.labor_preferences,state.demography.birth_steps)]
+        if c.life_course is not None:
+            from civitas.life_course import eligibility
+            state.participation[:]=eligibility(state,c)
         return state
 
     @property
@@ -176,7 +180,16 @@ class Simulation:
                 audit(before,state,events,self.scenario)
                 self.household_regions=np.asarray(state.demography.regions,dtype=np.int64)
                 self.agent_regions=self.household_regions[state.household_of_agent]
+            education=[]
+            if self.scenario.life_course is not None:
+                from civitas.life_course import advance as educate,audit as audit_education
+                opening=deepcopy(state)
+                education=educate(state,self.scenario)
+                audit_education(opening,state,education,self.scenario)
             period=self._step()
+            if self.scenario.life_course is not None:
+                period.education_transactions=education
+                period.metrics.update(education_completed=sum(e['status']=='completed' for e in education),education_unfunded=sum(e['status']=='unfunded' for e in education),education_capacity_denied=sum(e['status']=='capacity' for e in education),education_tuition_cents=sum(e['cents'] for e in education),mean_living_skill=float(state.skills[state.demography.alive()].mean()) if state.demography.alive().any() else None)
             if state.demography is not None:
                 period.demographic_transactions=events
                 period.metrics.update(state.demography.cohort_metrics(state.step,self.scenario))
@@ -230,6 +243,11 @@ class Simulation:
         active_mask=np.zeros(H,dtype=bool);active_mask[active_ids]=True
         active_H=len(active_ids)
         live_n=c.population if s.demography is None else int(s.demography.alive().sum())
+        needs=None
+        if c.life_course is not None:
+            from civitas.life_course import demand
+            needs=demand(s,c)
+        expected_demand=[active_H*q.demand_probability if needs is None else float(needs[k].sum()) for k,q in enumerate(c.sectors)]
         from civitas.production_network import ProductionNetwork, Procurement, procure
         network=ProductionNetwork.from_scenario(c) if c.production_network is not None else None
         procurement=Procurement.empty(nf,ns)
@@ -353,14 +371,14 @@ class Simulation:
                 continue
             expected = expected_sales(
                 rule=c.hiring_expectation_rule, period=s.step,
-                sector_household_demand=active_H * sector.demand_probability / nfirm_sector,
+                sector_household_demand=expected_demand[sec] / nfirm_sector,
                 firm_last_sales=int(s.last_sales[f]),
                 sector_last_unmet_per_firm=int(s.last_unmet[sec]) / nfirm_sector,
             )
             if network is not None:
                 # The added order forecast is bounded; the existing target uses
                 # only actual inventory and demand signals, never virtual stock.
-                expected=max(expected,active_H*sector.demand_probability/nfirm_sector+
+                expected=max(expected,expected_demand[sec]/nfirm_sector+
                              network_forecast[sec]/nfirm_sector)
             target = math.ceil(expected * (1 + c.output_inventory_buffer))
             need = max(0, target - int(s.inventory[f]))
@@ -495,7 +513,7 @@ class Simulation:
         # Period draws are fixed-shape for every sector, independent of stock.
         # Unaffordable attempted demands are NOT counted as stock shortages.
         for k, sector in enumerate(c.sectors):
-            would_buy = (self.rng.random(H) < sector.demand_probability) & active_mask
+            would_buy = (self.rng.random(H) < (sector.demand_probability if needs is None else needs[k])) & active_mask
             prefers_cheapest = self.rng.random(H) < c.buyer_cheapest_probability
             # Draw permutation even for deterministic order: same RNG consumption
             # across treatment arms isolates order without shifting future draws.
@@ -812,7 +830,7 @@ class Simulation:
             prospect = updated_price(
                 current=int(s.prices[f]), stock=int(s.inventory[f]),
                 units_sold=int(sold[f])+int(procurement.sold[f]),
-                excess_threshold=max(2, math.ceil(active_H * sector.demand_probability * 0.25 / nfirm_sector)),
+                excess_threshold=max(2, math.ceil(expected_demand[f//nfirm_sector] * 0.25 / nfirm_sector)),
                 adjustment=c.price_adjustment, floor=c.price_floor_cents,
             )
             if (c.price_update_rule == "affordability_guard" and prospect > int(s.prices[f])

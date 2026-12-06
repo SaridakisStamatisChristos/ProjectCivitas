@@ -1,3 +1,9 @@
+# G2 implemented — verification pending
+
+Life-course age/retirement eligibility, cohort needs, capacity-limited funded training, skill/time accounting, independent replay and event export added. Next inspect scoped regression, repair failures, close G2 then G3. 31/50 closed; no merge.
+
+---
+
 # G1 CLOSED — next G2
 
 Exact source 8860ba1dbd266aa74049dc625a7bf302b321752b; scoped regression 47636232966: 421 passed; legacy and old development checkpoint replay green. G1 scheduled birth/death/formation, stable IDs, estate money and claims, age eligibility, independent opening replay and format-14 persistence qualified. 31/50 closed. Next G2 lifecycle participation, education costs/time, skills and heterogeneous needs. F5 candidate and main protected.
