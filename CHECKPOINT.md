@@ -1,3 +1,12 @@
+# CIVITAS continuation checkpoint — J2 qualified
+
+- 47/50 closed; next J3 multi-society interaction and shocks.
+- J2 source 6e97f59387aa411701fb66c89dcf8c613642f917; scoped regression 47655713703: 516 passed; legacy, migration, scientific rendering green. Initial run 47655390808 failed invalid default region divisibility; corrected to four firms/sector and aligned firm IDs.
+- Integrated Genesis configured/hybrid/randomized, phase ordering, rollback and exact resume verified.
+- Preserve main and release/v0.2.0rc1; no full matrix until J5.
+
+---
+
 # J2 IMPLEMENTED — exact-head qualification pending
 
 Configured/randomized/hybrid coherent society bundles, resolved choice hashes, integrated default CLI, acyclic phase contract and actual event digests, v1 compatibility, all-module exact restart tests. 46/50 closed. Qualify J2 before J3. No merge.
