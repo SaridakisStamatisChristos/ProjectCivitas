@@ -1,3 +1,9 @@
+# I1 CLOSED — next I2
+
+Exact source ea8d4f785621527deae911c61badbdc604cf8576; scoped regression 47643873867: 484 passed in 34.16s, legacy and migration green. Versioned dependency registry, feasibility, release history, exact v16 restart, and technology-disabled/exogenous automation parity verified. 41/50 closed. I2 next: finite funded research, labor and capital service reservation, seeded success/failure, explicit knowledge rights, no free assets. Main and qualified v0.2 RC protected.
+
+---
+
 # I1 IMPLEMENTED — exact-head qualification pending
 
 Versioned technique registry with dependency graph, capital/skill/sector compatibility, input and resource feasibility, release scheduler, independent replay, v16 wrapper checkpoint, event exports, tests. Preserve exogenous automation and disabled baseline. 40/50 closed. Qualify I1 before I2. No merge.
