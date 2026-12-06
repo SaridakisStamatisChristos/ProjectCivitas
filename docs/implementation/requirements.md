@@ -11,8 +11,8 @@ Source: CIVITAS Master Implementation Handoff v1.0, 2026-12-06. Baseline `77eed0
 | A5 | Reproducible research baseline | CLOSED | research_baseline.py; campaign-a-qualification.md | e1c448a; Actions 47584267743: six credit shards, 12 archived lifecycle pairs, three replicated pairs, 1293/1296 equal cells, benchmark 10k/100k; source difference recorded |
 | B1 | Legal economic identity and registry | CLOSED | firm_registry.py; firm_identity_audit.py; legal-firm-identity.md; format-7 checkpoints | c9de2a3; Actions 47584782455: 304 passed, stale ID rejection, creation/exit/restart and legacy parity |
 | B2 | Insolvency and claims | CLOSED | claims.py; finance.py; creditor-priority.md | ca83b2b; Actions 47585057621: 314 passed, 10 analytical priority/distress cases and legacy parity |
-| B3 | Salvage and liquidation market | IMPLEMENTED | salvage.py; physical_audit.py; ledger_audit.py; balance_sheet.py; test_salvage_market.py | Exact-head CI pending; actual sale, partial/no bids, title/basis and cash reconciliation |
-| B4 | Genuine incorporation and ownership | PARTIAL | Fixed-slot owner-funded re-entry | No exact-head runtime result; Distinct funded firm identities and equity subscriptions |
+| B3 | Salvage and liquidation market | CLOSED | salvage.py; physical/cash/book audits; salvage-market.md | a02cad6; Actions 47585326327: 319 passed, full/partial/zero bid cases and legacy parity |
+| B4 | Genuine incorporation and ownership | IMPLEMENTED | incorporation.py; firm_registry.py; incorporation.md; test_incorporation.py | Await exact-head CI; funded distinct firms and equal share/title subscriptions; no secondary active-share market |
 | B5 | Lifecycle research and verification | PARTIAL | research/v02_firm_lifecycle_12seed/summary.json; firm_lifecycle_audit.py | No exact-head runtime result; New independent audit and paired controls |
 | C1 | Typed commodities and units | OPEN | Legacy sector abstraction | No exact-head runtime result; Versioned typed commodities |
 | C2 | Input-output recipes and procurement | OPEN | Legacy sector abstraction | No exact-head runtime result; Input constrained network and delivery timing |

@@ -12,6 +12,8 @@
 
 - B2 qualified: `ca83b2bcef242c815305272b383b09bff9649c4f`, [CI 47585057621](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47585057621), 314 passed, legacy/CLI green. Added seniority/pro-rata creditor priority and separate distress/default metrics. B3 adds funded salvage sales before creditor settlement, title/basis replay and explicit unsold scrapping; exact-head CI pending. Next after B3: B4 independent incorporation and ownership subscriptions.
 
+- B3 qualified: `a02cad65e97d21eecdd8b480a06ca715e5b52246`, [CI 47585326327](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47585326327), 319 passed, exact legacy parity and CLI green. Full/partial/zero salvage and cash/title replay verified. B4 adds funded new ownership and incorporation distinct from existing-owner re-entry, with no inherited contracts or operating history. Await exact-head B4 checks before B5 research/audit.
+
 ---
 
 # 2026-11-16 — creditor-protected dividend control (experimental v0.2)

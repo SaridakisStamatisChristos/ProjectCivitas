@@ -84,6 +84,13 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
     resource = opening.resource
     if len(opening.prices) != nf:
         raise PhysicalAuditError("opening price list differs from firm count")
+    prices=list(opening.prices)
+    for event in period.firm_identity_transactions:
+        if event["kind"]=="identity_open" and event["record"]["origin"]=="incorporation":
+            f=event["record"]["slot"]
+            if scenario.firm_entry_mode!="incorporation_v1" or not 0<=f<nf or any(a[f] for a in (inventory,inv_basis,capital,cap_basis)):
+                raise PhysicalAuditError("invalid new firm quote reset")
+            prices[f]=scenario.sectors[f//scenario.firms_per_sector].price_cents
     produced = consumed = extracted = regenerated = added = depreciated = 0
     liquidation_inventory = liquidation_capital = liquidation_basis = 0
     prod_sectors = [0] * len(scenario.sectors)
@@ -170,7 +177,7 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
                 if seller//scenario.firms_per_sector!=buyer//scenario.firms_per_sector:
                     raise PhysicalAuditError("finished-goods salvage crosses product types")
                 stocks,bases=inventory,inv_basis
-                reference=opening.prices[seller]
+                reference=prices[seller]
             else:
                 if not scenario.capital_enabled:
                     raise PhysicalAuditError("capital salvage requires productive capital")
@@ -234,7 +241,7 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
                 raise PhysicalAuditError("consumer sale exceeds firm stock/cost")
             if basis != inv_basis[f] * units // inventory[f]:
                 raise PhysicalAuditError("sale historical-cost allocation incorrect")
-            if cents != opening.prices[f]:
+            if cents != prices[f]:
                 raise PhysicalAuditError("sale price differs from period opening quote")
             inventory[f] -= units
             inv_basis[f] -= basis
@@ -254,7 +261,7 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
                 raise PhysicalAuditError("conversion exceeds seller inventory/cost")
             if cost != inv_basis[supplier] * units // inventory[supplier]:
                 raise PhysicalAuditError("capital-goods historical-cost allocation incorrect")
-            if price != units * opening.prices[supplier]:
+            if price != units * prices[supplier]:
                 raise PhysicalAuditError("capital-goods price differs from period opening quote")
             if not scenario.capital_enabled:
                 raise PhysicalAuditError("capital conversion requires enabled capital")

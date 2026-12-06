@@ -25,9 +25,21 @@ class FirmIdentity:
     owners: tuple[int, ...]
     capitalization_cents: int
     origin: str
+    subscription_cents: tuple[int,...] | None = None
+
+    @property
+    def ownership_shares(self)->tuple[tuple[int,int,int],...]:
+        """Owner ID and exact rational share numerator/denominator."""
+        return tuple((h,1,len(self.owners)) for h in self.owners)
 
     def to_dict(self) -> dict:
-        return {**asdict(self), "owners": list(self.owners)}
+        data={**asdict(self),"owners":list(self.owners)}
+        if self.subscription_cents is None:
+            del data["subscription_cents"]
+        else:
+            data["subscription_cents"]=list(self.subscription_cents)
+            data["ownership_shares"]=[list(row) for row in self.ownership_shares]
+        return data
 
 @dataclass
 class FirmRegistry:
@@ -75,7 +87,8 @@ class FirmRegistry:
                 return record.firm_id
         return None
 
-    def open(self, slot: int, step: int, owners: tuple[int, ...], cents: int) -> FirmIdentity:
+    def open(self, slot: int, step: int, owners: tuple[int, ...], cents: int,
+             *, subscriptions: tuple[int,...] | None = None) -> FirmIdentity:
         if type(slot) is not int or not 0 <= slot < len(self.active_ids):
             raise ValueError("unknown firm slot")
         if self.active_ids[slot] is not None or type(step) is not int or step < 1:
@@ -89,8 +102,11 @@ class FirmRegistry:
         firm_id = len(self.records)
         if firm_id > I64_MAX:
             raise OverflowError("legal firm ID domain exhausted")
+        if subscriptions is not None and (len(subscriptions)!=len(owners) or
+                any(type(x) is not int or x<=0 for x in subscriptions) or sum(subscriptions)!=cents):
+            raise ValueError("invalid equity subscriptions")
         record = FirmIdentity(firm_id,slot,previous.sector,previous.region,step,None,
-                              owners,cents,"owner_recapitalization")
+                              owners,cents,"incorporation" if subscriptions is not None else "owner_recapitalization",subscriptions)
         self.records.append(record)
         self.active_ids[slot]=firm_id
         return record
@@ -137,9 +153,19 @@ class FirmRegistry:
                 if slot!=expected or record.origin!="genesis" or record.opened_step!=0:
                     raise ValueError("invalid genesis identity")
             elif (prior is None or prior.closed_step is None or
-                  record.opened_step<prior.closed_step or record.origin!="owner_recapitalization" or
+                  record.opened_step<prior.closed_step or record.origin not in {"owner_recapitalization","incorporation"} or
                   not record.owners or not 0<record.capitalization_cents<=I64_MAX):
                 raise ValueError("unfunded or overlapping identity history")
+            if record.origin=="incorporation":
+                if (scenario.firm_entry_mode!="incorporation_v1" or
+                        not isinstance(record.subscription_cents,tuple) or
+                        len(record.subscription_cents)!=len(record.owners) or
+                        len(record.owners)!=scenario.incorporation_owner_count or
+                        any(type(x) is not int or x<=0 for x in record.subscription_cents) or
+                        sum(record.subscription_cents)!=record.capitalization_cents):
+                    raise ValueError("invalid funded share subscriptions")
+            elif record.subscription_cents is not None:
+                raise ValueError("unexpected subscription record for legacy origin")
             if prior is not None and prior.closed_step is None:
                 raise ValueError("legal identities overlap")
             previous[slot]=record
@@ -164,7 +190,17 @@ class FirmRegistry:
             raise ValueError("invalid legal firm registry schema")
         records=[]
         for item in raw["records"]:
-            if type(item) is not dict or set(item)!=set(FirmIdentity.__dataclass_fields__) or type(item["owners"]) is not list:
+            base=set(FirmIdentity.__dataclass_fields__)-{"subscription_cents"}
+            if type(item) is not dict or set(item) not in (base,base|{"subscription_cents","ownership_shares"}) or type(item["owners"]) is not list:
                 raise ValueError("invalid firm identity schema")
-            records.append(FirmIdentity(**{**item,"owners":tuple(item["owners"])}))
+            values={**item,"owners":tuple(item["owners"])}
+            shares=values.pop("ownership_shares",None)
+            if "subscription_cents" in values:
+                if type(values["subscription_cents"]) is not list:
+                    raise ValueError("invalid equity subscription schema")
+                values["subscription_cents"]=tuple(values["subscription_cents"])
+            record=FirmIdentity(**values)
+            if shares is not None and shares!=[list(row) for row in record.ownership_shares]:
+                raise ValueError("ownership shares do not sum exactly to one")
+            records.append(record)
         return cls(records,list(raw["active_ids"]))

@@ -195,7 +195,7 @@ class Simulation:
         lifecycle_flows = LifecycleFlows.empty(s)
         if c.firm_lifecycle_enabled and c.firm_reentry_enabled:
             reenter(s, contribution_cents=c.firm_reentry_contribution_cents,
-                    flows=lifecycle_flows)
+                    flows=lifecycle_flows,scenario=c)
         if c.credit_enabled:
             service_loans(s, repayment_fraction=c.credit_repayment_fraction,
                           term=c.credit_term_periods,
@@ -846,6 +846,8 @@ class Simulation:
                 "firm_liquidation_capital_units": lifecycle_flows.capital_scrapped,
                 "firm_liquidation_basis_cents": exact_sum(lifecycle_flows.firm_asset_writeoffs)
             })
+        if c.firm_entry_mode=="incorporation_v1":
+            metrics["firm_incorporations"]=lifecycle_flows.incorporations
         if c.firm_salvage_enabled:
             metrics.update({
                 "firm_salvage_inventory_units":lifecycle_flows.salvage_inventory_units,
@@ -887,7 +889,7 @@ class Simulation:
             audit_firm_lifecycle(opening_active, s, period)
             if opening_registry is not None:
                 from civitas.firm_identity_audit import audit_firm_identity
-                audit_firm_identity(opening_registry,s,period)
+                audit_firm_identity(opening_registry,s,period,scenario=c,opening_cash=opening_ledger.household)
         return period
 
     def run(self, steps: int | None = None) -> list[Period]:

@@ -199,9 +199,17 @@ def audit_book_period(opening: BookSnapshot, closing: State,
     if not closing.trace_enabled or closing.step != opening.step + 1:
         raise BalanceSheetError("requires consecutive fully traced periods")
     check_book_snapshot(opening)
-    if opening.owners != tuple(tuple(int(h) for h in owners)
-                              for owners in closing.firm_owner_households):
-        raise BalanceSheetError("firm ownership changed without a title-transfer ledger")
+    end_owners=tuple(tuple(int(h) for h in owners) for owners in closing.firm_owner_households)
+    new_titles={event["record"]["slot"]:event["record"]
+        for event in period.firm_identity_transactions
+        if event["kind"]=="identity_open" and event["record"]["origin"]=="incorporation"}
+    for f,(old,new) in enumerate(zip(opening.owners,end_owners,strict=True)):
+        if old!=new:
+            if (scenario.firm_entry_mode!="incorporation_v1" or f not in new_titles or
+                    tuple(new_titles[f]["owners"])!=new or
+                    any(v[f] for v in (opening.firm_cash,opening.firm_inventory_basis,
+                        opening.firm_capital_basis,opening.firm_debt,opening.inventory_units,opening.capital_units))):
+                raise BalanceSheetError("firm ownership changed without funded new legal title")
     # Independently replay cash, loan principal, resource/finished-goods and
     # asset cost-basis movements before reading the closing balance sheet.
     audit_period(OpeningLedger(opening.household_cash, opening.household_savings,

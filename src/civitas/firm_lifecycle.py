@@ -16,6 +16,7 @@ from civitas.finance import CreditFlows, pay_principal, writeoff_principal
 from civitas.claims import settlement_plan
 from civitas.salvage import sell_assets
 from civitas.model import Scenario
+from civitas.incorporation import subscription_plan
 from civitas.numeric import add_at, checked_i64
 
 
@@ -35,6 +36,7 @@ class LifecycleFlows:
     salvage_capital_cents: int = 0
     liquidations: int = 0
     entries: int = 0
+    incorporations: int = 0
     inventory_scrapped: int = 0
     capital_scrapped: int = 0
     book_insolvencies: int = 0
@@ -49,7 +51,8 @@ class LifecycleFlows:
                    np.zeros(nf,dtype=np.int64),np.zeros(nf,dtype=np.int64))
 
 
-def reenter(state: State, *, contribution_cents: int, flows: LifecycleFlows) -> None:
+def reenter(state: State, *, contribution_cents: int, flows: LifecycleFlows,
+            scenario: Scenario | None = None) -> None:
     """Recapitalize vacant slots only with owners' spendable cash.
 
     Deterministic, equal-sized owner contributions. Insufficient funds skip the
@@ -60,17 +63,29 @@ def reenter(state: State, *, contribution_cents: int, flows: LifecycleFlows) -> 
     for f, active in enumerate(state.firm_active):
         if active:
             continue
-        owners = state.firm_owner_households[f]
-        if not len(owners):
-            continue
-        base, rest = divmod(contribution_cents, len(owners))
-        contributions = [(int(h), base + int(i < rest)) for i, h in enumerate(owners)]
-        if any(int(state.household_cash[h]) < amount for h, amount in contributions):
-            continue
+        incorporating=scenario is not None and scenario.firm_entry_mode=="incorporation_v1"
+        if incorporating:
+            if flows.incorporations>=scenario.incorporation_max_per_period:
+                break
+            contributions=subscription_plan(state.household_cash,total_cents=contribution_cents,
+                owner_count=scenario.incorporation_owner_count,
+                reserve_cents=scenario.incorporation_household_reserve_cents)
+            if not contributions:
+                continue
+            owners=np.array([h for h,_ in contributions],dtype=np.int64)
+        else:
+            owners = state.firm_owner_households[f]
+            if not len(owners):
+                continue
+            base, rest = divmod(contribution_cents, len(owners))
+            contributions = [(int(h), base + int(i < rest)) for i, h in enumerate(owners)]
+            if any(int(state.household_cash[h]) < amount for h, amount in contributions):
+                continue
         if int(state.firm_cash[f]) != 0 or int(state.inventory[f]) or int(state.firm_capital[f]) or int(state.firm_loan_liabilities_cents[f]):
             raise AssertionError('closed slot must have zero cash, assets and liabilities')
         if state.firm_registry is not None:
-            record = state.firm_registry.open(f,state.step,tuple(map(int,owners)),contribution_cents)
+            record = state.firm_registry.open(f,state.step,tuple(map(int,owners)),contribution_cents,
+                subscriptions=tuple(amount for _,amount in contributions) if incorporating else None)
             if state.trace_enabled:
                 state.firm_identity_events.append({"kind":"identity_open","record":record.to_dict()})
         for h, amount in contributions:
@@ -78,6 +93,14 @@ def reenter(state: State, *, contribution_cents: int, flows: LifecycleFlows) -> 
                 state.transfer('household', h, 'firm', f, amount, 'firm_capital_contribution')
                 add_at(flows.household_contributions, h, amount)
                 add_at(flows.firm_contributions, f, amount)
+        if incorporating:
+            updated=list(state.firm_owner_households)
+            updated[f]=owners
+            state.firm_owner_households=tuple(updated)
+            # No stale operating history or quote from the dissolved legal person.
+            state.prices[f]=scenario.sectors[f//scenario.firms_per_sector].price_cents
+            state.last_sales[f]=0
+            flows.incorporations+=1
         state.firm_active[f] = True
         if state.trace_enabled:
             state.lifecycle_events.append({'kind': 'firm_reentry', 'firm': int(f),
