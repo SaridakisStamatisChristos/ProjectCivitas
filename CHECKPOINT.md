@@ -1,3 +1,11 @@
+# F5 release qualification running — do not start G1 until green
+
+- Exact candidate `d477d63d7a726e8536792bdf4ca6cf106cdffc4d`: scoped [47634358148](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47634358148), 410 passed, legacy and real previous-source format 3–13 migration passed. Artifact 15980898459.
+- Immutable candidate branch `release/v0.2.0rc1`; [PR #1](https://github.com/SaridakisStamatisChristos/ProjectCivitas/pull/1) OPEN, no merge. Full F5 release qualification [47634496785](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47634496785) queued: native Windows/Ubuntu Python 3.11–3.14 and installed Chromium. F5 remains OPEN pending observed job results.
+- Next: inspect all nine jobs, fix any failure with scoped checks before requalification; close F5 only on exact successful candidate, then G1. Main verified unchanged at 85d9671978df6ce40a58e895aee5cb1d2a938a58.
+
+---
+
 # F5 scoped repair — full matrix not yet started
 
 - Candidate `6cf408c749041574c5ad0423473b2b9faf2f87a0`: scoped [47634140478](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47634140478) 409 passed, one failed. Format-2 synthetic fixture inherited current RC version instead of historical dev0. Set fixture metadata explicitly; do not broaden loader acceptance for v2. Local prior-source probe formats 3–13 passed (11 cases, 33 resumed periods, matching persisted members except version); exact remote probe added to scoped CI. Modern SPDX setuptools metadata removes observed license deprecation.
