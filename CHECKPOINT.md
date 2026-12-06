@@ -1,3 +1,9 @@
+# G3 CLOSED — next G4
+
+Exact source 71eb06bd59da2b2a7639e710f34ab112cc401bd0; scoped Actions 47636942023: 432 passed, legacy and checkpoint compatibility green. 33/50 closed. Next G4 housing occupancy and finite funded public services with independent cash/resource replay. Main and qualified F5 branch remain protected.
+
+---
+
 # G3 implemented — verification pending
 
 Explicit region capacities, routes, funded and resource-constrained household movement, independent replay, region metrics/export and checkpoint validation added. Next inspect scoped CI, repair then close G3 and begin G4. 32/50 closed; protected refs unchanged.
