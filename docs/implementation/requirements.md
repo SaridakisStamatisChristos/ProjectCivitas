@@ -30,7 +30,7 @@ Source: CIVITAS Master Implementation Handoff v1.0, 2026-12-06. Baseline `77eed0
 | E4 | Long-horizon and scale qualification | CLOSED | scale_matrix.py; scale-research.yml; full persisted-state restart digest; campaign-e4-summary.json | 9a6ed4f; Actions 47626073065: 19/19 cells, 1614 periods, 808 exact restart periods, zero discrepancies, no deferred cells; 391 regression passes (47626073038) |
 | E5 | Scientific validity/calibration pathway | CLOSED | calibration.py; run_calibration.py; calibration.md; local provenance-checked CSV; independent train/holdout grid | 1cbb78d; Actions 47626554863: 9 candidates, zero synthetic train/holdout loss; 398 tests, legacy and CLI green (47626554847); no empirical validation claimed |
 | F1 | SDK/CLI/experiment management | CLOSED | sdk.py, cli.py, tests/test_sdk.py, sdk.md | 24efde0; Actions 47631804567: 402 passed; legacy and CLI green; source-bound audit/compare/export, plan resume; full matrix deferred F5 |
-| F2 | Scientific visualization | OPEN | Metrics exist | No exact-head runtime result; Generate real figures and exports |
+| F2 | Scientific visualization | IMPLEMENTED | visualization.py, experiments.py, sdk.py, cli.py, test_visualization.py, visualization.md | Scoped CI and actual figure artifact pending; verify mixed-unit and missing-data behavior |
 | F3 | Interactive workstation | OPEN | No UI in tree | No exact-head runtime result; Local editor/run/recovery/comparison/export |
 | F4 | Documentation/examples/packaging | PARTIAL | README.md; LICENSE; pyproject.toml | No exact-head runtime result; Graphical outputs, notices, wheel/source install |
 | F5 | v0.2 candidate | OPEN | Package 0.2.0.dev0 | No exact-head runtime result; A–F closure; exact-SHA full qualification; ordinary PR |

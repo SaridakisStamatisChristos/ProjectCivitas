@@ -181,6 +181,10 @@ def compare_runs(left: str | Path, right: str | Path, metric: str) -> dict[str, 
             raise ValueError("metric must be a recorded scalar numeric series")
         return {r["step"]:r[metric] for r in rows}
     x,y=series(a),series(b)
+    from civitas.visualization import metric_unit
+    units = [metric_unit(Scenario.from_dict(r["scenario"]),metric) for r in (a,b)]
+    if units[0] != units[1]:
+        raise ValueError("incompatible measurement units")
     # Do not silently aggregate across distinct commodity unit definitions.
     for field in ("commodity_catalog","sectors"):
         if a["scenario"].get(field) != b["scenario"].get(field) and (
@@ -189,7 +193,7 @@ def compare_runs(left: str | Path, right: str | Path, metric: str) -> dict[str, 
     common=sorted(x.keys() & y.keys())
     if not common:
         raise ValueError("no overlapping periods")
-    return dict(metric=metric,left_id=a["manifest"]["run_id"],right_id=b["manifest"]["run_id"],
+    return dict(metric=metric,unit=units[0],left_id=a["manifest"]["run_id"],right_id=b["manifest"]["run_id"],
                 left_config=a["manifest"]["config_sha256"],right_config=b["manifest"]["config_sha256"],
                 periods=[dict(step=i,left=x[i],right=y[i],
                     delta=None if x[i] is None or y[i] is None else y[i]-x[i]) for i in common],

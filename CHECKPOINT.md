@@ -1,3 +1,11 @@
+# F2 implementation candidate — awaiting scoped qualification
+
+- Parent `ae105ce592a3f96ae4c50c574c86ebacbf744dd5`; A1–F1 closed (26/50). Latest qualified executable source `24efde07b968b37bfdcfd728966f2a9f8684b708`.
+- F2 candidate: unit-aware single/suite trajectories, optional headless PNG/SVG, CSV/JSON uncertainty export, typed component selection and mixed-unit rejection; observed book totals in cost-basis mode. Actual figure artifact from scoped CI required. Source digest intentionally changes for newly generated experiment manifests.
+- Next: verify scoped CI, repair failures, close F2 and begin F3. No full matrix before F5/J5.
+
+---
+
 # F1 qualified — resume F2
 
 - Exact executable source `24efde07b968b37bfdcfd728966f2a9f8684b708`; A1–F1 closed (26/50). Scoped regression [47631804567](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47631804567): 402 passed, legacy and CLI green. F1 report: docs/implementation/campaign-f1-qualification.md.

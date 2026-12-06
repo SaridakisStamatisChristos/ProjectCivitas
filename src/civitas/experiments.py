@@ -155,10 +155,15 @@ def check_metrics(rows: list[dict],steps: int)->None:
 
 def observe(sim: Simulation,metrics: dict)->dict:
     s=sim.state;total=s.total_money()
-    return dict(metrics,firm_cash_share=exact_sum(s.firm_cash)/total if total else None,
+    observed = dict(metrics,firm_cash_share=exact_sum(s.firm_cash)/total if total else None,
                 household_cash_share=exact_sum(s.household_cash)/total if total else None,
                 total_inventory_units=exact_sum(s.inventory),
                 unemployment_rate=None if metrics["employment_rate"] is None else 1-metrics["employment_rate"])
+    if sim.scenario.cost_basis_accounting_enabled:
+        from civitas.balance_sheet import capture_book_snapshot
+        totals=capture_book_snapshot(s,sim.scenario).totals()
+        observed.update({"book_"+k:v for k,v in totals.items() if k.endswith("_cents")})
+    return observed
 
 def cell_path(root: Path,c: Cell)->Path:return root/"cells"/(c.id+".json")
 

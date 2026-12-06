@@ -65,10 +65,26 @@ def main(argv: list[str] | None = None) -> int:
     compare.add_argument("--left", required=True, type=Path)
     compare.add_argument("--right", required=True, type=Path)
     compare.add_argument("--metric", required=True)
+    plot = sub.add_parser("plot", help="render actual run or experiment observations")
+    source = plot.add_mutually_exclusive_group(required=True)
+    source.add_argument("--run", nargs="+", type=Path)
+    source.add_argument("--suite", type=Path)
+    plot.add_argument("--metric", required=True)
+    plot.add_argument("--output", required=True, type=Path)
+    plot.add_argument("--data", type=Path)
+    plot.add_argument("--historical", action="store_true")
     args = parser.parse_args(argv)
     from civitas import sdk
     from civitas.experiments import read_json
-    if args.command == "validate":
+    if args.command == "plot":
+        from civitas import visualization as viz
+        report = (viz.from_runs(args.run, args.metric) if args.run is not None else
+                  viz.from_suite(args.suite, args.metric, historical=args.historical))
+        path = viz.render(report, args.output)
+        if args.data is not None:
+            viz.export_data(report, args.data)
+        result = {"output": str(path), "unit": report["unit"], "limitation": report["limitation"]}
+    elif args.command == "validate":
         result = sdk.validate_scenario(args.scenario).to_dict()
     elif args.command == "verify":
         result = sdk.verify_suite(args.suite, require_current=not args.historical)
