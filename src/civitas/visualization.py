@@ -15,6 +15,10 @@ from civitas.model import Scenario
 
 # These labels describe simulator quantities, not GDP, CPI or empirical data.
 SCALAR_UNITS = {
+    "organization_investor_firms": "active firms",
+    "organization_cooperative_firms": "active firms",
+    "organization_public_firms": "active firms",
+    "organization_votes": "eligible ballots cast / period",
     "production_units": "model output bundle quanta / period",
     "consumption_units": "model purchased bundle quanta / period",
     "quoted_price_mean_cents": "model cents / posted bundle (mean quote, not CPI)",

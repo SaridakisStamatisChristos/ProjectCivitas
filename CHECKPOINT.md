@@ -1,3 +1,9 @@
+# H4 IMPLEMENTED — exact-head qualification pending
+
+Core organization integration and targeted title, voting, creditor-protection, treasury settlement, transition, persistence and economic payout tests committed. 38/50 closed; qualify H4 before H5. No merge.
+
+---
+
 # H4 PARTIAL — core organization integration
 
 Organization contracts, legal title/treasury equity, distinct control and actual payout, transitions and independent checks integrated. Targeted adversarial tests and exact-head qualification remain due before H4 closure. 38/50 closed. No merge.
