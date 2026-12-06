@@ -1,3 +1,11 @@
+# CIVITAS continuation checkpoint — J4 qualified
+
+- 49/50 closed; next J5 exact-SHA integrated release qualification.
+- J4 source ec2ca616bd1b08fbe992394e7def49998f4a184d; scoped regression 47656618898: 521 passed; legacy, migration, CLI and rendering green. Research 47656618963: 48 cells, 576 periods, six matched initial strata, 144 negative-control pairs, two exact representative replays and real observatory figures; artifact 15989954160.
+- Preserve main and release/v0.2.0rc1. Prepare v0.3.0rc1 without merge; full matrix only at J5.
+
+---
+
 # CIVITAS continuation checkpoint — J4 implementation pending qualification
 
 - 48/50 closed; J4 implemented. Require scoped and society research success; then J5 full release qualification.

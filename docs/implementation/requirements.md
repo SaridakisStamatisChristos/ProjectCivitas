@@ -52,7 +52,7 @@ Source: CIVITAS Master Implementation Handoff v1.0, 2026-12-06. Baseline `77eed0
 | J1 | Social networks and interaction | CLOSED | social.py, scenario/state/engine, peer quote mechanism, v17 checkpoint, event exports and tests | Exact source 7b88b1bc; run 47654835630: 510 passed, legacy and migration green; 10k-person sparse graph |
 | J2 | Integrated world orchestration | CLOSED | society_genesis.py, world_genesis v2, orchestration.py, CLI and phase exports, integrated replay tests | 6e97f59387aa; scoped 47655713703: 516 passed; legacy/migration/render green |
 | J3 | Multi-society interaction and shocks | CLOSED | societies.py, trade/migration/adoption routing, actual settlement and export, embargo tests | 29611e528987; scoped 47656146663: 519 passed; legacy/migration/render green |
-| J4 | Emergent behavior research and observatory | IMPLEMENTED | observatory SDK/CLI, cohort/network/timeline exports, paired society research and negative controls | Scoped and research CI pending |
+| J4 | Emergent behavior research and observatory | CLOSED | observatory SDK/CLI, cohort/network/timeline exports, paired society research and negative controls | ec2ca616bd1b; scoped 47656618898: 521 passed; research 47656618963: 48 cells / 576 periods / 144 negative controls; artifact 15989954160 |
 | J5 | v0.3 candidate | OPEN | No qualified v0.2 substrate | No exact-head runtime result; G–J closure and exact-SHA full qualification |
 
 For each later change add exact source SHA, code/test IDs, experiment artifact identity, execution environment and limitations. Do not copy historical PASS into current gates.
