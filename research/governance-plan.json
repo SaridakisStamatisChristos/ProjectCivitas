@@ -1,0 +1,1979 @@
+{
+  "schema_version": 1,
+  "base": {
+    "name": "governance matched synthetic controls",
+    "population": 40,
+    "household_size": 2,
+    "steps": 48,
+    "firms_per_sector": 1,
+    "initial_household_cash_cents": 20000,
+    "initial_firm_cash_cents": 100000,
+    "transaction_trace": true,
+    "cost_basis_accounting_enabled": true,
+    "firm_lifecycle_enabled": true,
+    "firm_identity_mode": "legal_entity_v1",
+    "demography": {
+      "version": 1,
+      "periods_per_year": 12,
+      "initial_age_years": [
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30
+      ],
+      "events": []
+    }
+  },
+  "seeds": [
+    101,
+    202,
+    303
+  ],
+  "factors": {
+    "governance": [
+      {
+        "version": 1,
+        "enactment": false,
+        "institutions": [
+          {
+            "id": "assembly",
+            "version": 1,
+            "region": null,
+            "open_step": 0,
+            "close_step": null,
+            "minimum_age_years": 18,
+            "authority": [
+              "tax_rate_bps"
+            ],
+            "submitters": null
+          }
+        ],
+        "proposals": [
+          {
+            "id": "tax",
+            "institution": "assembly",
+            "proposer": 0,
+            "submit_step": 0,
+            "election_step": 1,
+            "effective_step": 2,
+            "options": {
+              "low": {
+                "kind": "tax_rate_bps",
+                "value": 1000
+              },
+              "middle": {
+                "kind": "tax_rate_bps",
+                "value": 2000
+              },
+              "high": {
+                "kind": "tax_rate_bps",
+                "value": 3000
+              }
+            },
+            "voting": {
+              "method": "plurality",
+              "ballots": [
+                {
+                  "person": 0,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 1,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 2,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 3,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 4,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 5,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 6,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 7,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 8,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 9,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 10,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 11,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                }
+              ],
+              "seats": null
+            }
+          }
+        ],
+        "organizations": {
+          "version": 1,
+          "initial": [
+            {
+              "firm_id": 0,
+              "contract": {
+                "form": "investor",
+                "default_payout_bps": 6500,
+                "votes": []
+              }
+            }
+          ],
+          "transitions": []
+        }
+      },
+      {
+        "version": 1,
+        "enactment": false,
+        "institutions": [
+          {
+            "id": "assembly",
+            "version": 1,
+            "region": null,
+            "open_step": 0,
+            "close_step": null,
+            "minimum_age_years": 18,
+            "authority": [
+              "tax_rate_bps"
+            ],
+            "submitters": null
+          }
+        ],
+        "proposals": [
+          {
+            "id": "tax",
+            "institution": "assembly",
+            "proposer": 0,
+            "submit_step": 0,
+            "election_step": 1,
+            "effective_step": 2,
+            "options": {
+              "low": {
+                "kind": "tax_rate_bps",
+                "value": 1000
+              },
+              "middle": {
+                "kind": "tax_rate_bps",
+                "value": 2000
+              },
+              "high": {
+                "kind": "tax_rate_bps",
+                "value": 3000
+              }
+            },
+            "voting": {
+              "method": "runoff",
+              "ballots": [
+                {
+                  "person": 0,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 1,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 2,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 3,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 4,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 5,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 6,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 7,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 8,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 9,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 10,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 11,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                }
+              ],
+              "seats": null
+            }
+          }
+        ],
+        "organizations": {
+          "version": 1,
+          "initial": [
+            {
+              "firm_id": 0,
+              "contract": {
+                "form": "investor",
+                "default_payout_bps": 6500,
+                "votes": []
+              }
+            }
+          ],
+          "transitions": []
+        }
+      },
+      {
+        "version": 1,
+        "enactment": false,
+        "institutions": [
+          {
+            "id": "assembly",
+            "version": 1,
+            "region": null,
+            "open_step": 0,
+            "close_step": null,
+            "minimum_age_years": 18,
+            "authority": [
+              "tax_rate_bps"
+            ],
+            "submitters": null
+          }
+        ],
+        "proposals": [
+          {
+            "id": "tax",
+            "institution": "assembly",
+            "proposer": 0,
+            "submit_step": 0,
+            "election_step": 1,
+            "effective_step": 2,
+            "options": {
+              "low": {
+                "kind": "tax_rate_bps",
+                "value": 1000
+              },
+              "middle": {
+                "kind": "tax_rate_bps",
+                "value": 2000
+              },
+              "high": {
+                "kind": "tax_rate_bps",
+                "value": 3000
+              }
+            },
+            "voting": {
+              "method": "proportional",
+              "ballots": [
+                {
+                  "person": 0,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 1,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 2,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 3,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 4,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 5,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 6,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 7,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 8,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 9,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 10,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 11,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                }
+              ],
+              "seats": 5
+            }
+          }
+        ],
+        "organizations": {
+          "version": 1,
+          "initial": [
+            {
+              "firm_id": 0,
+              "contract": {
+                "form": "investor",
+                "default_payout_bps": 6500,
+                "votes": []
+              }
+            }
+          ],
+          "transitions": []
+        }
+      },
+      {
+        "version": 1,
+        "enactment": true,
+        "institutions": [
+          {
+            "id": "assembly",
+            "version": 1,
+            "region": null,
+            "open_step": 0,
+            "close_step": null,
+            "minimum_age_years": 18,
+            "authority": [
+              "tax_rate_bps"
+            ],
+            "submitters": null
+          }
+        ],
+        "proposals": [
+          {
+            "id": "tax",
+            "institution": "assembly",
+            "proposer": 0,
+            "submit_step": 0,
+            "election_step": 1,
+            "effective_step": 2,
+            "options": {
+              "low": {
+                "kind": "tax_rate_bps",
+                "value": 1000
+              },
+              "middle": {
+                "kind": "tax_rate_bps",
+                "value": 2000
+              },
+              "high": {
+                "kind": "tax_rate_bps",
+                "value": 3000
+              }
+            },
+            "voting": {
+              "method": "plurality",
+              "ballots": [
+                {
+                  "person": 0,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 1,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 2,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 3,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 4,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 5,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 6,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 7,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 8,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 9,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 10,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 11,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                }
+              ],
+              "seats": null
+            }
+          }
+        ],
+        "organizations": {
+          "version": 1,
+          "initial": [
+            {
+              "firm_id": 0,
+              "contract": {
+                "form": "investor",
+                "default_payout_bps": 6500,
+                "votes": []
+              }
+            }
+          ],
+          "transitions": []
+        }
+      },
+      {
+        "version": 1,
+        "enactment": true,
+        "institutions": [
+          {
+            "id": "assembly",
+            "version": 1,
+            "region": null,
+            "open_step": 0,
+            "close_step": null,
+            "minimum_age_years": 18,
+            "authority": [
+              "tax_rate_bps"
+            ],
+            "submitters": null
+          }
+        ],
+        "proposals": [
+          {
+            "id": "tax",
+            "institution": "assembly",
+            "proposer": 0,
+            "submit_step": 0,
+            "election_step": 1,
+            "effective_step": 2,
+            "options": {
+              "low": {
+                "kind": "tax_rate_bps",
+                "value": 1000
+              },
+              "middle": {
+                "kind": "tax_rate_bps",
+                "value": 2000
+              },
+              "high": {
+                "kind": "tax_rate_bps",
+                "value": 3000
+              }
+            },
+            "voting": {
+              "method": "runoff",
+              "ballots": [
+                {
+                  "person": 0,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 1,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 2,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 3,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 4,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 5,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 6,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 7,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 8,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 9,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 10,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 11,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                }
+              ],
+              "seats": null
+            }
+          }
+        ],
+        "organizations": {
+          "version": 1,
+          "initial": [
+            {
+              "firm_id": 0,
+              "contract": {
+                "form": "investor",
+                "default_payout_bps": 6500,
+                "votes": []
+              }
+            }
+          ],
+          "transitions": []
+        }
+      },
+      {
+        "version": 1,
+        "enactment": true,
+        "institutions": [
+          {
+            "id": "assembly",
+            "version": 1,
+            "region": null,
+            "open_step": 0,
+            "close_step": null,
+            "minimum_age_years": 18,
+            "authority": [
+              "tax_rate_bps"
+            ],
+            "submitters": null
+          }
+        ],
+        "proposals": [
+          {
+            "id": "tax",
+            "institution": "assembly",
+            "proposer": 0,
+            "submit_step": 0,
+            "election_step": 1,
+            "effective_step": 2,
+            "options": {
+              "low": {
+                "kind": "tax_rate_bps",
+                "value": 1000
+              },
+              "middle": {
+                "kind": "tax_rate_bps",
+                "value": 2000
+              },
+              "high": {
+                "kind": "tax_rate_bps",
+                "value": 3000
+              }
+            },
+            "voting": {
+              "method": "proportional",
+              "ballots": [
+                {
+                  "person": 0,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 1,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 2,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 3,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 4,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 5,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 6,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 7,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 8,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 9,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 10,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 11,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                }
+              ],
+              "seats": 5
+            }
+          }
+        ],
+        "organizations": {
+          "version": 1,
+          "initial": [
+            {
+              "firm_id": 0,
+              "contract": {
+                "form": "investor",
+                "default_payout_bps": 6500,
+                "votes": []
+              }
+            }
+          ],
+          "transitions": []
+        }
+      },
+      {
+        "version": 1,
+        "enactment": false,
+        "institutions": [
+          {
+            "id": "assembly",
+            "version": 1,
+            "region": null,
+            "open_step": 0,
+            "close_step": null,
+            "minimum_age_years": 18,
+            "authority": [
+              "tax_rate_bps"
+            ],
+            "submitters": null
+          }
+        ],
+        "proposals": [
+          {
+            "id": "tax",
+            "institution": "assembly",
+            "proposer": 0,
+            "submit_step": 0,
+            "election_step": 1,
+            "effective_step": 2,
+            "options": {
+              "low": {
+                "kind": "tax_rate_bps",
+                "value": 1000
+              },
+              "middle": {
+                "kind": "tax_rate_bps",
+                "value": 2000
+              },
+              "high": {
+                "kind": "tax_rate_bps",
+                "value": 3000
+              }
+            },
+            "voting": {
+              "method": "plurality",
+              "ballots": [
+                {
+                  "person": 0,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 1,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 2,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 3,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 4,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 5,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 6,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 7,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 8,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 9,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 10,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 11,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                }
+              ],
+              "seats": null
+            }
+          }
+        ],
+        "organizations": {
+          "version": 1,
+          "initial": [
+            {
+              "firm_id": 0,
+              "contract": {
+                "form": "cooperative",
+                "default_payout_bps": 6500,
+                "votes": []
+              }
+            }
+          ],
+          "transitions": []
+        }
+      },
+      {
+        "version": 1,
+        "enactment": false,
+        "institutions": [
+          {
+            "id": "assembly",
+            "version": 1,
+            "region": null,
+            "open_step": 0,
+            "close_step": null,
+            "minimum_age_years": 18,
+            "authority": [
+              "tax_rate_bps"
+            ],
+            "submitters": null
+          }
+        ],
+        "proposals": [
+          {
+            "id": "tax",
+            "institution": "assembly",
+            "proposer": 0,
+            "submit_step": 0,
+            "election_step": 1,
+            "effective_step": 2,
+            "options": {
+              "low": {
+                "kind": "tax_rate_bps",
+                "value": 1000
+              },
+              "middle": {
+                "kind": "tax_rate_bps",
+                "value": 2000
+              },
+              "high": {
+                "kind": "tax_rate_bps",
+                "value": 3000
+              }
+            },
+            "voting": {
+              "method": "runoff",
+              "ballots": [
+                {
+                  "person": 0,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 1,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 2,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 3,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 4,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 5,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 6,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 7,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 8,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 9,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 10,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 11,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                }
+              ],
+              "seats": null
+            }
+          }
+        ],
+        "organizations": {
+          "version": 1,
+          "initial": [
+            {
+              "firm_id": 0,
+              "contract": {
+                "form": "cooperative",
+                "default_payout_bps": 6500,
+                "votes": []
+              }
+            }
+          ],
+          "transitions": []
+        }
+      },
+      {
+        "version": 1,
+        "enactment": false,
+        "institutions": [
+          {
+            "id": "assembly",
+            "version": 1,
+            "region": null,
+            "open_step": 0,
+            "close_step": null,
+            "minimum_age_years": 18,
+            "authority": [
+              "tax_rate_bps"
+            ],
+            "submitters": null
+          }
+        ],
+        "proposals": [
+          {
+            "id": "tax",
+            "institution": "assembly",
+            "proposer": 0,
+            "submit_step": 0,
+            "election_step": 1,
+            "effective_step": 2,
+            "options": {
+              "low": {
+                "kind": "tax_rate_bps",
+                "value": 1000
+              },
+              "middle": {
+                "kind": "tax_rate_bps",
+                "value": 2000
+              },
+              "high": {
+                "kind": "tax_rate_bps",
+                "value": 3000
+              }
+            },
+            "voting": {
+              "method": "proportional",
+              "ballots": [
+                {
+                  "person": 0,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 1,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 2,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 3,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 4,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 5,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 6,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 7,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 8,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 9,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 10,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 11,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                }
+              ],
+              "seats": 5
+            }
+          }
+        ],
+        "organizations": {
+          "version": 1,
+          "initial": [
+            {
+              "firm_id": 0,
+              "contract": {
+                "form": "cooperative",
+                "default_payout_bps": 6500,
+                "votes": []
+              }
+            }
+          ],
+          "transitions": []
+        }
+      },
+      {
+        "version": 1,
+        "enactment": true,
+        "institutions": [
+          {
+            "id": "assembly",
+            "version": 1,
+            "region": null,
+            "open_step": 0,
+            "close_step": null,
+            "minimum_age_years": 18,
+            "authority": [
+              "tax_rate_bps"
+            ],
+            "submitters": null
+          }
+        ],
+        "proposals": [
+          {
+            "id": "tax",
+            "institution": "assembly",
+            "proposer": 0,
+            "submit_step": 0,
+            "election_step": 1,
+            "effective_step": 2,
+            "options": {
+              "low": {
+                "kind": "tax_rate_bps",
+                "value": 1000
+              },
+              "middle": {
+                "kind": "tax_rate_bps",
+                "value": 2000
+              },
+              "high": {
+                "kind": "tax_rate_bps",
+                "value": 3000
+              }
+            },
+            "voting": {
+              "method": "plurality",
+              "ballots": [
+                {
+                  "person": 0,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 1,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 2,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 3,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 4,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 5,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 6,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 7,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 8,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 9,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 10,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 11,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                }
+              ],
+              "seats": null
+            }
+          }
+        ],
+        "organizations": {
+          "version": 1,
+          "initial": [
+            {
+              "firm_id": 0,
+              "contract": {
+                "form": "cooperative",
+                "default_payout_bps": 6500,
+                "votes": []
+              }
+            }
+          ],
+          "transitions": []
+        }
+      },
+      {
+        "version": 1,
+        "enactment": true,
+        "institutions": [
+          {
+            "id": "assembly",
+            "version": 1,
+            "region": null,
+            "open_step": 0,
+            "close_step": null,
+            "minimum_age_years": 18,
+            "authority": [
+              "tax_rate_bps"
+            ],
+            "submitters": null
+          }
+        ],
+        "proposals": [
+          {
+            "id": "tax",
+            "institution": "assembly",
+            "proposer": 0,
+            "submit_step": 0,
+            "election_step": 1,
+            "effective_step": 2,
+            "options": {
+              "low": {
+                "kind": "tax_rate_bps",
+                "value": 1000
+              },
+              "middle": {
+                "kind": "tax_rate_bps",
+                "value": 2000
+              },
+              "high": {
+                "kind": "tax_rate_bps",
+                "value": 3000
+              }
+            },
+            "voting": {
+              "method": "runoff",
+              "ballots": [
+                {
+                  "person": 0,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 1,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 2,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 3,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 4,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 5,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 6,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 7,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 8,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 9,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 10,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 11,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                }
+              ],
+              "seats": null
+            }
+          }
+        ],
+        "organizations": {
+          "version": 1,
+          "initial": [
+            {
+              "firm_id": 0,
+              "contract": {
+                "form": "cooperative",
+                "default_payout_bps": 6500,
+                "votes": []
+              }
+            }
+          ],
+          "transitions": []
+        }
+      },
+      {
+        "version": 1,
+        "enactment": true,
+        "institutions": [
+          {
+            "id": "assembly",
+            "version": 1,
+            "region": null,
+            "open_step": 0,
+            "close_step": null,
+            "minimum_age_years": 18,
+            "authority": [
+              "tax_rate_bps"
+            ],
+            "submitters": null
+          }
+        ],
+        "proposals": [
+          {
+            "id": "tax",
+            "institution": "assembly",
+            "proposer": 0,
+            "submit_step": 0,
+            "election_step": 1,
+            "effective_step": 2,
+            "options": {
+              "low": {
+                "kind": "tax_rate_bps",
+                "value": 1000
+              },
+              "middle": {
+                "kind": "tax_rate_bps",
+                "value": 2000
+              },
+              "high": {
+                "kind": "tax_rate_bps",
+                "value": 3000
+              }
+            },
+            "voting": {
+              "method": "proportional",
+              "ballots": [
+                {
+                  "person": 0,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 1,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 2,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 3,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 4,
+                  "ranking": [
+                    "low",
+                    "middle",
+                    "high"
+                  ]
+                },
+                {
+                  "person": 5,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 6,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 7,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 8,
+                  "ranking": [
+                    "high",
+                    "middle",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 9,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 10,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                },
+                {
+                  "person": 11,
+                  "ranking": [
+                    "middle",
+                    "high",
+                    "low"
+                  ]
+                }
+              ],
+              "seats": 5
+            }
+          }
+        ],
+        "organizations": {
+          "version": 1,
+          "initial": [
+            {
+              "firm_id": 0,
+              "contract": {
+                "form": "cooperative",
+                "default_payout_bps": 6500,
+                "votes": []
+              }
+            }
+          ],
+          "transitions": []
+        }
+      }
+    ]
+  },
+  "require_matched_initial": true,
+  "metrics": [
+    "production_units",
+    "employment_rate",
+    "disposable_income_gini",
+    "mean_household_disposable_income_cents",
+    "government_balance_cents",
+    "government_tax_revenue_cents",
+    "organization_worker_surplus_cents",
+    "resource_stock"
+  ]
+}

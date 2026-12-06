@@ -1,0 +1,65 @@
+name: CIVITAS scoped regression
+on:
+  push:
+    branches:
+      - feature/civitas-master-a-j
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'research/**'
+      - 'scenarios/**'
+      - 'pyproject.toml'
+      - '.github/workflows/scoped.yml'
+      - 'tools/qualification/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install clean test environment
+        run: python -m pip install -e '.[test,plot]'
+      - name: Record environment and source
+        run: |
+          mkdir -p qualification
+          git rev-parse HEAD | tee qualification/sha.txt
+          python -VV | tee qualification/python.txt
+          python -m pip freeze | tee qualification/dependencies.txt
+          uname -a | tee qualification/platform.txt
+      - name: Regression suite
+        run: python -m pytest -ra --junitxml=qualification/pytest.xml
+      - name: Legacy trajectory and checkpoint compatibility
+        run: |
+          git worktree add --detach "${RUNNER_TEMP}/civitas-v01" 85d9671978df6ce40a58e895aee5cb1d2a938a58
+          python tools/qualification/legacy_parity.py --legacy "${RUNNER_TEMP}/civitas-v01" --output qualification/legacy-parity.json
+      - name: Development-source checkpoint migration
+        run: |
+          git worktree add --detach "${RUNNER_TEMP}/civitas-development" 4c1a1f1a981df1a4372d7a3d6f28011f14498402
+          python tools/qualification/checkpoint_migration.py --previous "${RUNNER_TEMP}/civitas-development" --output qualification/migration.json
+      - name: CLI smoke
+        run: |
+          civitas --help
+          civitas run --scenario scenarios/market.json --steps 2 --output qualification/smoke
+          civitas resume --checkpoint qualification/smoke/checkpoint.npz --steps 2 --output qualification/resume
+      - name: Render actual scientific observations
+        run: |
+          civitas plot --run qualification/smoke --metric production_units --output qualification/production.svg --data qualification/production.json
+          civitas plot --run qualification/smoke --metric unemployment_rate --output qualification/unemployment.png --data qualification/unemployment.csv
+      - name: Archive exact source for local qualification
+        run: git archive --format=zip --output=qualification/source.zip HEAD
+      - name: Upload qualification observations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scoped-regression-${{ github.sha }}
+          path: qualification/
+          if-no-files-found: warn

@@ -1,0 +1,32 @@
+name: CIVITAS financial systems research
+on:
+  push:
+    branches:
+      - feature/civitas-master-a-j
+    paths:
+      - '.github/workflows/financial-research.yml'
+      - 'research/run_financial_systems.py'
+      - 'src/civitas/banking.py'
+      - 'src/civitas/fiscal.py'
+      - 'src/civitas/fiscal_audit.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e .
+      - run: python -m research.run_financial_systems --output qualification-financial
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: financial-research-${{ github.sha }}
+          path: qualification-financial/

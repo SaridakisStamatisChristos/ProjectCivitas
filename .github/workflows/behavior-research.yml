@@ -1,0 +1,30 @@
+name: CIVITAS behavioral factorial
+on:
+  push:
+    branches:
+      - feature/civitas-master-a-j
+    paths:
+      - 'research/run_behavior_factorial.py'
+      - '.github/workflows/behavior-research.yml'
+      - 'src/civitas/market_rules.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  factorial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e .
+      - run: python -m research.run_behavior_factorial --output qualification-behavior
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: behavior-research-${{ github.sha }}
+          path: qualification-behavior/

@@ -1,0 +1,96 @@
+{
+  "source_sha": "4bf309adcf74af4971d774096ee2ce40d0c74cc7",
+  "simulations": 24,
+  "population": 1000,
+  "seeds": 4,
+  "audited_periods": 288,
+  "accounting_discrepancies": 0,
+  "case_sha256": "4957d2c50880c73d16f868fa6f9fc96ba7031aff5a3c14a2415339f9ffa7e754",
+  "groups": {
+    "control/no_credit": {
+      "production": 2400,
+      "originations": 0,
+      "repayments": 0,
+      "principal_defaults": 0,
+      "interest_paid": 0,
+      "interest_defaults": 0,
+      "deposit_haircuts": 0,
+      "max_pending_withdrawals": 0,
+      "closures": 0,
+      "fiscal_issued": 20000,
+      "fiscal_default": 8800
+    },
+    "control/direct": {
+      "production": 2400,
+      "originations": 8000,
+      "repayments": 8000,
+      "principal_defaults": 0,
+      "interest_paid": 308,
+      "interest_defaults": 0,
+      "deposit_haircuts": 0,
+      "max_pending_withdrawals": 0,
+      "closures": 0,
+      "fiscal_issued": 20000,
+      "fiscal_default": 8800
+    },
+    "control/bank": {
+      "production": 2400,
+      "originations": 8000,
+      "repayments": 8000,
+      "principal_defaults": 0,
+      "interest_paid": 320,
+      "interest_defaults": 0,
+      "deposit_haircuts": 0,
+      "max_pending_withdrawals": 0,
+      "closures": 0,
+      "fiscal_issued": 20000,
+      "fiscal_default": 8800
+    },
+    "stress/no_credit": {
+      "production": 2156,
+      "originations": 0,
+      "repayments": 0,
+      "principal_defaults": 0,
+      "interest_paid": 0,
+      "interest_defaults": 0,
+      "deposit_haircuts": 0,
+      "max_pending_withdrawals": 0,
+      "closures": 0,
+      "fiscal_issued": 20000,
+      "fiscal_default": 8800
+    },
+    "stress/direct": {
+      "production": 1952,
+      "originations": 85252,
+      "repayments": 1600,
+      "principal_defaults": 83256,
+      "interest_paid": 716,
+      "interest_defaults": 0,
+      "deposit_haircuts": 0,
+      "max_pending_withdrawals": 0,
+      "closures": 4,
+      "fiscal_issued": 20000,
+      "fiscal_default": 8800
+    },
+    "stress/bank": {
+      "production": 1784,
+      "originations": 84000,
+      "repayments": 740,
+      "principal_defaults": 83260,
+      "interest_paid": 40,
+      "interest_defaults": 0,
+      "deposit_haircuts": 3220,
+      "max_pending_withdrawals": 0,
+      "closures": 4,
+      "fiscal_issued": 20000,
+      "fiscal_default": 8800
+    }
+  },
+  "paired_mean_production_delta": {
+    "control/direct": 0,
+    "control/bank": 0,
+    "stress/direct": -51,
+    "stress/bank": -93
+  },
+  "caveat": "Synthetic matched physical opening and RNG, model-specific funding/behavior; engineered loan and cash stress not empirical bank failure frequency."
+}

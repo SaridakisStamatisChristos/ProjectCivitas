@@ -1,0 +1,53 @@
+{
+  "source_sha": "6566acf15f8b2edc6cfd0c431e82735091781571",
+  "seeds": 4,
+  "population": 1000,
+  "simulations": 16,
+  "audited_periods": 384,
+  "accounting_discrepancies": 0,
+  "case_sha256": "eddbde56766a861434d13b182f142ead5eec4efe329efeaa80fff6d79c43e144",
+  "arms": {
+    "jit": {
+      "final_output": 2816,
+      "intermediate_cash": 121152,
+      "defaults": 0,
+      "closures": 0,
+      "disposals": 0,
+      "physical_events": 4448,
+      "cash_events": 20629
+    },
+    "buffered": {
+      "final_output": 2048,
+      "intermediate_cash": 101856,
+      "defaults": 0,
+      "closures": 0,
+      "disposals": 0,
+      "physical_events": 3768,
+      "cash_events": 18866
+    },
+    "bottleneck": {
+      "final_output": 720,
+      "intermediate_cash": 35040,
+      "defaults": 0,
+      "closures": 0,
+      "disposals": 0,
+      "physical_events": 1928,
+      "cash_events": 17740
+    },
+    "failure": {
+      "final_output": 960,
+      "intermediate_cash": 51456,
+      "defaults": 366400,
+      "closures": 4,
+      "disposals": 8,
+      "physical_events": 1964,
+      "cash_events": 12768
+    }
+  },
+  "paired_mean_final_output_delta_vs_buffered": {
+    "jit": 192,
+    "bottleneck": -332,
+    "failure": -272
+  },
+  "caveat": "Synthetic network stress, not empirical calibration; no input substitution modeled."
+}

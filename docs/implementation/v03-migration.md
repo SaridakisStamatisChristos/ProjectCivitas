@@ -1,0 +1,7 @@
+# v0.3 release candidate compatibility
+
+Scenario schema remains version 1 with opt-in `demography`, `geography`, `life_course`, `public_services`, `governance`, `technology`, `social`, `societies`. Genesis plan v2 supports coherent scenario alternatives; the resolved scenario records selection and digest. See module contract documentation and `civitas validate`.
+
+Checkpoint format 14 wraps the economic format with demography, 15 adds governance, 16 wraps technology, 17 wraps social state. Routes/shocks are deterministic scenario data; no format 18 is needed. The candidate accepts actual v0.3.0.dev0 archives with formats 3–17 and historical v0.2 formats 3–13, then validates every member. A new save writes the current software version. No unsupported version is silently relabeled. Historical artifact inspection remains possible, but exact replay/resume of source-bound suites and workstation jobs requires matching runtime/source. For release migration evidence, actual previous worktrees generate checkpoints and compare continued metrics and every saved state member other than the software version. No synthetic relabeling.
+
+The final release gate requires the full native Ubuntu/Windows Python 3.11–3.14 matrix, actual Chromium DOM execution, integrated checkpoint splitting, replay, observatory outputs, package/CLI and legacy regression. No scientific predictive validity or stable main release is implied.

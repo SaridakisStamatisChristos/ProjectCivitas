@@ -1,0 +1,25 @@
+{
+  "candidate_count": 9,
+  "failed_candidates": 0,
+  "selected_parameters": {
+    "automation_base": 0.25,
+    "labor_participation": 0.8
+  },
+  "training_loss": 0,
+  "identifiability": "single_grid_minimum_not_global_identifiability",
+  "validation_scope": "synthetic self-recovery only",
+  "plan_sha256": "400f5602f8eb3afce9865f5a3dd5d8331264f1ad37221351b5152274c0dd4ee7",
+  "runtime": {
+    "python": "3.11.18",
+    "numpy": "2.4.6",
+    "machine": "x86_64",
+    "system": "Linux",
+    "source_sha256": "77a9eefaf830c126e955c508bb95e77976f2ccf97d7c7ae5a533386096b1d51a"
+  },
+  "holdout_loss": 0,
+  "holdout_status": "evaluated",
+  "dataset_sha256": "1eb2bacf6bc81fe4692a95506e6b2912a024de992822ba8eea770eb6c8447a57",
+  "training_observations": 9,
+  "holdout_observations": 6,
+  "source_sha": "1cbb78dfcfaa004fe287239868a31400d39bafee"
+}

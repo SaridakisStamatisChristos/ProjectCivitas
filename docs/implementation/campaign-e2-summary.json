@@ -1,0 +1,116 @@
+{
+  "source_sha": "0b28661fae8fca361fd47e80dbb5c3acf73600d6",
+  "simulations": 48,
+  "periods": 2304,
+  "matched_initial_states": true,
+  "matched_rng": true,
+  "accounting_discrepancies": 0,
+  "raw_sha256": "2b219d469713dbac12f325e425c0a8323af1541bde66bc32889ef0e0e5696ff3",
+  "reserve_effect": {
+    "exploratory/inventory/adaptive": {
+      "n": 4,
+      "mean": 3.5,
+      "approx_mc95": [
+        -4.834802537153074,
+        11.834802537153074
+      ],
+      "paired_differences": [
+        1,
+        0,
+        -3,
+        16
+      ]
+    },
+    "exploratory/inventory/stationary": {
+      "n": 4,
+      "mean": -1.5,
+      "approx_mc95": [
+        -4.941646892598561,
+        1.9416468925985613
+      ],
+      "paired_differences": [
+        1,
+        -4,
+        -5,
+        2
+      ]
+    },
+    "exploratory/affordability_guard/adaptive": {
+      "n": 4,
+      "mean": 5.5,
+      "approx_mc95": [
+        -2.9870489570874987,
+        13.987048957087499
+      ],
+      "paired_differences": [
+        -4,
+        5,
+        4,
+        17
+      ]
+    },
+    "exploratory/affordability_guard/stationary": {
+      "n": 4,
+      "mean": -5.75,
+      "approx_mc95": [
+        -11.25750699802854,
+        -0.24249300197146084
+      ],
+      "paired_differences": [
+        -12,
+        -1,
+        -1,
+        -9
+      ]
+    },
+    "held_out/inventory/adaptive": {
+      "n": 2,
+      "mean": -7,
+      "approx_mc95": [
+        -12.879999999999999,
+        -1.1200000000000019
+      ],
+      "paired_differences": [
+        -10,
+        -4
+      ]
+    },
+    "held_out/inventory/stationary": {
+      "n": 2,
+      "mean": 0.5,
+      "approx_mc95": [
+        -10.28,
+        11.28
+      ],
+      "paired_differences": [
+        6,
+        -5
+      ]
+    },
+    "held_out/affordability_guard/adaptive": {
+      "n": 2,
+      "mean": 2.5,
+      "approx_mc95": [
+        1.52,
+        3.48
+      ],
+      "paired_differences": [
+        3,
+        2
+      ]
+    },
+    "held_out/affordability_guard/stationary": {
+      "n": 2,
+      "mean": -24.5,
+      "approx_mc95": [
+        -25.48,
+        -23.52
+      ],
+      "paired_differences": [
+        -25,
+        -24
+      ]
+    }
+  },
+  "limitation": "Synthetic rule comparison; held-out regime fixed before execution; MC intervals are not empirical uncertainty."
+}

@@ -1,0 +1,12 @@
+# J2 — Integrated World Genesis and event orchestration
+
+World Genesis plan schema 2 selects coherent scenario override bundles. A fixed selector names an ID; seeded choice uses a separate named substream. At most 32 alternatives, strict unique IDs, no overlap with scalar draws, no nested World Genesis. Every alternative is validated against the sampled scalar settings before selection; invalid combinations fail closed rather than retrying to obtain a favorable world. Configured mode requires a fixed bundle and fixed draws. Randomized mode requires stochastic bundle/draw selection; hybrid supports both. A resolved scenario records selected bundle ID, normalized override fields and digest, plus complete plan and scenario digests. The saved plan, initial checkpoint and manifest remain reproducible. Existing v1 plans and output semantics are retained.
+
+The CLI command `civitas genesis --society --mode hybrid --population 24 --seed 101 --output world` generates an integrated society with demographics, migration, education, services, institutional voting, organizations, funded innovation, adoption, social information and economic capital/market settings. The default v2 generator is synthetic and bounded to 8–50,000 people. Larger or different configurations use explicit plans.
+
+The fixed, acyclic phase contract is demography → migration → social → governance → enactment → organizations → education → public services → technology release → research → adoption → economy → commit. Phase records bind actual event streams by SHA-256, validate typed kind/status/reason and prospective dates, include disabled phases explicitly, and reject order/dependency/commit violations within atomic rollback. The economic phase binds monetary, physical, financial, lifecycle and organization/peer journals. Integrated world runs export orchestration.jsonl; v1/non-genesis runs preserve their old metrics and files. Phase digests are integrity evidence, not proof of authorship. All module behavior remains independently validated by its transition and accounting audits.
+
+
+## Exact-head qualification
+
+Source 6e97f59387aa411701fb66c89dcf8c613642f917; [scoped CI 47655713703](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47655713703): 516 tests passed and legacy, migration and rendering checks succeeded. Default configuration corrected after the first run exposed regional divisibility: four firms per sector, two regions, revised stable firm references. No release matrix used.

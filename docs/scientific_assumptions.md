@@ -20,3 +20,14 @@
 3. Does a lower initial resource stock with lower regeneration rate reduce sustained physical output versus an otherwise identical market configuration?
 
 All three hypotheses are **within-model**, not empirical social predictions. The scenarios contain large confounding in B and C if comparing after their dynamic trajectories diverge. Paired seeds provide partial control, not identical realized histories. Future sensitivity sweeps must vary production, demand, preferences, ownership concentration, tax schedules, and resource rules. External calibration requires independent observations and explicit model validation targets.
+
+## Expanded v0.2 contracts (Campaigns B–E)
+
+The preceding v0.1 discussion is historical. New opt-in modules include legal
+firm identity, creditor settlement, paid salvage and incorporation, historical
+costs, typed physical networks, inventory title and environmental reservoirs,
+interest-bearing credit, single-bank deposit intermediation and funded fiscal
+debt. See [implementation documentation](implementation/requirements.md) and
+[calibration and observable contracts](implementation/calibration.md). All remain
+synthetic assumptions; enabling more mechanisms does not imply realism. No
+empirical dataset or independently validated policy conclusion is supplied.

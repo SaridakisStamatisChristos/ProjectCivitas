@@ -1,0 +1,4 @@
+include LICENSE THIRD_PARTY_NOTICES.md README.md README.history.md CHANGELOG.md
+recursive-include docs *.md *.svg
+recursive-include examples *.py
+recursive-include scenarios *.json

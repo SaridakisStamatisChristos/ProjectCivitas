@@ -1,0 +1,148 @@
+{
+  "source_sha": "ded73a6a2dc01bd6c81b05721c771a61b0221207",
+  "seeds": 6,
+  "cases": 24,
+  "simulations": 72,
+  "audited_periods": 864,
+  "accounting_discrepancies": 0,
+  "cases_sha256": "0e0b192aa59203db7d0280a382b192274b80d5896874caf8701c45b3cf43cd70",
+  "groups": [
+    {
+      "stress": false,
+      "ownership_fraction": 0.1,
+      "arms": {
+        "zero_salvage": {
+          "defaults": 0,
+          "repayments": 0,
+          "liquidations": 0,
+          "reentries": 0,
+          "cash_events": 1431,
+          "physical_events": 720
+        },
+        "funded_salvage": {
+          "defaults": 0,
+          "repayments": 0,
+          "liquidations": 0,
+          "reentries": 0,
+          "cash_events": 1431,
+          "physical_events": 720
+        },
+        "incorporation": {
+          "defaults": 0,
+          "repayments": 0,
+          "liquidations": 0,
+          "reentries": 0,
+          "cash_events": 1431,
+          "physical_events": 720
+        }
+      },
+      "paired_mean_final_output_delta": {
+        "funded_salvage": 0,
+        "incorporation": 0
+      }
+    },
+    {
+      "stress": false,
+      "ownership_fraction": 0.8,
+      "arms": {
+        "zero_salvage": {
+          "defaults": 0,
+          "repayments": 0,
+          "liquidations": 0,
+          "reentries": 0,
+          "cash_events": 4455,
+          "physical_events": 720
+        },
+        "funded_salvage": {
+          "defaults": 0,
+          "repayments": 0,
+          "liquidations": 0,
+          "reentries": 0,
+          "cash_events": 4455,
+          "physical_events": 720
+        },
+        "incorporation": {
+          "defaults": 0,
+          "repayments": 0,
+          "liquidations": 0,
+          "reentries": 0,
+          "cash_events": 4455,
+          "physical_events": 720
+        }
+      },
+      "paired_mean_final_output_delta": {
+        "funded_salvage": 0,
+        "incorporation": 0
+      }
+    },
+    {
+      "stress": true,
+      "ownership_fraction": 0.1,
+      "arms": {
+        "zero_salvage": {
+          "defaults": 5400,
+          "repayments": 1800,
+          "liquidations": 6,
+          "reentries": 6,
+          "cash_events": 834,
+          "physical_events": 456
+        },
+        "funded_salvage": {
+          "defaults": 4800,
+          "repayments": 2400,
+          "liquidations": 6,
+          "reentries": 6,
+          "cash_events": 1288,
+          "physical_events": 701
+        },
+        "incorporation": {
+          "defaults": 4800,
+          "repayments": 2400,
+          "liquidations": 6,
+          "reentries": 6,
+          "cash_events": 1282,
+          "physical_events": 701
+        }
+      },
+      "paired_mean_final_output_delta": {
+        "funded_salvage": 3.6666666666666665,
+        "incorporation": 3.6666666666666665
+      }
+    },
+    {
+      "stress": true,
+      "ownership_fraction": 0.8,
+      "arms": {
+        "zero_salvage": {
+          "defaults": 5400,
+          "repayments": 1800,
+          "liquidations": 6,
+          "reentries": 6,
+          "cash_events": 2472,
+          "physical_events": 456
+        },
+        "funded_salvage": {
+          "defaults": 4800,
+          "repayments": 2400,
+          "liquidations": 6,
+          "reentries": 6,
+          "cash_events": 2926,
+          "physical_events": 701
+        },
+        "incorporation": {
+          "defaults": 4800,
+          "repayments": 2400,
+          "liquidations": 6,
+          "reentries": 6,
+          "cash_events": 2794,
+          "physical_events": 701
+        }
+      },
+      "paired_mean_final_output_delta": {
+        "funded_salvage": 3.6666666666666665,
+        "incorporation": 3.6666666666666665
+      }
+    }
+  ],
+  "caveat": "Engineered opening stress; no empirical calibration or causal real-world claims."
+}

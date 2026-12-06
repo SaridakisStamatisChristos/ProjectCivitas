@@ -1,0 +1,77 @@
+{
+  "source_sha": "96f7df6acbeb82faa9018438458157c7604b27ac",
+  "environment": {
+    "python": "3.11.18",
+    "numpy": "2.4.6",
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43"
+  },
+  "archive_audits": {
+    "demand": {
+      "archive_sha256": "d48ece42e281da24ee1217bfaab81dc956e1022d325675b08e916ca2518a3cc4",
+      "audit": {
+        "audited_runs": 48,
+        "audited_periods": 2304,
+        "seeds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "sha256_source": "1839bc23148d0be41a957dc29eb6d74a0bf45cef25b66aa8e638f0f7a7b596cb",
+        "status": "verified computational invariants and summary arithmetic"
+      }
+    },
+    "price": {
+      "archive_sha256": "287e183e3f06b0b6d2fbc61fbc25c903d9a1e4d134dda0a774a1d11e46ebd683",
+      "audit": {
+        "status": "verified",
+        "runs": 48,
+        "audited_periods": 3456,
+        "checked_means": 234,
+        "checked_paired_estimates": 30,
+        "source_sha256": "7fcd60b536713884fe42cf74572c4f15e4c0ecaa45c1141e7d2e45478063df8e",
+        "current_source_sha256": "441852b087fdf12a32ec4d212e2072151552e8d8757a5ac27b783888b9063206",
+        "historical_mode": true,
+        "restored_files": 49
+      }
+    }
+  },
+  "replications": 20,
+  "periods": 1248,
+  "compared_cells": 41184,
+  "mismatch_count": 0,
+  "first_differences": [],
+  "rng_matches": 20,
+  "control_means": {
+    "24": {
+      "production_units": 1324.75,
+      "firm_cash_share": 0.34117913436692504,
+      "household_cash_share": 0.21065007428940566,
+      "budget_unmet_share_of_attempts": 0.643799865028502,
+      "employed": 1068.625,
+      "resource_stock": 5351537.75,
+      "quoted_price_mean_cents": 3638.5958333333333,
+      "total_inventory_units": 314.375,
+      "loan_stock_cents": 0,
+      "inequality": 0.5212573308417009
+    },
+    "48": {
+      "production_units": 661.375,
+      "firm_cash_share": 0.7333457138242894,
+      "household_cash_share": 0.059940746124031,
+      "budget_unmet_share_of_attempts": 0.859400680119439,
+      "employed": 533.25,
+      "resource_stock": 5580931.25,
+      "quoted_price_mean_cents": 3218.3166666666666,
+      "total_inventory_units": 939.25,
+      "loan_stock_cents": 0,
+      "inequality": 0.6305743636121344
+    }
+  },
+  "record_sha256": "f159f9b19cb00cedcfa2b80b24355a3a6e3b66a60d92bd6dd111dd0014ea3072",
+  "limitation": "Historical synthetic model; matched trajectories are not empirical validation. All differences retained."
+}

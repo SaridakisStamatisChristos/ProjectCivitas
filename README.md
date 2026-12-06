@@ -1,64 +1,96 @@
-# CIVITAS v0.1 — Foundational Economy
+# CIVITAS
+**Computational laboratory for reproducible artificial economies and societies**
 
-**Computational Intelligence for Virtual Institutions, Technology, and Artificial Societies**
+Current development train: **0.3.0rc1 (candidate under qualification)** · Python 3.11+ · MIT · local-first, CPU-only, no network service required.
 
-CIVITAS is an experimental, local-first artificial-society simulator. The v0.1 release simulates heterogeneous agents, households, posted-price firms, labor, physical production, consumption, taxes, income transfers, concentrated firm ownership and dividends, automation, and a finite renewable common resource. All economics are **explicit model assumptions**, not real-world forecasts. No LLM or paid API is required.
+![CIVITAS architecture](docs/assets/architecture.svg)
 
-## Linux / macOS / Windows (Python 3.11+)
+CIVITAS simulates heterogeneous households, firms, markets, production, resources, financial claims and fiscal policy. Campaigns A–E qualified the economic substrate; F exposes it through a public SDK, command line, scientific plots and a local browser workstation. The v0.2 economic candidate was qualified separately. Campaigns G–J extend the economic substrate with demographic, institutional, technological and social dynamics, integrated regional exchange and an evidence-bound observatory. The v0.3 candidate is subject to final qualification and is not a stable release. Main remains unchanged.
 
-```bash
-git clone https://github.com/SaridakisStamatisChristos/ProjectCivitas.git
-cd ProjectCivitas
-python3 -m venv .venv
-source .venv/bin/activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -e '.[test]'
-pytest -q
+## Run locally
+
+Clone the development branch and enter its root. Create a virtual environment:
+
+```sh
+python -m venv .venv
 ```
 
-Run an experiment:
+Activate with `source .venv/bin/activate` (Ubuntu/macOS) or `.venv\Scripts\Activate.ps1` (Windows PowerShell). Install the optional scientific plots and tests:
 
-```bash
-civitas run --scenario scenarios/market.json --steps 24 --seed 42 --output results/market_42
-civitas resume --checkpoint results/market_42/checkpoint.npz --steps 12 --output results/market_42_continued
-civitas suite --scenarios scenarios/*.json --seeds 7,11,13 --steps 24 --output results/comparison
+```sh
+python -m pip install '.[plot,test]'
+civitas --help
+python examples/quickstart.py --output results/demo
+civitas workstation --workspace results/workstation
 ```
 
-Without installation, after installing NumPy: `PYTHONPATH=src python -m civitas run --scenario scenarios/market.json --output results/market`.
+The workstation listens on loopback only. Edit a scenario, validate and run, pause at a period boundary, resume from persisted state, inspect data, compare and export. The browser does not own authoritative simulation state. Use a new or empty output directory per run. After installation, runtime execution requires no external service.
 
-Outputs per run: `config.json` (exact scenario), `metrics.csv` (all periods), `journals.jsonl` (categorized transfers); with `transaction_trace: true`, `transactions.jsonl` (individual source/destination movements), `experiments.sqlite3` (experiment metadata), `metadata.json` (runtime, software and configuration digest), `checkpoint.npz` (exact agent and RNG state). Suite writes `summary.json`, with replicate means and sample standard deviations. `results/` is ignored by Git; preserve experiment directories separately when needed.
+## Reproducible CLI workflow
 
-## Explicit model boundaries
+```sh
+civitas validate --scenario scenarios/market.json
+civitas run --scenario scenarios/market.json --steps 12 --output results/market
+civitas audit --run results/market
+civitas resume --checkpoint results/market/checkpoint.npz --steps 6 --output results/continuation
+civitas plot --run results/market --metric production_units --output results/production.svg --data results/production.json
+```
 
-- Time step is **an abstract economic period**, not a month/year.
-- One household is up to four agents. **Demand is one sector-specific bundle per household per period**, not per individual.
-- Labor participation, productivity and sector preferences are synthetic and not demographically calibrated; skills influence output, not wages.
-- Firms have finite cash and inventory. Wage expenses precede production and sales. Prices adjust by mechanical shortage/surplus rules. No borrowing, credit, interest, firm entry, unemployment benefits, real-world macro calibration or commercial optimization.
-- A firm is owned by a seeded subset of households, which receive a specified share of *positive current operating surplus* (revenue minus current wages), not a complete audited corporate profit measure.
-- One renewable resource feeds all production sectors; no separate environmental emissions, housing or energy market yet. At zero stock logistic regeneration cannot restart.
-- Automated productivity increases produced units per worker; it does not independently change demand, ownership, wages, or skills.
-- Monetary totals are conserved; the model **does not** contain monetary issuance. Each money transfer has identified accounts. Physical inputs and outputs are integer units.
-- Household *liquid wealth* is cash only; firm equity is not included, so it is **not** comprehensive household net worth.
-- One stochastic outcome is not a robust conclusion; use multiple seeds and sensitivity checks.
+For programmatic use, import `civitas.sdk` and call `run`, `resume`, `audit_run`, `inspect_run`, `compare_runs`, `export_run`, or the plan-based experiment API. See [SDK contracts](docs/implementation/sdk.md), [visualization](docs/implementation/visualization.md), and [workstation](docs/implementation/workstation.md).
 
-See [docs/mathematical_model.md](docs/mathematical_model.md), [docs/scientific_assumptions.md](docs/scientific_assumptions.md), [docs/validation.md](docs/validation.md), and [CHECKPOINT.md](CHECKPOINT.md).
+## Integrated artificial societies
 
-## What is implemented, not merely planned
+```sh
+civitas genesis --society --mode configured --population 48 --seed 101 --output results/world
+civitas verify-world --world results/world
+civitas run --scenario results/world/scenario.json --steps 12 --output results/society
+civitas audit --run results/society
+civitas observatory --run results/society --output results/observatory
+```
 
-- Deterministic NumPy RNG with exact NPZ checkpointing and replay
-- 10,000-agent default; compact NumPy agent arrays; configurable population including zero
-- Posted-price consumer markets with household cash constraints, rotating ration order, inventory and resource accounting
-- Firms hire agents, pay wages, produce goods and receive sales proceeds
-- Government levies configurable wage tax and sends transfers to lowest-wage households
-- Firms return a fraction of positive period surplus to seeded household owners
-- Four versioned examples: market, mixed redistributive, automation shock, resource scarcity
-- Basic aggregate metrics including inequality, monetary/goods/resource discrepancy and wall time
-- CLI, CSV/JSONL/SQLite outputs, replicated suite with means and standard deviations, correctness tests
+The browser's Society template creates an editable integrated configuration. Inspect completed society timelines, network figures and JSON exports alongside scalar plots and comparisons. See the [integrated orchestration](docs/implementation/orchestration.md), [exchange contract](docs/implementation/societies.md) and [observatory](docs/implementation/observatory.md). The common-currency isolation control restricts exchange routes, not every shared financial or labor institution.
 
-**Not yet implemented:** endogenously evolving firm entry, interest/credit, capital depreciation, geographic migration, social networks, voting, multi-resource environment, automated empirical calibration, interactive dashboard, GPU computing, confidence intervals, or LLM research agents. These remain subsequent milestones.
+| Layer | Model scope |
+|---|---|
+| Demography | Births, deaths, inheritance, household formation, age/skill cohorts, migration |
+| Institutions | Authorization, elections, prospective fiscal policy, organizations |
+| Innovation | Funded research, knowledge rights, adoption delays, actual production |
+| Social | Bounded graphs, peer quotes, reproducible topology, measured network structure |
+| Regional exchange | Settled goods flows, migration costs, knowledge transfers, directional shocks |
+| Observability | Exact checkpoint replay, cohort trajectories, institutional timelines, actual figures |
 
-## Development and reproduction
+## Observed research results
 
-Before publishing a model-derived result, record the scenario JSON, software version, seed(s), execution platform, Python/NumPy versions, steps, and complete output. Reproducing a saved run requires matching software and NumPy RNG behavior, not just matching a seed. See [docs/validation.md](docs/validation.md) for software verification versus external scientific validation.
+![Historical market topology trajectories](docs/assets/market-topology.svg)
 
-MIT License; see `LICENSE`.
+The chart uses the archived [reference period records](research/v02_market_ablation_12/reference/reference_periods.csv), averaging production per person across 12 seeds per topology at each of 24 periods. It is an illustration of historical model outputs, not a new experiment, empirical calibration, or an agent-matched causal comparison. See the [archived metadata](research/v02_market_ablation_12/reference/metadata.json) and the original [historical README](README.history.md).
+
+## Economic capabilities and boundaries
+
+| Area | Qualified scope |
+|---|---|
+| Firms | Legal identities, funded incorporation, insolvency and settlement |
+| Production | Typed commodities, recipes, logistics, resources and environmental accounts |
+| Finance | Matched claims, interest-bearing credit, constrained banking and fiscal debt |
+| Research | Replication, factorial experiments, resumable shards, scale and synthetic calibration |
+| Workstation | Source-bound artifacts, replay, scientific plots, local interactive execution |
+
+Monetary values are model units, not real currency forecasts. Physical quantities have explicit commodity units. Missing metrics are not zero; mixed-unit aggregates are rejected. Seed uncertainty is Monte Carlo variation, not empirical confidence. Behavioral rules and synthetic calibration do not establish external scientific validity. Current development does not claim general-equilibrium optimality or predictive policy validity.
+
+## Qualification and development
+
+- [Requirements and exact evidence register](docs/implementation/requirements.md)
+- [Durable continuation checkpoint](CHECKPOINT.md)
+- [Campaign A](docs/implementation/campaign-a-qualification.md) · [B](docs/implementation/campaign-b-qualification.md) · [C](docs/implementation/campaign-c-qualification.md) · [D](docs/implementation/campaign-d-qualification.md) · [E](docs/implementation/campaign-e-qualification.md)
+- [F1](docs/implementation/campaign-f1-qualification.md) · [F2](docs/implementation/campaign-f2-qualification.md) · [F3](docs/implementation/campaign-f3-qualification.md)
+- [Development guide](docs/implementation/development.md)
+
+```sh
+python -m pytest
+python -m pip install build
+python -m build
+```
+
+The release matrix is reserved for candidate gates. Historical artifacts retain their original source/runtime identities. For exact replay, use their original compatible source, configuration and numerical environment.
+
+[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Changelog](CHANGELOG.md)
