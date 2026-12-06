@@ -122,10 +122,15 @@ def liquidate(state: State, firm: int, *, credit: CreditFlows,
         from civitas.logistics import dispose_firm
         flows.input_writeoffs[firm]=dispose_firm(state,firm)
     contracts=[loan for loan in state.loans if loan.borrower_firm==firm]
-    payments=settlement_plan(contracts,int(state.firm_cash[firm]),rule=priority_rule)
-    for contract,payment in zip(contracts,payments,strict=True):
-        pay_principal(state,contract,payment,credit)
-        credit.liquidation_default_cents+=writeoff_principal(state,contract,credit)
+    if state.next_loan_id is not None:
+        from civitas.interest import settle
+        credit.liquidation_default_cents+=settle(state,contracts,int(state.firm_cash[firm]),credit,
+                                               extinguish=True,stage="liquidation")
+    else:
+        payments=settlement_plan(contracts,int(state.firm_cash[firm]),rule=priority_rule)
+        for contract,payment in zip(contracts,payments,strict=True):
+            pay_principal(state,contract,payment,credit)
+            credit.liquidation_default_cents+=writeoff_principal(state,contract,credit)
     state.loans=[loan for loan in state.loans if loan.borrower_firm!=firm]
     inv, cap = int(state.inventory[firm]), int(state.firm_capital[firm])
     inv_basis, cap_basis = (int(state.firm_inventory_basis_cents[firm]),
@@ -183,7 +188,7 @@ def close_insolvent(state: State, *, credit: CreditFlows,
     for firm, active in enumerate(state.firm_active):
         if not active:
             continue
-        equity=int(state.firm_cash[firm])-int(state.firm_loan_liabilities_cents[firm])
+        equity=int(state.firm_cash[firm])-int(state.firm_loan_liabilities_cents[firm])-state.firm_interest(firm)
         if cost_basis_enabled:
             equity+=int(state.firm_inventory_basis_cents[firm])+int(state.firm_capital_basis_cents[firm])+state.input_basis(firm)
         exhausted=not(int(state.firm_cash[firm]) or int(state.inventory[firm]) or int(state.firm_capital[firm]) or state.input_basis(firm))

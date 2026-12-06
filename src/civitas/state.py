@@ -15,6 +15,13 @@ class LoanContract:
     outstanding_cents: int
     opened_step: int
     borrower_legal_id: int | None = None
+    instrument_id: int | None = None
+    original_cents: int = 0
+    term_periods: int = 0
+    rate_bps: int = 0
+    interest_cents: int = 0
+    interest_remainder: int = 0
+    last_accrual_step: int = 0
 
 
 @dataclass
@@ -67,6 +74,20 @@ class State:
     network_inputs_used: np.ndarray = field(default_factory=lambda: np.empty(0,dtype=np.int64))
     logistics: LogisticsState | None = None
     environment: EnvironmentalState | None = None
+    next_loan_id: int | None = None
+    financial_events: list[dict] = field(default_factory=list)
+
+    def firm_interest(self,f:int)->int:
+        return sum(l.interest_cents for l in self.loans if l.borrower_firm==f) if self.next_loan_id is not None else 0
+
+    def household_interest(self,h:int)->int:
+        return sum(l.interest_cents for l in self.loans if l.lender_household==h) if self.next_loan_id is not None else 0
+
+    def interest_balances(self):
+        h=[0]*len(self.household_cash);f=[0]*len(self.firm_cash)
+        if self.next_loan_id is not None:
+            for l in self.loans:h[l.lender_household]+=l.interest_cents;f[l.borrower_firm]+=l.interest_cents
+        return h,f
 
     def input_basis(self,firm:int)->int:
         return self.logistics.owned_basis(firm) if self.logistics is not None else 0
@@ -179,6 +200,8 @@ class State:
         if environmental:
             from civitas.environment import EnvironmentalContract
             self.environment.validate(EnvironmentalContract.from_scenario(scenario))
+        if (self.next_loan_id is not None)!=(scenario.credit_interest_bps is not None):
+            raise ValueError("interest mode differs from scenario")
         if np.any(self.household_of_agent < 0) or np.any(self.household_of_agent >= h):
             raise ValueError("agent household ID out of range")
         if np.any(self.last_employment < -1) or np.any(self.last_employment >= nf):
@@ -239,7 +262,24 @@ class State:
             raise AssertionError("negative loan claim or liability")
         claims = [0] * len(self.household_loan_assets_cents)
         debts = [0] * len(self.firm_loan_liabilities_cents)
+        ids=set()
+        if self.next_loan_id is not None:checked_i64(self.next_loan_id,nonnegative=True,label="loan counter")
         for contract in self.loans:
+            if self.next_loan_id is not None:
+                values=(contract.instrument_id,contract.original_cents,contract.term_periods,contract.rate_bps,
+                        contract.interest_cents,contract.interest_remainder,contract.last_accrual_step)
+                if (any(type(v) is not int for v in values) or
+                    not 0<=contract.instrument_id<self.next_loan_id or contract.instrument_id in ids or
+                    not 0<contract.outstanding_cents<=contract.original_cents<=I64_MAX or
+                    not 1<=contract.term_periods<=I64_MAX or not 0<=contract.rate_bps<=10000 or
+                    not 0<=contract.interest_cents<=I64_MAX or not 0<=contract.interest_remainder<10000 or
+                    contract.last_accrual_step!=max(contract.opened_step,self.step-1) or
+                    self.step-contract.opened_step>contract.term_periods):
+                    raise ValueError("invalid interest contract or duplicate instrument")
+                ids.add(contract.instrument_id)
+            elif (contract.instrument_id is not None or any((contract.original_cents,contract.term_periods,contract.rate_bps,
+                    contract.interest_cents,contract.interest_remainder,contract.last_accrual_step))):
+                raise ValueError("legacy contract carries interest terms")
             if not (0 <= contract.lender_household < len(claims) and
                     0 <= contract.borrower_firm < len(debts) and
                     type(contract.outstanding_cents) is int and contract.outstanding_cents > 0 and
@@ -253,6 +293,8 @@ class State:
                 raise ValueError("legacy loan cannot carry a legal entity ID")
             claims[contract.lender_household] += contract.outstanding_cents
             debts[contract.borrower_firm] += contract.outstanding_cents
+        for balances in self.interest_balances():
+            for v in balances:checked_i64(v,nonnegative=True,label='interest claim balance')
         if (claims != [int(x) for x in self.household_loan_assets_cents] or
                 debts != [int(x) for x in self.firm_loan_liabilities_cents]):
             raise AssertionError("bilateral credit asset/liability imbalance")

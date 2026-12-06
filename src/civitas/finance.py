@@ -28,12 +28,23 @@ class CreditFlows:
     maturity_liquidity_gap_cents: int = 0
     maturity_default_cents: int = 0
     liquidation_default_cents: int = 0
+    interest_accrued_firm: list[int] = None
+    interest_accrued_household: list[int] = None
+    interest_paid_firm: list[int] = None
+    interest_paid_household: list[int] = None
+    interest_defaulted_firm: list[int] = None
+    interest_defaulted_household: list[int] = None
+    discarded_interest_remainder: int = 0
+    maturity_total_due_cents: int = 0
+    maturity_total_gap_cents: int = 0
 
     @classmethod
     def empty(cls, state: State) -> CreditFlows:
-        return cls(*(np.zeros(n, dtype=np.int64) for n in (
-            len(state.firm_cash), len(state.firm_cash), len(state.firm_cash),
-            len(state.household_cash), len(state.household_cash), len(state.household_cash))))
+        nf,nh=len(state.firm_cash),len(state.household_cash)
+        return cls(*(np.zeros(n,dtype=np.int64) for n in (nf,nf,nf,nh,nh,nh)),
+            interest_accrued_firm=[0]*nf,interest_accrued_household=[0]*nh,
+            interest_paid_firm=[0]*nf,interest_paid_household=[0]*nh,
+            interest_defaulted_firm=[0]*nf,interest_defaulted_household=[0]*nh)
 
 
 def service_loans(state: State, *, repayment_fraction: float, term: int,
@@ -45,6 +56,10 @@ def service_loans(state: State, *, repayment_fraction: float, term: int,
     is mature once step-opened_step >= term, with no grace period. Default is
     a balance-sheet loss to lender and a debt-extinguishment gain to borrower.
     """
+    if state.next_loan_id is not None:
+        from civitas.interest import service_interest
+        service_interest(state,flows,repayment_fraction,reserve_cents)
+        return
     if priority_rule == "seniority_pro_rata_v1":
         _service_priority(state,repayment_fraction,term,reserve_cents,flows)
         return
@@ -150,7 +165,7 @@ def available_credit(state: State, firm: int, caps: np.ndarray,
 
 
 def originate(state: State, firm: int, cents: int, caps: np.ndarray,
-              flows: CreditFlows) -> int:
+              flows: CreditFlows, *, rate_bps: int | None = None, term_periods: int | None = None) -> int:
     """Fund an exact capital-goods cash shortfall, or fail before any transfer.
 
     caps is a per-lender, per-period budget initialized by the caller. The
@@ -162,6 +177,12 @@ def originate(state: State, firm: int, cents: int, caps: np.ndarray,
             or caps.dtype != np.int64 or caps.shape != state.household_savings.shape
             or not caps.flags.writeable or np.any(caps < 0)):
         raise ValueError("invalid requested principal or savings funding budget")
+    if state.next_loan_id is not None:
+        if type(rate_bps) is not int or not 0<=rate_bps<=10000 or type(term_periods) is not int or not 1<=term_periods<=2**63-1:
+            raise ValueError("fixed terms required for interest origination")
+        if not state.firm_active[firm]:raise ValueError("inactive borrower")
+    elif rate_bps is not None or term_periods is not None:
+        raise ValueError("interest terms in legacy mode")
     legal_id = state.firm_registry.active_id(firm) if state.firm_registry is not None else None
     remaining = cents
     if not remaining:
@@ -185,6 +206,8 @@ def originate(state: State, firm: int, cents: int, caps: np.ndarray,
     for h, amount in plan:
         checked_add_i64(int(state.household_loan_assets_cents[h]), amount)
         checked_add_i64(int(flows.household_principal_advanced[h]), amount)
+    if state.next_loan_id is not None:
+        checked_add_i64(state.next_loan_id,len(plan))
     for h, amount in plan:
         state.transfer("savings", h, "firm", firm, amount, "loan_origination")
         add_at(state.household_loan_assets_cents, h, amount)
@@ -192,5 +215,13 @@ def originate(state: State, firm: int, cents: int, caps: np.ndarray,
         caps[h] -= amount
         add_at(flows.household_principal_advanced, h, amount)
         add_at(flows.firm_principal_advanced, firm, amount)
-        state.loans.append(LoanContract(h, firm, amount, state.step, legal_id))
+        loan=LoanContract(h, firm, amount, state.step, legal_id)
+        if state.next_loan_id is not None:
+            from civitas.interest import record
+            loan.instrument_id=state.next_loan_id
+            state.next_loan_id+=1
+            loan.original_cents=amount;loan.rate_bps=rate_bps;loan.term_periods=term_periods
+            loan.last_accrual_step=state.step
+            record(state,loan,"originate",cents=amount,rate_bps=rate_bps,term_periods=term_periods,opened_step=state.step)
+        state.loans.append(loan)
     return cents

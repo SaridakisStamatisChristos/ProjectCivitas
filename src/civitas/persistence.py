@@ -159,7 +159,8 @@ def _write_checkpoint(path: str | Path, scenario: Scenario, state: State, rng_st
     owner_offsets = np.r_[0, np.cumsum(owner_sizes)]
     owner_ids = np.concatenate(owners) if len(owners) else np.array([], dtype=np.int64)
     np.savez_compressed(
-        target, checkpoint_version=np.array(10 if state.environment is not None else
+        target, checkpoint_version=np.array(11 if state.next_loan_id is not None else
+                                            10 if state.environment is not None else
                                             9 if state.logistics is not None else
                                             8 if scenario.production_network is not None else
                                             7 if state.firm_registry is not None else
@@ -209,19 +210,25 @@ def _write_checkpoint(path: str | Path, scenario: Scenario, state: State, rng_st
         **({'network_inputs_used':state.network_inputs_used} if scenario.production_network is not None else {}),
         **({'logistics_json':np.array(canonical_json(state.logistics.to_dict()))} if state.logistics is not None else {}),
         **({'environment_json':np.array(canonical_json(state.environment.to_dict()))} if state.environment is not None else {}),
+        **({'interest_json':np.array(canonical_json({'next_loan_id':state.next_loan_id,'contracts':[vars(l) for l in state.loans]}))} if state.next_loan_id is not None else {}),
     )
 
 
 def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
     with _validated_npz(Path(path)) as z:
         version = _scalar_int(z, "checkpoint_version")
-        if version not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10):
+        if version not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11):
             raise ValueError("unsupported checkpoint format")
         software_version = _scalar_string(z, "software_version")
-        expected_version = {1: "0.1.0", 2: "0.2.0.dev0", 3: __version__, 4: __version__, 5: __version__, 6: __version__, 7: __version__, 8: __version__, 9: __version__, 10: __version__}[version]
+        expected_version = {1: "0.1.0", 2: "0.2.0.dev0", 3: __version__, 4: __version__, 5: __version__, 6: __version__, 7: __version__, 8: __version__, 9: __version__, 10: __version__, 11: __version__}[version]
         if software_version != expected_version:
             raise ValueError("checkpoint software version differs; migration required")
         scenario = Scenario.from_dict(_strict_json(_scalar_string(z, "config_json")))
+        interest=version==11
+        if interest!=(scenario.credit_interest_bps is not None) or interest!=("interest_json" in z.files):
+            raise ValueError("interest checkpoint mode mismatch")
+        if interest:
+            version=10 if scenario.production_network is not None and "environment" in scenario.production_network else 9 if scenario.production_network is not None and "logistics" in scenario.production_network else 8 if scenario.production_network is not None else 7
         offsets = z["owner_offsets"]
         ids = z["owner_ids"]
         nf = len(scenario.sectors) * scenario.firms_per_sector
@@ -308,6 +315,16 @@ def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
                 raise ValueError('invalid legal loan identity array')
             for loan,firm_id in zip(loans,legal_ids,strict=True):
                 loan.borrower_legal_id=int(firm_id)
+        if interest:
+            raw=_strict_json(_scalar_string(z,"interest_json"))
+            if type(raw) is not dict or set(raw)!={"next_loan_id","contracts"} or type(raw["contracts"]) is not list or len(raw["contracts"])!=len(loans) or type(raw["next_loan_id"]) is not int:
+                raise ValueError("invalid interest checkpoint")
+            enriched=[]
+            for old,record in zip(loans,raw["contracts"],strict=True):
+                if type(record) is not dict or set(record)!=set(LoanContract.__dataclass_fields__) or any(record[k]!=getattr(old,k) for k in ("lender_household","borrower_firm","outstanding_cents","opened_step","borrower_legal_id")):
+                    raise ValueError("interest metadata conflicts with principal checkpoint")
+                enriched.append(LoanContract(**record))
+            loans=enriched;lifecycle["next_loan_id"]=raw["next_loan_id"]
         state = State(
             loans=loans, **lifecycle,
             step=_scalar_int(z, "step"), gov_cash=_scalar_int(z, "gov_cash"), resource=_scalar_int(z, "resource"),
@@ -341,6 +358,11 @@ def save_run(directory: str | Path, scenario: Scenario, periods: list,
         for p in periods:
             f.write(canonical_json({"step": p.metrics["step"], "entries": p.journal}) + "\n")
     if scenario.transaction_trace:
+        if scenario.credit_interest_bps is not None:
+            with (target/"financial_transactions.jsonl").open("w",encoding="utf-8") as f:
+                for period in periods:
+                    for event in period.financial_transactions:
+                        f.write(canonical_json({"step":period.metrics["step"],**event})+"\n")
         with (target / "transactions.jsonl").open("w", encoding="utf-8") as f:
             for period in periods:
                 for event in period.transactions:

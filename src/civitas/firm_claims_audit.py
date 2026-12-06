@@ -12,7 +12,7 @@ class ClaimsAuditError(AssertionError):
 
 def capture_contracts(state):
     return tuple((l.lender_household, l.borrower_firm, l.outstanding_cents,
-                  l.opened_step, l.borrower_legal_id) for l in state.loans)
+                  l.opened_step, l.borrower_legal_id)+((l.instrument_id,l.original_cents,l.term_periods,l.rate_bps,l.interest_cents,l.interest_remainder,l.last_accrual_step) if state.next_loan_id is not None else ()) for l in state.loans)
 
 
 def _require(condition, message):
@@ -52,6 +52,13 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
     contracts = [list(x) for x in opening_contracts]
     transfers, noncash, physical = period.transactions, [], []
     cursor = 0
+    interest=book.next_loan_id is not None
+    next_id=book.next_loan_id
+    financial=[]
+    accrued=interest_paid=interest_lost=discarded=total_due=total_gap=0
+
+    def record(x,kind,**extra):
+        financial.append(dict(kind=kind,contract_id=x[5],lender_household=x[0],borrower_firm=x[1],borrower_legal_id=x[4],**extra))
 
     def apply(tx):
         if tx["source"] == "firm":
@@ -70,7 +77,37 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
         apply(expected)
         cursor += 1
 
-    def settle(group, budget, extinguish):
+    def scheduled(x):
+        return max(0,x[6]*min(max(0,book.step-x[3]),x[7])//x[7]-(x[6]-x[2]))
+
+    def settle(group, budget, extinguish,stage="liquidation",scheduled_only=False):
+        nonlocal interest_paid,interest_lost,discarded
+        if interest:
+            eligible=[];weights=[]
+            for x in group:
+                w=x[9]+(scheduled(x) if scheduled_only else x[2])
+                if w:
+                    eligible.append(x);weights.append([x[0],x[1],w,x[3]])
+            losses=0
+            for x,paid in zip(eligible,_allocation(weights,budget),strict=True):
+                h,f=x[:2]
+                ip=min(x[9],paid);pp=paid-ip
+                if ip:
+                    expect("firm",f,"savings",h,ip,"loan_interest_payment")
+                    x[9]-=ip;interest_paid+=ip;record(x,"interest_payment",cents=ip,stage=stage)
+                if pp:
+                    expect("firm",f,"savings",h,pp,"loan_repayment")
+                    x[2]-=pp;record(x,"principal_payment",cents=pp,stage=stage)
+                if extinguish:
+                    if x[9]:
+                        interest_lost+=x[9];record(x,"interest_default",cents=x[9],stage=stage);x[9]=0
+                    if x[2]:
+                        losses+=x[2];noncash.append(dict(reason="loan_default_noncash",lender_household=h,borrower_firm=f,cents=x[2]))
+                        record(x,"principal_default",cents=x[2],stage=stage);x[2]=0
+                if not x[2]:
+                    _require(not x[9],"interest retained after close")
+                    discarded+=x[10];record(x,"close",remainder=x[10],stage=stage);x[10]=0
+            return losses
         losses = 0
         for claim, paid in zip(group, _allocation(group, budget), strict=True):
             h, f = claim[:2]
@@ -95,27 +132,44 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
         cursor += 1
 
     due = gap = maturity_losses = liquidation_losses = 0
+    if interest:
+        for x in contracts:
+            if book.step<=x[3]:continue
+            exact=Fraction(x[2]*x[8]+x[10],10000)
+            n=int(exact);remainder=int((exact-n)*10000)
+            x[9]+=n;x[10]=remainder;x[11]=book.step;accrued+=n
+            record(x,"interest_accrual",cents=n,remainder=remainder)
     if c.credit_enabled:
         for f in range(len(cash)):
-            mature = [x for x in contracts if x[1] == f and book.step - x[3] >= c.credit_term_periods]
-            current = [x for x in contracts if x[1] == f and book.step - x[3] < c.credit_term_periods]
+            mature = [x for x in contracts if x[1] == f and book.step - x[3] >= (x[7] if interest else c.credit_term_periods)]
+            current = [x for x in contracts if x[1] == f and book.step - x[3] < (x[7] if interest else c.credit_term_periods)]
             principal = sum(x[2] for x in mature)
             due += principal
-            gap += max(0, principal - cash[f])
-            maturity_losses += settle(mature, cash[f], True)
+            if interest:
+                total=principal+sum(x[9] for x in mature);total_due+=total;total_gap+=max(0,total-cash[f])
+                loss=settle(mature,cash[f],True,stage='maturity');gap+=loss;maturity_losses+=loss
+            else:
+                gap += max(0, principal - cash[f])
+                maturity_losses += settle(mature, cash[f], True)
             budget = int(Fraction(str(c.credit_repayment_fraction)) *
                          max(0, cash[f] - c.credit_firm_cash_reserve_cents))
-            settle(current, budget, False)
+            if interest:
+                before=cash[f];settle(current,budget,False,stage='scheduled',scheduled_only=True)
+                settle([x for x in current if x[2]],budget-(before-cash[f]),False,stage='prepayment')
+            else:settle(current, budget, False)
     contracts = [x for x in contracts if x[2]]
-    liquidation_reasons = {"loan_repayment", "firm_salvage_inventory", "firm_salvage_capital",
+    liquidation_reasons = {"loan_repayment","loan_interest_payment", "firm_salvage_inventory", "firm_salvage_capital",
                            "firm_liquidation_distribution", "firm_liquidation_escheat"}
     while cursor < len(transfers) and transfers[cursor]["reason"] not in liquidation_reasons:
         tx = transfers[cursor]
         apply(tx)
         if tx["reason"] == "loan_origination":
             f = tx["destination_id"]
-            contracts.append([tx["source_id"], f, tx["cents"], book.step,
-                              period.firm_period_ids[f]])
+            x=[tx["source_id"], f, tx["cents"], book.step,period.firm_period_ids[f]]
+            if interest:
+                x.extend([next_id,tx["cents"],c.credit_term_periods,c.credit_interest_bps,0,0,book.step])
+                next_id+=1;record(x,"originate",cents=x[2],rate_bps=x[8],term_periods=x[7],opened_step=x[3])
+            contracts.append(x)
         cursor += 1
 
     logistics=None
@@ -157,7 +211,7 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
     insolvent = exhausted = 0
     max_i64 = 2**63 - 1
     def debt(f):
-        return sum(x[2] for x in contracts if x[1] == f)
+        return sum(x[2]+(x[9] if interest else 0) for x in contracts if x[1] == f)
     def equity(f):
         return cash[f] + ib[f] + cb[f] + (logistics.owned_basis(f) if logistics is not None else 0) - debt(f)
     for f in range(len(cash)):
@@ -220,6 +274,18 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
             expect("firm", f, "government", 0, residue, "firm_liquidation_escheat")
         active[f] = False
 
+    if interest:
+        _require(financial==period.financial_transactions,'instrument event stream differs')
+        _require(next_id==closing.next_loan_id,'loan counter differs')
+        stock=sum(x[9] for x in contracts)
+        for key,value in {'interest_accrued_cents':accrued,'interest_paid_cents':interest_paid,
+            'interest_defaulted_cents':interest_lost,'interest_remainder_discarded_10000th_cents':discarded,
+            'household_interest_assets_cents':stock,'firm_interest_liabilities_cents':stock,'interest_discrepancy_cents':0,
+            'delinquent_principal_cents':sum(scheduled(x) for x in contracts),'matured_total_due_cents':total_due,
+            'maturity_total_liquidity_gap_cents':total_gap,'base_money_cents':closing.total_money(),
+            'broad_money_cents':closing.total_money()-closing.gov_cash}.items():
+            _require(period.metrics.get(key)==value,'interest metric differs: '+key)
+    else:_require(not period.financial_transactions,'unexpected financial event')
     _require(cursor == len(transfers), "unconsumed priority/liquidation transfer")
     _require(noncash == period.noncash_transactions, "contract-specific writeoffs differ")
     _require(physical == expected_physical, "funded salvage bid or disposal sequence differs")

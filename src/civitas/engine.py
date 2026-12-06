@@ -35,6 +35,7 @@ class Period:
     lifecycle_transactions: list[dict] = field(default_factory=list)
     firm_identity_transactions: list[dict] = field(default_factory=list)
     firm_period_ids: list[int | None] | None = None
+    financial_transactions: list[dict] = field(default_factory=list)
 
 
 class Simulation:
@@ -124,6 +125,7 @@ class Simulation:
             if 'environment' in c.production_network:
                 from civitas.environment import EnvironmentalContract,EnvironmentalState
                 state.environment=EnvironmentalState.initial(EnvironmentalContract.from_scenario(c))
+        if c.credit_interest_bps is not None:state.next_loan_id=0
         if c.firm_identity_mode == "legal_entity_v1":
             from civitas.firm_registry import FirmRegistry
             state.firm_registry = FirmRegistry.initial(state,c)
@@ -199,6 +201,7 @@ class Simulation:
         s.physical_events = []
         s.lifecycle_events = []
         s.firm_identity_events = []
+        s.financial_events = []
         wages = np.zeros(H, dtype=np.int64)
         household_income = np.zeros(H, dtype=np.int64)
         household_taxes = np.zeros(H, dtype=np.int64)
@@ -209,12 +212,13 @@ class Simulation:
         household_opening_claims = s.household_loan_assets_cents.copy()
         firm_opening_cash = s.firm_cash.copy()
         firm_opening_debt = s.firm_loan_liabilities_cents.copy()
+        opening_h_interest,opening_f_interest=s.interest_balances()
         if c.cost_basis_accounting_enabled:
             firm_opening_book_equity = (s.firm_cash.astype(object) +
                                         s.firm_inventory_basis_cents.astype(object) +
                                         s.firm_capital_basis_cents.astype(object) -
                                         s.firm_loan_liabilities_cents.astype(object) +
-                                        np.array([s.input_basis(f) for f in range(nf)],dtype=object))
+                                        np.array([s.input_basis(f) for f in range(nf)],dtype=object)-np.array(opening_f_interest,dtype=object))
         credit_flows = CreditFlows.empty(s)
         lifecycle_flows = LifecycleFlows.empty(s)
         if c.firm_lifecycle_enabled and c.firm_reentry_enabled:
@@ -581,7 +585,8 @@ class Simulation:
                                             (budget + headroom) // price)
                         shortfall = max(0, desired_units * price - budget)
                         if shortfall:
-                            originate(s, f, shortfall, lending_caps, credit_flows)
+                            originate(s, f, shortfall, lending_caps, credit_flows,rate_bps=c.credit_interest_bps,
+                                      term_periods=c.credit_term_periods if c.credit_interest_bps is not None else None)
                             budget += shortfall
                     units = min(need, int(s.inventory[supplier]), budget // price)
                     if units <= 0:
@@ -636,7 +641,7 @@ class Simulation:
         firm_profit_proxy = firm_operating_surplus - depreciation_expense_cents
         firm_cost_basis_earnings = (sale_revenues.astype(object) + capital_sale_revenues -
                                     firm_consumption_cogs - firm_capital_goods_cogs -
-                                    firm_uncapitalized_labor_cost - firm_book_depreciation_cost + procurement.revenues - procurement.cogs - procurement.losses)
+                                    firm_uncapitalized_labor_cost - firm_book_depreciation_cost + procurement.revenues - procurement.cogs - procurement.losses - np.array(credit_flows.interest_accrued_firm,dtype=object))
         dividends = 0
         for f in range(nf):
             profit = int(firm_cost_basis_earnings[f] if c.cost_basis_accounting_enabled
@@ -650,7 +655,7 @@ class Simulation:
                     cash_cents=int(s.firm_cash[f]),
                     inventory_basis_cents=int(s.firm_inventory_basis_cents[f])+s.input_basis(f),
                     capital_basis_cents=int(s.firm_capital_basis_cents[f]),
-                    loan_principal_cents=int(s.firm_loan_liabilities_cents[f]),
+                    loan_principal_cents=int(s.firm_loan_liabilities_cents[f])+s.firm_interest(f),
                 )
             owners = s.firm_owner_households[f]
             if distributed and len(owners):
@@ -686,10 +691,16 @@ class Simulation:
                             credit_term=c.credit_term_periods,scenario=c)
         # Verify each household and each firm's period cash-flow identities,
         # not merely the aggregate stock of money.
+        end_h_interest,end_f_interest=s.interest_balances()
+        for opening,accrued,paid,defaulted,closing in [
+            (opening_h_interest,credit_flows.interest_accrued_household,credit_flows.interest_paid_household,credit_flows.interest_defaulted_household,end_h_interest),
+            (opening_f_interest,credit_flows.interest_accrued_firm,credit_flows.interest_paid_firm,credit_flows.interest_defaulted_firm,end_f_interest)]:
+            if [a+b-d-w for a,b,d,w in zip(opening,accrued,paid,defaulted,strict=True)]!=closing:
+                raise AssertionError("interest stock reconciliation violated")
         household_expected = (household_opening_assets + wages - household_taxes +
                               household_transfers + household_dividends - household_purchase_spending -
                               credit_flows.household_principal_advanced +
-                              credit_flows.household_principal_repaid -
+                              credit_flows.household_principal_repaid + np.array(credit_flows.interest_paid_household,dtype=object) -
                               lifecycle_flows.household_contributions +
                               lifecycle_flows.household_distributions)
         household_actual = s.household_cash.astype(object) + s.household_savings
@@ -699,7 +710,7 @@ class Simulation:
         firm_expected = (firm_opening_cash.astype(object) + sale_revenues + capital_sale_revenues -
                          firm_wages - firm_resource_fees - capital_purchase_spending -
                          firm_dividend_payments + credit_flows.firm_principal_advanced -
-                         credit_flows.firm_principal_repaid +
+                         credit_flows.firm_principal_repaid - np.array(credit_flows.interest_paid_firm,dtype=object) +
                          lifecycle_flows.firm_contributions -
                          lifecycle_flows.firm_distributions + lifecycle_flows.salvage_cash_received -
                          lifecycle_flows.salvage_cash_paid + procurement.revenues - procurement.purchases)
@@ -716,10 +727,10 @@ class Simulation:
             closing = (s.firm_cash.astype(object) + s.firm_inventory_basis_cents.astype(object) +
                        s.firm_capital_basis_cents.astype(object) -
                        s.firm_loan_liabilities_cents.astype(object) +
-                       np.array([s.input_basis(f) for f in range(nf)],dtype=object))
+                       np.array([s.input_basis(f) for f in range(nf)],dtype=object)-np.array(end_f_interest,dtype=object))
             expected = (firm_opening_book_equity + firm_cost_basis_earnings.astype(object) -
                         firm_dividend_payments.astype(object) +
-                        credit_flows.firm_principal_defaulted.astype(object) +
+                        credit_flows.firm_principal_defaulted.astype(object) + np.array(credit_flows.interest_defaulted_firm,dtype=object) +
                         lifecycle_flows.firm_contributions.astype(object) -
                         lifecycle_flows.firm_distributions.astype(object) -
                         lifecycle_flows.firm_asset_writeoffs.astype(object) +
@@ -787,7 +798,7 @@ class Simulation:
             raise AssertionError("household income flow identity violated")
         equity = household_equity_values(s, c)
         modeled_net_worth = (s.household_cash.astype(object) + s.household_savings + equity +
-                             s.household_loan_assets_cents)
+                             s.household_loan_assets_cents+np.array(end_h_interest,dtype=object))
         expected_claims = (household_opening_claims.astype(object) +
                            credit_flows.household_principal_advanced -
                            credit_flows.household_principal_repaid -
@@ -928,6 +939,19 @@ class Simulation:
                 "book_insolvency_closures":lifecycle_flows.book_insolvencies,
                 "exhaustion_only_closures":lifecycle_flows.exhausted_closures,
             })
+        if s.next_loan_id is not None:
+            from civitas.interest import delinquent_principal
+            metrics.update({"interest_accrued_cents":sum(credit_flows.interest_accrued_firm),
+                "interest_paid_cents":sum(credit_flows.interest_paid_firm),
+                "interest_defaulted_cents":sum(credit_flows.interest_defaulted_firm),
+                "household_interest_assets_cents":sum(end_h_interest),
+                "firm_interest_liabilities_cents":sum(end_f_interest),
+                "interest_discrepancy_cents":sum(end_h_interest)-sum(end_f_interest),
+                "interest_remainder_discarded_10000th_cents":credit_flows.discarded_interest_remainder,
+                "delinquent_principal_cents":delinquent_principal(s,s.step-1),
+                "matured_total_due_cents":credit_flows.maturity_total_due_cents,
+                "maturity_total_liquidity_gap_cents":credit_flows.maturity_total_gap_cents,
+                "base_money_cents":s.total_money(),"broad_money_cents":s.total_money()-s.gov_cash})
         if s.firm_registry is not None:
             metrics['legal_firms_created_total'] = len(s.firm_registry.records)
             metrics['legal_firms_closed_total'] = sum(r.closed_step is not None for r in s.firm_registry.records)
@@ -969,6 +993,7 @@ class Simulation:
             metrics["commodity_units"]={q.id:q.unit for q in catalog.commodities}
         period = Period(metrics, {key: dict(value) for key, value in s.journal.items()},
                         list(s.transaction_events), list(s.noncash_events), list(s.physical_events),
+                        financial_transactions=list(s.financial_events),
                         lifecycle_transactions=list(s.lifecycle_events),
                         firm_identity_transactions=list(s.firm_identity_events),
                         firm_period_ids=([s.firm_registry.id_at_period(f,s.step) for f in range(nf)] if s.firm_registry is not None else None))

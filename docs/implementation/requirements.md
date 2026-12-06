@@ -20,7 +20,7 @@ Source: CIVITAS Master Implementation Handoff v1.0, 2026-12-06. Baseline `77eed0
 | C4 | Multiple resources/environment accounts | CLOSED | environment.py; environment_audit.py; environment.md; format 10 | e9230f5; Actions 47616461122: 350 passed, legacy/CLI green; lifecycle research 47616461124 passed |
 | C5 | Network research and audit | CLOSED | commodity_audit.py; research/run_production_network.py; campaign-c-qualification.md | 6566acf; Actions 47616814300: 352 passed; 47616814232: 16 simulations, 384 periods, zero discrepancies, 4 closures and 8 transit disposals |
 | D1 | Financial domain/contract specification | CLOSED | financial-contract.md; financial_contract.py; test_financial_contract.py | 357 tests passed at cea8e60; scoped CI 47617382447; reference journal only; production D2–D4 open |
-| D2 | Interest-bearing direct credit | PARTIAL | finance.py; state.py | No exact-head runtime result; Interest, schedules, delinquency and rounding |
+| D2 | Interest-bearing direct credit | IMPLEMENTED | interest.py; finance.py; interest-credit.md; integrated state, book/claim audit and format 11 | Exact-head CI pending |
 | D3 | Banking mode | OPEN | Existing bilateral credit only | No exact-head runtime result; Coherent bank settlement and counterparties |
 | D4 | Fiscal and monetary authority | PARTIAL | model.py; engine.py | No exact-head runtime result; Debt, budget and explicit authority |
 | D5 | Financial stress and verification | PARTIAL | research/run_credit_sensitivity.py; ledger_audit.py | No exact-head runtime result; Three-mode experiments and full financial identities |

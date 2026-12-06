@@ -35,7 +35,7 @@ def sell_assets(state: State, seller: int, scenario: Scenario, flows: LifecycleF
                     (kind=="inventory" and buyer//scenario.firms_per_sector!=sector)):
                 continue
             equity=(int(state.firm_cash[buyer])+int(state.firm_inventory_basis_cents[buyer])+
-                    int(state.firm_capital_basis_cents[buyer])+state.input_basis(buyer)-int(state.firm_loan_liabilities_cents[buyer]))
+                    int(state.firm_capital_basis_cents[buyer])+state.input_basis(buyer)-int(state.firm_loan_liabilities_cents[buyer])-state.firm_interest(buyer))
             if equity<0:
                 continue
             budget=max(0,int(state.firm_cash[buyer])-scenario.salvage_buyer_cash_reserve_cents)

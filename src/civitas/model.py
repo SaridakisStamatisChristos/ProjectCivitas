@@ -91,6 +91,7 @@ class Scenario:
     credit_enabled: bool = False
     credit_max_principal_per_firm_cents: int = 200_000
     credit_term_periods: int = 4
+    credit_interest_bps: int | None = None
     credit_repayment_fraction: float = 0.25
     credit_firm_cash_reserve_cents: int = 100_000
     credit_lender_savings_share: float = 0.5
@@ -153,6 +154,8 @@ class Scenario:
         data = asdict(self)
         # Exact legacy config digests/checkpoint JSON must stay unchanged for
         # every pre-Genesis scenario. Omit the optional field when disabled.
+        if data["credit_interest_bps"] is None:
+            del data["credit_interest_bps"]
         if data["production_network"] is None:
             del data["production_network"]
         if data["commodity_catalog"] is None:
@@ -222,6 +225,11 @@ class Scenario:
             raise ValueError("savings_essential_sector must be nonempty string")
         if type(self.cost_basis_accounting_enabled) is not bool:
             raise ValueError("cost_basis_accounting_enabled must be boolean")
+        if self.credit_interest_bps is not None:
+            if type(self.credit_interest_bps) is not int or not 0<=self.credit_interest_bps<=10000:
+                raise ValueError("interest must be integer basis points in [0,10000]")
+            if not self.credit_enabled or self.creditor_priority_rule!="seniority_pro_rata_v1":
+                raise ValueError("interest mode requires enabled credit and legal creditor priority")
         if type(self.credit_enabled) is not bool:
             raise ValueError("credit_enabled must be boolean")
         if self.credit_enabled and not (self.cost_basis_accounting_enabled and self.capital_enabled):
