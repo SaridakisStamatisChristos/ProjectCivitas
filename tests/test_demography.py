@@ -84,3 +84,26 @@ def test_bank_and_bond_estate_titles(tmp_path):
 @pytest.mark.parametrize("raw",[dict(version=True),dict(version=1,periods_per_year=0),dict(version=1,events=[dict(step=2,kind="death",person=0),dict(step=1,kind="birth",household=0)])])
 def test_config_invalid(raw):
     with pytest.raises(ValueError):Simulation(scenario(demography=raw))
+
+def test_estate_retains_bilateral_principal():
+    from test_interest_credit import world, fund
+    c=replace(world().scenario,demography=dict(version=1,events=[dict(step=0,kind="death",person=0)]))
+    s=Simulation(c);fund(s,100)
+    before=deepcopy(s.state);events=advance(s.state,c)
+    audit(before,s.state,events,c)
+    assert s.state.household_loan_assets_cents[0]==100
+    assert s.state.loans[0].lender_household==0
+    assert s.state.demography.heirs[0]==1
+
+def test_age_and_identity_in_initial_fingerprint():
+    from civitas.world_genesis import state_fingerprint
+    a=scenario(demography=dict(version=1,initial_age_years=30))
+    b=replace(a,demography=dict(version=1,initial_age_years=31))
+    assert state_fingerprint(Simulation(a).state)!=state_fingerprint(Simulation(b).state)
+
+def test_endowment_source_tampering():
+    c=scenario([dict(step=0,kind="formation",person=0,endowment_cents=20)])
+    s=Simulation(c);before=deepcopy(s.state);events=advance(s.state,c)
+    audit(before,s.state,events,c)
+    bad=deepcopy(events);next(e for e in bad if e["kind"]=="cash" and e["reason"]=="household_endowment")["source_id"]=1
+    with pytest.raises(AssertionError):audit(before,s.state,bad,c)

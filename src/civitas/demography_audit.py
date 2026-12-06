@@ -7,11 +7,13 @@ def audit(before,after,events,c):
     births=list(old.birth_steps);deaths=list(old.death_steps);prefs=list(old.labor_preferences);heirs=list(old.heirs);regions=list(old.regions)
     members=list(map(int,before.household_of_agent));cash=list(map(int,before.household_cash));savings=list(map(int,before.household_savings))
     principal=list(map(int,before.household_loan_assets_cents));gov=before.gov_cash
-    schedule=c.demography.get("events",[])[old.cursor:after.demography.cursor];i=0
+    schedule=c.demography.get("events",[])[old.cursor:after.demography.cursor];i=0;pending_endowment=None
     def check(ok,msg):
         if not ok:raise AssertionError(msg)
     for e in events:
         kind=e["kind"]
+        if pending_endowment is not None:
+            check(kind=="cash" and e["reason"]=="household_endowment","missing immediate formation endowment")
         if kind=="birth":
             check(i<len(schedule) and schedule[i]==dict(kind="birth",step=before.step,household=e["household"]),"unexpected birth")
             check(e["person"]==len(births) and e["birth_step"]==before.step and heirs[e["household"]] is None,"invalid birth")
@@ -25,6 +27,8 @@ def audit(before,after,events,c):
             p=e["person"];h=e["household"]
             check(i<len(schedule) and schedule[i]["kind"]=="formation" and schedule[i]["person"]==p,"unexpected formation")
             check(h==len(heirs) and deaths[p] is None and members[p]==e["origin"] and e["region"]==regions[e["origin"]],"invalid formation")
+            n=schedule[i]["endowment_cents"]
+            pending_endowment=(e["origin"],h,n) if n else None
             members[p]=h;heirs.append(None);regions.append(e["region"]);cash.append(0);savings.append(0);principal.append(0);i+=1
         elif kind=="dissolution":
             h=e["household"];live=sorted({m for m,x in zip(members,deaths) if x is None})
@@ -40,12 +44,14 @@ def audit(before,after,events,c):
                     check(beneficiary not in seen,"inheritance cycle");seen.add(beneficiary);beneficiary=heirs[beneficiary]
                 check((e["destination"],k)==(("government",0) if beneficiary==-1 else (e["source"],beneficiary)),"wrong heir")
             elif e["reason"]=="household_endowment":
-                check(i and schedule[i-1]["kind"]=="formation" and n==schedule[i-1]["endowment_cents"] and members[schedule[i-1]["person"]]==k and e["source"]==e["destination"]=="household","wrong endowment")
+                check(pending_endowment==(h,k,n) and e["source"]==e["destination"]=="household","wrong endowment")
+                pending_endowment=None
             else:raise AssertionError("unknown cash reason")
             src[h]-=n
             if e["destination"]=="government":gov+=n
             else:{"household":cash,"savings":savings}[e["destination"]][k]+=n
         else:raise AssertionError("unknown demographic event")
+    check(pending_endowment is None,"unpaid endowment")
     d=after.demography
     check(i==len(schedule) and (births,deaths,prefs,heirs,regions)==(d.birth_steps,d.death_steps,d.labor_preferences,d.heirs,d.regions),"identity replay")
     check(members==list(after.household_of_agent),"membership replay")

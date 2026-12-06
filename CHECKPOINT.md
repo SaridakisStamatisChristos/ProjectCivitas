@@ -1,3 +1,9 @@
+# G1 scoped regression green; final adversarial increment
+
+Exact source 5b5564b6689c697bf4d68be67385325794d426dd: 418 passed, scoped Actions 47636032752 green (legacy replay and previous-source migration). Added independent formation funding check, demographic fingerprint, direct loan title and tampering tests. G1 remains IMPLEMENTED pending this exact-head scoped regression; then close and begin G2. F5/main untouched.
+
+---
+
 # G1 integrated — verification pending
 
 Engine opt-in lifecycle, format 14, conserved estate accounts and opening audit now integrated at c7a421a and this successor. Fiscal and bank eligibility/audit excludes estates from fresh allocations. G1 PARTIAL until adversarial tests and scoped regression pass. Next: test newborn, formation, all-dead, estate claims, invalid-event atomicity, bank/fiscal combinations, legacy replay. No merge.
