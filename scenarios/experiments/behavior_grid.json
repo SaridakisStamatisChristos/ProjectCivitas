@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "base": {
+    "schema_version": 1,
+    "name": "behavior_grid",
+    "population": 1000,
+    "steps": 24
+  },
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "factors": {
+    "price_update_rule": [
+      "inventory",
+      "affordability_guard"
+    ],
+    "hiring_expectation_rule": [
+      "adaptive",
+      "stationary"
+    ],
+    "discretionary_cash_reserve_cents": [
+      0,
+      1500
+    ]
+  },
+  "shocks": [
+    {
+      "kind": "automation",
+      "step": 12,
+      "value": 0.25
+    }
+  ],
+  "require_matched_initial": true,
+  "require_matched_rng": true,
+  "metrics": [
+    "production_units",
+    "consumption_units",
+    "employment_rate",
+    "disposable_income_gini",
+    "firm_cash_share",
+    "resource_stock"
+  ]
+}
