@@ -1,3 +1,9 @@
+# F5 requalification in progress
+
+RC source 66519db7c1e1a2211ae4396ab40fa196936eb942; release/v0.2.0rc1 and ordinary PR #1 remain unmerged. Exact-SHA second release matrix: https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47634886572. First matrix 47634496785: Ubuntu and Chromium passed; Windows failed UTF-8 test decoding, repaired in 66519db7c1e1a2211ae4396ab40fa196936eb942. Scoped regression 47634718111 and native portable checks 47634718148 passed. Next: inspect all nine second-matrix jobs and artifacts; close F5 only on complete success, then begin G1. Main remains protected.
+
+---
+
 # F5 native repair — explicit UTF-8 test decoding
 
 - Initial full release run [47634496785](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47634496785) on d477d63: actual installed Chromium passed. Windows 3.11 failed test_real_run_figures_and_exports because Path.read_text default ANSI decoding misread the UTF-8 middle-dot in exported JSON. Explicit UTF-8 in visualization tests; no engine/export algorithm change. Add visualization to portable checks.
