@@ -19,7 +19,7 @@ from research.audit_price_hiring_stability import audit
 MAX_MEMBER = 2 * 1024 * 1024
 
 
-def restore(archive: Path, target: Path) -> dict:
+def restore(archive: Path, target: Path, *, historical_source_sha256: str | None = None) -> dict:
     if target.exists():
         raise FileExistsError(target)
     target.mkdir(parents=True, exist_ok=False)
@@ -58,7 +58,7 @@ def restore(archive: Path, target: Path) -> dict:
                         with gzip.GzipFile(fileobj=f, mode="wb", mtime=0) as g:
                             g.write(raw)
                 restored += 1
-        result = audit(target)
+        result = audit(target, historical_source_sha256=historical_source_sha256)
         result["restored_files"] = restored
         return result
     except Exception:

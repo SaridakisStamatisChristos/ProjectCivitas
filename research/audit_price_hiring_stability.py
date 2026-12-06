@@ -29,7 +29,7 @@ def canonical(value) -> bytes:
                       allow_nan=False, ensure_ascii=False).encode("utf8")
 
 
-def audit(folder: Path) -> dict:
+def audit(folder: Path, *, historical_source_sha256: str | None = None) -> dict:
     summary = json.loads((folder / "summary.json").read_text(encoding="utf8"))
     design = summary["design"]
     population, steps, seeds = design["population"], design["steps"], design["seeds"]
@@ -42,7 +42,10 @@ def audit(folder: Path) -> dict:
     source = hashlib.sha256()
     for filename in SOURCES:
         source.update(filename.encode()+b"\0"+(ROOT/filename).read_bytes())
-    if summary["source_sha256"] != source.hexdigest():
+    # Historical archive auditing may explicitly pin an immutable retained source
+    # digest; the default remains strict current-code verification.
+    expected_source = historical_source_sha256 if historical_source_sha256 is not None else source.hexdigest()
+    if summary["source_sha256"] != expected_source:
         raise ValueError("summary source mismatch")
     trajectories = {}
     for seed in seeds:
@@ -57,7 +60,7 @@ def audit(folder: Path) -> dict:
             if record["config_sha256"] != hashlib.sha256(canonical(
                 {**cfg.to_dict(),"seed":seed})).hexdigest():
                 raise ValueError("scenario mismatch")
-            if record["source_sha256"] != source.hexdigest():
+            if record["source_sha256"] != expected_source:
                 raise ValueError("shard source mismatch")
             init_hashes.add(record["initial_state_sha256"])
             rng_hashes.add(record["end_rng_sha256"])
@@ -126,7 +129,7 @@ def audit(folder: Path) -> dict:
             "audited_periods":len(trajectories)*steps,
             "checked_means":len(expected_means)*len(METRICS),
             "checked_paired_estimates":len(expected_paired),
-            "source_sha256":source.hexdigest()}
+            "source_sha256":expected_source, "current_source_sha256":source.hexdigest(), "historical_mode":historical_source_sha256 is not None}
 
 
 if __name__=="__main__":

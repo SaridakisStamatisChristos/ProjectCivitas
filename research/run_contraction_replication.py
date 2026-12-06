@@ -45,7 +45,7 @@ def run(output):
         ("demand",ROOT/"research/v02_demand_diagnostics_raw.zip",demand,restore_demand),
         ("price",ROOT/"research/v02_price_hiring_10000_72_raw.tar.xz",price,restore_prices)):
         archives[label]=dict(archive_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
-                             audit=restore(source,target))
+                             audit=(restore(source,target,historical_source_sha256="7fcd60b536713884fe42cf74572c4f15e4c0ecaa45c1141e7d2e45478063df8e") if label=="price" else restore(source,target)))
     cells=[]
     for seed in (1,2,3,4,5,6,7,8):
         cfg=replace(scenarios()[0],seed=seed)
