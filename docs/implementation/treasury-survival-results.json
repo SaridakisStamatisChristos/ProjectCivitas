@@ -1,0 +1,1173 @@
+{
+  "source_sha": "5ebf9aad8091fd92faf70928a5271d111a0cbf3d",
+  "workflow_run": 47695976170,
+  "artifacts": [
+    {
+      "id": 16007665123,
+      "name": "treasury-102-5ebf9aad8091fd92faf70928a5271d111a0cbf3d",
+      "expires_at": "2027-03-06T20:10:41Z",
+      "digest": "sha256:f4f018282928ed0c2374b0af3383ba3dcfbae8573ae0d750f4efd2167e155e29"
+    },
+    {
+      "id": 16007421659,
+      "name": "treasury-101-5ebf9aad8091fd92faf70928a5271d111a0cbf3d",
+      "expires_at": "2027-03-06T20:10:41Z",
+      "digest": "sha256:a9583ac60da0ee860fee5902cff34e82146318befc5a9aaf1842a822dc5947f2"
+    },
+    {
+      "id": 16007406169,
+      "name": "treasury-42-5ebf9aad8091fd92faf70928a5271d111a0cbf3d",
+      "expires_at": "2027-03-06T20:10:41Z",
+      "digest": "sha256:c50843cd95ab108764734b7e6cd803edaaa55203e66aa498156ddb9643f91ffb"
+    }
+  ],
+  "summary": {
+    "legacy65": {
+      "employment_first30": 0.29601654673747685,
+      "employment_last30": 0.027462310427330685,
+      "production_last30": 265.5777777777778,
+      "production_retention": 0.09221229194461329,
+      "consumption_retention": 0.09328920964968325,
+      "firm_cash_at240": 46968339.333333336,
+      "household_cash_at240": 2531660.6666666665,
+      "price_at240": 1943.1666666666667,
+      "gini_at240": 0.8559466974876989,
+      "employment_at60": 0.049870503735091186,
+      "survival_passes": 0
+    },
+    "fixed100": {
+      "employment_first30": 0.3273200071714158,
+      "employment_last30": 0.06269172993741988,
+      "production_last30": 652.9666666666667,
+      "production_retention": 0.20492257867012245,
+      "consumption_retention": 0.20407415238341423,
+      "firm_cash_at240": 4409969,
+      "household_cash_at240": 45090031,
+      "price_at240": 14475.5,
+      "gini_at240": 0.7875852943514632,
+      "employment_at60": 0.1811721406198689,
+      "survival_passes": 0
+    },
+    "treasury1": {
+      "employment_first30": 0.3267622564345753,
+      "employment_last30": 0.07345834533372379,
+      "production_last30": 712.7777777777778,
+      "production_retention": 0.22411685336245446,
+      "consumption_retention": 0.2240482832118124,
+      "firm_cash_at240": 11835829.666666666,
+      "household_cash_at240": 37664170.333333336,
+      "price_at240": 11791.5,
+      "gini_at240": 0.7746963320206323,
+      "employment_at60": 0.16594263784666785,
+      "survival_passes": 0
+    },
+    "treasury3": {
+      "employment_first30": 0.3239123104895261,
+      "employment_last30": 0.07426547649243705,
+      "production_last30": 720.5444444444444,
+      "production_retention": 0.22855212280241596,
+      "consumption_retention": 0.22823421648081552,
+      "firm_cash_at240": 11876898.666666666,
+      "household_cash_at240": 37623101.333333336,
+      "price_at240": 11825.77777777778,
+      "gini_at240": 0.7924451359179999,
+      "employment_at60": 0.16891510047366964,
+      "survival_passes": 0
+    }
+  },
+  "rows": [
+    {
+      "arm": "fixed100",
+      "checkpoints": {
+        "1": {
+          "consumption_units": 4610,
+          "disposable_income_gini": 0.3623270681777866,
+          "dividends_cents": 2143800,
+          "employment_rate": 0.4964901084875558,
+          "firm_cash_cents": 12000000,
+          "household_monetary_assets_cents": 37500000,
+          "production_units": 4858,
+          "quoted_price_mean_cents": 2693.3333333333335,
+          "resource_stock": 491711
+        },
+        "12": {
+          "consumption_units": 3163,
+          "disposable_income_gini": 0.4436060083595219,
+          "dividends_cents": 2415521,
+          "employment_rate": 0.3211231652839821,
+          "firm_cash_cents": 11947461,
+          "household_monetary_assets_cents": 37552539,
+          "production_units": 3142,
+          "quoted_price_mean_cents": 2956.1666666666665,
+          "resource_stock": 430983
+        },
+        "30": {
+          "consumption_units": 2405,
+          "disposable_income_gini": 0.5013204024878726,
+          "dividends_cents": 2742083,
+          "employment_rate": 0.24479897894065092,
+          "firm_cash_cents": 11695857,
+          "household_monetary_assets_cents": 37804143,
+          "production_units": 2395,
+          "quoted_price_mean_cents": 3595,
+          "resource_stock": 386121
+        },
+        "60": {
+          "consumption_units": 1705,
+          "disposable_income_gini": 0.621189926574943,
+          "dividends_cents": 3245856,
+          "employment_rate": 0.17945118059987236,
+          "firm_cash_cents": 9675619,
+          "household_monetary_assets_cents": 39824381,
+          "production_units": 1755,
+          "quoted_price_mean_cents": 4785.166666666667,
+          "resource_stock": 364363
+        },
+        "120": {
+          "consumption_units": 982,
+          "disposable_income_gini": 0.7292392979454629,
+          "dividends_cents": 3957296,
+          "employment_rate": 0.10006381620931716,
+          "firm_cash_cents": 4727174,
+          "household_monetary_assets_cents": 44772826,
+          "production_units": 978,
+          "quoted_price_mean_cents": 6027.333333333333,
+          "resource_stock": 414256
+        },
+        "240": {
+          "consumption_units": 586,
+          "disposable_income_gini": 0.7925565740000506,
+          "dividends_cents": 7969571,
+          "employment_rate": 0.05603063178047224,
+          "firm_cash_cents": 4477245,
+          "household_monetary_assets_cents": 45022755,
+          "production_units": 594,
+          "quoted_price_mean_cents": 13596.5,
+          "resource_stock": 517708
+        }
+      },
+      "end_rng_sha256": "a33cbddc2163acc47a7ff236d28976efe59917a6d000f86c67f970fc1e0bfe1f",
+      "first30": {
+        "consumption_units": 3176.0333333333333,
+        "employment_rate": 0.32508402467560094,
+        "production_units": 3180.9666666666667
+      },
+      "initial_sha256": "db6c5af1efb46cea1441468e92a6d9cb7114ba797c5027ccabfc79b5561d920c",
+      "last30": {
+        "consumption_units": 637.0333333333333,
+        "employment_rate": 0.061101893214209745,
+        "production_units": 642.9666666666667
+      },
+      "ratios": {
+        "consumption_units": 0.20057514089902498,
+        "employment_rate": 0.1879572312886888,
+        "production_units": 0.20212933175449813
+      },
+      "seed": 42,
+      "survival_screen": false,
+      "zero_accounting_residuals": true
+    },
+    {
+      "arm": "legacy65",
+      "checkpoints": {
+        "1": {
+          "consumption_units": 4610,
+          "disposable_income_gini": 0.36527052779335656,
+          "dividends_cents": 1393470,
+          "employment_rate": 0.4964901084875558,
+          "firm_cash_cents": 12750330,
+          "household_monetary_assets_cents": 36749670,
+          "production_units": 4858,
+          "quoted_price_mean_cents": 2693.3333333333335,
+          "resource_stock": 491711
+        },
+        "12": {
+          "consumption_units": 2945,
+          "disposable_income_gini": 0.4635913334215085,
+          "dividends_cents": 1357098,
+          "employment_rate": 0.3044033184428845,
+          "firm_cash_cents": 21721917,
+          "household_monetary_assets_cents": 27778083,
+          "production_units": 2979,
+          "quoted_price_mean_cents": 2956.1666666666665,
+          "resource_stock": 433231
+        },
+        "30": {
+          "consumption_units": 1761,
+          "disposable_income_gini": 0.5487865448785147,
+          "dividends_cents": 1347634,
+          "employment_rate": 0.1780472239948947,
+          "firm_cash_cents": 33310797,
+          "household_monetary_assets_cents": 16189203,
+          "production_units": 1741,
+          "quoted_price_mean_cents": 3468,
+          "resource_stock": 404236
+        },
+        "60": {
+          "consumption_units": 461,
+          "disposable_income_gini": 0.77744670475219,
+          "dividends_cents": 510901,
+          "employment_rate": 0.048372686662412255,
+          "firm_cash_cents": 44487619,
+          "household_monetary_assets_cents": 5012381,
+          "production_units": 471,
+          "quoted_price_mean_cents": 3447.3333333333335,
+          "resource_stock": 435284
+        },
+        "120": {
+          "consumption_units": 307,
+          "disposable_income_gini": 0.8245585974702709,
+          "dividends_cents": 414472,
+          "employment_rate": 0.03331206126356095,
+          "firm_cash_cents": 46634971,
+          "household_monetary_assets_cents": 2865029,
+          "production_units": 323,
+          "quoted_price_mean_cents": 2218.3333333333335,
+          "resource_stock": 532645
+        },
+        "240": {
+          "consumption_units": 315,
+          "disposable_income_gini": 0.8594873063366966,
+          "dividends_cents": 223570,
+          "employment_rate": 0.03241863433312061,
+          "firm_cash_cents": 47190883,
+          "household_monetary_assets_cents": 2309117,
+          "production_units": 315,
+          "quoted_price_mean_cents": 1930.5,
+          "resource_stock": 568689
+        }
+      },
+      "end_rng_sha256": "a33cbddc2163acc47a7ff236d28976efe59917a6d000f86c67f970fc1e0bfe1f",
+      "first30": {
+        "consumption_units": 2875.3,
+        "employment_rate": 0.2948181238034461,
+        "production_units": 2884.1666666666665
+      },
+      "initial_sha256": "db6c5af1efb46cea1441468e92a6d9cb7114ba797c5027ccabfc79b5561d920c",
+      "last30": {
+        "consumption_units": 255.26666666666668,
+        "employment_rate": 0.025854073601361414,
+        "production_units": 251.2
+      },
+      "ratios": {
+        "consumption_units": 0.08877914188664371,
+        "employment_rate": 0.08769499401128476,
+        "production_units": 0.08709621496677261
+      },
+      "seed": 42,
+      "survival_screen": false,
+      "zero_accounting_residuals": true
+    },
+    {
+      "arm": "treasury1",
+      "checkpoints": {
+        "1": {
+          "consumption_units": 4610,
+          "disposable_income_gini": 0.3623270681777866,
+          "dividends_cents": 2143800,
+          "employment_rate": 0.4964901084875558,
+          "firm_cash_cents": 12000000,
+          "household_monetary_assets_cents": 37500000,
+          "production_units": 4858,
+          "quoted_price_mean_cents": 2693.3333333333335,
+          "resource_stock": 491711
+        },
+        "12": {
+          "consumption_units": 3163,
+          "disposable_income_gini": 0.44420390310717917,
+          "dividends_cents": 2362982,
+          "employment_rate": 0.3211231652839821,
+          "firm_cash_cents": 12000000,
+          "household_monetary_assets_cents": 37500000,
+          "production_units": 3142,
+          "quoted_price_mean_cents": 2956.1666666666665,
+          "resource_stock": 430983
+        },
+        "30": {
+          "consumption_units": 2417,
+          "disposable_income_gini": 0.5056255968952652,
+          "dividends_cents": 2737627,
+          "employment_rate": 0.24454371410338227,
+          "firm_cash_cents": 12000000,
+          "household_monetary_assets_cents": 37500000,
+          "production_units": 2391,
+          "quoted_price_mean_cents": 3595,
+          "resource_stock": 386387
+        },
+        "60": {
+          "consumption_units": 1678,
+          "disposable_income_gini": 0.6342015202498874,
+          "dividends_cents": 3242539,
+          "employment_rate": 0.16579451180599872,
+          "firm_cash_cents": 11843042,
+          "household_monetary_assets_cents": 37656958,
+          "production_units": 1620,
+          "quoted_price_mean_cents": 4800.333333333333,
+          "resource_stock": 364384
+        },
+        "120": {
+          "consumption_units": 969,
+          "disposable_income_gini": 0.7254327141505739,
+          "dividends_cents": 3875298,
+          "employment_rate": 0.0982769623484365,
+          "firm_cash_cents": 11969600,
+          "household_monetary_assets_cents": 37530400,
+          "production_units": 959,
+          "quoted_price_mean_cents": 5827.5,
+          "resource_stock": 417269
+        },
+        "240": {
+          "consumption_units": 689,
+          "disposable_income_gini": 0.7669273484320793,
+          "dividends_cents": 7459258,
+          "employment_rate": 0.06777281429483088,
+          "firm_cash_cents": 11805054,
+          "household_monetary_assets_cents": 37694946,
+          "production_units": 660,
+          "quoted_price_mean_cents": 11441,
+          "resource_stock": 510775
+        }
+      },
+      "end_rng_sha256": "a33cbddc2163acc47a7ff236d28976efe59917a6d000f86c67f970fc1e0bfe1f",
+      "first30": {
+        "consumption_units": 3172.3333333333335,
+        "employment_rate": 0.32465432886619866,
+        "production_units": 3176.733333333333
+      },
+      "initial_sha256": "db6c5af1efb46cea1441468e92a6d9cb7114ba797c5027ccabfc79b5561d920c",
+      "last30": {
+        "consumption_units": 699.2666666666667,
+        "employment_rate": 0.07183577962135716,
+        "production_units": 700.8
+      },
+      "ratios": {
+        "consumption_units": 0.22042660502259115,
+        "employment_rate": 0.22126851002489847,
+        "production_units": 0.22060397473295418
+      },
+      "seed": 42,
+      "survival_screen": false,
+      "zero_accounting_residuals": true
+    },
+    {
+      "arm": "treasury3",
+      "checkpoints": {
+        "1": {
+          "consumption_units": 4610,
+          "disposable_income_gini": 0.4004953718512596,
+          "dividends_cents": 0,
+          "employment_rate": 0.4964901084875558,
+          "firm_cash_cents": 14143800,
+          "household_monetary_assets_cents": 35356200,
+          "production_units": 4858,
+          "quoted_price_mean_cents": 2693.3333333333335,
+          "resource_stock": 491711
+        },
+        "12": {
+          "consumption_units": 3160,
+          "disposable_income_gini": 0.4948724033618803,
+          "dividends_cents": 2491146,
+          "employment_rate": 0.32163369495851946,
+          "firm_cash_cents": 14921129,
+          "household_monetary_assets_cents": 34578871,
+          "production_units": 3146,
+          "quoted_price_mean_cents": 2965.8333333333335,
+          "resource_stock": 431985
+        },
+        "30": {
+          "consumption_units": 2416,
+          "disposable_income_gini": 0.5303477568334185,
+          "dividends_cents": 2378117,
+          "employment_rate": 0.24837268666241225,
+          "firm_cash_cents": 13720298,
+          "household_monetary_assets_cents": 35779702,
+          "production_units": 2429,
+          "quoted_price_mean_cents": 3595.3333333333335,
+          "resource_stock": 387820
+        },
+        "60": {
+          "consumption_units": 1705,
+          "disposable_income_gini": 0.6018354096090395,
+          "dividends_cents": 2873547,
+          "employment_rate": 0.15928525845564773,
+          "firm_cash_cents": 13164310,
+          "household_monetary_assets_cents": 36335690,
+          "production_units": 1557,
+          "quoted_price_mean_cents": 4762.333333333333,
+          "resource_stock": 365015
+        },
+        "120": {
+          "consumption_units": 942,
+          "disposable_income_gini": 0.7075911896915656,
+          "dividends_cents": 3715357,
+          "employment_rate": 0.0982769623484365,
+          "firm_cash_cents": 11839637,
+          "household_monetary_assets_cents": 37660363,
+          "production_units": 959,
+          "quoted_price_mean_cents": 5671.333333333333,
+          "resource_stock": 419190
+        },
+        "240": {
+          "consumption_units": 643,
+          "disposable_income_gini": 0.7999588994765969,
+          "dividends_cents": 6621274,
+          "employment_rate": 0.07645181876196554,
+          "firm_cash_cents": 11987940,
+          "household_monetary_assets_cents": 37512060,
+          "production_units": 746,
+          "quoted_price_mean_cents": 11531.5,
+          "resource_stock": 509810
+        }
+      },
+      "end_rng_sha256": "a33cbddc2163acc47a7ff236d28976efe59917a6d000f86c67f970fc1e0bfe1f",
+      "first30": {
+        "consumption_units": 3145.1,
+        "employment_rate": 0.3219442671771963,
+        "production_units": 3149.8
+      },
+      "initial_sha256": "db6c5af1efb46cea1441468e92a6d9cb7114ba797c5027ccabfc79b5561d920c",
+      "last30": {
+        "consumption_units": 703.9666666666667,
+        "employment_rate": 0.07273771537970644,
+        "production_units": 709.4
+      },
+      "ratios": {
+        "consumption_units": 0.22382966095407672,
+        "employment_rate": 0.22593263118945991,
+        "production_units": 0.22522064893009078
+      },
+      "seed": 42,
+      "survival_screen": false,
+      "zero_accounting_residuals": true
+    },
+    {
+      "arm": "fixed100",
+      "checkpoints": {
+        "1": {
+          "consumption_units": 4647,
+          "disposable_income_gini": 0.36096390249231813,
+          "dividends_cents": 2248300,
+          "employment_rate": 0.500128567755207,
+          "firm_cash_cents": 12000000,
+          "household_monetary_assets_cents": 37500000,
+          "production_units": 4858,
+          "quoted_price_mean_cents": 2693.3333333333335,
+          "resource_stock": 491711
+        },
+        "12": {
+          "consumption_units": 3152,
+          "disposable_income_gini": 0.4518704872316377,
+          "dividends_cents": 2427387,
+          "employment_rate": 0.3160195422987915,
+          "firm_cash_cents": 11670519,
+          "household_monetary_assets_cents": 37829481,
+          "production_units": 3068,
+          "quoted_price_mean_cents": 2941.1666666666665,
+          "resource_stock": 430647
+        },
+        "30": {
+          "consumption_units": 2373,
+          "disposable_income_gini": 0.5181913700286904,
+          "dividends_cents": 2672431,
+          "employment_rate": 0.24029313448187195,
+          "firm_cash_cents": 11585613,
+          "household_monetary_assets_cents": 37914387,
+          "production_units": 2332,
+          "quoted_price_mean_cents": 3536.6666666666665,
+          "resource_stock": 387287
+        },
+        "60": {
+          "consumption_units": 1762,
+          "disposable_income_gini": 0.6175507026640812,
+          "dividends_cents": 3670917,
+          "employment_rate": 0.17523785034713293,
+          "firm_cash_cents": 9846317,
+          "household_monetary_assets_cents": 39653683,
+          "production_units": 1701,
+          "quoted_price_mean_cents": 4766.166666666667,
+          "resource_stock": 365182
+        },
+        "120": {
+          "consumption_units": 931,
+          "disposable_income_gini": 0.7290503189420845,
+          "dividends_cents": 3646296,
+          "employment_rate": 0.08755464129596298,
+          "firm_cash_cents": 6568102,
+          "household_monetary_assets_cents": 42931898,
+          "production_units": 849,
+          "quoted_price_mean_cents": 5786.166666666667,
+          "resource_stock": 414734
+        },
+        "240": {
+          "consumption_units": 594,
+          "disposable_income_gini": 0.8035897537834582,
+          "dividends_cents": 8579408,
+          "employment_rate": 0.05952687066083826,
+          "firm_cash_cents": 4361208,
+          "household_monetary_assets_cents": 45138792,
+          "production_units": 619,
+          "quoted_price_mean_cents": 15062,
+          "resource_stock": 514936
+        }
+      },
+      "end_rng_sha256": "610fafcaad65407e60c7c5184a40b04279781d6b0acbcb8b0024608e632ba7f9",
+      "first30": {
+        "consumption_units": 3157.9333333333334,
+        "employment_rate": 0.3255978400617125,
+        "production_units": 3162.1666666666665
+      },
+      "initial_sha256": "49dced8eae3ae744291fb5e18b1c51a6500d0cdcbf85e1482ede221897819e3c",
+      "last30": {
+        "consumption_units": 622.6666666666666,
+        "employment_rate": 0.06049541441673095,
+        "production_units": 626.2333333333333
+      },
+      "ratios": {
+        "consumption_units": 0.19717536785661507,
+        "employment_rate": 0.18579795985521555,
+        "production_units": 0.1980393190323091
+      },
+      "seed": 101,
+      "survival_screen": false,
+      "zero_accounting_residuals": true
+    },
+    {
+      "arm": "legacy65",
+      "checkpoints": {
+        "1": {
+          "consumption_units": 4647,
+          "disposable_income_gini": 0.360563712868855,
+          "dividends_cents": 1461395,
+          "employment_rate": 0.500128567755207,
+          "firm_cash_cents": 12786905,
+          "household_monetary_assets_cents": 36713095,
+          "production_units": 4858,
+          "quoted_price_mean_cents": 2693.3333333333335,
+          "resource_stock": 491711
+        },
+        "12": {
+          "consumption_units": 2954,
+          "disposable_income_gini": 0.46256745287375045,
+          "dividends_cents": 1418965,
+          "employment_rate": 0.3003342761635382,
+          "firm_cash_cents": 21563554,
+          "household_monetary_assets_cents": 27936446,
+          "production_units": 2918,
+          "quoted_price_mean_cents": 2911.8333333333335,
+          "resource_stock": 432717
+        },
+        "30": {
+          "consumption_units": 1765,
+          "disposable_income_gini": 0.5677677516919006,
+          "dividends_cents": 1414223,
+          "employment_rate": 0.17356646952944202,
+          "firm_cash_cents": 32561849,
+          "household_monetary_assets_cents": 16938151,
+          "production_units": 1685,
+          "quoted_price_mean_cents": 3467.3333333333335,
+          "resource_stock": 405837
+        },
+        "60": {
+          "consumption_units": 501,
+          "disposable_income_gini": 0.8102771383475535,
+          "dividends_cents": 558849,
+          "employment_rate": 0.05284134739007457,
+          "firm_cash_cents": 43960076,
+          "household_monetary_assets_cents": 5539924,
+          "production_units": 511,
+          "quoted_price_mean_cents": 3475,
+          "resource_stock": 434814
+        },
+        "120": {
+          "consumption_units": 273,
+          "disposable_income_gini": 0.855202282378694,
+          "dividends_cents": 309275,
+          "employment_rate": 0.027899202879917716,
+          "firm_cash_cents": 46601887,
+          "household_monetary_assets_cents": 2898113,
+          "production_units": 268,
+          "quoted_price_mean_cents": 2242.6666666666665,
+          "resource_stock": 533403
+        },
+        "240": {
+          "consumption_units": 333,
+          "disposable_income_gini": 0.8495215115022823,
+          "dividends_cents": 259313,
+          "employment_rate": 0.03651324247878632,
+          "firm_cash_cents": 46856330,
+          "household_monetary_assets_cents": 2643670,
+          "production_units": 353,
+          "quoted_price_mean_cents": 1997.8333333333333,
+          "resource_stock": 566486
+        }
+      },
+      "end_rng_sha256": "610fafcaad65407e60c7c5184a40b04279781d6b0acbcb8b0024608e632ba7f9",
+      "first30": {
+        "consumption_units": 2853.1,
+        "employment_rate": 0.2945572983629039,
+        "production_units": 2860.5333333333333
+      },
+      "initial_sha256": "49dced8eae3ae744291fb5e18b1c51a6500d0cdcbf85e1482ede221897819e3c",
+      "last30": {
+        "consumption_units": 282.53333333333336,
+        "employment_rate": 0.029210593983029057,
+        "production_units": 282.1
+      },
+      "ratios": {
+        "consumption_units": 0.09902678957391377,
+        "employment_rate": 0.09916778211022523,
+        "production_units": 0.09861797333830521
+      },
+      "seed": 101,
+      "survival_screen": false,
+      "zero_accounting_residuals": true
+    },
+    {
+      "arm": "treasury1",
+      "checkpoints": {
+        "1": {
+          "consumption_units": 4647,
+          "disposable_income_gini": 0.36096390249231813,
+          "dividends_cents": 2248300,
+          "employment_rate": 0.500128567755207,
+          "firm_cash_cents": 12000000,
+          "household_monetary_assets_cents": 37500000,
+          "production_units": 4858,
+          "quoted_price_mean_cents": 2693.3333333333335,
+          "resource_stock": 491711
+        },
+        "12": {
+          "consumption_units": 3149,
+          "disposable_income_gini": 0.45110187355648046,
+          "dividends_cents": 2379772,
+          "employment_rate": 0.31653381331961944,
+          "firm_cash_cents": 12000000,
+          "household_monetary_assets_cents": 37500000,
+          "production_units": 3075,
+          "quoted_price_mean_cents": 2941.1666666666665,
+          "resource_stock": 430761
+        },
+        "30": {
+          "consumption_units": 2348,
+          "disposable_income_gini": 0.518298080456048,
+          "dividends_cents": 2549243,
+          "employment_rate": 0.24299305734121882,
+          "firm_cash_cents": 12000000,
+          "household_monetary_assets_cents": 37500000,
+          "production_units": 2360,
+          "quoted_price_mean_cents": 3519.3333333333335,
+          "resource_stock": 387665
+        },
+        "60": {
+          "consumption_units": 1608,
+          "disposable_income_gini": 0.6488708252699327,
+          "dividends_cents": 3035714,
+          "employment_rate": 0.15916688094625867,
+          "firm_cash_cents": 11782579,
+          "household_monetary_assets_cents": 37717421,
+          "production_units": 1544,
+          "quoted_price_mean_cents": 4630.833333333333,
+          "resource_stock": 370131
+        },
+        "120": {
+          "consumption_units": 940,
+          "disposable_income_gini": 0.7335828533823496,
+          "dividends_cents": 3575870,
+          "employment_rate": 0.09398302905631267,
+          "firm_cash_cents": 11993820,
+          "household_monetary_assets_cents": 37506180,
+          "production_units": 911,
+          "quoted_price_mean_cents": 5570.166666666667,
+          "resource_stock": 426075
+        },
+        "240": {
+          "consumption_units": 684,
+          "disposable_income_gini": 0.7854091858457053,
+          "dividends_cents": 7663590,
+          "employment_rate": 0.06994085883260479,
+          "firm_cash_cents": 11872280,
+          "household_monetary_assets_cents": 37627720,
+          "production_units": 677,
+          "quoted_price_mean_cents": 11906,
+          "resource_stock": 511547
+        }
+      },
+      "end_rng_sha256": "610fafcaad65407e60c7c5184a40b04279781d6b0acbcb8b0024608e632ba7f9",
+      "first30": {
+        "consumption_units": 3151.3333333333335,
+        "employment_rate": 0.3249892860203994,
+        "production_units": 3156.4666666666667
+      },
+      "initial_sha256": "49dced8eae3ae744291fb5e18b1c51a6500d0cdcbf85e1482ede221897819e3c",
+      "last30": {
+        "consumption_units": 715,
+        "employment_rate": 0.07390931687666066,
+        "production_units": 715.7
+      },
+      "ratios": {
+        "consumption_units": 0.22688808969748253,
+        "employment_rate": 0.22742077987155987,
+        "production_units": 0.22674087059370182
+      },
+      "seed": 101,
+      "survival_screen": false,
+      "zero_accounting_residuals": true
+    },
+    {
+      "arm": "treasury3",
+      "checkpoints": {
+        "1": {
+          "consumption_units": 4647,
+          "disposable_income_gini": 0.39303399640143954,
+          "dividends_cents": 0,
+          "employment_rate": 0.500128567755207,
+          "firm_cash_cents": 14248300,
+          "household_monetary_assets_cents": 35251700,
+          "production_units": 4858,
+          "quoted_price_mean_cents": 2693.3333333333335,
+          "resource_stock": 491711
+        },
+        "12": {
+          "consumption_units": 3118,
+          "disposable_income_gini": 0.537763087002816,
+          "dividends_cents": 2457113,
+          "employment_rate": 0.30946258678323474,
+          "firm_cash_cents": 14919367,
+          "household_monetary_assets_cents": 34580633,
+          "production_units": 3005,
+          "quoted_price_mean_cents": 2965.8333333333335,
+          "resource_stock": 431819
+        },
+        "30": {
+          "consumption_units": 2351,
+          "disposable_income_gini": 0.5634152081157748,
+          "dividends_cents": 2421867,
+          "employment_rate": 0.24196451529956287,
+          "firm_cash_cents": 13728000,
+          "household_monetary_assets_cents": 35772000,
+          "production_units": 2349,
+          "quoted_price_mean_cents": 3566.5,
+          "resource_stock": 389315
+        },
+        "60": {
+          "consumption_units": 1627,
+          "disposable_income_gini": 0.6092454994784848,
+          "dividends_cents": 2580084,
+          "employment_rate": 0.1758806891231679,
+          "firm_cash_cents": 13290343,
+          "household_monetary_assets_cents": 36209657,
+          "production_units": 1707,
+          "quoted_price_mean_cents": 4701.666666666667,
+          "resource_stock": 370714
+        },
+        "120": {
+          "consumption_units": 875,
+          "disposable_income_gini": 0.7236437916931115,
+          "dividends_cents": 3318393,
+          "employment_rate": 0.08845461558241192,
+          "firm_cash_cents": 11978376,
+          "household_monetary_assets_cents": 37521624,
+          "production_units": 857,
+          "quoted_price_mean_cents": 5605.166666666667,
+          "resource_stock": 426335
+        },
+        "240": {
+          "consumption_units": 732,
+          "disposable_income_gini": 0.7789536459674375,
+          "dividends_cents": 7713663,
+          "employment_rate": 0.06814091025970687,
+          "firm_cash_cents": 11881936,
+          "household_monetary_assets_cents": 37618064,
+          "production_units": 660,
+          "quoted_price_mean_cents": 11368.833333333334,
+          "resource_stock": 512345
+        }
+      },
+      "end_rng_sha256": "610fafcaad65407e60c7c5184a40b04279781d6b0acbcb8b0024608e632ba7f9",
+      "first30": {
+        "consumption_units": 3117.5,
+        "employment_rate": 0.32156938373189337,
+        "production_units": 3123.266666666667
+      },
+      "initial_sha256": "49dced8eae3ae744291fb5e18b1c51a6500d0cdcbf85e1482ede221897819e3c",
+      "last30": {
+        "consumption_units": 711.2333333333333,
+        "employment_rate": 0.07339076026399245,
+        "production_units": 710.5666666666667
+      },
+      "ratios": {
+        "consumption_units": 0.22814220796578455,
+        "employment_rate": 0.2282268274805091,
+        "production_units": 0.2275075241734082
+      },
+      "seed": 101,
+      "survival_screen": false,
+      "zero_accounting_residuals": true
+    },
+    {
+      "arm": "fixed100",
+      "checkpoints": {
+        "1": {
+          "consumption_units": 4593,
+          "disposable_income_gini": 0.35989046242763134,
+          "dividends_cents": 2101300,
+          "employment_rate": 0.5007079418200541,
+          "firm_cash_cents": 12000000,
+          "household_monetary_assets_cents": 37500000,
+          "production_units": 4858,
+          "quoted_price_mean_cents": 2693.3333333333335,
+          "resource_stock": 491711
+        },
+        "12": {
+          "consumption_units": 3198,
+          "disposable_income_gini": 0.45591282042059156,
+          "dividends_cents": 2271690,
+          "employment_rate": 0.331960355258077,
+          "firm_cash_cents": 11863828,
+          "household_monetary_assets_cents": 37636172,
+          "production_units": 3220,
+          "quoted_price_mean_cents": 2951.1666666666665,
+          "resource_stock": 429684
+        },
+        "30": {
+          "consumption_units": 2423,
+          "disposable_income_gini": 0.5118420033830129,
+          "dividends_cents": 2795041,
+          "employment_rate": 0.24533401982237096,
+          "firm_cash_cents": 11808235,
+          "household_monetary_assets_cents": 37691765,
+          "production_units": 2379,
+          "quoted_price_mean_cents": 3584.1666666666665,
+          "resource_stock": 384217
+        },
+        "60": {
+          "consumption_units": 1798,
+          "disposable_income_gini": 0.6003403812187165,
+          "dividends_cents": 3575547,
+          "employment_rate": 0.18882739091260137,
+          "firm_cash_cents": 10338759,
+          "household_monetary_assets_cents": 39161241,
+          "production_units": 1831,
+          "quoted_price_mean_cents": 4832.666666666667,
+          "resource_stock": 360368
+        },
+        "120": {
+          "consumption_units": 984,
+          "disposable_income_gini": 0.7007136699697043,
+          "dividends_cents": 3723129,
+          "employment_rate": 0.10348822242244819,
+          "firm_cash_cents": 7590529,
+          "household_monetary_assets_cents": 41909471,
+          "production_units": 1001,
+          "quoted_price_mean_cents": 5870.833333333333,
+          "resource_stock": 412082
+        },
+        "240": {
+          "consumption_units": 646,
+          "disposable_income_gini": 0.7666095552708809,
+          "dividends_cents": 9048447,
+          "employment_rate": 0.0643583472776419,
+          "firm_cash_cents": 4391454,
+          "household_monetary_assets_cents": 45108546,
+          "production_units": 668,
+          "quoted_price_mean_cents": 14768,
+          "resource_stock": 507916
+        }
+      },
+      "end_rng_sha256": "dc1365cf22b3f2ded8a131afa4a341578b543174a58ba71031248b1c5477f774",
+      "first30": {
+        "consumption_units": 3208.9666666666667,
+        "employment_rate": 0.33127815677693395,
+        "production_units": 3213.9
+      },
+      "initial_sha256": "f12ad41b786ecdd7554ea7f7148a3f7aeb2ddd24c25dc2c881cf4f69c330ff99",
+      "last30": {
+        "consumption_units": 688.2333333333333,
+        "employment_rate": 0.06647788218131892,
+        "production_units": 689.7
+      },
+      "ratios": {
+        "consumption_units": 0.21447194839460262,
+        "employment_rate": 0.20067088886298587,
+        "production_units": 0.21459908522356017
+      },
+      "seed": 102,
+      "survival_screen": false,
+      "zero_accounting_residuals": true
+    },
+    {
+      "arm": "legacy65",
+      "checkpoints": {
+        "1": {
+          "consumption_units": 4593,
+          "disposable_income_gini": 0.36173921858631264,
+          "dividends_cents": 1365845,
+          "employment_rate": 0.5007079418200541,
+          "firm_cash_cents": 12735455,
+          "household_monetary_assets_cents": 36764545,
+          "production_units": 4858,
+          "quoted_price_mean_cents": 2693.3333333333335,
+          "resource_stock": 491711
+        },
+        "12": {
+          "consumption_units": 2964,
+          "disposable_income_gini": 0.4664891212610427,
+          "dividends_cents": 1416410,
+          "employment_rate": 0.3023555155103617,
+          "firm_cash_cents": 21835888,
+          "household_monetary_assets_cents": 27664112,
+          "production_units": 2932,
+          "quoted_price_mean_cents": 2951.1666666666665,
+          "resource_stock": 432233
+        },
+        "30": {
+          "consumption_units": 1826,
+          "disposable_income_gini": 0.5465495136341567,
+          "dividends_cents": 1375628,
+          "employment_rate": 0.19165915819281762,
+          "firm_cash_cents": 33356519,
+          "household_monetary_assets_cents": 16143481,
+          "production_units": 1859,
+          "quoted_price_mean_cents": 3514.1666666666665,
+          "resource_stock": 403818
+        },
+        "60": {
+          "consumption_units": 464,
+          "disposable_income_gini": 0.8127485913995045,
+          "dividends_cents": 583038,
+          "employment_rate": 0.048397477152786715,
+          "firm_cash_cents": 44362192,
+          "household_monetary_assets_cents": 5137808,
+          "production_units": 466,
+          "quoted_price_mean_cents": 3446.1666666666665,
+          "resource_stock": 436008
+        },
+        "120": {
+          "consumption_units": 242,
+          "disposable_income_gini": 0.8463710236151085,
+          "dividends_cents": 222383,
+          "employment_rate": 0.027802806023941307,
+          "firm_cash_cents": 46862507,
+          "household_monetary_assets_cents": 2637493,
+          "production_units": 267,
+          "quoted_price_mean_cents": 2176.8333333333335,
+          "resource_stock": 532787
+        },
+        "240": {
+          "consumption_units": 366,
+          "disposable_income_gini": 0.8588312746241178,
+          "dividends_cents": 174000,
+          "employment_rate": 0.035654524391813616,
+          "firm_cash_cents": 46857805,
+          "household_monetary_assets_cents": 2642195,
+          "production_units": 343,
+          "quoted_price_mean_cents": 1901.1666666666667,
+          "resource_stock": 569641
+        }
+      },
+      "end_rng_sha256": "dc1365cf22b3f2ded8a131afa4a341578b543174a58ba71031248b1c5477f774",
+      "first30": {
+        "consumption_units": 2889.366666666667,
+        "employment_rate": 0.2986742180460806,
+        "production_units": 2897.3333333333335
+      },
+      "initial_sha256": "f12ad41b786ecdd7554ea7f7148a3f7aeb2ddd24c25dc2c881cf4f69c330ff99",
+      "last30": {
+        "consumption_units": 266,
+        "employment_rate": 0.02732226369760158,
+        "production_units": 263.43333333333334
+      },
+      "ratios": {
+        "consumption_units": 0.09206169748849229,
+        "employment_rate": 0.09147848072171465,
+        "production_units": 0.09092268752876208
+      },
+      "seed": 102,
+      "survival_screen": false,
+      "zero_accounting_residuals": true
+    },
+    {
+      "arm": "treasury1",
+      "checkpoints": {
+        "1": {
+          "consumption_units": 4593,
+          "disposable_income_gini": 0.35989046242763134,
+          "dividends_cents": 2101300,
+          "employment_rate": 0.5007079418200541,
+          "firm_cash_cents": 12000000,
+          "household_monetary_assets_cents": 37500000,
+          "production_units": 4858,
+          "quoted_price_mean_cents": 2693.3333333333335,
+          "resource_stock": 491711
+        },
+        "12": {
+          "consumption_units": 3191,
+          "disposable_income_gini": 0.4558949892444697,
+          "dividends_cents": 2303009,
+          "employment_rate": 0.32977217145063714,
+          "firm_cash_cents": 12000000,
+          "household_monetary_assets_cents": 37500000,
+          "production_units": 3199,
+          "quoted_price_mean_cents": 2951.1666666666665,
+          "resource_stock": 429747
+        },
+        "30": {
+          "consumption_units": 2423,
+          "disposable_income_gini": 0.5250614607693045,
+          "dividends_cents": 2822896,
+          "employment_rate": 0.24095765220749132,
+          "firm_cash_cents": 12000000,
+          "household_monetary_assets_cents": 37500000,
+          "production_units": 2337,
+          "quoted_price_mean_cents": 3584.1666666666665,
+          "resource_stock": 384525
+        },
+        "60": {
+          "consumption_units": 1634,
+          "disposable_income_gini": 0.6205047897729903,
+          "dividends_cents": 3055471,
+          "employment_rate": 0.17286652078774617,
+          "firm_cash_cents": 11825873,
+          "household_monetary_assets_cents": 37674127,
+          "production_units": 1675,
+          "quoted_price_mean_cents": 4823.833333333333,
+          "resource_stock": 364762
+        },
+        "120": {
+          "consumption_units": 1016,
+          "disposable_income_gini": 0.7180985780654905,
+          "dividends_cents": 3782329,
+          "employment_rate": 0.09975543828034496,
+          "firm_cash_cents": 11836676,
+          "household_monetary_assets_cents": 37663324,
+          "production_units": 968,
+          "quoted_price_mean_cents": 5673.666666666667,
+          "resource_stock": 420551
+        },
+        "240": {
+          "consumption_units": 670,
+          "disposable_income_gini": 0.7717524617841123,
+          "dividends_cents": 7680732,
+          "employment_rate": 0.068477281503411,
+          "firm_cash_cents": 11830155,
+          "household_monetary_assets_cents": 37669845,
+          "production_units": 661,
+          "quoted_price_mean_cents": 12027.5,
+          "resource_stock": 509124
+        }
+      },
+      "end_rng_sha256": "dc1365cf22b3f2ded8a131afa4a341578b543174a58ba71031248b1c5477f774",
+      "first30": {
+        "consumption_units": 3203.9,
+        "employment_rate": 0.3306431544171279,
+        "production_units": 3208.0666666666666
+      },
+      "initial_sha256": "f12ad41b786ecdd7554ea7f7148a3f7aeb2ddd24c25dc2c881cf4f69c330ff99",
+      "last30": {
+        "consumption_units": 720.3333333333334,
+        "employment_rate": 0.07462993950315355,
+        "production_units": 721.8333333333334
+      },
+      "ratios": {
+        "consumption_units": 0.22483015491536357,
+        "employment_rate": 0.22571143090717982,
+        "production_units": 0.2250057147607074
+      },
+      "seed": 102,
+      "survival_screen": false,
+      "zero_accounting_residuals": true
+    },
+    {
+      "arm": "treasury3",
+      "checkpoints": {
+        "1": {
+          "consumption_units": 4593,
+          "disposable_income_gini": 0.39488472610955627,
+          "dividends_cents": 0,
+          "employment_rate": 0.5007079418200541,
+          "firm_cash_cents": 14101300,
+          "household_monetary_assets_cents": 35398700,
+          "production_units": 4858,
+          "quoted_price_mean_cents": 2693.3333333333335,
+          "resource_stock": 491711
+        },
+        "12": {
+          "consumption_units": 3165,
+          "disposable_income_gini": 0.5144709977718025,
+          "dividends_cents": 2598598,
+          "employment_rate": 0.327455270948642,
+          "firm_cash_cents": 14764373,
+          "household_monetary_assets_cents": 34735627,
+          "production_units": 3176,
+          "quoted_price_mean_cents": 2990.8333333333335,
+          "resource_stock": 430966
+        },
+        "30": {
+          "consumption_units": 2419,
+          "disposable_income_gini": 0.5684489981503456,
+          "dividends_cents": 3056084,
+          "employment_rate": 0.24121508559660187,
+          "firm_cash_cents": 13784700,
+          "household_monetary_assets_cents": 35715300,
+          "production_units": 2339,
+          "quoted_price_mean_cents": 3637,
+          "resource_stock": 385744
+        },
+        "60": {
+          "consumption_units": 1707,
+          "disposable_income_gini": 0.6550592477244246,
+          "dividends_cents": 3719483,
+          "employment_rate": 0.17157935384219333,
+          "firm_cash_cents": 12954640,
+          "household_monetary_assets_cents": 36545360,
+          "production_units": 1663,
+          "quoted_price_mean_cents": 4879.666666666667,
+          "resource_stock": 365056
+        },
+        "120": {
+          "consumption_units": 1013,
+          "disposable_income_gini": 0.7183458235525568,
+          "dividends_cents": 3642176,
+          "employment_rate": 0.10696357317544085,
+          "firm_cash_cents": 11722039,
+          "household_monetary_assets_cents": 37777961,
+          "production_units": 1036,
+          "quoted_price_mean_cents": 5638.166666666667,
+          "resource_stock": 417851
+        },
+        "240": {
+          "consumption_units": 693,
+          "disposable_income_gini": 0.7984228623099652,
+          "dividends_cents": 8385409,
+          "employment_rate": 0.07053674861629554,
+          "firm_cash_cents": 11760820,
+          "household_monetary_assets_cents": 37739180,
+          "production_units": 681,
+          "quoted_price_mean_cents": 12577,
+          "resource_stock": 506872
+        }
+      },
+      "end_rng_sha256": "dc1365cf22b3f2ded8a131afa4a341578b543174a58ba71031248b1c5477f774",
+      "first30": {
+        "consumption_units": 3179.0666666666666,
+        "employment_rate": 0.3282232805594886,
+        "production_units": 3184.1
+      },
+      "initial_sha256": "f12ad41b786ecdd7554ea7f7148a3f7aeb2ddd24c25dc2c881cf4f69c330ff99",
+      "last30": {
+        "consumption_units": 739.8666666666667,
+        "employment_rate": 0.07666795383361222,
+        "production_units": 741.6666666666666
+      },
+      "ratios": {
+        "consumption_units": 0.23273078052258525,
+        "employment_rate": 0.2335847527418659,
+        "production_units": 0.23292819530374884
+      },
+      "seed": 102,
+      "survival_screen": false,
+      "zero_accounting_residuals": true
+    }
+  ],
+  "limitations": "Three seeds, fixed initial configuration; synthetic screen only. Full period records remain in CI artifacts."
+}
