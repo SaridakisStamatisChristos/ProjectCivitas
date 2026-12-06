@@ -38,6 +38,13 @@ TRANSFER_RULES = {
     "loan_origination": ("savings", "firm"),
     "loan_repayment": ("firm", "savings"),
     "loan_interest_payment": ("firm", "savings"),
+    "bank_capital_contribution":("household","bank"),
+    "bank_deposit":("household","bank"),
+    "bank_withdrawal":("bank","household"),
+    "bank_distribution":("bank","household"),
+    "bank_loan_origination":("bank","firm"),
+    "bank_loan_repayment":("firm","bank"),
+    "bank_interest_payment":("firm","bank"),
     "firm_capital_contribution": ("household", "firm"),
     "firm_liquidation_distribution": ("firm", "household"),
     "firm_liquidation_escheat": ("firm", "government"),
@@ -61,6 +68,13 @@ REASON_METRICS = {
     "loan_origination": "loan_origination_cents",
     "loan_repayment": "loan_repayment_cents",
     "loan_interest_payment": "interest_paid_cents",
+    "bank_capital_contribution":"bank_capital_contributions_cents",
+    "bank_deposit":"bank_deposits_cents",
+    "bank_withdrawal":"bank_withdrawals_cents",
+    "bank_distribution":"bank_distributions_cents",
+    "bank_loan_origination":"bank_loan_origination_cents",
+    "bank_loan_repayment":"bank_loan_repayment_cents",
+    "bank_interest_payment":"bank_interest_paid_cents",
     "firm_capital_contribution": "firm_reentry_contributions_cents",
     "firm_liquidation_distribution": "firm_liquidation_distributions_cents",
     "firm_liquidation_escheat": "firm_liquidation_escheat_cents",
@@ -82,6 +96,8 @@ class OpeningLedger:
     government: tuple[int, ...]
     household_claims: tuple[int, ...]
     firm_debts: tuple[int, ...]
+    bank_reserves: int | None = None
+    bank_principal: int = 0
 
 
 @dataclass(frozen=True)
@@ -103,6 +119,8 @@ def capture_opening(state: State) -> OpeningLedger:
         government=(int(state.gov_cash),),
         household_claims=tuple(int(v) for v in state.household_loan_assets_cents),
         firm_debts=tuple(int(v) for v in state.firm_loan_liabilities_cents),
+        bank_reserves=state.bank.reserves if state.bank is not None else None,
+        bank_principal=state.bank.principal(state) if state.bank is not None else 0,
     )
 
 
@@ -127,6 +145,8 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
         "firm": list(opening.firm),
         "government": list(opening.government),
     }
+    if opening.bank_reserves is not None:accounts['bank']=[opening.bank_reserves]
+    bank_principal=opening.bank_principal
     claims = list(opening.household_claims)
     debts = list(opening.firm_debts)
     if len(claims) != len(accounts["household"]) or len(debts) != len(accounts["firm"]):
@@ -164,6 +184,11 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
                 raise LedgerAuditError("credit principal would exceed signed-int64 storage")
             claims[sid] += cents
             debts[did] += cents
+        elif reason=="bank_loan_origination":
+            bank_principal+=cents;debts[did]+=cents
+        elif reason=="bank_loan_repayment":
+            bank_principal-=cents;debts[sid]-=cents
+            if bank_principal<0 or debts[sid]<0:raise LedgerAuditError("bank principal overpayment")
         elif reason == "loan_repayment":
             if claims[did] < cents or debts[sid] < cents:
                 raise LedgerAuditError("principal repayment exceeds outstanding claims")
@@ -184,10 +209,11 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
             raise LedgerAuditError(f"noncash event {number}: unexpected schema or reason")
         h, f = event["lender_household"], event["borrower_firm"]
         if (type(h) is not int or type(f) is not int or
-                not 0 <= h < len(claims) or not 0 <= f < len(debts)):
+                not (h==-1 if opening.bank_reserves is not None else 0<=h<len(claims)) or not 0 <= f < len(debts)):
             raise LedgerAuditError(f"noncash event {number}: creditor/debtor out of bounds")
         cents = _checked_amount(event["cents"])
-        claims[h] -= cents
+        if h==-1:bank_principal-=cents
+        else:claims[h]-=cents
         debts[f] -= cents
         noncash_total += cents
     if any(x < 0 or x > I64_MAX for x in claims + debts):
@@ -208,6 +234,9 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
         "household_claims": [int(x) for x in closing.household_loan_assets_cents],
         "firm_debts": [int(x) for x in closing.firm_loan_liabilities_cents],
     }
+    if opening.bank_reserves is not None:
+        actual['bank']=[closing.bank.reserves]
+        if bank_principal!=closing.bank.principal(closing):raise LedgerAuditError('bank loan assets differ')
     for kind, calculated in expected.items():
         if calculated != actual[kind]:
             raise LedgerAuditError(f"{kind}: replay disagrees with closing state")
@@ -229,8 +258,10 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
 
     for reason, field in REASON_METRICS.items():
         measured = noncash_total if reason == NONCASH_WRITE_OFF else transfer_totals[reason]
+        if reason in ('loan_origination','loan_repayment'):measured+=transfer_totals['bank_'+reason]
+        if reason=='loan_interest_payment':measured+=transfer_totals['bank_interest_payment']
         if (field not in period.metrics and measured == 0 and
-                (reason.startswith('firm_') or reason in ('intermediate_purchase','loan_interest_payment'))):
+                (reason.startswith('firm_') or reason.startswith('bank_') or reason in ('intermediate_purchase','loan_interest_payment'))):
             continue
         if type(period.metrics.get(field)) is not int or period.metrics[field] != measured:
             raise LedgerAuditError(f"metric {field} differs from underlying transactions")
@@ -241,7 +272,7 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
         raise LedgerAuditError("reported household loan claims differ from replay")
     if period.metrics.get("firm_loan_liabilities_cents") != sum(debts):
         raise LedgerAuditError("reported firm loan liabilities differ from replay")
-    if sum(claims) != sum(debts):
+    if sum(claims)+bank_principal != sum(debts):
         raise LedgerAuditError("lender assets and borrower debts differ")
     return LedgerAuditReport(
         transfer_count=len(period.transactions), transfer_cents=total_cents,

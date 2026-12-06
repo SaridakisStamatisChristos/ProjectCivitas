@@ -36,6 +36,7 @@ class Period:
     firm_identity_transactions: list[dict] = field(default_factory=list)
     firm_period_ids: list[int | None] | None = None
     financial_transactions: list[dict] = field(default_factory=list)
+    bank_transactions: list[dict] = field(default_factory=list)
 
 
 class Simulation:
@@ -126,6 +127,9 @@ class Simulation:
                 from civitas.environment import EnvironmentalContract,EnvironmentalState
                 state.environment=EnvironmentalState.initial(EnvironmentalContract.from_scenario(c))
         if c.credit_interest_bps is not None:state.next_loan_id=0
+        if c.banking is not None:
+            from civitas.banking import BankState
+            state.bank=BankState.empty(h)
         if c.firm_identity_mode == "legal_entity_v1":
             from civitas.firm_registry import FirmRegistry
             state.firm_registry = FirmRegistry.initial(state,c)
@@ -202,6 +206,7 @@ class Simulation:
         s.lifecycle_events = []
         s.firm_identity_events = []
         s.financial_events = []
+        s.bank_events = []
         wages = np.zeros(H, dtype=np.int64)
         household_income = np.zeros(H, dtype=np.int64)
         household_taxes = np.zeros(H, dtype=np.int64)
@@ -213,6 +218,9 @@ class Simulation:
         firm_opening_cash = s.firm_cash.copy()
         firm_opening_debt = s.firm_loan_liabilities_cents.copy()
         opening_h_interest,opening_f_interest=s.interest_balances()
+        from civitas.banking import BankConfig,BankFlows,start_period,resolve,finish_period,metrics as bank_metrics
+        bank_config=BankConfig.from_dict(c.banking) if c.banking is not None else None
+        bank_flows=BankFlows.empty(H)
         if c.cost_basis_accounting_enabled:
             firm_opening_book_equity = (s.firm_cash.astype(object) +
                                         s.firm_inventory_basis_cents.astype(object) +
@@ -224,11 +232,13 @@ class Simulation:
         if c.firm_lifecycle_enabled and c.firm_reentry_enabled:
             reenter(s, contribution_cents=c.firm_reentry_contribution_cents,
                     flows=lifecycle_flows,scenario=c)
+        if bank_config is not None:start_period(s,bank_config,bank_flows)
         if c.credit_enabled:
             service_loans(s, repayment_fraction=c.credit_repayment_fraction,
                           term=c.credit_term_periods,
                           reserve_cents=c.credit_firm_cash_reserve_cents,
                           flows=credit_flows,priority_rule=c.creditor_priority_rule)
+        if bank_config is not None:resolve(s,bank_flows,'service')
         if network is not None and network.logistics is not None:
             from civitas.logistics import begin_period
             begin_period(s,network.logistics,procurement)
@@ -580,13 +590,13 @@ class Simulation:
                         # Only originate debt if a stocked, external supplier has
                         # capital goods that baseline available cash cannot buy.
                         headroom = available_credit(s, f, lending_caps,
-                                                    c.credit_max_principal_per_firm_cents)
+                                                    c.credit_max_principal_per_firm_cents,bank_config=bank_config)
                         desired_units = min(need, int(s.inventory[supplier]),
                                             (budget + headroom) // price)
                         shortfall = max(0, desired_units * price - budget)
                         if shortfall:
                             originate(s, f, shortfall, lending_caps, credit_flows,rate_bps=c.credit_interest_bps,
-                                      term_periods=c.credit_term_periods if c.credit_interest_bps is not None else None)
+                                      term_periods=c.credit_term_periods if c.credit_interest_bps is not None else None,bank_config=bank_config)
                             budget += shortfall
                     units = min(need, int(s.inventory[supplier]), budget // price)
                     if units <= 0:
@@ -689,6 +699,7 @@ class Simulation:
                             cost_basis_enabled=c.cost_basis_accounting_enabled,
                             firms_per_sector=nfirm_sector,priority_rule=c.creditor_priority_rule,
                             credit_term=c.credit_term_periods,scenario=c)
+        if bank_config is not None:finish_period(s,bank_config,bank_flows)
         # Verify each household and each firm's period cash-flow identities,
         # not merely the aggregate stock of money.
         end_h_interest,end_f_interest=s.interest_balances()
@@ -702,7 +713,7 @@ class Simulation:
                               credit_flows.household_principal_advanced +
                               credit_flows.household_principal_repaid + np.array(credit_flows.interest_paid_household,dtype=object) -
                               lifecycle_flows.household_contributions +
-                              lifecycle_flows.household_distributions)
+                              lifecycle_flows.household_distributions+np.array(bank_flows.household_cash_delta,dtype=object))
         household_actual = s.household_cash.astype(object) + s.household_savings
         household_flow_discrepancy = exact_sum(np.abs(household_actual - household_expected))
         if household_flow_discrepancy:
@@ -775,7 +786,7 @@ class Simulation:
         s.step = checked_i64(s.step + 1, nonnegative=True, label="step")
         if s.firm_registry is not None:
             s.firm_registry.validate(s,c)
-        if network is not None:s.validate_dimensions(c)
+        if network is not None or bank_config is not None:s.validate_dimensions(c)
         s.validate(expected_resources=(s.initial_resource + s.cumulative_resource_regenerated - s.cumulative_resource_extracted))
         expected_stock = (s.cumulative_output.astype(object) - s.cumulative_consumption -
                           s.cumulative_capital_goods_converted -
@@ -799,6 +810,7 @@ class Simulation:
         equity = household_equity_values(s, c)
         modeled_net_worth = (s.household_cash.astype(object) + s.household_savings + equity +
                              s.household_loan_assets_cents+np.array(end_h_interest,dtype=object))
+        if s.bank is not None:modeled_net_worth+=np.array(s.bank.deposits,dtype=object)+np.array(s.bank.owner_equity(s),dtype=object)
         expected_claims = (household_opening_claims.astype(object) +
                            credit_flows.household_principal_advanced -
                            credit_flows.household_principal_repaid -
@@ -843,7 +855,7 @@ class Simulation:
             "loan_origination_cents": exact_sum(credit_flows.firm_principal_advanced),
             "loan_repayment_cents": exact_sum(credit_flows.firm_principal_repaid),
             "loan_defaults_cents": exact_sum(credit_flows.firm_principal_defaulted),
-            "loan_discrepancy_cents": (exact_sum(s.household_loan_assets_cents) -
+            "loan_discrepancy_cents": (exact_sum(s.household_loan_assets_cents)+(s.bank.principal(s) if s.bank is not None else 0) -
                                        exact_sum(s.firm_loan_liabilities_cents)),
             "household_savings_deposited_cents": savings_deposits,
             "household_savings_withdrawn_cents": s.journal.get("savings_withdrawal", {}).get("cents", 0),
@@ -946,12 +958,17 @@ class Simulation:
                 "interest_defaulted_cents":sum(credit_flows.interest_defaulted_firm),
                 "household_interest_assets_cents":sum(end_h_interest),
                 "firm_interest_liabilities_cents":sum(end_f_interest),
-                "interest_discrepancy_cents":sum(end_h_interest)-sum(end_f_interest),
+                "interest_discrepancy_cents":sum(end_h_interest)+(s.bank.interest(s) if s.bank is not None else 0)-sum(end_f_interest),
                 "interest_remainder_discarded_10000th_cents":credit_flows.discarded_interest_remainder,
                 "delinquent_principal_cents":delinquent_principal(s,s.step-1),
                 "matured_total_due_cents":credit_flows.maturity_total_due_cents,
                 "maturity_total_liquidity_gap_cents":credit_flows.maturity_total_gap_cents,
-                "base_money_cents":s.total_money(),"broad_money_cents":s.total_money()-s.gov_cash})
+                "base_money_cents":s.total_money(),"broad_money_cents":s.total_money()-s.gov_cash-(s.bank.reserves-sum(s.bank.deposits) if s.bank is not None else 0)})
+        if bank_config is not None:
+            metrics.update(bank_metrics(s,bank_flows,bank_config))
+            metrics.update({"bank_loan_origination_cents":exact_sum(credit_flows.firm_principal_advanced),
+                            "bank_loan_repayment_cents":exact_sum(credit_flows.firm_principal_repaid),
+                            "bank_interest_paid_cents":sum(credit_flows.interest_paid_firm)})
         if s.firm_registry is not None:
             metrics['legal_firms_created_total'] = len(s.firm_registry.records)
             metrics['legal_firms_closed_total'] = sum(r.closed_step is not None for r in s.firm_registry.records)
@@ -993,7 +1010,7 @@ class Simulation:
             metrics["commodity_units"]={q.id:q.unit for q in catalog.commodities}
         period = Period(metrics, {key: dict(value) for key, value in s.journal.items()},
                         list(s.transaction_events), list(s.noncash_events), list(s.physical_events),
-                        financial_transactions=list(s.financial_events),
+                        financial_transactions=list(s.financial_events),bank_transactions=list(s.bank_events),
                         lifecycle_transactions=list(s.lifecycle_events),
                         firm_identity_transactions=list(s.firm_identity_events),
                         firm_period_ids=([s.firm_registry.id_at_period(f,s.step) for f in range(nf)] if s.firm_registry is not None else None))

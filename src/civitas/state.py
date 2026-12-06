@@ -6,6 +6,7 @@ from civitas.numeric import I64_MAX, checked_i64, exact_sum, integer
 from civitas.firm_registry import FirmRegistry
 from civitas.logistics import LogisticsState
 from civitas.environment import EnvironmentalState
+from civitas.banking import BankState
 
 
 @dataclass
@@ -76,6 +77,8 @@ class State:
     environment: EnvironmentalState | None = None
     next_loan_id: int | None = None
     financial_events: list[dict] = field(default_factory=list)
+    bank: BankState | None = None
+    bank_events: list[dict] = field(default_factory=list)
 
     def firm_interest(self,f:int)->int:
         return sum(l.interest_cents for l in self.loans if l.borrower_firm==f) if self.next_loan_id is not None else 0
@@ -86,7 +89,9 @@ class State:
     def interest_balances(self):
         h=[0]*len(self.household_cash);f=[0]*len(self.firm_cash)
         if self.next_loan_id is not None:
-            for l in self.loans:h[l.lender_household]+=l.interest_cents;f[l.borrower_firm]+=l.interest_cents
+            for l in self.loans:
+                if l.lender_household>=0:h[l.lender_household]+=l.interest_cents
+                f[l.borrower_firm]+=l.interest_cents
         return h,f
 
     def input_basis(self,firm:int)->int:
@@ -100,7 +105,7 @@ class State:
 
     def total_money(self) -> int:
         return (exact_sum(self.household_cash) + exact_sum(self.household_savings) +
-                exact_sum(self.firm_cash) + int(self.gov_cash))
+                exact_sum(self.firm_cash) + int(self.gov_cash)+(self.bank.reserves if self.bank is not None else 0))
 
     def transfer(self, source: str, source_id: int, dest: str, dest_id: int,
                  amount: int, reason: str) -> None:
@@ -113,6 +118,9 @@ class State:
         def balance(kind: str, idx: int) -> int:
             if isinstance(idx, (bool, np.bool_)) or not isinstance(idx, (int, np.integer)) or idx < 0:
                 raise IndexError("account id must be a nonnegative integer")
+            if kind == "bank":
+                if idx!=0 or self.bank is None:raise IndexError("unknown bank reserve account")
+                return self.bank.reserves
             if kind == "government":
                 if idx != 0:
                     raise IndexError("government account id must be 0")
@@ -146,6 +154,7 @@ class State:
             self.household_savings[source_id] -= amount
         elif source == "firm":
             self.firm_cash[source_id] -= amount
+        elif source=="bank":self.bank.reserves-=amount
         else:
             self.gov_cash -= amount
         if dest == "household":
@@ -154,6 +163,7 @@ class State:
             self.household_savings[dest_id] += amount
         elif dest == "firm":
             self.firm_cash[dest_id] += amount
+        elif dest=="bank":self.bank.reserves+=amount
         else:
             self.gov_cash += amount
         v = self.journal.setdefault(reason, {"cents": 0, "count": 0})
@@ -200,6 +210,10 @@ class State:
         if environmental:
             from civitas.environment import EnvironmentalContract
             self.environment.validate(EnvironmentalContract.from_scenario(scenario))
+        if (self.bank is not None)!=(scenario.banking is not None):raise ValueError('bank state differs from scenario')
+        if self.bank is not None:
+            from civitas.banking import BankConfig
+            self.bank.validate(self,BankConfig.from_dict(scenario.banking))
         if (self.next_loan_id is not None)!=(scenario.credit_interest_bps is not None):
             raise ValueError("interest mode differs from scenario")
         if np.any(self.household_of_agent < 0) or np.any(self.household_of_agent >= h):
@@ -280,7 +294,7 @@ class State:
             elif (contract.instrument_id is not None or any((contract.original_cents,contract.term_periods,contract.rate_bps,
                     contract.interest_cents,contract.interest_remainder,contract.last_accrual_step))):
                 raise ValueError("legacy contract carries interest terms")
-            if not (0 <= contract.lender_household < len(claims) and
+            if not ((contract.lender_household==-1 if self.bank is not None else 0 <= contract.lender_household < len(claims)) and
                     0 <= contract.borrower_firm < len(debts) and
                     type(contract.outstanding_cents) is int and contract.outstanding_cents > 0 and
                     type(contract.opened_step) is int and 0 <= contract.opened_step <= self.step):
@@ -291,7 +305,7 @@ class State:
                     raise ValueError("loan references stale legal firm")
             elif contract.borrower_legal_id is not None:
                 raise ValueError("legacy loan cannot carry a legal entity ID")
-            claims[contract.lender_household] += contract.outstanding_cents
+            if contract.lender_household>=0:claims[contract.lender_household] += contract.outstanding_cents
             debts[contract.borrower_firm] += contract.outstanding_cents
         for balances in self.interest_balances():
             for v in balances:checked_i64(v,nonnegative=True,label='interest claim balance')

@@ -47,7 +47,7 @@ def settlement_plan(contracts: list[LoanContract], available_cents: int, *, rule
     for loan in contracts:
         if (type(loan.outstanding_cents) is not int or loan.outstanding_cents<=0 or
                 type(loan.opened_step) is not int or loan.opened_step<0 or
-                type(loan.lender_household) is not int or loan.lender_household<0):
+                type(loan.lender_household) is not int or loan.lender_household< -1):
             raise ValueError("invalid principal claim")
     result=[0]*len(contracts)
     cash=available_cents

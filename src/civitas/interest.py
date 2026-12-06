@@ -36,10 +36,10 @@ def settle(state,loans,budget,flows,*,extinguish,stage,scheduled=False):
         interest=min(paid,loan.interest_cents)
         principal=paid-interest
         if interest:
-            state.transfer("firm",f,"savings",h,interest,"loan_interest_payment")
+            state.transfer("firm",f,"bank" if h==-1 else "savings",0 if h==-1 else h,interest,"bank_interest_payment" if h==-1 else "loan_interest_payment")
             loan.interest_cents-=interest
             flows.interest_paid_firm[f]+=interest
-            flows.interest_paid_household[h]+=interest
+            if h>=0:flows.interest_paid_household[h]+=interest
             record(state,loan,"interest_payment",cents=interest,stage=stage)
         if principal:
             pay_principal(state,loan,principal,flows)
@@ -47,7 +47,7 @@ def settle(state,loans,budget,flows,*,extinguish,stage,scheduled=False):
         if extinguish:
             if loan.interest_cents:
                 flows.interest_defaulted_firm[f]+=loan.interest_cents
-                flows.interest_defaulted_household[h]+=loan.interest_cents
+                if h>=0:flows.interest_defaulted_household[h]+=loan.interest_cents
                 record(state,loan,"interest_default",cents=loan.interest_cents,stage=stage)
                 loan.interest_cents=0
             loss=writeoff_principal(state,loan,flows)
@@ -70,7 +70,7 @@ def service_interest(state,flows,repayment_fraction,reserve_cents):
         loan.interest_remainder=remainder;loan.last_accrual_step=state.step
         f,h=loan.borrower_firm,loan.lender_household
         flows.interest_accrued_firm[f]+=cents
-        flows.interest_accrued_household[h]+=cents
+        if h>=0:flows.interest_accrued_household[h]+=cents
         record(state,loan,"interest_accrual",cents=cents,remainder=remainder)
     groups={}
     for loan in state.loans:groups.setdefault(loan.borrower_firm,[]).append(loan)

@@ -55,12 +55,17 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
     interest=book.next_loan_id is not None
     next_id=book.next_loan_id
     financial=[]
+    bank=None
+    if book.bank is not None:
+        from civitas.bank_audit import Replay
+        bank=Replay(book,c)
     accrued=interest_paid=interest_lost=discarded=total_due=total_gap=0
 
     def record(x,kind,**extra):
         financial.append(dict(kind=kind,contract_id=x[5],lender_household=x[0],borrower_firm=x[1],borrower_legal_id=x[4],**extra))
 
     def apply(tx):
+        if bank is not None:bank.apply(tx)
         if tx["source"] == "firm":
             cash[tx["source_id"]] -= tx["cents"]
         if tx["destination"] == "firm":
@@ -93,10 +98,10 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
                 h,f=x[:2]
                 ip=min(x[9],paid);pp=paid-ip
                 if ip:
-                    expect("firm",f,"savings",h,ip,"loan_interest_payment")
+                    expect("firm",f,"bank" if h==-1 else "savings",0 if h==-1 else h,ip,"bank_interest_payment" if h==-1 else "loan_interest_payment")
                     x[9]-=ip;interest_paid+=ip;record(x,"interest_payment",cents=ip,stage=stage)
                 if pp:
-                    expect("firm",f,"savings",h,pp,"loan_repayment")
+                    expect("firm",f,"bank" if h==-1 else "savings",0 if h==-1 else h,pp,"bank_loan_repayment" if h==-1 else "loan_repayment")
                     x[2]-=pp;record(x,"principal_payment",cents=pp,stage=stage)
                 if extinguish:
                     if x[9]:
@@ -131,6 +136,7 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
         apply(transfers[cursor])
         cursor += 1
 
+    if bank is not None:bank.start(expect)
     due = gap = maturity_losses = liquidation_losses = 0
     if interest:
         for x in contracts:
@@ -158,14 +164,17 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
                 settle([x for x in current if x[2]],budget-(before-cash[f]),False,stage='prepayment')
             else:settle(current, budget, False)
     contracts = [x for x in contracts if x[2]]
-    liquidation_reasons = {"loan_repayment","loan_interest_payment", "firm_salvage_inventory", "firm_salvage_capital",
+    if bank is not None:bank.resolve(contracts,'service')
+    liquidation_reasons = {"loan_repayment","loan_interest_payment","bank_loan_repayment","bank_interest_payment","bank_distribution", "firm_salvage_inventory", "firm_salvage_capital",
                            "firm_liquidation_distribution", "firm_liquidation_escheat"}
     while cursor < len(transfers) and transfers[cursor]["reason"] not in liquidation_reasons:
         tx = transfers[cursor]
+        if tx["reason"]=="bank_loan_origination":
+            _require(bank is not None and tx["cents"]<=bank.capacity(contracts),"bank loan exceeds reserve/capital limit")
         apply(tx)
-        if tx["reason"] == "loan_origination":
+        if tx["reason"] in ("loan_origination","bank_loan_origination"):
             f = tx["destination_id"]
-            x=[tx["source_id"], f, tx["cents"], book.step,period.firm_period_ids[f]]
+            x=[-1 if tx["reason"]=="bank_loan_origination" else tx["source_id"], f, tx["cents"], book.step,period.firm_period_ids[f]]
             if interest:
                 x.extend([next_id,tx["cents"],c.credit_term_periods,c.credit_interest_bps,0,0,book.step])
                 next_id+=1;record(x,"originate",cents=x[2],rate_bps=x[8],term_periods=x[7],opened_step=x[3])
@@ -274,16 +283,18 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
             expect("firm", f, "government", 0, residue, "firm_liquidation_escheat")
         active[f] = False
 
+    if bank is not None:bank.finish(contracts,expect,closing,period)
+    else:_require(not period.bank_transactions,'unexpected bank event')
     if interest:
         _require(financial==period.financial_transactions,'instrument event stream differs')
         _require(next_id==closing.next_loan_id,'loan counter differs')
         stock=sum(x[9] for x in contracts)
         for key,value in {'interest_accrued_cents':accrued,'interest_paid_cents':interest_paid,
             'interest_defaulted_cents':interest_lost,'interest_remainder_discarded_10000th_cents':discarded,
-            'household_interest_assets_cents':stock,'firm_interest_liabilities_cents':stock,'interest_discrepancy_cents':0,
+            'household_interest_assets_cents':sum(x[9] for x in contracts if x[0]>=0),'firm_interest_liabilities_cents':stock,'interest_discrepancy_cents':0,
             'delinquent_principal_cents':sum(scheduled(x) for x in contracts),'matured_total_due_cents':total_due,
             'maturity_total_liquidity_gap_cents':total_gap,'base_money_cents':closing.total_money(),
-            'broad_money_cents':closing.total_money()-closing.gov_cash}.items():
+            'broad_money_cents':closing.total_money()-closing.gov_cash-(bank.data['reserves']-sum(bank.data['deposits']) if bank is not None else 0)}.items():
             _require(period.metrics.get(key)==value,'interest metric differs: '+key)
     else:_require(not period.financial_transactions,'unexpected financial event')
     _require(cursor == len(transfers), "unconsumed priority/liquidation transfer")

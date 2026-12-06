@@ -92,6 +92,7 @@ class Scenario:
     credit_max_principal_per_firm_cents: int = 200_000
     credit_term_periods: int = 4
     credit_interest_bps: int | None = None
+    banking: dict[str, Any] | None = None
     credit_repayment_fraction: float = 0.25
     credit_firm_cash_reserve_cents: int = 100_000
     credit_lender_savings_share: float = 0.5
@@ -154,6 +155,8 @@ class Scenario:
         data = asdict(self)
         # Exact legacy config digests/checkpoint JSON must stay unchanged for
         # every pre-Genesis scenario. Omit the optional field when disabled.
+        if data["banking"] is None:
+            del data["banking"]
         if data["credit_interest_bps"] is None:
             del data["credit_interest_bps"]
         if data["production_network"] is None:
@@ -225,6 +228,11 @@ class Scenario:
             raise ValueError("savings_essential_sector must be nonempty string")
         if type(self.cost_basis_accounting_enabled) is not bool:
             raise ValueError("cost_basis_accounting_enabled must be boolean")
+        if self.banking is not None:
+            from civitas.banking import BankConfig
+            bank=BankConfig.from_dict(self.banking)
+            if self.credit_interest_bps is None or bank.owner_count>(self.population+self.household_size-1)//self.household_size:
+                raise ValueError("banking requires interest credit and funded household investors")
         if self.credit_interest_bps is not None:
             if type(self.credit_interest_bps) is not int or not 0<=self.credit_interest_bps<=10000:
                 raise ValueError("interest must be integer basis points in [0,10000]")
