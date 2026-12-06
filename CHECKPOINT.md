@@ -1,3 +1,11 @@
+# F4 qualified — resume F5
+
+- Exact source `4c1a1f1a981df1a4372d7a3d6f28011f14498402`, [47633626062](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47633626062): 410 passed; clean wheel/source installation, installed example/replay/plots, 22 README links/assets, legacy compatibility green. Artifact 15980504440. A1–F4 closed (29/50).
+- Local Chromium blocked by administrator policy; actual DOM test remains F5 gate. Native F3 evidence retained.
+- Next F5: audit frozen A–F scope, explicit compatible checkpoint migration, v0.2.0rc1 candidate, one exact-SHA full native matrix plus browser test, ordinary PR without merge. Main protected.
+
+---
+
 # F4 implementation candidate — package and browser qualification pending
 
 - Parent `a2d6a210e122f669eff7cb43deec6a079eb902e9`; A1–F3 closed (28/50). Graphical README, archived historical README, MIT notices, source/wheel build, executable installed example, and exact source archive artifact added.
