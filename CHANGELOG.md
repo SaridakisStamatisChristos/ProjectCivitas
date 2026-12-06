@@ -1,3 +1,10 @@
+## 0.3.0rc1 — integrated candidate under qualification
+
+- Campaigns G–J: demographic and geographic evolution, institutions and policy, funded research and adoption, bounded social networks, deterministic integrated Genesis, common-currency exchange/shocks and observed society analytics.
+- SDK, CLI and local workstation expose society scenarios, trajectories, timelines and network figures.
+- Validated v0.3 development formats 14–17 join supported legacy migrations; historical replay remains source/runtime-bound.
+- Exact candidate qualification required; no main merge or stable release authorized.
+
 ## 0.2.0rc1 — candidate under qualification
 
 - Freeze A–F scope and qualify the exact source across native Python/OS matrix.

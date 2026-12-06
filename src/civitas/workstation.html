@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CIVITAS · Local economic laboratory</title>
+<title>CIVITAS · Local artificial society laboratory</title>
 <style>
 :root{color-scheme:dark;--bg:#101820;--panel:#1a2934;--text:#e6edf2;--muted:#a7bac7;--line:#35505f;--accent:#59c5b4}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif}
@@ -19,7 +19,7 @@ select,input{width:100%}progress{width:100%;accent-color:var(--accent);height:12
 <body><header><div><h1>CIVITAS</h1><small>Computational Intelligence for Virtual Institutions, Technology, and Artificial Societies</small></div><small>LOCAL · OFFLINE · SYNTHETIC MODEL</small></header>
 <main><section><h2>01 / Scenario editor</h2><p class="muted">Edit JSON parameters and validate before creating an immutable job. Changes here never alter existing runs.</p>
 <textarea id="scenario" spellcheck="false" aria-label="Scenario JSON"></textarea>
-<div class="controls"><button id="template">Load template</button><button id="validate">Validate</button><button class="primary" id="create">Create &amp; run</button></div>
+<div class="controls"><button id="template">Economic template</button><button id="societyTemplate">Society template</button><button id="validate">Validate</button><button class="primary" id="create">Create &amp; run</button></div>
 <label>Local JSON file<input id="import" type="file" accept=".json,application/json"></label><button id="save">Save scenario JSON</button>
 <p id="message" role="status"></p></section>
 <section><h2>02 / Experiment observatory</h2><label for="job">Recorded job</label><select id="job"></select>
@@ -27,10 +27,10 @@ select,input{width:100%}progress{width:100%;accent-color:var(--accent);height:12
 <div class="controls"><button id="start">Run / resume</button><button id="pause">Pause</button><button id="cancel">Cancel</button><button id="inspect">Inspect records</button></div>
 <label for="other">Compare with (optional)</label><select id="other"></select>
 <label for="metric">Metric or metric:component</label><input id="metric" list="metrics" value="production_units">
-<datalist id="metrics"><option>production_units</option><option>consumption_units</option><option>unemployment_rate</option><option>quoted_price_mean_cents</option><option>disposable_income_gini</option><option>firm_cash_share</option><option>resource_stock</option><option>household_loan_assets_cents</option><option>firm_active_count</option><option>book_firm_total_book_equity_cents</option><option>production_by_sector:food</option></datalist>
+<datalist id="metrics"><option>production_units</option><option>consumption_units</option><option>unemployment_rate</option><option>quoted_price_mean_cents</option><option>disposable_income_gini</option><option>firm_cash_share</option><option>resource_stock</option><option>household_loan_assets_cents</option><option>firm_active_count</option><option>book_firm_total_book_equity_cents</option><option>production_by_sector:food</option><option>population_by_region:0</option><option>demography_children</option><option>cohort_skill_mean:adult</option><option>technology_deployed_firms</option><option>social_peer_quotes</option><option>cross_region_trade_cents</option></datalist>
 <div class="controls"><button class="primary" id="render">Plot</button><button id="csv">CSV</button><button id="json">JSON</button><button id="png">PNG</button><button id="svg">SVG</button></div>
 <small>Plots show only the selected recorded jobs. Seed uncertainty is available for CLI experiment suites. Model periods are abstract; no empirical prediction is implied.</small>
-<img id="plot" alt="Selected scientific trajectory" hidden><pre id="details" hidden></pre></section></main>
+<div class="controls"><button id="societyInspect">Society timeline</button><button id="societyNetwork">Network figure</button><button id="societyExport">Society JSON</button></div><img id="plot" alt="Selected scientific trajectory or network" hidden><pre id="details" hidden></pre></section></main>
 <script>
 const token="__CIVITAS_TOKEN__", $=id=>document.getElementById(id);
 let imageUrl=null, currentJobs=[];
@@ -45,6 +45,11 @@ function scenario(){return JSON.parse($('scenario').value)}
 function params(fmt){if(!$('job').value)throw Error('Select a job');let q=new URLSearchParams({id:$('job').value,metric:$('metric').value,format:fmt});if($('other').value)q.set('other',$('other').value);return '/api/report?'+q}
 function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 $('template').onclick=action(async()=>{$('scenario').value=JSON.stringify(await data('/api/template'),null,2);message('Template loaded')});
+$('societyTemplate').onclick=action(async()=>{$('scenario').value=JSON.stringify(await data('/api/society-template'),null,2);message('Society template loaded')});
+function societyParams(fmt){if(!$('job').value)throw Error('Select a job');return '/api/society?'+new URLSearchParams({id:$('job').value,format:fmt})}
+$('societyInspect').onclick=action(async()=>{clearPlot();const selected=societyParams('json'),r=await data(selected);if(societyParams('json')!==selected)return;$('details').textContent=JSON.stringify({observed_through:r.observed_through,network:r.closing_network?.metrics,timeline:r.timeline},null,2);$('details').hidden=false;message('Recorded society timeline')});
+$('societyNetwork').onclick=action(async()=>{clearPlot();const selected=societyParams('png'),b=await(await api(selected)).blob();if(societyParams('png')!==selected)return;imageUrl=URL.createObjectURL(b);$('plot').src=imageUrl;$('plot').hidden=false;message('Recorded social network')});
+$('societyExport').onclick=action(async()=>download(await(await api(societyParams('json'))).blob(),'civitas-society.json'));
 $('import').onchange=action(async()=>{const f=$('import').files[0];if(f){$('scenario').value=await f.text();message('Local file loaded; validate before running')}});
 $('save').onclick=action(async()=>download(new Blob([JSON.stringify(scenario(),null,2)],{type:'application/json'}),'scenario.json'));
 $('validate').onclick=action(async()=>{await data('/api/validate',scenario());message('Scenario valid')});

@@ -58,6 +58,8 @@ def default_society_plan(*,mode="hybrid",seed=42,name="integrated_society",popul
               transaction_trace=True,capital_enabled=True,initial_capital_units_per_firm=20,
               cost_basis_accounting_enabled=True,firm_lifecycle_enabled=True,firm_identity_mode="legal_entity_v1",
               buyer_price_information="two_quotes")
+    base["societies"]=dict(version=1,routes={k:[[0,1],[1,0]] for k in ("trade","migration","knowledge")},
+                           shocks=[dict(id="trade_embargo",channel="trade",origin=0,destination=1,start=4,end=8,allowed=False)])
     h=(population+1)//2
     base["demography"]=dict(version=1,initial_age_years=30,periods_per_year=12,events=[dict(step=1,kind="birth",household=0),dict(step=3,kind="death",person=1),dict(step=5,kind="formation",person=2,endowment_cents=10)])
     base["geography"]=dict(version=1,capacities=[population+10,population+10],cost_cents_per_person=10,resource_units_per_person=1,moves=[dict(step=3,household=0,destination=1)])

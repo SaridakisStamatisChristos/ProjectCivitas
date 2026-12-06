@@ -1,11 +1,11 @@
 # CIVITAS
 **Computational laboratory for reproducible artificial economies and societies**
 
-Current development train: **0.2.0rc1 (candidate under qualification)** · Python 3.11+ · MIT · local-first, CPU-only, no network service required.
+Current development train: **0.3.0rc1 (candidate under qualification)** · Python 3.11+ · MIT · local-first, CPU-only, no network service required.
 
 ![CIVITAS architecture](docs/assets/architecture.svg)
 
-CIVITAS simulates heterogeneous households, firms, markets, production, resources, financial claims and fiscal policy. Campaigns A–E qualified the economic substrate; F exposes it through a public SDK, command line, scientific plots and a local browser workstation. The v0.2 release gate is pending; this is not a stable release. The stable main branch is not changed by this development train.
+CIVITAS simulates heterogeneous households, firms, markets, production, resources, financial claims and fiscal policy. Campaigns A–E qualified the economic substrate; F exposes it through a public SDK, command line, scientific plots and a local browser workstation. The v0.2 economic candidate was qualified separately. Campaigns G–J extend the economic substrate with demographic, institutional, technological and social dynamics, integrated regional exchange and an evidence-bound observatory. The v0.3 candidate is subject to final qualification and is not a stable release. Main remains unchanged.
 
 ## Run locally
 
@@ -37,6 +37,27 @@ civitas plot --run results/market --metric production_units --output results/pro
 ```
 
 For programmatic use, import `civitas.sdk` and call `run`, `resume`, `audit_run`, `inspect_run`, `compare_runs`, `export_run`, or the plan-based experiment API. See [SDK contracts](docs/implementation/sdk.md), [visualization](docs/implementation/visualization.md), and [workstation](docs/implementation/workstation.md).
+
+## Integrated artificial societies
+
+```sh
+civitas genesis --society --mode configured --population 48 --seed 101 --output results/world
+civitas verify-world --world results/world
+civitas run --scenario results/world/scenario.json --steps 12 --output results/society
+civitas audit --run results/society
+civitas observatory --run results/society --output results/observatory
+```
+
+The browser's Society template creates an editable integrated configuration. Inspect completed society timelines, network figures and JSON exports alongside scalar plots and comparisons. See the [integrated orchestration](docs/implementation/orchestration.md), [exchange contract](docs/implementation/societies.md) and [observatory](docs/implementation/observatory.md). The common-currency isolation control restricts exchange routes, not every shared financial or labor institution.
+
+| Layer | Model scope |
+|---|---|
+| Demography | Births, deaths, inheritance, household formation, age/skill cohorts, migration |
+| Institutions | Authorization, elections, prospective fiscal policy, organizations |
+| Innovation | Funded research, knowledge rights, adoption delays, actual production |
+| Social | Bounded graphs, peer quotes, reproducible topology, measured network structure |
+| Regional exchange | Settled goods flows, migration costs, knowledge transfers, directional shocks |
+| Observability | Exact checkpoint replay, cohort trajectories, institutional timelines, actual figures |
 
 ## Observed research results
 

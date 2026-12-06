@@ -179,6 +179,23 @@ class JobStore:
         return dict(metric=metric,unit=viz._compatible(units),series=series,
                     limitation="Observed job trajectories, including incomplete runs; missing is not zero. No empirical inference.")
 
+    def society_report(self,job_id:str)->dict:
+        from civitas.observatory import inspect
+        m,rows,checkpoint=self._chain(job_id)
+        if checkpoint is None:raise ValueError("record at least one period first")
+        if m["scenario"].get("demography") is None:raise ValueError("choose a demographic society job")
+        # Only completed immutable segments are inspected; do not read worker staging files.
+        paths=self._segments(self._folder(job_id))[:len(rows)]
+        timeline=[];opening=None;closing=None
+        for path in paths:
+            record=inspect(path)
+            if opening is None:opening=record["opening_network"]
+            closing=record["closing_network"]
+            timeline.extend(record["timeline"])
+        return dict(job_id=job_id,observed_through=len(rows),observations=rows,
+                    timeline=timeline,opening_network=opening,closing_network=closing,
+                    limitation="Recorded synthetic society; not empirical validation.")
+
     def start(self,job_id:str):
         with self.guard:
             if self.closed:raise ValueError("workstation is closed")
@@ -271,6 +288,20 @@ class Handler(BaseHTTPRequestHandler):
                 html=files("civitas").joinpath("workstation.html").read_text(encoding="utf-8")
                 return self._send(200,html.replace("__CIVITAS_TOKEN__",self.server.token).encode(),"text/html; charset=utf-8")
             if url.path=="/api/template":return self._json(Scenario(name="local_world").to_dict())
+            if url.path=="/api/society-template":
+                from civitas.society_genesis import default_society_plan
+                from civitas.world_genesis import resolve_plan
+                return self._json(resolve_plan(default_society_plan(mode="configured",population=32)).to_dict())
+            if url.path=="/api/society":
+                report=store.society_report(arg("id"))
+                if arg("format","json")=="json":return self._json(report)
+                if arg("format")!="png":raise ValueError("unknown society format")
+                from civitas.observatory import render_network
+                with tempfile.TemporaryDirectory() as tmp:
+                    snapshot=report["closing_network"]
+                    if snapshot is None:raise ValueError("social network not enabled")
+                    path=render_network(snapshot,Path(tmp)/"network.png")
+                    return self._send(200,path.read_bytes(),"image/png","network.png")
             if url.path=="/api/jobs":return self._json(store.list())
             if url.path=="/api/detail":return self._json(store.inspect(arg("id")))
             if url.path=="/api/report":

@@ -48,10 +48,25 @@ def main():
                     page.wait_for_function("document.getElementById('plot').naturalWidth > 0")
                     with page.expect_download() as dl:page.locator("#csv").click()
                     dl.value.save_as(root/"comparison.csv")
+                    page.locator("#societyTemplate").click()
+                    expect(page.locator("#message")).to_have_text("Society template loaded")
+                    society=json.loads(page.locator("#scenario").input_value());society["steps"]=5
+                    page.locator("#scenario").fill(json.dumps(society))
+                    page.locator("#validate").click();expect(page.locator("#message")).to_have_text("Scenario valid")
+                    page.locator("#create").click()
+                    page.wait_for_function("old => document.getElementById('job').value !== old",arg=second)
+                    expect(page.locator("#status")).to_contain_text("complete · 5/5 periods",timeout=60000)
+                    page.locator("#societyInspect").click();expect(page.locator("#details")).to_contain_text("timeline")
+                    page.locator("#societyNetwork").click();expect(page.locator("#plot")).to_be_visible(timeout=20000)
+                    page.wait_for_function("document.getElementById('plot').naturalWidth > 0")
+                    with page.expect_download() as dl:page.locator("#societyExport").click()
+                    dl.value.save_as(root/"society.json")
+                    observed=json.loads((root/"society.json").read_text(encoding="utf-8"))
+                    assert observed["observed_through"]==5 and observed["timeline"] and observed["closing_network"]["edges"]
                     page.screenshot(path=root/"workstation.png",full_page=True)
                     assert not errors,errors
                     assert not offsite,offsite
-                    report={"status":"PASS","version":version("civitas-sim"),"chromium":browser.version,"jobs":2,"periods":8,
+                    report={"status":"PASS","version":version("civitas-sim"),"chromium":browser.version,"jobs":3,"periods":13,
                         "external_requests":offsite,"errors":errors,"csv_bytes":(root/"comparison.csv").stat().st_size}
                     (root/"browser.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
                     print(report)

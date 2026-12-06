@@ -37,6 +37,9 @@ jobs:
       - run: python tools/qualification/legacy_parity.py --legacy legacy-checkout --output qualification/legacy-parity.json
       - run: git worktree add --detach development-checkout 4c1a1f1a981df1a4372d7a3d6f28011f14498402
       - run: python tools/qualification/checkpoint_migration.py --previous development-checkout --output qualification/migration.json
+      - run: git worktree add --detach society-checkout ec2ca616bd1b08fbe992394e7def49998f4a184d
+      - run: python tools/qualification/society_migration.py --previous society-checkout --output qualification/society-migration.json
+      - run: python tools/qualification/integrated_release.py --output qualification/integrated
       - run: civitas run --scenario scenarios/market.json --steps 2 --output qualification/fresh
       - run: civitas resume --checkpoint qualification/fresh/checkpoint.npz --steps 2 --output qualification/resumed
       - run: civitas audit --run qualification/fresh

@@ -1,3 +1,11 @@
+# CIVITAS continuation checkpoint — J5 candidate preparation
+
+- 49/50 closed; v0.3.0rc1 candidate prepared, final exact-SHA native matrix and browser evidence required. J5 not closed until all gates pass.
+- Integrated default includes trade shock; workstation timeline, network and JSON; migrate actual prior source formats 14–17 in addition to economic formats 3–13; installed end-to-end replay and exports.
+- Preserve main and release/v0.2.0rc1; ordinary review PR only.
+
+---
+
 # CIVITAS continuation checkpoint — J4 qualified
 
 - 49/50 closed; next J5 exact-SHA integrated release qualification.
