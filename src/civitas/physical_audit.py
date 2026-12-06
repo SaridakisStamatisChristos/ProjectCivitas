@@ -450,5 +450,8 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
     if opening.logistics is not None:
         from civitas.logistics_audit import audit_logistics
         audit_logistics(opening.logistics,closing,period,scenario)
+    if scenario.commodity_catalog is not None:
+        from civitas.commodity_audit import audit_commodity_balances
+        audit_commodity_balances(opening,closing,period,scenario)
     return PhysicalReport(len(events), produced, consumed, extracted, regenerated, added,
                           depreciated, sum(inv_basis), sum(cap_basis))

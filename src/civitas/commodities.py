@@ -39,7 +39,7 @@ class Unit:
     denominator: int = 1
     def __post_init__(self):
         _id(self.id)
-        if self.dimension not in _DIMENSIONS:
+        if type(self.dimension) is not str or self.dimension not in _DIMENSIONS:
             raise ValueError("unknown physical dimension")
         _positive(self.numerator); _positive(self.denominator)
     @property
@@ -54,7 +54,7 @@ class Commodity:
     grade: str
     def __post_init__(self):
         for v in (self.id,self.unit,self.grade): _id(v)
-        if self.kind not in _KINDS:
+        if type(self.kind) is not str or self.kind not in _KINDS:
             raise ValueError("unknown commodity kind")
 
 @dataclass(frozen=True)

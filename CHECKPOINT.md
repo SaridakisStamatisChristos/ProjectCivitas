@@ -17,6 +17,8 @@
 
 - C3 qualified at `f652f17688c359f8b78f46ffad45ebc8e62e4747`, [CI 47616119123](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47616119123): 345 passed, legacy/CLI green, in-transit restart and title replay; lifecycle research [47616119156](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47616119156) green. C4 additional typed resource/emission reservoirs implemented, await exact-head verification before C5.
 
+- C4 qualified at `e9230f538883336d81936226cf2d5f053a68066f`, [CI 47616461122](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47616461122): 350 passed, legacy and CLI green; lifecycle research also passed. C5 adds independent commodity replay, integrated legal-firm/transit failure, paired 1,000-agent network experiments. Await C5 scoped and research CI before closing C; then D1 financial contracts.
+
 ---
 
 # 2026-11-16 — creditor-protected dividend control (experimental v0.2)

@@ -169,6 +169,9 @@ class Simulation:
             from civitas.commodities import CommodityCatalog
             catalog=CommodityCatalog.from_dict(c.commodity_catalog)
             opening_commodities=catalog.snapshot(s,c.firms_per_sector)
+            opening_scrap=s.cumulative_inventory_liquidated.copy()
+            opening_conversion=s.cumulative_capital_goods_converted.copy()
+            opening_input_waste=list(s.logistics.wasted) if s.logistics is not None else [0]*len(c.sectors)
         # Capture only in opt-in trace mode; no hot-path array copies otherwise.
         if s.trace_enabled:
             opening_active = tuple(bool(v) for v in s.firm_active)
@@ -947,6 +950,22 @@ class Simulation:
         if catalog is not None:
             metrics["commodity_opening_balances"]=opening_commodities["totals"]
             metrics["commodity_closing_balances"]=catalog.snapshot(s,c.firms_per_sector)["totals"]
+            net={q.id:0 for q in catalog.commodities}
+            for k,cid in enumerate(catalog.sector_outputs):
+                a=k*nfirm_sector;b=a+nfirm_sector
+                net[cid]=exact_sum(production[a:b])-exact_sum(sold[a:b])-int(procurement.used[k])-(
+                    int(s.cumulative_inventory_liquidated[k])-int(opening_scrap[k]))-(
+                    int(s.cumulative_capital_goods_converted[k])-int(opening_conversion[k]))
+                if s.logistics is not None:net[cid]-=s.logistics.wasted[k]-opening_input_waste[k]
+            net[catalog.resource]=regenerated-used_resource
+            net[catalog.capital]=capital_added-capital_depreciated-lifecycle_flows.capital_scrapped
+            if s.environment is not None:
+                for cid in s.environment.stocks:
+                    net[cid]=(metrics["environment_regenerated"].get(cid,0)-metrics["environment_extracted"].get(cid,0)+
+                              metrics["environment_emitted"].get(cid,0)-metrics["environment_sunk"].get(cid,0))
+            metrics["commodity_discrepancies"]={cid:metrics["commodity_opening_balances"][cid]+net[cid]-
+                metrics["commodity_closing_balances"][cid] for cid in net}
+            if any(metrics["commodity_discrepancies"].values()):raise AssertionError("typed commodity stock mismatch")
             metrics["commodity_units"]={q.id:q.unit for q in catalog.commodities}
         period = Period(metrics, {key: dict(value) for key, value in s.journal.items()},
                         list(s.transaction_events), list(s.noncash_events), list(s.physical_events),
