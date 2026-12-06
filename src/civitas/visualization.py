@@ -15,6 +15,9 @@ from civitas.model import Scenario
 
 # These labels describe simulator quantities, not GDP, CPI or empirical data.
 SCALAR_UNITS = {
+    "cross_region_trade_count": "merchandise transfers / period",
+    "cross_region_migrants": "persons moved / period",
+    "cross_region_knowledge_exchanges": "cross-region adoptions started / period",
     "social_edges": "undirected social links",
     "social_mean_degree": "links per living person",
     "social_isolates": "unconnected living persons",

@@ -74,6 +74,10 @@ def main(argv: list[str] | None = None) -> int:
     plot.add_argument("--output", required=True, type=Path)
     plot.add_argument("--data", type=Path)
     plot.add_argument("--historical", action="store_true")
+    observatory = sub.add_parser("observatory", help="compare verified society records and networks")
+    observatory.add_argument("--run", nargs="+", required=True, type=Path)
+    observatory.add_argument("--output", required=True, type=Path)
+    observatory.add_argument("--no-figures", action="store_true")
     workstation = sub.add_parser("workstation", help="start the offline local browser workstation")
     workstation.add_argument("--workspace", type=Path, default=Path("results/workstation"))
     workstation.add_argument("--port", type=int, default=0)
@@ -85,6 +89,8 @@ def main(argv: list[str] | None = None) -> int:
         from civitas.workstation import serve
         serve(args.workspace,args.port,open_browser=not args.no_browser)
         return 0
+    elif args.command == "observatory":
+        result=sdk.observatory(args.run,args.output,figures=not args.no_figures)
     elif args.command == "plot":
         from civitas import visualization as viz
         report = (viz.from_runs(args.run, args.metric) if args.run is not None else

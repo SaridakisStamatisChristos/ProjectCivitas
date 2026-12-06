@@ -20,7 +20,7 @@ from civitas.world_genesis import verify_world, write_world
 
 __all__ = ["Scenario", "validate_scenario", "run", "resume", "run_suite",
            "verify_suite", "write_world", "verify_world", "inspect_run",
-           "audit_run", "compare_runs", "export_run"]
+           "audit_run", "compare_runs", "export_run", "observatory"]
 
 def validate_scenario(value: Scenario | dict | str | Path) -> Scenario:
     """Validate an editable scenario without executing the simulation."""
@@ -218,3 +218,9 @@ def export_run(directory: str | Path, destination: str | Path) -> Path:
     else:
         raise ValueError("export format must be .csv or .json")
     return dest
+
+
+def observatory(directories, destination, *, figures=True):
+    """Export observed cohorts, timelines, networks and comparative figures."""
+    from civitas.observatory import export
+    return export(directories,destination,figures=figures)

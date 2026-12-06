@@ -1,3 +1,10 @@
+# CIVITAS continuation checkpoint — J4 implementation pending qualification
+
+- 48/50 closed; J4 implemented. Require scoped and society research success; then J5 full release qualification.
+- Preserve main and release/v0.2.0rc1.
+
+---
+
 # CIVITAS continuation checkpoint — J3 qualified
 
 - 48/50 closed; next J4 observatory, then J5 full qualification.
