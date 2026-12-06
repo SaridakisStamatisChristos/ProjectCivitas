@@ -32,7 +32,7 @@ def configuration(seed,mode,treatment,population=1000,steps=12):
         credit_rate_shock_step=2 if mode!="no_credit" and treatment=="stress" else None,
         credit_rate_shock_bps=2000 if mode!="no_credit" and treatment=="stress" else None,
         credit_term_periods=4,credit_repayment_fraction=0.0,credit_firm_cash_reserve_cents=0,
-        household_savings_rate=0.1,credit_lender_savings_share=0.25,banking=bank,fiscal=fiscal)
+        household_savings_rate=0.1,savings_essential_sector="final",credit_lender_savings_share=0.25,banking=bank,fiscal=fiscal)
 
 def anchor(c):
     s=Simulation(c)
