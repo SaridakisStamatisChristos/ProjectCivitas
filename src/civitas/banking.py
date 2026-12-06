@@ -133,13 +133,14 @@ def start_period(state,cfg,flows):
             flows.withdrawals+=amount;flows.household_cash_delta[h]+=amount
             trace(state,"withdrawal",household=h,cents=amount)
     if not (draining or shock):
+        total_deposits=sum(b.deposits)
         for h in range(n):
             if requested[h]:continue
             amount=min(int(state.household_cash[h])*cfg.deposit_share_bps//10000,
-                       I64_MAX-b.reserves,I64_MAX-sum(b.deposits))
+                       I64_MAX-b.reserves,I64_MAX-total_deposits)
             if amount:
                 state.transfer("household",h,"bank",0,amount,"bank_deposit")
-                b.deposits[h]+=amount;flows.deposits+=amount;flows.household_cash_delta[h]-=amount
+                b.deposits[h]+=amount;total_deposits+=amount;flows.deposits+=amount;flows.household_cash_delta[h]-=amount
                 trace(state,"deposit",household=h,cents=amount)
 
 def resolve(state,flows,stage):

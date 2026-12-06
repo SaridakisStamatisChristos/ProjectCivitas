@@ -61,11 +61,12 @@ class Replay:
                 d["requests"][h]-=q;d["deposits"][h]-=q;self.flows["withdrawals"]+=q
                 self.record("withdrawal",household=h,cents=q)
         if not(self.draining() or shock):
+            total_deposits=sum(d['deposits'])
             for h,cash in enumerate(self.households):
                 if requested[h]:continue
-                q=min(int(Fraction(cash*c["deposit_share_bps"],10000)),2**63-1-d["reserves"],2**63-1-sum(d["deposits"]))
+                q=min(int(Fraction(cash*c["deposit_share_bps"],10000)),2**63-1-d["reserves"],2**63-1-total_deposits)
                 if q:
-                    expect("household",h,"bank",0,q,"bank_deposit");d["deposits"][h]+=q
+                    expect("household",h,"bank",0,q,"bank_deposit");d["deposits"][h]+=q;total_deposits+=q
                     self.flows["deposits"]+=q;self.record("deposit",household=h,cents=q)
     def resolve(self,contracts,stage):
         d=self.data;loss=max(0,-self.equity(contracts))

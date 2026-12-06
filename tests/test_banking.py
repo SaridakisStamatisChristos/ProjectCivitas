@@ -44,7 +44,10 @@ def test_bank_withdrawal_queue_and_insolvency():
     # Severe funded borrower loss, without creating or destroying base money.
     s.state.transfer("firm",0,"household",1,int(s.state.firm_cash[0]),"opening_stress")
     p=s.step()
-    assert p.metrics["bank_pending_withdrawals_cents"]>0
+    assert p.metrics["bank_withdrawal_requests_cents"]==5900
+    assert p.metrics["bank_withdrawals_cents"]==3100
+    assert p.metrics["bank_deposit_haircuts_cents"]==2800
+    assert p.metrics["bank_pending_withdrawals_cents"]==0
     assert p.metrics["loan_defaults_cents"]==3000
     assert p.metrics["bank_deposit_haircuts_cents"]>0
     assert p.metrics["bank_book_equity_cents"]==0
@@ -63,3 +66,15 @@ def test_wind_down_returns_residual():
     assert p.metrics["bank_distributions_cents"]==200
     assert p.metrics["bank_reserves_cents"]==p.metrics["bank_deposit_liabilities_cents"]==0
     assert s.state.total_money()==s.state.initial_total_money
+
+def test_solvent_bank_illiquidity_preserves_unpaid_request():
+    s=bank_world(reserve_bps=0,capital_bps=0,withdrawal_shock_step=1)
+    s.step();advance(s,3000)
+    p=s.step()
+    assert p.metrics["bank_withdrawal_requests_cents"]==5900
+    assert p.metrics["bank_withdrawals_cents"]==3100
+    assert p.metrics["bank_pending_withdrawals_cents"]==2800
+    assert p.metrics["bank_deposit_liabilities_cents"]==2800
+    assert p.metrics["bank_deposit_haircuts_cents"]==0
+    assert p.metrics["bank_book_equity_cents"]==200
+    assert p.metrics["bank_reserves_cents"]==0

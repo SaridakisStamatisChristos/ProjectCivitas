@@ -164,6 +164,7 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
         if rule is None or (tx["source"], tx["destination"]) != rule:
             raise LedgerAuditError(f"transaction {number}: incorrect payment classification")
         src, dst = rule
+        if src not in accounts or dst not in accounts:raise LedgerAuditError("unavailable account kind")
         sid, did = tx["source_id"], tx["destination_id"]
         if (type(sid) is not int or type(did) is not int or
                 not 0 <= sid < len(accounts[src]) or not 0 <= did < len(accounts[dst])):
