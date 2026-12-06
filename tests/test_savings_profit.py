@@ -135,6 +135,7 @@ def test_v2_checkpoint_migration_to_zero_savings(tmp_path):
     with np.load(p3, allow_pickle=False) as z:
         archive = {k: z[k].copy() for k in z.files if k != "household_savings"}
         archive["checkpoint_version"] = np.array(2, dtype=np.int64)
+        archive["software_version"] = np.array("0.2.0.dev0")
         old_config = json.loads(str(z["config_json"]))
         archive["config_json"] = np.array(canonical_json({k:v for k,v in old_config.items()
                                                            if k not in missing_fields}))

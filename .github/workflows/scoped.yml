@@ -41,6 +41,10 @@ jobs:
         run: |
           git worktree add --detach "${RUNNER_TEMP}/civitas-v01" 85d9671978df6ce40a58e895aee5cb1d2a938a58
           python tools/qualification/legacy_parity.py --legacy "${RUNNER_TEMP}/civitas-v01" --output qualification/legacy-parity.json
+      - name: Development-source checkpoint migration
+        run: |
+          git worktree add --detach "${RUNNER_TEMP}/civitas-development" 4c1a1f1a981df1a4372d7a3d6f28011f14498402
+          python tools/qualification/checkpoint_migration.py --previous "${RUNNER_TEMP}/civitas-development" --output qualification/migration.json
       - name: CLI smoke
         run: |
           civitas --help

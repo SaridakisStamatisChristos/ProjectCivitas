@@ -1,3 +1,10 @@
+# F5 scoped repair — full matrix not yet started
+
+- Candidate `6cf408c749041574c5ad0423473b2b9faf2f87a0`: scoped [47634140478](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47634140478) 409 passed, one failed. Format-2 synthetic fixture inherited current RC version instead of historical dev0. Set fixture metadata explicitly; do not broaden loader acceptance for v2. Local prior-source probe formats 3–13 passed (11 cases, 33 resumed periods, matching persisted members except version); exact remote probe added to scoped CI. Modern SPDX setuptools metadata removes observed license deprecation.
+- Next: require green scoped candidate, then immutable v0.2 RC branch and ordinary PR/full matrix. A1–F4 closed (29/50); no merge.
+
+---
+
 # F5 candidate — qualification required
 
 - Parent `5e8c0a0ecfbb128ded522b18d214732b5c51684c`, A1–F4 closed (29/50). v0.2.0rc1 metadata is a provisional candidate, not qualified yet. Explicit dev0 format 3–13 compatibility and actual prior-source migration checks; native matrix and Chromium DOM job ready.
