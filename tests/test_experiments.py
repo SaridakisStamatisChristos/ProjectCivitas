@@ -1,4 +1,5 @@
 from pathlib import Path
+from copy import deepcopy
 import pytest
 from civitas.model import Scenario
 from civitas.experiments import (compile_plan,run_suite,verify_suite,estimate,paired,
@@ -33,7 +34,7 @@ def test_resume_identical_complete_suite(tmp_path):
 def test_reject_corrupt_or_unexpected_cell(tmp_path):
     p=plan();run_suite(tmp_path,p)
     path=next((tmp_path/"cells").glob("*.json"))
-    original=read_json(path);record=dict(original);record["periods"][0]["production_units"]+=1
+    original=read_json(path);record=deepcopy(original);record["periods"][0]["production_units"]+=1
     atomic_json(path,record)
     with pytest.raises(ValueError,match="checksum"):run_suite(tmp_path,p)
     assert list((tmp_path/"failures").glob("*.json"))
