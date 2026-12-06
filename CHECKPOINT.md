@@ -1,3 +1,9 @@
+# I2 REPAIR — exact-head requalification pending
+
+Initial scoped run 47652501651: 486 passed, 3 failed due to set/dict comparison in new historical research validator. Corrected prerequisite comparison against knowledge keys; all tests retained. 41/50 closed. I2 remains implemented pending green requalification. No merge.
+
+---
+
 # I2 IMPLEMENTED — exact-head qualification pending
 
 Funded finite R&D with researcher cash settlement, capital service reservation, primary resource consumption, seeded independent project success/failure, explicit open/exclusive rights, technology history validation and production exclusions. 41/50 closed. Qualify I2 before I3. No merge.

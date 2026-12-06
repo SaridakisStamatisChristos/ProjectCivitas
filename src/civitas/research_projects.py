@@ -90,7 +90,7 @@ def validate_record(c,p,r,known,s):
     slot=r["slot"]
     if slot is not None:integer(slot,0,len(s.firm_cash)-1)
     if r["status"] in ("success","failure"):
-        if slot is None or p["technique"] in known or not set(registry(c)[p["technique"]]["prerequisites"])<=known:raise ValueError("unauthorized research")
+        if slot is None or p["technique"] in known or not set(registry(c)[p["technique"]]["prerequisites"])<=set(known):raise ValueError("unauthorized research")
         if p["firm_id"]>=len(s.firm_registry.records):raise ValueError("unknown research firm")
         legal=s.firm_registry.records[p["firm_id"]]
         if legal.slot!=slot or legal.opened_step>p["step"] or (legal.closed_step is not None and legal.closed_step<=p["step"]):raise ValueError("stale research firm")
