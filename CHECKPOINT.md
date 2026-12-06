@@ -1,3 +1,11 @@
+# CIVITAS continuation checkpoint — J3 qualified
+
+- 48/50 closed; next J4 observatory, then J5 full qualification.
+- J3 source 29611e5289878fe70d54b7cd9a7338cb4f2198b9; scoped regression 47656146663: 519 passed; legacy, migration, CLI and rendering green. Open and isolated exchange, temporary embargo and counterfeit settlement rejection verified.
+- Preserve main and release/v0.2.0rc1.
+
+---
+
 # CIVITAS continuation checkpoint — J3 implementation pending qualification
 
 - 47/50 closed; J3 implemented, scoped CI required. Common-currency trade, migration and knowledge route shocks; actual settlement audit. Next J4 observatory, then J5 full release qualification.
