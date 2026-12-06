@@ -30,7 +30,7 @@ def configuration(seed,arm,population=1000,periods=24):
 def engineered_failure(sim):
     """External opening balance-sheet stress; no monetary or physical issuance."""
     s=sim.state;c=sim.scenario
-    buyers=sorted({x["buyer"] for x in s.logistics.shipments})
+    buyers=sorted({x["buyer"] for x in s.logistics.shipments if x["arrival_step"]>s.step})
     if not buyers:raise AssertionError("failure fixture has no pending shipment")
     f=buyers[0];peer=next(i for i in range(len(s.firm_cash)) if i!=f and s.firm_active[i])
     old_id=s.firm_registry.active_id(f)
@@ -59,7 +59,7 @@ def run(seed,arm,population=1000,periods=24):
     c=configuration(seed,arm,population,periods);sim=Simulation(c)
     rows=[];shock=None
     for i in range(periods):
-        if i==3 and arm=="failure":shock=engineered_failure(sim)
+        if i==2 and arm=="failure":shock=engineered_failure(sim)
         p=sim.step()
         if any(p.metrics[k]!=0 for k in KEYS) or any(p.metrics["commodity_discrepancies"].values()) or any(p.metrics["environment_discrepancies"].values()):
             raise AssertionError(f"discrepancy {seed}/{arm}/{i}")

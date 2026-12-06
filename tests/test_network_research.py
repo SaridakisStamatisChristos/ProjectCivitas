@@ -8,7 +8,7 @@ import pytest
 
 def test_full_network_legal_failure_with_pending_title_and_recovery(tmp_path):
     c=configuration(1,"failure",1000,12);s=Simulation(c)
-    s.run(3)
+    s.run(2)
     shock=engineered_failure(s)
     p=s.step()
     assert s.state.firm_registry.records[shock["legal_id"]].closed_step==s.state.step
