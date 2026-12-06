@@ -73,10 +73,18 @@ def main(argv: list[str] | None = None) -> int:
     plot.add_argument("--output", required=True, type=Path)
     plot.add_argument("--data", type=Path)
     plot.add_argument("--historical", action="store_true")
+    workstation = sub.add_parser("workstation", help="start the offline local browser workstation")
+    workstation.add_argument("--workspace", type=Path, default=Path("results/workstation"))
+    workstation.add_argument("--port", type=int, default=0)
+    workstation.add_argument("--no-browser", action="store_true")
     args = parser.parse_args(argv)
     from civitas import sdk
     from civitas.experiments import read_json
-    if args.command == "plot":
+    if args.command == "workstation":
+        from civitas.workstation import serve
+        serve(args.workspace,args.port,open_browser=not args.no_browser)
+        return 0
+    elif args.command == "plot":
         from civitas import visualization as viz
         report = (viz.from_runs(args.run, args.metric) if args.run is not None else
                   viz.from_suite(args.suite, args.metric, historical=args.historical))

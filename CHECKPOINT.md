@@ -1,3 +1,11 @@
+# F3 implementation candidate — awaiting scoped and native UI checks
+
+- Parent `6ae618727c875a2439dac886fc74bda933dbf6f6`; A1–F2 closed (27/50), latest qualified executable source `81bbd69100b7e76c77cbe4f84ef2c9ca097e4502`.
+- F3 candidate: actual packaged local HTML workstation, loopback HTTP, immutable scenario jobs, single background worker, atomic one-period SDK shards, pause/cancel and restart recovery, progress, inspection, plots/comparison/export; tests/test_workstation.py. Native Windows/Ubuntu startup/HTTP smoke added to existing portable workflow (not full release matrix).
+- Next: verify scoped and portable checks, repair any failures, close F3 only after native evidence; F4 packaging/docs. Main remains protected.
+
+---
+
 # F2 qualified — resume F3
 
 - Exact source `81bbd69100b7e76c77cbe4f84ef2c9ca097e4502`: [47632407187](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47632407187), 407 passed in 61.65s; legacy/CLI and actual PNG/SVG green, artifact 15980407541. A1–F2 closed (27/50).
