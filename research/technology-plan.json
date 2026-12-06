@@ -1,0 +1,573 @@
+{
+  "schema_version": 1,
+  "base": {
+    "name": "technology paired factorial",
+    "population": 40,
+    "household_size": 2,
+    "steps": 24,
+    "firms_per_sector": 2,
+    "initial_household_cash_cents": 20000,
+    "initial_firm_cash_cents": 100000,
+    "labor_participation": 1,
+    "transaction_trace": true,
+    "capital_enabled": true,
+    "initial_capital_units_per_firm": 20,
+    "capital_depreciation_rate": 0.02,
+    "cost_basis_accounting_enabled": true,
+    "firm_lifecycle_enabled": true,
+    "firm_identity_mode": "legal_entity_v1"
+  },
+  "seeds": [
+    101,
+    202,
+    303
+  ],
+  "factors": {
+    "technology": [
+      {
+        "version": 1,
+        "techniques": [
+          {
+            "family": "process",
+            "revision": 1,
+            "sector": "goods",
+            "prerequisites": [],
+            "capital_min_units": 2,
+            "skill_floor_bps": 9500,
+            "productivity_bps": 18000,
+            "capacity_units": 60,
+            "resource_per_unit": 1,
+            "inputs": []
+          }
+        ],
+        "initially_known": [],
+        "releases": [
+          {
+            "id": "release",
+            "step": 0,
+            "technique": "process@1"
+          }
+        ],
+        "research": {
+          "ip": "open",
+          "projects": []
+        },
+        "adoption": {
+          "mode": "none",
+          "requests": [
+            {
+              "id": "adopt_2",
+              "step": 2,
+              "firm_id": 2,
+              "technique": "process@1",
+              "delay": 1,
+              "workers": 1,
+              "wage_cents": 20,
+              "skill_gain_bps": 0,
+              "fee_cents": 10,
+              "license_cents": 0
+            },
+            {
+              "id": "adopt_3",
+              "step": 2,
+              "firm_id": 3,
+              "technique": "process@1",
+              "delay": 1,
+              "workers": 1,
+              "wage_cents": 20,
+              "skill_gain_bps": 0,
+              "fee_cents": 10,
+              "license_cents": 0
+            }
+          ]
+        },
+        "deployment": {
+          "version": 1,
+          "sector_entry": {}
+        }
+      },
+      {
+        "version": 1,
+        "techniques": [
+          {
+            "family": "process",
+            "revision": 1,
+            "sector": "goods",
+            "prerequisites": [],
+            "capital_min_units": 2,
+            "skill_floor_bps": 9500,
+            "productivity_bps": 18000,
+            "capacity_units": 60,
+            "resource_per_unit": 1,
+            "inputs": []
+          }
+        ],
+        "initially_known": [],
+        "releases": [
+          {
+            "id": "release",
+            "step": 0,
+            "technique": "process@1"
+          }
+        ],
+        "research": {
+          "ip": "open",
+          "projects": []
+        },
+        "adoption": {
+          "mode": "none",
+          "requests": [
+            {
+              "id": "adopt_2",
+              "step": 2,
+              "firm_id": 2,
+              "technique": "process@1",
+              "delay": 1,
+              "workers": 1,
+              "wage_cents": 20,
+              "skill_gain_bps": 5000,
+              "fee_cents": 10,
+              "license_cents": 0
+            },
+            {
+              "id": "adopt_3",
+              "step": 2,
+              "firm_id": 3,
+              "technique": "process@1",
+              "delay": 1,
+              "workers": 1,
+              "wage_cents": 20,
+              "skill_gain_bps": 5000,
+              "fee_cents": 10,
+              "license_cents": 0
+            }
+          ]
+        },
+        "deployment": {
+          "version": 1,
+          "sector_entry": {}
+        }
+      },
+      {
+        "version": 1,
+        "techniques": [
+          {
+            "family": "process",
+            "revision": 1,
+            "sector": "goods",
+            "prerequisites": [],
+            "capital_min_units": 2,
+            "skill_floor_bps": 9500,
+            "productivity_bps": 18000,
+            "capacity_units": 60,
+            "resource_per_unit": 1,
+            "inputs": []
+          }
+        ],
+        "initially_known": [],
+        "releases": [
+          {
+            "id": "release",
+            "step": 0,
+            "technique": "process@1"
+          }
+        ],
+        "research": {
+          "ip": "open",
+          "projects": []
+        },
+        "adoption": {
+          "mode": "open",
+          "requests": [
+            {
+              "id": "adopt_2",
+              "step": 2,
+              "firm_id": 2,
+              "technique": "process@1",
+              "delay": 1,
+              "workers": 1,
+              "wage_cents": 20,
+              "skill_gain_bps": 0,
+              "fee_cents": 10,
+              "license_cents": 0
+            },
+            {
+              "id": "adopt_3",
+              "step": 2,
+              "firm_id": 3,
+              "technique": "process@1",
+              "delay": 1,
+              "workers": 1,
+              "wage_cents": 20,
+              "skill_gain_bps": 0,
+              "fee_cents": 10,
+              "license_cents": 0
+            }
+          ]
+        },
+        "deployment": {
+          "version": 1,
+          "sector_entry": {}
+        }
+      },
+      {
+        "version": 1,
+        "techniques": [
+          {
+            "family": "process",
+            "revision": 1,
+            "sector": "goods",
+            "prerequisites": [],
+            "capital_min_units": 2,
+            "skill_floor_bps": 9500,
+            "productivity_bps": 18000,
+            "capacity_units": 60,
+            "resource_per_unit": 1,
+            "inputs": []
+          }
+        ],
+        "initially_known": [],
+        "releases": [
+          {
+            "id": "release",
+            "step": 0,
+            "technique": "process@1"
+          }
+        ],
+        "research": {
+          "ip": "open",
+          "projects": []
+        },
+        "adoption": {
+          "mode": "open",
+          "requests": [
+            {
+              "id": "adopt_2",
+              "step": 2,
+              "firm_id": 2,
+              "technique": "process@1",
+              "delay": 1,
+              "workers": 1,
+              "wage_cents": 20,
+              "skill_gain_bps": 5000,
+              "fee_cents": 10,
+              "license_cents": 0
+            },
+            {
+              "id": "adopt_3",
+              "step": 2,
+              "firm_id": 3,
+              "technique": "process@1",
+              "delay": 1,
+              "workers": 1,
+              "wage_cents": 20,
+              "skill_gain_bps": 5000,
+              "fee_cents": 10,
+              "license_cents": 0
+            }
+          ]
+        },
+        "deployment": {
+          "version": 1,
+          "sector_entry": {}
+        }
+      },
+      {
+        "version": 1,
+        "techniques": [
+          {
+            "family": "process",
+            "revision": 1,
+            "sector": "goods",
+            "prerequisites": [],
+            "capital_min_units": 2,
+            "skill_floor_bps": 9500,
+            "productivity_bps": 18000,
+            "capacity_units": 60,
+            "resource_per_unit": 1,
+            "inputs": []
+          }
+        ],
+        "initially_known": [],
+        "releases": [],
+        "research": {
+          "ip": "open",
+          "projects": [
+            {
+              "id": "discover",
+              "step": 0,
+              "firm_id": 2,
+              "technique": "process@1",
+              "workers": 2,
+              "wage_cents": 100,
+              "capital_units": 2,
+              "resource_units": 3,
+              "success_bps": 5000
+            }
+          ]
+        },
+        "adoption": {
+          "mode": "none",
+          "requests": [
+            {
+              "id": "adopt_2",
+              "step": 2,
+              "firm_id": 2,
+              "technique": "process@1",
+              "delay": 1,
+              "workers": 1,
+              "wage_cents": 20,
+              "skill_gain_bps": 0,
+              "fee_cents": 10,
+              "license_cents": 0
+            },
+            {
+              "id": "adopt_3",
+              "step": 2,
+              "firm_id": 3,
+              "technique": "process@1",
+              "delay": 1,
+              "workers": 1,
+              "wage_cents": 20,
+              "skill_gain_bps": 0,
+              "fee_cents": 10,
+              "license_cents": 0
+            }
+          ]
+        },
+        "deployment": {
+          "version": 1,
+          "sector_entry": {}
+        }
+      },
+      {
+        "version": 1,
+        "techniques": [
+          {
+            "family": "process",
+            "revision": 1,
+            "sector": "goods",
+            "prerequisites": [],
+            "capital_min_units": 2,
+            "skill_floor_bps": 9500,
+            "productivity_bps": 18000,
+            "capacity_units": 60,
+            "resource_per_unit": 1,
+            "inputs": []
+          }
+        ],
+        "initially_known": [],
+        "releases": [],
+        "research": {
+          "ip": "open",
+          "projects": [
+            {
+              "id": "discover",
+              "step": 0,
+              "firm_id": 2,
+              "technique": "process@1",
+              "workers": 2,
+              "wage_cents": 100,
+              "capital_units": 2,
+              "resource_units": 3,
+              "success_bps": 5000
+            }
+          ]
+        },
+        "adoption": {
+          "mode": "none",
+          "requests": [
+            {
+              "id": "adopt_2",
+              "step": 2,
+              "firm_id": 2,
+              "technique": "process@1",
+              "delay": 1,
+              "workers": 1,
+              "wage_cents": 20,
+              "skill_gain_bps": 5000,
+              "fee_cents": 10,
+              "license_cents": 0
+            },
+            {
+              "id": "adopt_3",
+              "step": 2,
+              "firm_id": 3,
+              "technique": "process@1",
+              "delay": 1,
+              "workers": 1,
+              "wage_cents": 20,
+              "skill_gain_bps": 5000,
+              "fee_cents": 10,
+              "license_cents": 0
+            }
+          ]
+        },
+        "deployment": {
+          "version": 1,
+          "sector_entry": {}
+        }
+      },
+      {
+        "version": 1,
+        "techniques": [
+          {
+            "family": "process",
+            "revision": 1,
+            "sector": "goods",
+            "prerequisites": [],
+            "capital_min_units": 2,
+            "skill_floor_bps": 9500,
+            "productivity_bps": 18000,
+            "capacity_units": 60,
+            "resource_per_unit": 1,
+            "inputs": []
+          }
+        ],
+        "initially_known": [],
+        "releases": [],
+        "research": {
+          "ip": "open",
+          "projects": [
+            {
+              "id": "discover",
+              "step": 0,
+              "firm_id": 2,
+              "technique": "process@1",
+              "workers": 2,
+              "wage_cents": 100,
+              "capital_units": 2,
+              "resource_units": 3,
+              "success_bps": 5000
+            }
+          ]
+        },
+        "adoption": {
+          "mode": "open",
+          "requests": [
+            {
+              "id": "adopt_2",
+              "step": 2,
+              "firm_id": 2,
+              "technique": "process@1",
+              "delay": 1,
+              "workers": 1,
+              "wage_cents": 20,
+              "skill_gain_bps": 0,
+              "fee_cents": 10,
+              "license_cents": 0
+            },
+            {
+              "id": "adopt_3",
+              "step": 2,
+              "firm_id": 3,
+              "technique": "process@1",
+              "delay": 1,
+              "workers": 1,
+              "wage_cents": 20,
+              "skill_gain_bps": 0,
+              "fee_cents": 10,
+              "license_cents": 0
+            }
+          ]
+        },
+        "deployment": {
+          "version": 1,
+          "sector_entry": {}
+        }
+      },
+      {
+        "version": 1,
+        "techniques": [
+          {
+            "family": "process",
+            "revision": 1,
+            "sector": "goods",
+            "prerequisites": [],
+            "capital_min_units": 2,
+            "skill_floor_bps": 9500,
+            "productivity_bps": 18000,
+            "capacity_units": 60,
+            "resource_per_unit": 1,
+            "inputs": []
+          }
+        ],
+        "initially_known": [],
+        "releases": [],
+        "research": {
+          "ip": "open",
+          "projects": [
+            {
+              "id": "discover",
+              "step": 0,
+              "firm_id": 2,
+              "technique": "process@1",
+              "workers": 2,
+              "wage_cents": 100,
+              "capital_units": 2,
+              "resource_units": 3,
+              "success_bps": 5000
+            }
+          ]
+        },
+        "adoption": {
+          "mode": "open",
+          "requests": [
+            {
+              "id": "adopt_2",
+              "step": 2,
+              "firm_id": 2,
+              "technique": "process@1",
+              "delay": 1,
+              "workers": 1,
+              "wage_cents": 20,
+              "skill_gain_bps": 5000,
+              "fee_cents": 10,
+              "license_cents": 0
+            },
+            {
+              "id": "adopt_3",
+              "step": 2,
+              "firm_id": 3,
+              "technique": "process@1",
+              "delay": 1,
+              "workers": 1,
+              "wage_cents": 20,
+              "skill_gain_bps": 5000,
+              "fee_cents": 10,
+              "license_cents": 0
+            }
+          ]
+        },
+        "deployment": {
+          "version": 1,
+          "sector_entry": {}
+        }
+      }
+    ],
+    "ownership_fraction": [
+      0.05,
+      0.8
+    ],
+    "capital_investment_budget_share": [
+      0,
+      0.2
+    ],
+    "automation_base": [
+      0,
+      0.25
+    ]
+  },
+  "require_matched_initial": false,
+  "metrics": [
+    "production_units",
+    "consumption_units",
+    "technology_total_employment_rate",
+    "technology_disposable_income_gini",
+    "technology_total_labor_income_cents",
+    "technology_disposable_income_total_cents",
+    "capital_stock_units",
+    "resource_stock",
+    "technology_deployed_output_units"
+  ]
+}

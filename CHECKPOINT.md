@@ -1,3 +1,9 @@
+# I5 IMPLEMENTED — source-bound research qualification pending
+
+Six binary factors × three fixed seeds × 24 periods, 192 cells and 4608 planned audited periods. Matched initial states within ownership strata, independent discovery outcomes, zero-diffusion negative controls, six main effects and fifteen two-factor interactions with seed Monte Carlo uncertainty; actual plots. 44/50 closed. Qualify research and scoped regression before J1. No merge.
+
+---
+
 # I4 CLOSED — next I5
 
 Exact source 32105976fb1b8ba581271f240ff34c0caef1bc10; scoped regression 47653851759: 503 passed in 51.45s, legacy and migration green. Fixed-demand labor and zero-resource production, capital bounds, sector entry, altered intermediate procurement, buffered logistics, environmental flows, exact restart and physical tamper rejection verified. 44/50 closed. I5 next: source-bound factorial across innovation, diffusion, ownership, reinvestment, automation and training. Main and qualified v0.2 RC protected.
