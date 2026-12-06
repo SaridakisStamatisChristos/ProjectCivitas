@@ -228,7 +228,7 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
     for reason, field in REASON_METRICS.items():
         measured = noncash_total if reason == NONCASH_WRITE_OFF else transfer_totals[reason]
         if (field not in period.metrics and measured == 0 and
-                reason.startswith('firm_')):
+                (reason.startswith('firm_') or reason=='intermediate_purchase')):
             continue
         if type(period.metrics.get(field)) is not int or period.metrics[field] != measured:
             raise LedgerAuditError(f"metric {field} differs from underlying transactions")
