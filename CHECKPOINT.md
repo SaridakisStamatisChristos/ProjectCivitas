@@ -1,3 +1,9 @@
+# G1 registry increment (PARTIAL)
+
+Stable identity registry/configuration implemented; not yet wired into engine. Next integrate events, estate settlement, independent replay, economic eligibility, persistence and tests. F5 remains qualified; main and release branch protected.
+
+---
+
 # F5 CLOSED — next G1
 
 Qualified economic candidate: 66519db7c1e1a2211ae4396ab40fa196936eb942. All nine jobs passed in release matrix 47634886572: https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47634886572. Ordinary PR #1 unmerged; main untouched. 30/50 closed. Continue G1–J5 in dependency order, preserving economic baseline and release branch. Next G1: stable append-only person/household identities, deterministic birth/death/formation, estate claims and cash settlement, checkpoint/replay and independent event audit. See handoff. No merge or stable publication.
