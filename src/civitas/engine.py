@@ -166,6 +166,9 @@ class Simulation:
             opening_physical = capture_physical_opening(s)
             from civitas.balance_sheet import capture_book_snapshot
             opening_book = capture_book_snapshot(s, c)
+            if c.creditor_priority_rule == 'seniority_pro_rata_v1':
+                from civitas.firm_claims_audit import capture_contracts
+                opening_contracts = capture_contracts(s)
         ns = len(c.sectors)
         nfirm_sector = c.firms_per_sector
         nf = ns * nfirm_sector
@@ -890,6 +893,9 @@ class Simulation:
             if opening_registry is not None:
                 from civitas.firm_identity_audit import audit_firm_identity
                 audit_firm_identity(opening_registry,s,period,scenario=c,opening_cash=opening_ledger.household)
+            if c.creditor_priority_rule == 'seniority_pro_rata_v1':
+                from civitas.firm_claims_audit import audit_claims_period
+                audit_claims_period(opening_book,opening_contracts,s,period,c)
         return period
 
     def run(self, steps: int | None = None) -> list[Period]:
