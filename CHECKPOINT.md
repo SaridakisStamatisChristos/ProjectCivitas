@@ -1,3 +1,9 @@
+# J1 CLOSED — next J2
+
+Exact source 7b88b1bc2e37a181c1ae159d6776d91a0318f539; scoped regression 47654835630: 510 passed in 64.65s, legacy and migration green. Graph identities, death/migration, bounded changes, actual peer quotes, independent replay, disabled parity and 10000-person topology verified. 46/50 closed. J2 next: integrated genesis v2 bundles, explicit event DAG and typed phase records, exact world replay. Main and qualified v0.2 RC protected.
+
+---
+
 # J1 IMPLEMENTED — exact-head qualification pending
 
 Bounded sparse person graph, deterministic topology, scheduled links, death/migration pruning, prior-employment peer referrals in actual two-quote market, independent graph and referral checks, portable v17 wrapper, scale and replay tests. 45/50 closed. Qualify J1 before J2. No merge.
