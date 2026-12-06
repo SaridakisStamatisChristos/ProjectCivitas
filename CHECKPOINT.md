@@ -1,3 +1,10 @@
+# F1 qualified — resume F2
+
+- Exact executable source `24efde07b968b37bfdcfd728966f2a9f8684b708`; A1–F1 closed (26/50). Scoped regression [47631804567](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47631804567): 402 passed, legacy and CLI green. F1 report: docs/implementation/campaign-f1-qualification.md.
+- Main remains protected. Next F2: unit-aware actual-record plots, suite Monte Carlo uncertainty, PNG/SVG and JSON/CSV export. Full matrix only F5/J5.
+
+---
+
 # F1 implementation candidate — awaiting scoped qualification
 
 - Parent: `cbd86ac6ddd6a3bf20b3213b579f71b7faef56fb`; A1–E5 prior evidence preserved, 25/50 closed. Main unchanged. Latest qualified executable source remains `1cbb78dfcfaa004fe287239868a31400d39bafee`.
