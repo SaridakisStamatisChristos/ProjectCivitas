@@ -18,7 +18,7 @@ Source: CIVITAS Master Implementation Handoff v1.0, 2026-12-06. Baseline `77eed0
 | C2 | Input-output recipes and procurement | CLOSED | production_network.py; production-network.md; engine and accounting integration | f2b69d9; Actions 47615616697: 340 passed; exact legacy trajectory/checkpoint parity and CLI green |
 | C3 | Inventory, logistics and title | CLOSED | logistics.py; logistics_audit.py; logistics.md; format 9 | f652f17; Actions 47616119123: 345 passed, exact legacy parity and CLI; lifecycle research 47616119156 green |
 | C4 | Multiple resources/environment accounts | CLOSED | environment.py; environment_audit.py; environment.md; format 10 | e9230f5; Actions 47616461122: 350 passed, legacy/CLI green; lifecycle research 47616461124 passed |
-| C5 | Network research and audit | IMPLEMENTED | commodity_audit.py; research/run_production_network.py; integrated legal failure and environment checkpoint tests | Await exact-head regression and paired research results |
+| C5 | Network research and audit | CLOSED | commodity_audit.py; research/run_production_network.py; campaign-c-qualification.md | 6566acf; Actions 47616814300: 352 passed; 47616814232: 16 simulations, 384 periods, zero discrepancies, 4 closures and 8 transit disposals |
 | D1 | Financial domain/contract specification | PARTIAL | docs/v02_credit_resource_accounting.md; balance_sheet.py | No exact-head runtime result; Explicit base/broad money, journal and sector consolidation |
 | D2 | Interest-bearing direct credit | PARTIAL | finance.py; state.py | No exact-head runtime result; Interest, schedules, delinquency and rounding |
 | D3 | Banking mode | OPEN | Existing bilateral credit only | No exact-head runtime result; Coherent bank settlement and counterparties |
