@@ -57,3 +57,25 @@ def test_skill_floor_and_training():
     c=tech_config(world(),technique(skill_floor_bps=10000,productivity_bps=20000))
     s=Simulation(c);s.state.skills.fill(.5)
     s.step();p=s.step();assert p.technology_transactions[-1]["status"]=="cancelled" and p.technology_transactions[-1]["reason"]=="skill"
+
+def test_buffered_adopted_recipe():
+    from test_network_logistics import buffered
+    base=replace(buffered(lead=1),firm_lifecycle_enabled=True,firm_identity_mode="legal_entity_v1")
+    t=technique(sector="final",resource_per_unit=1,capacity_units=2,inputs=[dict(commodity="raw",numerator=1,denominator=1)])
+    c=tech_config(base,t,firm=2);s=Simulation(c);s.state.skills.fill(1)
+    records=s.run(8)
+    assert any(p.metrics["production_by_sector"]["final"]>0 for p in records)
+    for p in records[1:]:
+        assert sum(e["units"] for e in p.physical_transactions if e["kind"]=="input_consume" and e["buyer"]==2 and e["commodity"]==0)==p.metrics["production_by_sector"]["final"]
+        assert p.metrics["goods_discrepancy_units"]==0
+
+def test_adopted_technology_preserves_environment():
+    from test_environment import environmental
+    base=replace(environmental(ore=10),firm_lifecycle_enabled=True,firm_identity_mode="legal_entity_v1")
+    t=technique(sector="raw",resource_per_unit=0,capacity_units=2)
+    c=tech_config(base,t,firm=0);s=Simulation(c);s.state.skills.fill(1)
+    p,q=s.run(2)
+    assert q.metrics["technology_deployed_firms"]==1
+    assert q.metrics["environment_extracted"]["ore"]==q.metrics["production_by_sector"]["raw"]
+    assert q.metrics["environment_emitted"]["pollution"]==2*q.metrics["production_by_sector"]["raw"]
+    assert all(v==0 for v in q.metrics["environment_discrepancies"].values())

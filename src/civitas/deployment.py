@@ -20,7 +20,7 @@ def validate_config(raw,c,ids):
         sectors={s.name:i for i,s in enumerate(c.sectors)}
         for t in ids.values():
             k=sectors[t["sector"]]
-            if any(x.quantity(t["capacity_units"])>I64_MAX for x in (*env.inputs[k],*env.emissions[k])):
+            if any(x.quantity(t["capacity_units"])>I64_MAX for x in (*env.resource_inputs[k],*env.emission_outputs[k])):
                 raise ValueError("technology exceeds environmental coefficient storage")
 
 def identity_technique(s,c,firm_id,at_step):

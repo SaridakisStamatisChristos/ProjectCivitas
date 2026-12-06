@@ -1,3 +1,9 @@
+# I4 REVIEW REPAIR — scoped qualification pending
+
+Corrected environmental coefficient field names and added combined buffered-logistics and environmental deployment tests. Preserve exact prior source evidence; qualify latest head before I5. 43/50 closed. No merge.
+
+---
+
 # I4 IMPLEMENTED — exact-head qualification pending
 
 Per-legal-firm technology deployment, bounded recipes/input forecasts, skills, capital services, resource/fee accounting, independent physical audit, predeclared sector entry and combined employment/income metrics. Analytical fixed demand, capital and input tests. 43/50 closed. Qualify I4 before I5. No merge.
