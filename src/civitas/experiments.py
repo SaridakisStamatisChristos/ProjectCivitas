@@ -133,10 +133,10 @@ def compile_plan(plan: dict)->list[Cell]:
 
 def descriptor(c: Cell)->dict:
     return dict(id=c.id,group=c.group,seed=c.seed,factors=c.factors,
-                config_sha256=digest(c.scenario.to_dict()),scenario=c.scenario.to_dict())
+                config_sha256=digest(c.scenario.to_dict()),scenario=json.loads(canonical(c.scenario.to_dict())))
 
 def manifest(plan: dict,cells: list[Cell])->dict:
-    return dict(schema_version=1,experiment_id=digest(plan),plan=plan,runtime=runtime(),
+    return dict(schema_version=1,experiment_id=digest(plan),plan=json.loads(canonical(plan)),runtime=runtime(),
                 cells=[descriptor(c) for c in cells])
 
 def check_metrics(rows: list[dict],steps: int)->None:
