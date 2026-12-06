@@ -47,3 +47,18 @@ def updated_price(*, current: int, stock: int, units_sold: int,
     if stock > excess_threshold:
         return max(floor, math.floor(current * (1 - adjustment)))
     return current
+
+
+def consumption_budget(cash: int, savings: int, *, essential: bool, emergency_access: bool,
+                       reserve_cents: int) -> int:
+    """Reserve spendable cash for essentials, never move or create money.
+
+    Essential demand can access saving only under the existing emergency rule.
+    Nonessential demand may spend only cash above the reserve; a zero reserve
+    is the exact historical purchasing-power rule.
+    """
+    if any(type(x) is not int or x < 0 for x in (cash, savings, reserve_cents)):
+        raise ValueError("nonnegative integer cash, saving and reserve required")
+    if essential:
+        return cash + (savings if emergency_access else 0)
+    return max(0, cash - reserve_cents)

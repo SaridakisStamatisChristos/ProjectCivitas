@@ -1,10 +1,10 @@
-# Master continuation — A1–D5 closed
+# Master continuation — A1–E1 closed
 
 - Branch: feature/civitas-master-a-j; stable main remains 85d9671978df6ce40a58e895aee5cb1d2a938a58; original development 77eed02ff5071e1914bb7403c3f181d7d248f3d3 unchanged. No stable merge/tag.
-- Latest qualified executable source: 4bf309adcf74af4971d774096ee2ce40d0c74cc7; evidence-only closure follows. 20 of 50 gates closed.
+- Latest qualified executable source: 96f7df6acbeb82faa9018438458157c7604b27ac; evidence-only closure follows. 21 of 50 gates closed.
 - A–D reports: docs/implementation/campaign-a-qualification.md through campaign-d-qualification.md. Requirement register: docs/implementation/requirements.md.
 - D5: 377 tests, legacy replay and CLI green, scoped 47623291461; paired three-mode finance study 47623291462, 24 runs / 288 periods, all identities zero. Artifact 15976945525. Recorded source and case digest in campaign-d-research-summary.json.
-- Next: E1 source-bound replication of retained contraction trajectories. Then E2–E5 and F1–F5 before G–J.
+- E1: 20 reruns, 1248 periods, 41184 exact archived metric cells, all RNG matches; 96 archived runs / 5760 periods independently verified. Artifact 15977065856; scoped 377 passed (47623791736). Two explicit historical source/schema compatibility repairs were needed; no historical evidence changed. Next E2 optional liquidity reserve and paired factor/held-out tests.
 - Local Git DNS unavailable; actual execution via native GitHub Actions. Full release matrices deferred to F5/J5. Preserve predecessor archives and do not claim empirical validity.
 
 

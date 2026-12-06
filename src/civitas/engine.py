@@ -18,7 +18,7 @@ from civitas.numeric import (add_at, add_nonnegative, checked_i64, exact_sum,
                              exact_dot, floor_stock_fraction, floor_fraction)
 from civitas.economy_costs import allocated_basis, checked_add_i64
 from civitas.finance import CreditFlows, service_loans, available_credit, originate
-from civitas.market_rules import expected_sales, updated_price
+from civitas.market_rules import expected_sales, updated_price, consumption_budget
 from civitas.dividend_policy import creditor_protected_dividend
 from civitas.firm_lifecycle import LifecycleFlows, close_insolvent, reenter
 
@@ -460,6 +460,7 @@ class Simulation:
                     add_at(household_transfers, h, amount)
 
         if fiscal_config is not None:fiscal_distribute(s,fiscal_config,fiscal_flows,household_transfers,household_income)
+        reserve_blocked = 0
         # Period draws are fixed-shape for every sector, independent of stock.
         # Unaffordable attempted demands are NOT counted as stock shortages.
         for k, sector in enumerate(c.sectors):
@@ -507,6 +508,14 @@ class Simulation:
                                     sector.name == c.savings_essential_sector)
                 purchasing_power = (int(s.household_cash[h]) +
                                     (int(s.household_savings[h]) if emergency_access else 0))
+                if c.discretionary_cash_reserve_cents:
+                    original_power = purchasing_power
+                    purchasing_power = consumption_budget(int(s.household_cash[h]), int(s.household_savings[h]),
+                        essential=sector.name == c.savings_essential_sector,
+                        emergency_access=emergency_access,reserve_cents=c.discretionary_cash_reserve_cents)
+                    if all(int(s.prices[f]) > purchasing_power for f in ids) and any(
+                            int(s.prices[f]) <= original_power for f in ids):
+                        reserve_blocked += 1
                 if all(int(s.prices[f]) > purchasing_power for f in ids):
                     add_at(budget_unmet, k, 1)
                     if len(eligible_ids) > len(ids) and any(
@@ -557,9 +566,10 @@ class Simulation:
                         for f in eligible_ids if f not in ids
                     ):
                         add_at(missed_quote_opportunities, k, 1)
-                    if any(int(s.inventory[f]) and int(s.prices[f]) <= int(s.household_cash[h]) for f in ids):
+                    classification_budget = purchasing_power if c.discretionary_cash_reserve_cents else int(s.household_cash[h])
+                    if any(int(s.inventory[f]) and int(s.prices[f]) <= classification_budget for f in ids):
                         raise AssertionError("affordable inventory failed to clear")
-                    if any(int(s.prices[f]) <= int(s.household_cash[h]) for f in ids):
+                    if any(int(s.prices[f]) <= classification_budget for f in ids):
                         add_at(stock_unmet, k, 1)
                     else:
                         add_at(budget_unmet, k, 1)
@@ -780,6 +790,8 @@ class Simulation:
                 reserve_access = (sector.name == c.savings_essential_sector and
                                   c.savings_emergency_food_enabled and c.household_savings_rate > 0)
                 affordable = s.household_cash >= prospect
+                if c.discretionary_cash_reserve_cents and sector.name != c.savings_essential_sector:
+                    affordable = s.household_cash.astype(object) >= prospect + c.discretionary_cash_reserve_cents
                 if reserve_access:
                     # Python-int addition prevents int64 wrap in the guard.
                     affordable = np.logical_or(
@@ -926,6 +938,8 @@ class Simulation:
             "resource_discrepancy_units": s.initial_resource + s.cumulative_resource_regenerated - s.cumulative_resource_extracted - s.resource,
             "goods_discrepancy_units": exact_sum(np.abs(expected_stock - observed_stock)),
         }
+        if c.discretionary_cash_reserve_cents:
+            metrics["discretionary_reserve_blocked_units"] = reserve_blocked
         if c.firm_lifecycle_enabled:
             metrics.update({
                 "firm_active_count": int(np.count_nonzero(s.firm_active)),

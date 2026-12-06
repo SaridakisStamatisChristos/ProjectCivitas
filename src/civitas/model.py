@@ -100,6 +100,7 @@ class Scenario:
     credit_firm_cash_reserve_cents: int = 100_000
     credit_lender_savings_share: float = 0.5
     # Household balances are separate, noninterest-bearing accounts. No credit.
+    discretionary_cash_reserve_cents: int = 0  # optional spending reserve, not an asset transfer
     household_savings_rate: float = 0.0
     household_liquidity_floor_cents: int = 0
     savings_emergency_food_enabled: bool = True
@@ -158,6 +159,8 @@ class Scenario:
         data = asdict(self)
         # Exact legacy config digests/checkpoint JSON must stay unchanged for
         # every pre-Genesis scenario. Omit the optional field when disabled.
+        if data["discretionary_cash_reserve_cents"] == 0:
+            del data["discretionary_cash_reserve_cents"]
         if data["fiscal"] is None:
             del data["fiscal"]
         if data["banking"] is None:
@@ -232,6 +235,10 @@ class Scenario:
             value = getattr(self, name)
             if type(value) not in (float, int) or not 0 <= value <= 1:
                 raise ValueError(f"{name} must be in [0,1]")
+        if type(self.discretionary_cash_reserve_cents) is not int or not 0 <= self.discretionary_cash_reserve_cents <= 2**63-1:
+            raise ValueError("discretionary_cash_reserve_cents must be a nonnegative int64")
+        if self.discretionary_cash_reserve_cents and self.savings_essential_sector not in {q.name for q in self.sectors}:
+            raise ValueError("spending reserve requires a named essential sector")
         if type(self.savings_emergency_food_enabled) is not bool:
             raise ValueError("savings_emergency_food_enabled must be boolean")
         if not isinstance(self.savings_essential_sector, str) or not self.savings_essential_sector:
