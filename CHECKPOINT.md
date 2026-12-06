@@ -1,3 +1,9 @@
+# H5 IMPLEMENTED — source-bound research qualification pending
+
+36 matched cells (3 voting rules × 2 enactment modes × 2 control forms × 3 seeds), 48 periods each. Predetermined ballots distinguish plurality, runoff and no proportional seat majority. Actual fiscal settlement bounds, turnout, matched negative controls, paired contrasts and plots. No normative rankings. 39/50 closed. H5 requires exact-head scoped regression and completed research artifact before I1. No merge.
+
+---
+
 # H4 CLOSED — next H5
 
 Exact source 1d23b686e4b8d909225e8b58d79e2fa330ba8ec6; scoped Actions 47643052633: 474 passed in 37.06s, legacy and migration green. Title, worker control, investor control, treasury equity, payout and creditor caps, independent reconciliation and private transition checkpoint replay. Synthetic worker-governed cooperatives retain legal private titles; public equity assigned at genesis only. 39/50 closed. H5 next: source-bound matched governance research. Main and qualified v0.2 RC protected.
