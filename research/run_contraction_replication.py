@@ -14,8 +14,17 @@ ROOT=Path(__file__).resolve().parents[1]
 
 def compare(config, archive_cell):
     old=json.loads(gzip.decompress(archive_cell.read_bytes()))
-    if old["config_sha256"]!=sha(config.to_dict()):
-        raise ValueError("historical configuration does not match reconstructed configuration")
+    projected=config.to_dict()
+    omitted=[]
+    if config.name=="control":
+        # The demand archive predates the two price-rule fields. The old
+        # model is inspectable at ba54ff516c4d90616a6e54d3594537c10c99f108.
+        if projected["price_update_rule"]!="inventory" or projected["price_affordability_floor"]!=0.25:
+            raise ValueError("non-historical price settings")
+        omitted=["price_update_rule","price_affordability_floor"]
+        for key in omitted: del projected[key]
+    if old["config_sha256"]!=sha(projected):
+        raise ValueError("historical configuration does not match explicit schema projection")
     sim=Simulation(config)
     differences=[]
     rows=[]
@@ -30,7 +39,7 @@ def compare(config, archive_cell):
         rows.append(dict(row,loan_stock_cents=metrics["firm_loan_liabilities_cents"],
                          inequality=metrics["disposable_income_gini"]))
     return dict(seed=config.seed,arm=config.name,population=config.population,
-        config_sha256=old["config_sha256"],archive_source=old["source_sha256"],
+        config_sha256=old["config_sha256"],current_config_sha256=sha(config.to_dict()),schema_projection_omitted=omitted,archive_source=old["source_sha256"],
         archive_cell_sha256=hashlib.sha256(archive_cell.read_bytes()).hexdigest(),
         compared_cells=sum(len(p) for p in old["periods"]),differences=differences,
         old_end_rng=old.get("end_rng_state_sha256",old.get("end_rng_sha256")),
