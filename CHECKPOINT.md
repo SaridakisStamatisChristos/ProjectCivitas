@@ -1,3 +1,9 @@
+# I2 CLOSED — next I3
+
+Exact source 50efca1b52dcfe0b4a2acc0e6b49effb1d5ef165; scoped regression 47652706426: 489 passed in 39.40s, legacy and migration green. Repaired historical research prerequisite validation, preserved all tests. 42/50 closed. I3 next: bounded diffusion, licensing, adoption costs, learning and prospective activation. Main and qualified v0.2 RC protected.
+
+---
+
 # I2 REPAIR — exact-head requalification pending
 
 Initial scoped run 47652501651: 486 passed, 3 failed due to set/dict comparison in new historical research validator. Corrected prerequisite comparison against knowledge keys; all tests retained. 41/50 closed. I2 remains implemented pending green requalification. No merge.
