@@ -1,0 +1,33 @@
+name: CIVITAS frozen economy 1000-period qualification
+on:
+  push:
+    branches: [experiment/treasury-distribution]
+    paths:
+      - 'research/qualify_incremental_1000.py'
+      - '.github/workflows/qualify-incremental-1000.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.ref == 'refs/heads/experiment/treasury-distribution'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 101, 102, 201, 202, 203]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e .
+      - run: python -m research.qualify_incremental_1000 --seed ${{ matrix.seed }} --output results/qualification-${{ matrix.seed }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: incremental-1000-${{ matrix.seed }}-${{ github.sha }}
+          path: results/
