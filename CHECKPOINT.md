@@ -1,3 +1,9 @@
+# H1 CLOSED — next H2
+
+Exact source 407bb15890010d37b9b8cb33cd9cf8b946b3adc1; scoped Actions 47638366980: 447 passed in 63.62s, regression, legacy and migration green; artifact 15982564619. 36/50 closed. Next H2 configurable plurality, majority/runoff and proportional allocation, eligible synthetic ballots, ties, abstentions, independent election replay. Main and qualified v0.2 RC protected.
+
+---
+
 # H1 IMPLEMENTED — scoped qualification pending
 
 Institutional contracts, authorization, charter lifecycle, bounded policy schema, checkpoint format 15 and independent authorization audit implemented. Next verify exact commit and then H2. A–G 35/50 closed. Main and qualified v0.2 RC branch remain protected.
