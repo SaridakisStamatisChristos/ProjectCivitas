@@ -41,6 +41,7 @@ class Period:
     demographic_transactions: list[dict] = field(default_factory=list)
     education_transactions: list[dict] = field(default_factory=list)
     migration_transactions: list[dict] = field(default_factory=list)
+    service_transactions: list[dict] = field(default_factory=list)
 
 
 class Simulation:
@@ -197,7 +198,17 @@ class Simulation:
                 opening=deepcopy(state)
                 education=educate(state,self.scenario)
                 audit_education(opening,state,education,self.scenario)
+            services=[]
+            if self.scenario.public_services is not None:
+                from civitas.public_services import advance as serve,audit as audit_services
+                opening=deepcopy(state)
+                services=serve(state,self.scenario)
+                audit_services(opening,state,services,self.scenario)
             period=self._step()
+            if self.scenario.public_services is not None:
+                from civitas.public_services import metrics as service_metrics
+                period.service_transactions=services
+                period.metrics.update(service_metrics(services,self.scenario))
             if self.scenario.geography is not None:
                 from civitas.geography import counts
                 period.migration_transactions=migrations

@@ -382,6 +382,10 @@ def save_run(directory: str | Path, scenario: Scenario, periods: list,
     with (target / "journals.jsonl").open("w", encoding="utf-8") as f:
         for p in periods:
             f.write(canonical_json({"step": p.metrics["step"], "entries": p.journal}) + "\n")
+    if scenario.public_services is not None:
+        with (target/'service_transactions.jsonl').open('w',encoding='utf-8') as f:
+            for period in periods:
+                for event in period.service_transactions:f.write(canonical_json({'step':period.metrics['step'],**event})+'\n')
     if scenario.geography is not None:
         with (target/'migration_transactions.jsonl').open('w',encoding='utf-8') as f:
             for period in periods:

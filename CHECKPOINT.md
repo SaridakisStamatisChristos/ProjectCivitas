@@ -1,3 +1,9 @@
+# G4 implemented — verification pending
+
+Housing occupancy/rent, bounded regional education/health/service access, appropriations, supplier cash and physical-resource settlement, separate independent replay and metrics/export integrated. Next verify scoped CI, repair then G5 research closure. 33/50 closed; protected refs unchanged.
+
+---
+
 # G3 CLOSED — next G4
 
 Exact source 71eb06bd59da2b2a7639e710f34ab112cc401bd0; scoped Actions 47636942023: 432 passed, legacy and checkpoint compatibility green. 33/50 closed. Next G4 housing occupancy and finite funded public services with independent cash/resource replay. Main and qualified F5 branch remain protected.
