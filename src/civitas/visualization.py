@@ -43,7 +43,7 @@ SCALAR_UNITS = {
     "households": "household count",
     "pending_shipments": "shipment count",
 }
-TYPED_FIELDS = {"production_by_sector","consumption_by_sector","intermediate_inputs_used",
+TYPED_FIELDS = {"population_by_region","production_by_sector","consumption_by_sector","intermediate_inputs_used",
                 "environment_stocks","environment_extracted","environment_regenerated",
                 "environment_emitted","environment_sunk","commodity_opening_balances",
                 "commodity_closing_balances","input_waste_cumulative"}
@@ -61,6 +61,9 @@ def metric_unit(c: Scenario, metric: str) -> str:
     if sep:
         if not key or field not in TYPED_FIELDS:
             raise ValueError("unsupported component metric")
+        if field=="population_by_region":
+            if c.geography is None or key not in {str(i) for i in range(c.market_regions)}:raise ValueError("unknown geography region")
+            return "living persons (model count)"
         if field in {"production_by_sector","consumption_by_sector"}:
             names=[s.name for s in c.sectors]
             if key not in names:
@@ -90,6 +93,9 @@ def metric_unit(c: Scenario, metric: str) -> str:
         return SCALAR_UNITS[field]
     if field in {'demography_children','demography_working_age','demography_older','demography_births','demography_deaths','education_completed','education_unfunded','education_capacity_denied'}:return 'persons or person-sessions (model count)'
     if field in {'demography_estates','demography_formations','demography_dissolutions'}:return 'household accounts (model count)'
+    if field=='migration_people':return 'persons moved / period'
+    if field=='migration_denied':return 'household move requests / period'
+    if field=='migration_resource_units':return commodity_unit(cat.resource)+' / period' if cat else 'model resource quanta / period'
     if field=='mean_living_skill':return 'dimensionless synthetic skill index'
     # Monetary fields use explicit suffix conventions in engine metrics.
     if field.endswith("_cents"):

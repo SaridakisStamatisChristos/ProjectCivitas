@@ -1,3 +1,9 @@
+# G3 implemented — verification pending
+
+Explicit region capacities, routes, funded and resource-constrained household movement, independent replay, region metrics/export and checkpoint validation added. Next inspect scoped CI, repair then close G3 and begin G4. 32/50 closed; protected refs unchanged.
+
+---
+
 # G2 CLOSED — next G3
 
 Exact source ff8ac82bdcddfb26cec2d83f09aa93a7f8ced51d; scoped Actions 47636559941: 424 passed; legacy and checkpoint compatibility green. 32/50 closed. Next G3 explicit spatial region capacities, migration rules and funded mobility, conserved identities, checkpoint replay. Main and qualified F5 branch remain protected.

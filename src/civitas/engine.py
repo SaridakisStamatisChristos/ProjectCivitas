@@ -40,6 +40,7 @@ class Period:
     fiscal_transactions: list[dict] = field(default_factory=list)
     demographic_transactions: list[dict] = field(default_factory=list)
     education_transactions: list[dict] = field(default_factory=list)
+    migration_transactions: list[dict] = field(default_factory=list)
 
 
 class Simulation:
@@ -146,6 +147,8 @@ class Simulation:
             regions=np.arange(h,dtype=np.int64)%c.market_regions
             if c.household_region_assignment=='balanced_shuffle' and c.market_regions>1:
                 np.random.default_rng(np.random.SeedSequence([c.seed,c.region_assignment_seed,20261113])).shuffle(regions)
+            if c.geography is not None and 'initial_regions' in c.geography:
+                regions=c.geography['initial_regions']
             state.demography=DemographicState.initial(state,c,regions)
             state.participation[:]=[p and -b>=c.demography.get('adult_age_years',18)*c.demography.get('periods_per_year',12) for p,b in zip(state.demography.labor_preferences,state.demography.birth_steps)]
         if c.life_course is not None:
@@ -180,6 +183,14 @@ class Simulation:
                 audit(before,state,events,self.scenario)
                 self.household_regions=np.asarray(state.demography.regions,dtype=np.int64)
                 self.agent_regions=self.household_regions[state.household_of_agent]
+            migrations=[]
+            if self.scenario.geography is not None:
+                from civitas.geography import advance as migrate,audit as audit_migration
+                opening=deepcopy(state)
+                migrations=migrate(state,self.scenario)
+                audit_migration(opening,state,migrations,self.scenario)
+                self.household_regions=np.asarray(state.demography.regions,dtype=np.int64)
+                self.agent_regions=self.household_regions[state.household_of_agent]
             education=[]
             if self.scenario.life_course is not None:
                 from civitas.life_course import advance as educate,audit as audit_education
@@ -187,6 +198,11 @@ class Simulation:
                 education=educate(state,self.scenario)
                 audit_education(opening,state,education,self.scenario)
             period=self._step()
+            if self.scenario.geography is not None:
+                from civitas.geography import counts
+                period.migration_transactions=migrations
+                _,pop=counts(state,self.scenario)
+                period.metrics.update(population_by_region={str(k):int(n) for k,n in enumerate(pop)},migration_people=sum(e['people'] for e in migrations if e['status']=='moved'),migration_denied=sum(e['status']!='moved' for e in migrations),migration_travel_cents=sum(e['cents'] for e in migrations),migration_resource_units=sum(e['resource_units'] for e in migrations))
             if self.scenario.life_course is not None:
                 period.education_transactions=education
                 period.metrics.update(education_completed=sum(e['status']=='completed' for e in education),education_unfunded=sum(e['status']=='unfunded' for e in education),education_capacity_denied=sum(e['status']=='capacity' for e in education),education_tuition_cents=sum(e['cents'] for e in education),mean_living_skill=float(state.skills[state.demography.alive()].mean()) if state.demography.alive().any() else None)

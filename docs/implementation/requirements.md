@@ -36,7 +36,7 @@ Source: CIVITAS Master Implementation Handoff v1.0, 2026-12-06. Baseline `77eed0
 | F5 | v0.2 candidate | CLOSED | v0.2.0rc1; 66519db; release branch, PR #1 | Release matrix 47634886572: 8×410 passed + Chromium; artifacts/migration in F5-qualification.md; no merge |
 | G1 | Population lifecycle | CLOSED | demography.py, demography_audit.py, engine/state/model, format 14; bank/fiscal eligibility | 8860ba1; scoped Actions 47636232966: 421 passed, legacy and migration green; synthetic scheduled lifecycle, estate-held claims and cash settlement |
 | G2 | Skills, education and needs | CLOSED | life_course.py, engine, education event stream, cohort needs, tests | ff8ac82; scoped Actions 47636559941: 424 passed, age/skills/needs, capacity/funding, replay and legacy green |
-| G3 | Spatial regions and migration | PARTIAL | model.py; docs/v02_region_information.md | No exact-head runtime result; Location/capacity/migration and transfer accounting |
+| G3 | Spatial regions and migration | IMPLEMENTED | geography.py, region capacity/routes, physical/cash migration ledger, plots, tests | Scoped verification pending |
 | G4 | Housing and public services | OPEN | No verified implementation | No exact-head runtime result; Capacity, title and resource/funding reconciliation |
 | G5 | Demographic research | OPEN | No verified implementation | No exact-head runtime result; Matched experiments, estate and demographic audits |
 | H1 | Institutional contract and rights | OPEN | No verified implementation | No exact-head runtime result; Versioned authority and effective dates |

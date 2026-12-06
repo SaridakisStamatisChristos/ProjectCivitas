@@ -237,6 +237,9 @@ class State:
             raise ValueError("agent household ID out of range")
         if self.demography is not None:
             self.demography.validate(self, scenario)
+        if scenario.geography is not None:
+            from civitas.geography import validate_state as validate_geography
+            validate_geography(self,scenario)
         if np.any(self.last_employment < -1) or np.any(self.last_employment >= nf):
             raise ValueError("employment firm ID out of range")
         if not np.isfinite(self.skills).all() or np.any(self.skills < 0) or np.any(self.skills > 100):
