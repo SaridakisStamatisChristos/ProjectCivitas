@@ -27,7 +27,7 @@ def registry(c):
     return {key(t):t for t in c.technology["techniques"]}
 
 def validate_config(raw,c):
-    if type(raw) is not dict or set(raw)-{"research","adoption"}!={"version","techniques","initially_known","releases"} or type(raw["version"]) is not int or raw["version"]!=1:
+    if type(raw) is not dict or set(raw)-{"research","adoption","deployment"}!={"version","techniques","initially_known","releases"} or type(raw["version"]) is not int or raw["version"]!=1:
         raise ValueError("invalid technology schema")
     techniques=raw["techniques"]
     if type(techniques) is not list or len(techniques)>MAX_TECHNIQUES:raise ValueError("technology registry capacity")
@@ -87,6 +87,9 @@ def validate_config(raw,c):
     if "adoption" in raw:
         from civitas.adoption import validate_config as validate_adoption
         validate_adoption(raw["adoption"],c,ids)
+    if "deployment" in raw:
+        from civitas.deployment import validate_config as validate_deployment
+        validate_deployment(raw["deployment"],c,ids)
 
 @dataclass
 class TechnologyState:

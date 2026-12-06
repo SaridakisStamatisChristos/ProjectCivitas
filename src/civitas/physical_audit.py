@@ -111,6 +111,15 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
     if scenario.production_network is not None:
         from civitas.production_network import ProductionNetwork
         network=ProductionNetwork.from_scenario(scenario)
+    from civitas.deployment import enabled as deployment_enabled,identity_technique,entry_allowed,recipe as select_recipe,resource_intensity
+    from civitas.research_projects import reservations
+    deployment=deployment_enabled(scenario)
+    if deployment:
+        period_ids=[closing.firm_registry.id_at_period(f,closing.step) for f in range(nf)]
+        if period_ids!=period.firm_period_ids:raise PhysicalAuditError("technology legal title differs from period identity")
+        profiles=[identity_technique(closing,scenario,i,closing.step-1) for i in period_ids]
+        _,research_capital=reservations(closing,closing.step-1)
+    else:profiles=[None]*nf;research_capital={}
     salvage=Counter()
     salvage_units=Counter()
     salvage_cash=Counter()
@@ -271,7 +280,14 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
             sec = f // scenario.firms_per_sector
             resource_units = _integer(event, "resource_units")
             basis = _integer(event, "basis_cents")
-            if resource_units != units * scenario.sectors[sec].resource_per_unit:
+            tech=profiles[f]
+            if deployment:
+                if not entry_allowed(scenario,f,tech):raise PhysicalAuditError("production before authorized sector entry")
+                if tech is not None and units>tech["capacity_units"]:raise PhysicalAuditError("adopted capacity exceeded")
+                if scenario.capital_enabled:
+                    available=capital[f]-research_capital.get(f,0)
+                    if units>max(0,available)*scenario.capital_output_per_unit or tech is not None and available<tech["capital_min_units"]:raise PhysicalAuditError("adopted capital feasibility violated")
+            if resource_units != units * resource_intensity(scenario,f,tech):
                 raise PhysicalAuditError("manufacturing resource intensity differs from scenario")
             if resource_units > resource:
                 raise PhysicalAuditError("manufacture consumes nonexistent resource")
@@ -406,7 +422,7 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
         required=Counter()
         for f in range(nf):
             output=manufactured_units.get(f,0)
-            recipe=network.recipes[f//scenario.firms_per_sector]
+            recipe=select_recipe(scenario,network,f,profiles[f])
             if output>recipe.capacity_units:
                 raise PhysicalAuditError("output exceeds recipe capacity")
             for inp in recipe.inputs:

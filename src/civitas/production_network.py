@@ -89,13 +89,16 @@ class ProductionNetwork:
         environment=EnvironmentalContract.from_scenario(c) if 'environment' in raw else None
         return cls(catalog,tuple(recipes[x] for x in catalog.sector_outputs),logistics,environment)
 
-    def forecasts(self,c:Scenario,households:int)->list[int]:
+    def forecasts(self,c:Scenario,households:int,state=None)->list[int]:
         """Bounded planning forecast, not guaranteed sales or demand creation.
 
         Start with exogenous household requests. Back-propagate anticipated
         downstream orders for at most number-of-sectors rounds, clamped to
         each sector's total physical capacity (also for cycles).
         """
+        if state is not None:
+            from civitas.deployment import enabled,forecast
+            if enabled(c):return forecast(state,c,self,households)
         nf=c.firms_per_sector
         base=[int(np.ceil(households*s.demand_probability)) for s in c.sectors]
         targets=[min(v,r.capacity_units*nf) for v,r in zip(base,self.recipes)]
@@ -126,8 +129,9 @@ class Procurement:
 
 def _plan(state:State,c:Scenario,network:ProductionNetwork,buyer:int,output:int):
     """Pure purchase feasibility and cheapest-first allocations at current stock."""
-    recipe=network.recipes[buyer//c.firms_per_sector]
-    budget=int(state.firm_cash[buyer])-output*c.sectors[buyer//c.firms_per_sector].resource_per_unit*c.resource_extraction_fee_cents_per_unit
+    from civitas.deployment import slot_technique,recipe as select_recipe,resource_intensity
+    tech=slot_technique(state,c,buyer);recipe=select_recipe(c,network,buyer,tech)
+    budget=int(state.firm_cash[buyer])-output*resource_intensity(c,buyer,tech)*c.resource_extraction_fee_cents_per_unit
     if budget<0:return None
     plan=[]
     for inp in recipe.inputs:

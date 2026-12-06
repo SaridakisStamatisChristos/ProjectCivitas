@@ -1,3 +1,9 @@
+# I4 IMPLEMENTED — exact-head qualification pending
+
+Per-legal-firm technology deployment, bounded recipes/input forecasts, skills, capital services, resource/fee accounting, independent physical audit, predeclared sector entry and combined employment/income metrics. Analytical fixed demand, capital and input tests. 43/50 closed. Qualify I4 before I5. No merge.
+
+---
+
 # I3 CLOSED — next I4
 
 Exact source 9f743d18a43049d1cab0c8a1453f57a6a8b10196; scoped regression 47653161720: 497 passed in 63.58s, legacy and migration green. Paid training and licensing, knowledge access, delayed compatibility and exact restart verified. 43/50 closed. I4 next: opt-in productive deployment, per-firm recipes, labor and capital constraints, resource/physical audit, predeclared sector entry. Main and qualified v0.2 RC protected.

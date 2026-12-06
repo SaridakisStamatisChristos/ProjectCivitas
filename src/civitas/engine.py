@@ -346,7 +346,7 @@ class Simulation:
         from civitas.production_network import ProductionNetwork, Procurement, procure
         network=ProductionNetwork.from_scenario(c) if c.production_network is not None else None
         procurement=Procurement.empty(nf,ns)
-        network_forecast=network.forecasts(c,active_H) if network else None
+        network_forecast=network.forecasts(c,active_H,s) if network else None
         s.journal = {}
         s.transaction_events = []
         s.noncash_events = []
@@ -461,6 +461,9 @@ class Simulation:
         from civitas.adoption import training_workers
         learning_workers=training_workers(s,s.step)
         if research_workers or learning_workers:candidate[sorted(research_workers|learning_workers)]=False
+        from civitas.deployment import enabled as deployment_enabled,slot_technique,entry_allowed,recipe as select_recipe,resource_intensity,labor_multiplier,audit_output
+        tech_profiles=[slot_technique(s,c,f) for f in range(nf)] if deployment_enabled(c) else [None]*nf
+        if deployment_enabled(c) and network is not None:network_forecast=network.forecasts(c,active_H,s)
         desired_output = np.zeros(nf, dtype=np.int64)
         labor_potential = np.zeros(nf, dtype=np.int64)
         for offset in range(nf):
@@ -469,6 +472,8 @@ class Simulation:
             sector = c.sectors[sec]
             if not bool(s.firm_active[f]):
                 continue
+            tech=tech_profiles[f]
+            if not entry_allowed(c,f,tech):continue
             expected = expected_sales(
                 rule=c.hiring_expectation_rule, period=s.step,
                 sector_household_demand=expected_demand[sec] / nfirm_sector,
@@ -483,13 +488,16 @@ class Simulation:
             target = math.ceil(expected * (1 + c.output_inventory_buffer))
             need = max(0, target - int(s.inventory[f]))
             if network is not None:
-                need=min(need,network.recipes[sec].capacity_units)
+                need=min(need,select_recipe(c,network,f,tech).capacity_units)
+            elif tech is not None:need=min(need,tech["capacity_units"])
             desired_output[f] = need
             if c.capital_enabled:
-                need = min(need, max(0,int(s.firm_capital[f])-research_capital.get(f,0)) * c.capital_output_per_unit)
+                cap=max(0,int(s.firm_capital[f])-research_capital.get(f,0))
+                if tech is not None and cap<tech["capital_min_units"]:continue
+                need = min(need, cap * c.capital_output_per_unit)
             if not need:
                 continue
-            expected_units_per_worker = sector.productivity * (1 + automation)
+            expected_units_per_worker = labor_multiplier(c,f,tech,automation)
             worker_count = min(exact_sum(candidate),
                                math.ceil(need / expected_units_per_worker),
                                int(s.firm_cash[f]) // sector.wage_cents if sector.wage_cents else exact_sum(candidate))
@@ -498,6 +506,7 @@ class Simulation:
             available = np.flatnonzero(candidate)
             if c.restrict_labor_hiring:
                 available = available[self.agent_regions[available] == self.firm_regions[f]]
+            if tech is not None:available=available[s.skills[available,sec]*10000>=tech["skill_floor_bps"]]
             ranked = available[np.argsort(-s.skills[available, sec], kind="stable")]
             selected = ranked[:worker_count]
             candidate[selected] = False
@@ -515,12 +524,12 @@ class Simulation:
 
         # Resource scarcity: proportional preliminary shares, followed by stable
         # rotating residual allocation. No firm can extract more than exists.
-        resource_cost = np.array([q.resource_per_unit for q in c.sectors for _ in range(nfirm_sector)], dtype=np.int64)
+        resource_cost = np.array([resource_intensity(c,f,tech_profiles[f]) for f in range(nf)], dtype=np.int64)
         if c.resource_extraction_fee_cents_per_unit:
             for f in range(nf):
                 fee_per_good = (int(resource_cost[f]) *
                                 c.resource_extraction_fee_cents_per_unit)
-                labor_potential[f] = min(int(labor_potential[f]),
+                if fee_per_good:labor_potential[f] = min(int(labor_potential[f]),
                                          int(s.firm_cash[f]) // fee_per_good)
         requested = exact_dot(labor_potential, resource_cost)
         if requested <= s.resource:
@@ -531,6 +540,7 @@ class Simulation:
                 production[:] = [int(x) * s.resource // requested for x in labor_potential]
             else:
                 production[:] = np.floor(labor_potential * ratio).astype(np.int64)
+            production[resource_cost==0]=labor_potential[resource_cost==0]
             remaining = s.resource - exact_dot(production, resource_cost)
             if remaining < 0:
                 raise AssertionError("preliminary resource allocation exceeds available stock")
@@ -556,6 +566,7 @@ class Simulation:
         if network is not None and network.environment is not None:
             from civitas.environment import finalize_environment
             finalize_environment(s,c,network.environment,production)
+        audit_output(s,c,production,automation)
         used_resource = exact_dot(production, resource_cost)
         s.resource -= used_resource
         s.cumulative_resource_extracted = checked_i64(s.cumulative_resource_extracted + used_resource, nonnegative=True, label="cumulative_resource_extracted")
@@ -1169,6 +1180,17 @@ class Simulation:
         if s.firm_registry is not None:
             metrics['legal_firms_created_total'] = len(s.firm_registry.records)
             metrics['legal_firms_closed_total'] = sum(r.closed_step is not None for r in s.firm_registry.records)
+        if deployment_enabled(c):
+            paid=np.zeros(H,dtype=object)
+            for row in (s.technology.research or {}).values():
+                if row["at_step"]==s.step-1:
+                    for p in row["payments"]:paid[p["household"]]+=p["cents"]
+            for row in s.technology.adoption.values():
+                if row["at_step"]==s.step-1:
+                    for p in row["payments"]:paid[p["household"]]+=p["cents"]
+            all_income=disposable_income+paid
+            all_employed=employee_count+len(research_workers|learning_workers)
+            metrics.update(technology_deployed_firms=sum(t is not None for t in tech_profiles),technology_deployed_output_units=sum(int(production[f]) for f,t in enumerate(tech_profiles) if t is not None),technology_total_employed=all_employed,technology_total_employment_rate=all_employed/workforce_count if workforce_count else None,technology_total_labor_income_cents=exact_sum(wages)+sum(paid),technology_disposable_income_total_cents=exact_sum(all_income),technology_disposable_income_gini=gini(all_income[active_ids]))
         if network is not None:
             metrics.update({"intermediate_purchases_cents":exact_sum(procurement.purchases),
                 "intermediate_seller_cogs_cents":exact_sum(procurement.cogs),

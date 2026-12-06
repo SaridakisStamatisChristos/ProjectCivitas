@@ -141,8 +141,9 @@ def procure_buffered(state,c,network,production,flows):
     for offset in range(nf):
         f=(state.step+offset)%nf;target=int(production[f])
         if not target:continue
-        sec=f//c.firms_per_sector;recipe=network.recipes[sec]
-        budget=max(0,int(state.firm_cash[f])-target*c.sectors[sec].resource_per_unit*c.resource_extraction_fee_cents_per_unit)
+        from civitas.deployment import slot_technique,recipe as select_recipe,resource_intensity
+        tech=slot_technique(state,c,f);recipe=select_recipe(c,network,f,tech)
+        budget=max(0,int(state.firm_cash[f])-target*resource_intensity(c,f,tech)*c.resource_extraction_fee_cents_per_unit)
         for inp in recipe.inputs:
             k=network.catalog.sector_outputs.index(inp.commodity)
             owned=l.stock[f][k]+l.pending(f,k)
