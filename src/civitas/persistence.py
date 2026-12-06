@@ -1,6 +1,6 @@
 """Portable checkpoints, recorded metrics, and SQLite experiment metadata."""
 from __future__ import annotations
-from contextlib import contextmanager
+from contextlib import contextmanager, closing
 import csv
 import math
 import os
@@ -423,7 +423,7 @@ def save_run(directory: str | Path, scenario: Scenario, periods: list,
         "caveat": "Artificial model outcomes, not real-world predictions. Wall time is nondeterministic.",
     }
     (target / "metadata.json").write_text(json.dumps(meta, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-    with sqlite3.connect(target / "experiments.sqlite3") as db:
+    with closing(sqlite3.connect(target / "experiments.sqlite3")) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS runs (run_id INTEGER PRIMARY KEY, scenario TEXT NOT NULL, seed INTEGER NOT NULL, config_sha256 TEXT NOT NULL, model_version TEXT NOT NULL, steps INTEGER NOT NULL, elapsed_seconds REAL NOT NULL, metadata_json TEXT NOT NULL)")
         db.execute("INSERT INTO runs (scenario,seed,config_sha256,model_version,steps,elapsed_seconds,metadata_json) VALUES (?,?,?,?,?,?,?)",
                    (scenario.name, seed, config_digest(scenario), __version__, len(rows), elapsed_seconds, canonical_json(meta)))

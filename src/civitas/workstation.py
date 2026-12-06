@@ -128,7 +128,7 @@ class JobStore:
             count=len(self._segments(p))
             if count>m["steps"]:raise ValueError("unexpected extra periods")
             status=control["status"]
-            if count==m["steps"]:status="complete"
+            if count==m["steps"] and self.active!=job_id:status="complete"
             elif status=="running" and self.active!=job_id:status="interrupted"
             return dict(id=job_id,name=m["scenario"]["name"],config_sha256=m["config_sha256"],
                         completed=count,steps=m["steps"],status=status,message=control["message"],
@@ -164,7 +164,7 @@ class JobStore:
 
     def inspect(self,job_id:str)->dict:
         m,rows,_=self._chain(job_id)
-        return dict(job=m,status=self.status(job_id),observations=rows,
+        return dict(job=m,status=self.status(job_id),observations=rows,observed_through=len(rows),
                     limitation="Historical source mismatch prevents executable recovery.")
 
     def report(self,job_ids:list[str],metric:str)->dict:
@@ -217,10 +217,11 @@ class JobStore:
             with self.guard:
                 status="complete" if len(self._segments(p))==m["steps"] else self.stop_status
                 self._control(p,status)
+                self.active=None
         except Exception as exc:
-            with self.guard:self._control(p,"failed",f"{type(exc).__name__}: {exc}")
-        finally:
-            with self.guard:self.active=None
+            with self.guard:
+                try:self._control(p,"failed",f"{type(exc).__name__}: {exc}")
+                finally:self.active=None
 
 class LocalServer(ThreadingHTTPServer):
     daemon_threads=True
@@ -296,7 +297,14 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("JSON request required")
             size=int(self.headers.get("Content-Length","0"))
             if not 0<size<=MAX_BODY:raise ValueError("invalid request size")
-            body=json.loads(self.rfile.read(size),parse_constant=lambda x: (_ for _ in ()).throw(ValueError("nonfinite JSON")))
+            def unique(pairs):
+                result={}
+                for key,value in pairs:
+                    if key in result:raise ValueError("duplicate JSON key")
+                    result[key]=value
+                return result
+            body=json.loads(self.rfile.read(size),object_pairs_hook=unique,
+                            parse_constant=lambda x: (_ for _ in ()).throw(ValueError("nonfinite JSON")))
             store=self.server.store
             if self.path=="/api/validate":
                 return self._json(sdk.validate_scenario(body).to_dict())

@@ -1,3 +1,10 @@
+# F3 Windows repair candidate
+
+- Prior candidate `008f2cb3c6a6e314f115d91c61d9ece42c60c8c9`: portable 47632867248 Ubuntu green, Windows 1 failed / 31 passed (pause returned failed; worker diagnostic absent). Root cause not yet proven. Concrete risk: sqlite context manager commits but does not close the connection; Windows may reject run-directory rename while a connection remains open. Explicit close added. Also synchronize terminal worker status and active ownership, reject duplicate HTTP JSON keys, surface worker diagnostics in test failures.
+- Next: verify scoped and native CI on repaired candidate. If failure persists inspect actual reported error, then repair. F3 remains IMPLEMENTED, not closed.
+
+---
+
 # F3 implementation candidate — awaiting scoped and native UI checks
 
 - Parent `6ae618727c875a2439dac886fc74bda933dbf6f6`; A1–F2 closed (27/50), latest qualified executable source `81bbd69100b7e76c77cbe4f84ef2c9ca097e4502`.

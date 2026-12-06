@@ -25,6 +25,7 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install '.[test,plot]'
       - run: python -c "import civitas, numpy, platform; print(platform.platform(), numpy.__version__)"
+      # Re-run the scoped native workstation checks on portability fixes.
       - run: python -m pytest -q tests/test_checkpoint_safety.py tests/test_numeric_transaction_safety.py tests/test_large_rate_boundaries.py tests/test_workstation.py
       - run: civitas --help
       - run: civitas run --scenario scenarios/market.json --steps 2 --output portable-output/fresh

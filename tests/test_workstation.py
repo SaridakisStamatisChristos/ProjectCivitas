@@ -31,7 +31,7 @@ def test_period_recovery_and_exact_trajectory(tmp_path,monkeypatch):
     with JobStore(path) as store:
         assert store.status(job)["completed"]==1
         store.start(job)
-        assert wait(store,job)["status"]=="complete"
+        assert (completed:=wait(store,job))["status"]=="complete", completed
         rows=store.inspect(job)["observations"]
         assert [x["step"] for x in rows]==[1,2,3]
         sdk.run(cfg,tmp_path/"reference")
@@ -54,10 +54,11 @@ def test_pause_cancel_at_period_boundary(tmp_path,monkeypatch):
         job=store.create(cfg);store.start(job)
         assert began.wait(5)
         store.request_stop(job,"paused");release.set()
-        assert wait(store,job)["status"]=="paused"
+        stopped=wait(store,job)
+        assert stopped["status"]=="paused", stopped
         assert store.status(job)["completed"]==1
         store.start(job)
-        assert wait(store,job)["status"]=="complete"
+        assert (completed:=wait(store,job))["status"]=="complete", completed
 
 def test_loopback_http_create_run_inspect_compare_export(tmp_path):
     with JobStore(tmp_path) as store, LocalServer(store) as server:
@@ -81,7 +82,7 @@ def test_loopback_http_create_run_inspect_compare_export(tmp_path):
             for _ in range(2):
                 job=obj("/api/create",c)["id"];jobs.append(job)
                 obj("/api/control",{"id":job,"action":"start"})
-                assert wait(store,job)["status"]=="complete"
+                assert (completed:=wait(store,job))["status"]=="complete", completed
                 assert len(obj("/api/detail?id="+job)["observations"])==2
             q="/api/report?id="+jobs[0]+"&other="+jobs[1]+"&metric=production_units"
             assert len(obj(q)["series"])==2
