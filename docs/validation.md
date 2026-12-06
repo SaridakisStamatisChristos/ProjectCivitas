@@ -48,3 +48,14 @@ The matched-market runner uses a copy of the exact same initial full simulation 
 The development branch now includes a historical-cost per-firm equation tested for each period, plus controlled 10,000-agent density experiments. The recorded `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=src:. python -m pytest -q` command passed 109 tests in Python 3.13.5, NumPy 2.3.5, pytest 9.0.2. The density replication included 64 simulations / 1,536 checked periods, and the cost-enabled rule comparison included 16 simulations / 384 checked periods. Both retain raw period data. One 30-seed cost comparison exceeded execution capacity before a complete dataset was produced and is not counted. Precise cost-basis functionality and limitations are in `docs/v02_cost_basis_accounting.md`.
 
 All current initial-stock and basis values are signed-int64 NumPy values with explicit checks on some input sizes and transfer/basis credits. Exhaustive overflow safety for all extreme economic multiplications/aggregations remains **unverified**; do not claim unrestricted numerical robustness. Book-equity reconciliation is a software invariant for the modeled accounts, not independent confirmation of economic realism.
+
+## Campaign E calibration pathway
+
+The historical observations above retain their original scope. The current
+[offline calibration interface](implementation/calibration.md) provides bounded
+candidate grids, separate training and hold-out seeds/targets, explicit model
+observable units, user-declared source/license/mapping and data checksum, and
+transparent objective, candidate failures and tie diagnostics. Its synthetic
+example checks implementation and same-model recovery; empirical validation
+remains unclaimed. See the [requirements register](implementation/requirements.md)
+for source-bound test and research evidence.
