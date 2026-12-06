@@ -1,3 +1,9 @@
+# G2 CLOSED — next G3
+
+Exact source ff8ac82bdcddfb26cec2d83f09aa93a7f8ced51d; scoped Actions 47636559941: 424 passed; legacy and checkpoint compatibility green. 32/50 closed. Next G3 explicit spatial region capacities, migration rules and funded mobility, conserved identities, checkpoint replay. Main and qualified F5 branch remain protected.
+
+---
+
 # G2 implemented — verification pending
 
 Life-course age/retirement eligibility, cohort needs, capacity-limited funded training, skill/time accounting, independent replay and event export added. Next inspect scoped regression, repair failures, close G2 then G3. 31/50 closed; no merge.

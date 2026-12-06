@@ -1,3 +1,5 @@
 # G2 synthetic lifecycle and education
 
 Optional life_course version 1 requires demography. Retirement age is configurable; child/adult/older needs multipliers are per sector, synthetic basis points averaged over living household members, with one attempted purchase per household/sector/period as in the economic model. Education sessions specify step, person, sector. Deterministic ascending person allocation consumes a finite seat and one period of labor eligibility; tuition is a conserved household-to-treasury payment. Unfunded, invalid or capacity-denied sessions consume no seat or money. Completed training adds a bounded skill increment, available for later work; no claim to empirical human capital estimation. Education has a separate independent replay and JSONL event ledger. The physical education input/service model is deferred to G4. Skills persist in the existing checkpoint matrix. Disabled mode preserves the baseline.
+
+Qualified at ff8ac82bdcddfb26cec2d83f09aa93a7f8ced51d; scoped Actions 47636559941, 424 tests passed; age and need controls, funded/denied sessions, independent replay and checkpoint compatibility.
