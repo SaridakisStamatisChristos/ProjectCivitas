@@ -13,9 +13,9 @@ def main():
     root.mkdir(parents=True,exist_ok=True)
     plan=default_society_plan(mode="configured",population=48,seed=101)
     world=root/"world";write_world(world,plan);verify_world(world)
-    c,_,_=checkpoint_load(world/"checkpoint.npz")
+    c,_,_=checkpoint_load(world/"initial_checkpoint.npz")
     full,first,second=(root/x for x in ("full","first","second"))
-    sdk.run(c,full,steps=12);sdk.run(c,first,steps=5);sdk.resume(first/"checkpoint.npz",second,steps=7)
+    sdk.resume(world/"initial_checkpoint.npz",full,steps=12);sdk.resume(world/"initial_checkpoint.npz",first,steps=5);sdk.resume(first/"checkpoint.npz",second,steps=7)
     for path in (full,first,second):assert sdk.audit_run(path)["exact_replay"]
     records=sdk.inspect_run(full)["observations"]
     assert records==sdk.inspect_run(first)["observations"]+sdk.inspect_run(second)["observations"]

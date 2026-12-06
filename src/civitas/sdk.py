@@ -159,10 +159,20 @@ def audit_run(directory: str | Path) -> dict[str, Any]:
             or digest(_checkpoint_content(root/"opening.npz")) != m["opening_sha256"]):
         raise ValueError("opening state mismatch")
     sim = Simulation(c,state=state,rng_state=rng)
+    periods=[]
     for expected in record["observations"]:
-        if canonical(observe(sim,sim.step().metrics)) != canonical(expected):
+        period=sim.step();periods.append(period)
+        if canonical(observe(sim,period.metrics)) != canonical(expected):
             raise ValueError("replay discrepancy at period "+str(expected["step"]))
     with tempfile.TemporaryDirectory() as tmp:
+        replay_root=Path(tmp)/"events"
+        save_run(replay_root,c,periods,seed=c.seed,elapsed_seconds=0.0,initial_step=m["initial_step"])
+        expected_logs={p.name for p in replay_root.glob("*.jsonl")}
+        if expected_logs!={name for name in m["files"] if name.endswith(".jsonl")}:
+            raise ValueError("replay event stream set mismatch")
+        for name in sorted(expected_logs):
+            if (replay_root/name).read_text(encoding="utf-8")!=(root/name).read_text(encoding="utf-8"):
+                raise ValueError("replay event stream mismatch: "+name)
         path=Path(tmp)/"end.npz"
         checkpoint_save(path,c,sim.state,sim.rng.bit_generator.state)
         if _checkpoint_content(path) != _checkpoint_content(root/"checkpoint.npz"):

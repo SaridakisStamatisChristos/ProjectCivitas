@@ -63,3 +63,15 @@ def test_zero_period_and_undefined_observation(tmp_path):
     root=tmp_path/"no-labor"
     sdk.run(c,root)
     assert sdk.inspect_run(root)["observations"][0]["unemployment_rate"] is None
+
+
+def test_resealed_event_log_rejected_by_exact_replay(tmp_path):
+    from civitas.experiments import atomic_json,read_json,sealed,unseal
+    path=tmp_path/"run";sdk.run(Scenario(name="event-integrity",population=20,steps=2),path)
+    manifest=unseal(read_json(path/"run-manifest.json"))
+    log=path/"journals.jsonl";log.write_text('{}\n',encoding="utf-8")
+    manifest["files"][log.name]=sdk._file_hash(log)
+    atomic_json(path/"run-manifest.json",sealed(manifest))
+    assert sdk.inspect_run(path)["current_runtime_matches"]
+    with pytest.raises(ValueError,match="replay event stream mismatch"):
+        sdk.audit_run(path)
