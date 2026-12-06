@@ -1,3 +1,10 @@
+# F5 native repair — explicit UTF-8 test decoding
+
+- Initial full release run [47634496785](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47634496785) on d477d63: actual installed Chromium passed. Windows 3.11 failed test_real_run_figures_and_exports because Path.read_text default ANSI decoding misread the UTF-8 middle-dot in exported JSON. Explicit UTF-8 in visualization tests; no engine/export algorithm change. Add visualization to portable checks.
+- Next: verify scoped and native portable checks, then fast-forward RC branch to repaired exact SHA and reopen PR #1 for necessary full requalification. Preserve initial candidate SHA and failure evidence. G1 remains dependent on F5; no merge.
+
+---
+
 # F5 release qualification running — do not start G1 until green
 
 - Exact candidate `d477d63d7a726e8536792bdf4ca6cf106cdffc4d`: scoped [47634358148](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47634358148), 410 passed, legacy and real previous-source format 3–13 migration passed. Artifact 15980898459.

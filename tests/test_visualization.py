@@ -15,12 +15,12 @@ def test_real_run_figures_and_exports(tmp_path):
     sdk.run(c,root)
     report=viz.from_runs([root],"unemployment_rate")
     assert all(p["mean"] is None and p["missing"]==1 for p in report["series"][0]["points"])
-    assert viz.render(report,tmp_path/"undefined.svg").read_text().find("No defined observations")>=0 or (tmp_path/"undefined.svg").stat().st_size>1000
+    assert viz.render(report,tmp_path/"undefined.svg").read_text(encoding="utf-8").find("No defined observations")>=0 or (tmp_path/"undefined.svg").stat().st_size>1000
     production=viz.from_runs([root],"production_units")
     assert production["series"][0]["points"][0]["mean"]==0
     assert viz.render(production,tmp_path/"production.png").read_bytes()[:8]==b"\x89PNG\r\n\x1a\n"
-    assert json.loads(viz.export_data(production,tmp_path/"plot.json").read_text())==production
-    assert "model output" in viz.export_data(production,tmp_path/"plot.csv").read_text()
+    assert json.loads(viz.export_data(production,tmp_path/"plot.json").read_text(encoding="utf-8"))==production
+    assert "model output" in viz.export_data(production,tmp_path/"plot.csv").read_text(encoding="utf-8")
     assert main(["plot","--run",str(root),"--metric","production_units","--output",str(tmp_path/"cli.svg")])==0
 
 def test_suite_uncertainty_uses_observed_seeds(tmp_path):
