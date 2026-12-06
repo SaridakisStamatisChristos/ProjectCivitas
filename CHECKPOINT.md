@@ -1,3 +1,9 @@
+# J2 IMPLEMENTED — exact-head qualification pending
+
+Configured/randomized/hybrid coherent society bundles, resolved choice hashes, integrated default CLI, acyclic phase contract and actual event digests, v1 compatibility, all-module exact restart tests. 46/50 closed. Qualify J2 before J3. No merge.
+
+---
+
 # J1 CLOSED — next J2
 
 Exact source 7b88b1bc2e37a181c1ae159d6776d91a0318f539; scoped regression 47654835630: 510 passed in 64.65s, legacy and migration green. Graph identities, death/migration, bounded changes, actual peer quotes, independent replay, disabled parity and 10000-person topology verified. 46/50 closed. J2 next: integrated genesis v2 bundles, explicit event DAG and typed phase records, exact world replay. Main and qualified v0.2 RC protected.

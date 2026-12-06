@@ -130,8 +130,8 @@ def validate_spec(spec: Any, *, field: str, scenario_field: bool = False) -> Non
 def validate_resolved(genesis: Any, scenario: Scenario) -> None:
     if genesis is None:
         return
-    d = _obj(genesis, "world_genesis", {"schema_version", "mode", "seed", "initialization", "plan_sha256"})
-    if d.get("schema_version") != 1 or d.get("mode") not in MODES:
+    d = _obj(genesis, "world_genesis", {"schema_version", "mode", "seed", "initialization", "plan_sha256","society_choice"})
+    if d.get("schema_version") not in (1,2) or d.get("mode") not in MODES:
         raise ValueError("unsupported World Genesis version or mode")
     _nonnegative_int(d.get("seed"), "world_genesis.seed")
     digest = d.get("plan_sha256")
@@ -142,6 +142,10 @@ def validate_resolved(genesis: Any, scenario: Scenario) -> None:
         raise ValueError("configured worlds cannot use stochastic initial distributions")
     for field, spec in config.items():
         validate_spec(spec, field=field)
+    if d["schema_version"]==2:
+        from civitas.society_genesis import validate_choice
+        validate_choice(d.get("society_choice"),scenario)
+    elif "society_choice" in d:raise ValueError("v1 genesis cannot contain society metadata")
     if "firm_capital_units" in config and not scenario.capital_enabled:
         raise ValueError("firm capital distributions require capital_enabled")
 
@@ -168,6 +172,9 @@ def _sample_scenario(spec: dict, rng: np.random.Generator) -> Any:
 def resolve_plan(plan: dict[str, Any]) -> Scenario:
     """Sample high-level world parameters exactly once; return portable scenario."""
     from civitas.model import Scenario
+    if type(plan) is dict and plan.get("schema_version")==2:
+        from civitas.society_genesis import resolve
+        return resolve(plan)
     d = _obj(plan, "genesis plan", {"schema_version", "mode", "seed", "base_scenario", "scenario_draws", "initialization"})
     if d.get("schema_version") != 1 or d.get("mode") not in MODES:
         raise ValueError("unsupported genesis plan version or mode")
@@ -386,7 +393,8 @@ def state_fingerprint(state: State) -> str:
 
 def world_manifest(scenario: Scenario, state: State, rng_state: dict) -> dict:
     from civitas.persistence import config_digest
-    return {"world_genesis_schema_version": 1, "mode": scenario.world_genesis["mode"],
+    return {"world_genesis_schema_version": scenario.world_genesis["schema_version"], "mode": scenario.world_genesis["mode"],
+            **({"society_choice":scenario.world_genesis["society_choice"]} if scenario.world_genesis["schema_version"]==2 else {}),
             "seed": scenario.world_genesis["seed"],
             "plan_sha256": scenario.world_genesis["plan_sha256"],
             "scenario_sha256": config_digest(scenario),

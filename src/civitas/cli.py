@@ -39,6 +39,7 @@ def main(argv: list[str] | None = None) -> int:
     suite.add_argument("--output", type=Path, default=Path("results/suite"))
     genesis = sub.add_parser("genesis", help="generate a reproducible initial world")
     genesis.add_argument("--plan", type=Path, help="optional JSON plan with parameter distributions")
+    genesis.add_argument("--society", action="store_true", help="generate an integrated v2 society bundle")
     genesis.add_argument("--mode", choices=("configured", "randomized", "hybrid"), default="hybrid")
     genesis.add_argument("--seed", type=int, default=42)
     genesis.add_argument("--name", default="genesis_world")
@@ -130,8 +131,10 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(verify_world(args.world), indent=2))
     elif args.command == "genesis":
         from civitas.world_genesis import default_plan, write_world
+        from civitas.society_genesis import default_society_plan
+        factory=default_society_plan if args.society else default_plan
         plan = (json.loads(args.plan.read_text(encoding="utf-8")) if args.plan is not None else
-                default_plan(mode=args.mode, seed=args.seed, name=args.name, population=args.population))
+                factory(mode=args.mode, seed=args.seed, name=args.name, population=args.population))
         print(json.dumps(write_world(args.output, plan, force=args.force), indent=2))
     elif args.command == "run":
         c = Scenario.from_file(args.scenario)

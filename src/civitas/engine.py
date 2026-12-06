@@ -45,6 +45,7 @@ class Period:
     governance_transactions: list[dict] = field(default_factory=list)
     technology_transactions: list[dict] = field(default_factory=list)
     social_transactions: list[dict] = field(default_factory=list)
+    orchestration_events: list[dict] = field(default_factory=list)
 
 
 class Simulation:
@@ -190,6 +191,8 @@ class Simulation:
         before = deepcopy(state)
         rng_before = deepcopy(self.rng.bit_generator.state)
         try:
+            from civitas.orchestration import PhaseTrace
+            tracker=PhaseTrace(self.scenario,state.step)
             events=[]
             if state.demography is not None:
                 from civitas.demography import advance
@@ -198,6 +201,7 @@ class Simulation:
                 audit(before,state,events,self.scenario)
                 self.household_regions=np.asarray(state.demography.regions,dtype=np.int64)
                 self.agent_regions=self.household_regions[state.household_of_agent]
+            tracker.record('demography',state.demography is not None,events)
             migrations=[]
             if self.scenario.geography is not None:
                 from civitas.geography import advance as migrate,audit as audit_migration
@@ -206,17 +210,20 @@ class Simulation:
                 audit_migration(opening,state,migrations,self.scenario)
                 self.household_regions=np.asarray(state.demography.regions,dtype=np.int64)
                 self.agent_regions=self.household_regions[state.household_of_agent]
+            tracker.record('migration',self.scenario.geography is not None,migrations)
             social=[]
             if state.social is not None:
                 from civitas.social import advance as update_graph,audit as audit_graph
                 opening=deepcopy(state);social=update_graph(state,self.scenario)
                 audit_graph(opening,state,social,self.scenario)
+            tracker.record('social',state.social is not None,social)
             governance=[]
             if self.scenario.governance is not None:
                 from civitas.governance import advance as govern,audit as audit_governance
                 opening=deepcopy(state)
                 governance=govern(state,self.scenario)
                 audit_governance(opening,state,governance,self.scenario)
+            tracker.record('governance',self.scenario.governance is not None,governance)
             from civitas.policy import enabled as policy_enabled,advance as enact,audit as audit_enact,effective,audit_execution
             enactments=[];effective_scenario=self.scenario;policy_values={}
             if policy_enabled(self.scenario):
@@ -225,41 +232,52 @@ class Simulation:
                 audit_enact(opening,state,enactments,self.scenario)
                 governance.extend(enactments)
                 effective_scenario,policy_values=effective(state,self.scenario)
+            tracker.record('enactment',policy_enabled(self.scenario),enactments)
             from civitas.organizations import enabled as org_enabled,advance as change_org,audit_transitions
+            organization_events=[]
             if org_enabled(self.scenario):
                 opening=deepcopy(state)
                 organization_events=change_org(state,self.scenario)
                 audit_transitions(opening,state,organization_events,self.scenario)
                 governance.extend(organization_events)
+            tracker.record('organizations',org_enabled(self.scenario),organization_events)
             education=[]
             if self.scenario.life_course is not None:
                 from civitas.life_course import advance as educate,audit as audit_education
                 opening=deepcopy(state)
                 education=educate(state,self.scenario)
                 audit_education(opening,state,education,self.scenario)
+            tracker.record('education',self.scenario.life_course is not None,education)
             services=[]
             if self.scenario.public_services is not None:
                 from civitas.public_services import advance as serve,audit as audit_services
                 opening=deepcopy(state)
                 services=serve(state,effective_scenario)
                 audit_services(opening,state,services,effective_scenario)
+            tracker.record('public_services',self.scenario.public_services is not None,services)
             technology=[]
             if state.technology is not None:
                 from civitas.technology import advance as release_technology,audit as audit_technology
                 opening=deepcopy(state)
                 technology=release_technology(state,self.scenario)
                 audit_technology(opening,state,technology,self.scenario)
-                if state.technology.research is not None:
-                    from civitas.research_projects import advance as research,audit as audit_research
-                    opening=deepcopy(state);research_events=research(state,self.scenario)
-                    audit_research(opening,state,research_events,self.scenario)
-                    technology.extend(research_events)
-                if state.technology.adoption is not None:
-                    from civitas.adoption import advance as adopt,audit as audit_adoption
-                    opening=deepcopy(state);adoption_events=adopt(state,self.scenario)
-                    audit_adoption(opening,state,adoption_events,self.scenario)
-                    technology.extend(adoption_events)
+            tracker.record('technology_release',state.technology is not None,technology)
+            research_events=[]
+            if state.technology is not None and state.technology.research is not None:
+                from civitas.research_projects import advance as research,audit as audit_research
+                opening=deepcopy(state);research_events=research(state,self.scenario)
+                audit_research(opening,state,research_events,self.scenario)
+                technology.extend(research_events)
+            tracker.record('research',state.technology is not None and state.technology.research is not None,research_events)
+            adoption_events=[]
+            if state.technology is not None and state.technology.adoption is not None:
+                from civitas.adoption import advance as adopt,audit as audit_adoption
+                opening=deepcopy(state);adoption_events=adopt(state,self.scenario)
+                audit_adoption(opening,state,adoption_events,self.scenario)
+                technology.extend(adoption_events)
+            tracker.record('adoption',state.technology is not None and state.technology.adoption is not None,adoption_events)
             period=self._step()
+            tracker.core(period)
             if state.social is not None:
                 from civitas.social import metrics as graph_metrics
                 period.social_transactions=social+period.social_transactions
@@ -304,6 +322,7 @@ class Simulation:
                 period.metrics.update(state.demography.cohort_metrics(state.step,self.scenario))
                 period.metrics.update(demography_births=sum(e['kind']=='birth' for e in events),demography_deaths=sum(e['kind']=='death' for e in events),demography_formations=sum(e['kind']=='formation' for e in events),demography_dissolutions=sum(e['kind']=='dissolution' for e in events),demography_estate_distributions_cents=sum(e['cents'] for e in events if e['kind']=='cash' and e['reason']=='estate_distribution'))
                 state.validate_dimensions(self.scenario)
+            period.orchestration_events=tracker.finish(state.step)
             return period
         except BaseException:
             for name, saved in vars(before).items():
