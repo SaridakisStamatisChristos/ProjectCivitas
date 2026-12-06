@@ -240,10 +240,18 @@ class Simulation:
                 opening=deepcopy(state)
                 technology=release_technology(state,self.scenario)
                 audit_technology(opening,state,technology,self.scenario)
+                if state.technology.research is not None:
+                    from civitas.research_projects import advance as research,audit as audit_research
+                    opening=deepcopy(state);research_events=research(state,self.scenario)
+                    audit_research(opening,state,research_events,self.scenario)
+                    technology.extend(research_events)
             period=self._step()
             if state.technology is not None:
                 period.technology_transactions=technology
-                period.metrics.update(technology_known=len(state.technology.available),technology_released=sum(e['status']=='released' for e in technology),technology_release_denied=sum(e['status']!='released' for e in technology))
+                period.metrics.update(technology_known=len(state.technology.available),technology_released=sum(e['kind']=='technology_release' and e['status']=='released' for e in technology),technology_release_denied=sum(e['kind']=='technology_release' and e['status']!='released' for e in technology))
+                if state.technology.research is not None:
+                    rs=[x for x in technology if x["kind"]=="research_attempt"]
+                    period.metrics.update(research_successes=sum(x["status"]=="success" for x in rs),research_failures=sum(x["status"]=="failure" for x in rs),research_denied=sum(x["status"] not in ("success","failure") for x in rs),research_spending_cents=sum(x["cents"] for x in rs),research_workers=sum(len(x["workers"]) for x in rs),research_capital_services=sum(x["capital_units"] for x in rs),research_resource_units=sum(x["resource_units"] for x in rs))
                 state.technology.validate(state,self.scenario)
             if policy_enabled(self.scenario):
                 audit_execution(state,period,effective_scenario,policy_values)
@@ -439,6 +447,9 @@ class Simulation:
         # No agent can be hired twice.  Firm cash limits wage offers.
         s.last_employment.fill(-1)
         candidate = s.participation.copy()
+        from civitas.research_projects import reservations
+        research_workers,research_capital=reservations(s,s.step)
+        if research_workers:candidate[sorted(research_workers)]=False
         desired_output = np.zeros(nf, dtype=np.int64)
         labor_potential = np.zeros(nf, dtype=np.int64)
         for offset in range(nf):
@@ -464,7 +475,7 @@ class Simulation:
                 need=min(need,network.recipes[sec].capacity_units)
             desired_output[f] = need
             if c.capital_enabled:
-                need = min(need, int(s.firm_capital[f]) * c.capital_output_per_unit)
+                need = min(need, max(0,int(s.firm_capital[f])-research_capital.get(f,0)) * c.capital_output_per_unit)
             if not need:
                 continue
             expected_units_per_worker = sector.productivity * (1 + automation)

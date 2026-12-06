@@ -1,3 +1,9 @@
+# I2 IMPLEMENTED — exact-head qualification pending
+
+Funded finite R&D with researcher cash settlement, capital service reservation, primary resource consumption, seeded independent project success/failure, explicit open/exclusive rights, technology history validation and production exclusions. 41/50 closed. Qualify I2 before I3. No merge.
+
+---
+
 # I1 CLOSED — next I2
 
 Exact source ea8d4f785621527deae911c61badbdc604cf8576; scoped regression 47643873867: 484 passed in 34.16s, legacy and migration green. Versioned dependency registry, feasibility, release history, exact v16 restart, and technology-disabled/exogenous automation parity verified. 41/50 closed. I2 next: finite funded research, labor and capital service reservation, seeded success/failure, explicit knowledge rights, no free assets. Main and qualified v0.2 RC protected.

@@ -15,6 +15,12 @@ from civitas.model import Scenario
 
 # These labels describe simulator quantities, not GDP, CPI or empirical data.
 SCALAR_UNITS = {
+    "research_successes": "successful research attempts / period",
+    "research_failures": "failed research attempts / period",
+    "research_denied": "unfunded or ineligible attempts / period",
+    "research_workers": "person-periods of research labor",
+    "research_capital_services": "capital unit-periods reserved for research",
+    "research_resource_units": "primary resource quanta consumed / period",
     "technology_known": "available technique revisions",
     "technology_released": "technique releases / period",
     "technology_release_denied": "unsuccessful releases / period",

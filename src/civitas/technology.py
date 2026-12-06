@@ -27,7 +27,7 @@ def registry(c):
     return {key(t):t for t in c.technology["techniques"]}
 
 def validate_config(raw,c):
-    if type(raw) is not dict or set(raw)!={"version","techniques","initially_known","releases"} or type(raw["version"]) is not int or raw["version"]!=1:
+    if type(raw) is not dict or set(raw)-{"research"}!={"version","techniques","initially_known","releases"} or type(raw["version"]) is not int or raw["version"]!=1:
         raise ValueError("invalid technology schema")
     techniques=raw["techniques"]
     if type(techniques) is not list or len(techniques)>MAX_TECHNIQUES:raise ValueError("technology registry capacity")
@@ -81,42 +81,66 @@ def validate_config(raw,c):
         identifier(r["id"]);integer(r["step"],0,2**31-1)
         if r["id"] in seen or type(r["technique"]) is not str or r["technique"] not in ids:raise ValueError("duplicate release or unknown technique")
         seen.add(r["id"])
+    if "research" in raw:
+        from civitas.research_projects import validate_config as validate_research
+        validate_research(raw["research"],c,ids)
 
 @dataclass
 class TechnologyState:
     available:dict
     releases:dict
+    research:dict|None=None
 
     @classmethod
     def initial(cls,c):
-        return cls({name:-1 for name in sorted(c.technology["initially_known"])},{})
+        return cls({name:-1 for name in sorted(c.technology["initially_known"])},{},{} if "research" in c.technology else None)
 
     @classmethod
     def from_dict(cls,raw):
-        if type(raw) is not dict or set(raw)!={"version","available","releases"} or type(raw["version"]) is not int or raw["version"]!=1 or type(raw["available"]) is not dict or type(raw["releases"]) is not dict:
+        if type(raw) is not dict or set(raw)-{"research"}!={"version","available","releases"} or type(raw["version"]) is not int or raw["version"]!=1 or type(raw["available"]) is not dict or type(raw["releases"]) is not dict:
             raise ValueError("invalid technology checkpoint")
-        return cls(deepcopy(raw["available"]),deepcopy(raw["releases"]))
+        if "research" in raw and type(raw["research"]) is not dict:raise ValueError("invalid research checkpoint")
+        return cls(deepcopy(raw["available"]),deepcopy(raw["releases"]),deepcopy(raw.get("research")))
 
     def to_dict(self):
-        return dict(version=1,available=deepcopy(self.available),releases=deepcopy(self.releases))
+        out=dict(version=1,available=deepcopy(self.available),releases=deepcopy(self.releases))
+        if self.research is not None:out["research"]=deepcopy(self.research)
+        return out
 
     def validate(self,s,c):
-        known,records=replay(c,s.step)
+        if ("research" in c.technology)!=(self.research is not None):raise ValueError("research mode mismatch")
+        known,records=replay(c,s.step,self.research,s)
         if self.available!=known or self.releases!=records:raise ValueError("technology availability differs from authorized release history")
 
-def replay(c,end):
+def replay(c,end,research=None,s=None,skip_current_research=False):
     """Independent history reconstruction: one opening knowledge snapshot per date."""
     ids=registry(c);known={name:-1 for name in c.technology["initially_known"]};records={}
     dates={}
     for r in c.technology["releases"]:
         if r["step"]<end:dates.setdefault(r["step"],[]).append(r)
-    for step,rows in sorted(dates.items()):
+    projects={}
+    if research is not None:
+        for p in c.technology["research"]["projects"]:
+            if p["step"]<end and not (skip_current_research and p["step"]==end-1):projects.setdefault(p["step"],[]).append(p)
+        due={p["id"] for rows in projects.values() for p in rows}
+        if set(research)!=due:raise ValueError("research history incomplete or premature")
+    for step in sorted(set(dates)|set(projects)):
+        rows=dates.get(step,[])
         opening=set(known)
         for r in sorted(rows,key=lambda a:a["id"]):
             name=r["technique"]
             status="already_known" if name in known else "prerequisite" if any(p not in opening for p in ids[name]["prerequisites"]) else "released"
             if status=="released":known[name]=step
             records[r["id"]]=dict(technique=name,at_step=step,status=status)
+        used=set()
+        for p in sorted(projects.get(step,[]),key=lambda p:p["id"]):
+            from civitas.research_projects import validate_record
+            r=research[p["id"]]
+            validate_record(c,p,r,known,s)
+            if r["status"] in ("success","failure"):
+                if not set(ids[p["technique"]]["prerequisites"])<=opening or used.intersection(r["workers"]):raise ValueError("research prerequisite or labor conflict")
+                used.update(r["workers"])
+            if r["status"]=="success":known[p["technique"]]=step
     return known,records
 
 def advance(s,c):
@@ -132,7 +156,7 @@ def advance(s,c):
     return events
 
 def audit(before,after,events,c):
-    known,records=replay(c,before.step+1)
+    known,records=replay(c,before.step+1,before.technology.research,before,skip_current_research=True)
     expected=[dict(kind="technology_release",release=i,**v) for i,v in sorted(records.items()) if v["at_step"]==before.step]
     if events!=expected or after.technology.available!=known or after.technology.releases!=records:
         raise AssertionError("technology release replay mismatch")
