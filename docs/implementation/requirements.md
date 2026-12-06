@@ -37,8 +37,8 @@ Source: CIVITAS Master Implementation Handoff v1.0, 2026-12-06. Baseline `77eed0
 | G1 | Population lifecycle | CLOSED | demography.py, demography_audit.py, engine/state/model, format 14; bank/fiscal eligibility | 8860ba1; scoped Actions 47636232966: 421 passed, legacy and migration green; synthetic scheduled lifecycle, estate-held claims and cash settlement |
 | G2 | Skills, education and needs | CLOSED | life_course.py, engine, education event stream, cohort needs, tests | ff8ac82; scoped Actions 47636559941: 424 passed, age/skills/needs, capacity/funding, replay and legacy green |
 | G3 | Spatial regions and migration | CLOSED | geography.py, region capacity/routes, physical/cash migration ledger, plots, tests | 71eb06b; scoped Actions 47636942023: 432 passed; regional capacity, denial controls, resource/cash replay and checkpoint tests |
-| G4 | Housing and public services | IMPLEMENTED | public_services.py, occupancy/rent, bounded funded service sessions, audit/plots/exports/tests | Scoped verification pending |
-| G5 | Demographic research | OPEN | No verified implementation | No exact-head runtime result; Matched experiments, estate and demographic audits |
+| G4 | Housing and public services | CLOSED | public_services.py, occupancy/rent, bounded funded service sessions, audit/plots/exports/tests | 8dc9c07; scoped 47637281316: 436 passed; capacity, affordability, resource/funding, replay and legacy green |
+| G5 | Demographic research and closure | IMPLEMENTED | research/demography-plan.json; tools/qualification/demography_research.py; cohort metrics/plots | Pending actual scoped and research artifacts |
 | H1 | Institutional contract and rights | OPEN | No verified implementation | No exact-head runtime result; Versioned authority and effective dates |
 | H2 | Collective decisions and voting | OPEN | No verified implementation | No exact-head runtime result; Voting/eligibility/ties/abstention |
 | H3 | Fiscal governance and public goods | OPEN | Baseline fiscal transfers only | No exact-head runtime result; Bounded enacted policy and feasible projects |

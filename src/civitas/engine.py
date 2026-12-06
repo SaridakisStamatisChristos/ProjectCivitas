@@ -215,6 +215,8 @@ class Simulation:
                 _,pop=counts(state,self.scenario)
                 period.metrics.update(population_by_region={str(k):int(n) for k,n in enumerate(pop)},migration_people=sum(e['people'] for e in migrations if e['status']=='moved'),migration_denied=sum(e['status']!='moved' for e in migrations),migration_travel_cents=sum(e['cents'] for e in migrations),migration_resource_units=sum(e['resource_units'] for e in migrations))
             if self.scenario.life_course is not None:
+                from civitas.life_course import cohort_skill_metrics
+                period.metrics.update(cohort_skill_metrics(state,self.scenario))
                 period.education_transactions=education
                 period.metrics.update(education_completed=sum(e['status']=='completed' for e in education),education_unfunded=sum(e['status']=='unfunded' for e in education),education_capacity_denied=sum(e['status']=='capacity' for e in education),education_tuition_cents=sum(e['cents'] for e in education),mean_living_skill=float(state.skills[state.demography.alive()].mean()) if state.demography.alive().any() else None)
             if state.demography is not None:

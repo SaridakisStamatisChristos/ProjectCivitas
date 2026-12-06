@@ -1,0 +1,470 @@
+{
+  "schema_version": 1,
+  "base": {
+    "name": "demographic matched controls",
+    "population": 40,
+    "household_size": 2,
+    "steps": 72,
+    "market_regions": 2,
+    "initial_household_cash_cents": 20000,
+    "initial_firm_cash_cents": 100000,
+    "transaction_trace": true,
+    "demography": {
+      "version": 1,
+      "periods_per_year": 12,
+      "initial_age_years": [
+        14,
+        17,
+        30,
+        62,
+        68,
+        14,
+        17,
+        30,
+        62,
+        68,
+        14,
+        17,
+        30,
+        62,
+        68,
+        14,
+        17,
+        30,
+        62,
+        68,
+        14,
+        17,
+        30,
+        62,
+        68,
+        14,
+        17,
+        30,
+        62,
+        68,
+        14,
+        17,
+        30,
+        62,
+        68,
+        14,
+        17,
+        30,
+        62,
+        68
+      ],
+      "events": []
+    },
+    "geography": {
+      "version": 1,
+      "capacities": [
+        100,
+        100
+      ],
+      "cost_cents_per_person": 20,
+      "resource_units_per_person": 1,
+      "moves": [
+        {
+          "step": 18,
+          "household": 4,
+          "destination": 1
+        },
+        {
+          "step": 18,
+          "household": 5,
+          "destination": 0
+        },
+        {
+          "step": 36,
+          "household": 6,
+          "destination": 1
+        }
+      ]
+    },
+    "life_course": {
+      "version": 1,
+      "retirement_age_years": 65,
+      "needs_bps": {
+        "child": {
+          "food": 8000,
+          "services": 12000
+        },
+        "older": {
+          "food": 10000,
+          "services": 14000
+        }
+      },
+      "education": {
+        "capacity": 4,
+        "tuition_cents": 20,
+        "skill_gain_bps": 2500,
+        "sessions": []
+      }
+    },
+    "public_services": {
+      "version": 1,
+      "housing": {
+        "slots": [
+          12,
+          12
+        ],
+        "rent_cents": [
+          10,
+          10
+        ]
+      },
+      "services": [
+        {
+          "name": "health",
+          "sector": "services",
+          "capacity": [
+            8,
+            8
+          ],
+          "cost_cents": 5,
+          "resource_units": 1,
+          "budget_cents": 80
+        }
+      ]
+    }
+  },
+  "seeds": [
+    101,
+    202,
+    303
+  ],
+  "factors": {
+    "demography": [
+      {
+        "version": 1,
+        "periods_per_year": 12,
+        "initial_age_years": [
+          14,
+          17,
+          30,
+          62,
+          68,
+          14,
+          17,
+          30,
+          62,
+          68,
+          14,
+          17,
+          30,
+          62,
+          68,
+          14,
+          17,
+          30,
+          62,
+          68,
+          14,
+          17,
+          30,
+          62,
+          68,
+          14,
+          17,
+          30,
+          62,
+          68,
+          14,
+          17,
+          30,
+          62,
+          68,
+          14,
+          17,
+          30,
+          62,
+          68
+        ],
+        "events": []
+      },
+      {
+        "version": 1,
+        "periods_per_year": 12,
+        "initial_age_years": [
+          14,
+          17,
+          30,
+          62,
+          68,
+          14,
+          17,
+          30,
+          62,
+          68,
+          14,
+          17,
+          30,
+          62,
+          68,
+          14,
+          17,
+          30,
+          62,
+          68,
+          14,
+          17,
+          30,
+          62,
+          68,
+          14,
+          17,
+          30,
+          62,
+          68,
+          14,
+          17,
+          30,
+          62,
+          68,
+          14,
+          17,
+          30,
+          62,
+          68
+        ],
+        "events": [
+          {
+            "step": 12,
+            "kind": "death",
+            "person": 0
+          },
+          {
+            "step": 12,
+            "kind": "death",
+            "person": 1
+          },
+          {
+            "step": 12,
+            "kind": "death",
+            "person": 2
+          },
+          {
+            "step": 12,
+            "kind": "death",
+            "person": 3
+          },
+          {
+            "step": 24,
+            "kind": "birth",
+            "household": 2
+          },
+          {
+            "step": 24,
+            "kind": "birth",
+            "household": 3
+          },
+          {
+            "step": 24,
+            "kind": "birth",
+            "household": 4
+          },
+          {
+            "step": 24,
+            "kind": "birth",
+            "household": 5
+          }
+        ]
+      }
+    ],
+    "geography": [
+      {
+        "version": 1,
+        "capacities": [
+          100,
+          100
+        ],
+        "cost_cents_per_person": 20,
+        "resource_units_per_person": 1,
+        "moves": [
+          {
+            "step": 18,
+            "household": 4,
+            "destination": 1
+          },
+          {
+            "step": 18,
+            "household": 5,
+            "destination": 0
+          },
+          {
+            "step": 36,
+            "household": 6,
+            "destination": 1
+          }
+        ],
+        "routes": []
+      },
+      {
+        "version": 1,
+        "capacities": [
+          100,
+          100
+        ],
+        "cost_cents_per_person": 20,
+        "resource_units_per_person": 1,
+        "moves": [
+          {
+            "step": 18,
+            "household": 4,
+            "destination": 1
+          },
+          {
+            "step": 18,
+            "household": 5,
+            "destination": 0
+          },
+          {
+            "step": 36,
+            "household": 6,
+            "destination": 1
+          }
+        ]
+      }
+    ],
+    "life_course": [
+      {
+        "version": 1,
+        "retirement_age_years": 65,
+        "needs_bps": {
+          "child": {
+            "food": 8000,
+            "services": 12000
+          },
+          "older": {
+            "food": 10000,
+            "services": 14000
+          }
+        },
+        "education": {
+          "capacity": 4,
+          "tuition_cents": 20,
+          "skill_gain_bps": 2500,
+          "sessions": []
+        }
+      },
+      {
+        "version": 1,
+        "retirement_age_years": 65,
+        "needs_bps": {
+          "child": {
+            "food": 8000,
+            "services": 12000
+          },
+          "older": {
+            "food": 10000,
+            "services": 14000
+          }
+        },
+        "education": {
+          "capacity": 4,
+          "tuition_cents": 20,
+          "skill_gain_bps": 2500,
+          "sessions": [
+            {
+              "step": 8,
+              "person": 8,
+              "sector": "goods"
+            },
+            {
+              "step": 8,
+              "person": 9,
+              "sector": "goods"
+            },
+            {
+              "step": 8,
+              "person": 10,
+              "sector": "goods"
+            },
+            {
+              "step": 8,
+              "person": 11,
+              "sector": "goods"
+            },
+            {
+              "step": 9,
+              "person": 12,
+              "sector": "goods"
+            },
+            {
+              "step": 9,
+              "person": 13,
+              "sector": "goods"
+            },
+            {
+              "step": 9,
+              "person": 14,
+              "sector": "goods"
+            },
+            {
+              "step": 9,
+              "person": 15,
+              "sector": "goods"
+            },
+            {
+              "step": 10,
+              "person": 16,
+              "sector": "goods"
+            },
+            {
+              "step": 10,
+              "person": 17,
+              "sector": "goods"
+            },
+            {
+              "step": 10,
+              "person": 18,
+              "sector": "goods"
+            },
+            {
+              "step": 10,
+              "person": 19,
+              "sector": "goods"
+            },
+            {
+              "step": 11,
+              "person": 20,
+              "sector": "goods"
+            },
+            {
+              "step": 11,
+              "person": 21,
+              "sector": "goods"
+            },
+            {
+              "step": 11,
+              "person": 22,
+              "sector": "goods"
+            },
+            {
+              "step": 11,
+              "person": 23,
+              "sector": "goods"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "require_matched_initial": true,
+  "metrics": [
+    "population",
+    "households",
+    "demography_children",
+    "demography_working_age",
+    "demography_older",
+    "demography_estates",
+    "mean_living_skill",
+    "living_skill_sd",
+    "employment_rate",
+    "production_units",
+    "household_cash_share",
+    "housing_occupied",
+    "resource_stock"
+  ]
+}

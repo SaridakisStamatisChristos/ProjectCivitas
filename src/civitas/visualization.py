@@ -43,7 +43,7 @@ SCALAR_UNITS = {
     "households": "household count",
     "pending_shipments": "shipment count",
 }
-TYPED_FIELDS = {"public_service_sessions","population_by_region","production_by_sector","consumption_by_sector","intermediate_inputs_used",
+TYPED_FIELDS = {"cohort_skill_mean","cohort_skill_sd","public_service_sessions","population_by_region","production_by_sector","consumption_by_sector","intermediate_inputs_used",
                 "environment_stocks","environment_extracted","environment_regenerated",
                 "environment_emitted","environment_sunk","commodity_opening_balances",
                 "commodity_closing_balances","input_waste_cumulative"}
@@ -61,6 +61,9 @@ def metric_unit(c: Scenario, metric: str) -> str:
     if sep:
         if not key or field not in TYPED_FIELDS:
             raise ValueError("unsupported component metric")
+        if field in {"cohort_skill_mean","cohort_skill_sd"}:
+            if c.life_course is None or key not in {"child","adult","older"}:raise ValueError("unknown cohort")
+            return "dimensionless synthetic skill index"
         if field=="public_service_sessions":
             if c.public_services is None or key not in {s["name"] for s in c.public_services.get("services",[])}:raise ValueError("unknown public service")
             return "person-sessions / period"
@@ -102,7 +105,7 @@ def metric_unit(c: Scenario, metric: str) -> str:
     if field=='migration_people':return 'persons moved / period'
     if field=='migration_denied':return 'household move requests / period'
     if field=='migration_resource_units':return commodity_unit(cat.resource)+' / period' if cat else 'model resource quanta / period'
-    if field=='mean_living_skill':return 'dimensionless synthetic skill index'
+    if field in {'mean_living_skill','living_skill_sd'}:return 'dimensionless synthetic skill index'
     # Monetary fields use explicit suffix conventions in engine metrics.
     if field.endswith("_cents"):
         return "model cents (book values where explicitly labeled)"

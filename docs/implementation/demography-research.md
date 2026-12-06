@@ -1,0 +1,3 @@
+# G5 research design
+
+24 cells, 72 periods (six synthetic years), three explicit seeds; full factorial scheduled birth/death shock, immobile/unrestricted movement, training absent/present. Identical initial ages and opening state/RNG required, but paths may consume different RNG after population changes. Control comparisons are seed-paired, not empirical causal effects. Includes aging cohorts, skill mean/dispersion, housing, employment, resource and regional population. Independent script verifies every population roll-forward, cohort and spatial sum, capacity and nontrivial treatments, and produces actual aggregate SVG/JSON figures. Individual event logs not published in research summaries. Evidence pending.

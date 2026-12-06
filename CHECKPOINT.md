@@ -1,3 +1,9 @@
+# G4 CLOSED; G5 research committed — verification pending
+
+G4 exact source 8dc9c07eedd9e01838879deb4ab82041cd6b2c41; scoped Actions 47637281316: 436 passed, legacy and migration green. 34/50 closed. G5 cohort skill metrics and source-bound 24×72-period factorial experiment (population shock × mobility restrictions × training, 3 matched seeds) plus independent demographic roll-forward checks, real SVG/JSON output. Next inspect scoped and demographic research jobs; repair; close G5 only when both green, then H1. No merge.
+
+---
+
 # G4 implemented — verification pending
 
 Housing occupancy/rent, bounded regional education/health/service access, appropriations, supplier cash and physical-resource settlement, separate independent replay and metrics/export integrated. Next verify scoped CI, repair then G5 research closure. 33/50 closed; protected refs unchanged.

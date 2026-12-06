@@ -98,3 +98,10 @@ def audit(before,after,events,c):
             cash[h]-=n;gov+=n;skills[p,k]=new;participation[p]=False;seats-=1
     if expected!=events or cash!=list(after.household_cash) or gov!=after.gov_cash or not np.array_equal(skills,after.skills) or not np.array_equal(participation,after.participation) or before.total_money()!=after.total_money():
         raise AssertionError("independent education replay discrepancy")
+
+def cohort_skill_metrics(s,c):
+    alive=s.demography.alive();a=ages(s,c)
+    masks={"child":alive&(a<18),"adult":alive&(a>=18)&(a<65),"older":alive&(a>=65)}
+    return dict(cohort_skill_mean={k:float(s.skills[v].mean()) if v.any() else None for k,v in masks.items()},
+                cohort_skill_sd={k:float(s.skills[v].std()) if v.any() else None for k,v in masks.items()},
+                living_skill_sd=float(s.skills[alive].std()) if alive.any() else None)
