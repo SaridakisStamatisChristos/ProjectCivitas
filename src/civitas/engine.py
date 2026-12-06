@@ -664,14 +664,33 @@ class Simulation:
 
         if fiscal_config is not None:fiscal_distribute(s,fiscal_config,fiscal_flows,household_transfers,household_income)
         reserve_blocked = 0
+        demand_draws = None
+        sector_budgets = None
+        if c.budget_demand is not None:
+            from civitas.budget_demand import allocate_budgets
+            # Same draw order and shapes as the historical market.
+            demand_draws = [(self.rng.random(H) < q.demand_probability,
+                             self.rng.random(H) < c.buyer_cheapest_probability,
+                             self.rng.permutation(H)) for q in c.sectors]
+            sector_budgets = allocate_budgets(
+                opening_cash=household_opening_assets,
+                disposable_income=wages.astype(object) - household_taxes + household_transfers,
+                available_cash=s.household_cash,
+                eligible=[d[0] for d in demand_draws],
+                weights=[q.price_cents for q in c.sectors],
+                income_bps=c.budget_demand["income_bps"],
+                wealth_bps=c.budget_demand["wealth_bps"])
         # Period draws are fixed-shape for every sector, independent of stock.
         # Unaffordable attempted demands are NOT counted as stock shortages.
         for k, sector in enumerate(c.sectors):
-            would_buy = (self.rng.random(H) < (sector.demand_probability if needs is None else needs[k])) & active_mask
-            prefers_cheapest = self.rng.random(H) < c.buyer_cheapest_probability
-            # Draw permutation even for deterministic order: same RNG consumption
-            # across treatment arms isolates order without shifting future draws.
-            randomized_order = self.rng.permutation(H)
+            if demand_draws is None:
+                would_buy = (self.rng.random(H) < (sector.demand_probability if needs is None else needs[k])) & active_mask
+                prefers_cheapest = self.rng.random(H) < c.buyer_cheapest_probability
+                # Preserve historical draw consumption.
+                randomized_order = self.rng.permutation(H)
+            else:
+                would_buy, prefers_cheapest, randomized_order = demand_draws[k]
+                would_buy = would_buy & active_mask
             order = randomized_order if c.rationing_order_rule == "random" else range(H)
             sector_ids = [f for f in range(k * nfirm_sector, (k + 1) * nfirm_sector)
                           if bool(s.firm_active[f])]
@@ -727,6 +746,8 @@ class Simulation:
                     if all(int(s.prices[f]) > purchasing_power for f in ids) and any(
                             int(s.prices[f]) <= original_power for f in ids):
                         reserve_blocked += 1
+                if sector_budgets is not None:
+                    purchasing_power = min(purchasing_power, sector_budgets[k][h])
                 if all(int(s.prices[f]) > purchasing_power for f in ids):
                     add_at(budget_unmet, k, 1)
                     if len(eligible_ids) > len(ids) and any(
@@ -743,6 +764,34 @@ class Simulation:
                 else:
                     candidates = (by_price if prefers_cheapest[h] else
                                   [favorite] + [f for f in by_price if f != favorite])
+                if sector_budgets is not None:
+                    # Each unit has the historical independently audited sale
+                    # event. Quantity is constrained by actual stock and budget,
+                    # not a fixed one-unit ceiling.
+                    cheapest = min(int(s.prices[f]) for f in candidates)
+                    remaining = purchasing_power
+                    for f in candidates:
+                        price = int(s.prices[f])
+                        quantity = min(int(s.inventory[f]), remaining // price)
+                        for _ in range(quantity):
+                            s.transfer("household", int(h), "firm", f, price, "sale")
+                            add_at(household_purchase_spending, h, price)
+                            if s.trace_enabled:
+                                s.physical_events.append({"kind": "consumer_sale", "firm": f,
+                                    "household": int(h), "units": 1, "basis_cents": 0,
+                                    "price_cents": price})
+                            s.inventory[f] -= 1
+                            add_at(sold, f, 1)
+                            add_at(sale_revenues, f, price)
+                        remaining -= quantity * price
+                    # Only residual affordable demand blocked by stock counts
+                    # as unmet units; an unaffordable attempt above remains
+                    # a household-sector attempt, as in the legacy metric.
+                    if remaining >= cheapest:
+                        if any(int(s.inventory[f]) and int(s.prices[f]) <= remaining for f in candidates):
+                            raise AssertionError("affordable budget demand failed to clear")
+                        add_at(stock_unmet, k, remaining // cheapest)
+                    continue
                 bought = False
                 for f in candidates:
                     price = int(s.prices[f])

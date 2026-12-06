@@ -1,0 +1,38 @@
+"""Opt-in cash-only income/wealth consumption budget."""
+def validate_budget_demand(c):
+    raw = c.budget_demand
+    if (type(raw) is not dict or set(raw) != {"version", "income_bps", "wealth_bps"}
+            or type(raw["version"]) is not int or raw["version"] != 1
+            or any(type(raw[k]) is not int or not 0 <= raw[k] <= 10000
+                   for k in ("income_bps", "wealth_bps"))):
+        raise ValueError("invalid budget demand configuration")
+    if (c.treasury_distribution is None or c.household_savings_rate
+            or c.discretionary_cash_reserve_cents or c.restrict_household_sales
+            or c.buyer_price_information != "full"):
+        raise ValueError("budget demand v1 requires unrestricted cash-only treasury economy")
+
+
+def allocate_budgets(*, opening_cash, disposable_income, available_cash,
+                     eligible, weights, income_bps, wealth_bps):
+    """Split a cash-bounded integer budget over activated sectors.
+
+    Sector weights are initial reference prices, not current prices.
+    Unspent allocations remain household cash; no borrowing or money creation.
+    The final eligible sector receives the rounding residual.
+    """
+    result = [[0] * len(available_cash) for _ in weights]
+    for h in range(len(available_cash)):
+        cash = int(available_cash[h])
+        budget = min(cash, (max(0, int(disposable_income[h])) * income_bps
+                           + int(opening_cash[h]) * wealth_bps) // 10000)
+        active = [k for k in range(len(weights)) if eligible[k][h]]
+        if not active:
+            continue
+        total = sum(weights[k] for k in active)
+        allocated = 0
+        for k in active[:-1]:
+            amount = budget * weights[k] // total
+            result[k][h] = amount
+            allocated += amount
+        result[active[-1]][h] = budget - allocated
+    return result
