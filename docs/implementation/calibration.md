@@ -16,7 +16,9 @@ income/savings to the explicitly defined model-cent quantities. These are not GD
 CPI, real wages, national accounts or measured unemployment. External mappings
 must be declared and justified before an external fit is meaningful; abstract
 periods have no inherent calendar duration. Mixed commodity units require
-additional observable definitions, not a relabeling of a total.
+additional observable definitions, not a relabeling of a total. The predictor
+rejects aggregate production, consumption and posted-price targets when sector
+output storage unit IDs differ. No physical conversion is inferred.
 
 ## Local input and reproducibility
 

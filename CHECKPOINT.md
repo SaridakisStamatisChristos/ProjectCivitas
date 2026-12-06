@@ -8,6 +8,8 @@
 - Local Git DNS unavailable; actual execution via native GitHub Actions. Full release matrices deferred to F5/J5. Preserve predecessor archives and do not claim empirical validity.
 
 
+- E4 exact source 9a6ed4f4db70f3bca08873c2d25e673dd5a048fe: 19/19 scale cells, 1614 periods and 808 exact full-state restarts; scale CI 47626073065 and scoped 47626073038 green. E5 initial source 0c6276f: synthetic recovery 47626330268 and scoped 47626330160 (397 passed) green; subsequent adversarial guard rejects incompatible typed aggregate observables. Await guard rerun before closure.
+
 ---
 
 # 2026-11-16 — creditor-protected dividend control (experimental v0.2)

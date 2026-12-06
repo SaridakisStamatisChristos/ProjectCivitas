@@ -135,6 +135,15 @@ def predictions(c:Scenario,seeds:list[int],targets:tuple[Target,...])->dict:
     """Simulate each seed once, extract raw observables at requested periods."""
     if not targets or max(t.step for t in targets)>c.steps:
         raise ValueError("targets outside calibration horizon")
+    if c.commodity_catalog is not None:
+        # The legacy aggregate is a bundle-count convention, not a physical
+        # sum across incompatible typed storage quanta. Refuse ambiguous targets
+        # until explicit per-commodity observable contracts are available.
+        from civitas.commodities import CommodityCatalog
+        catalog=CommodityCatalog.from_dict(c.commodity_catalog)
+        units={catalog.commodity(cid).unit for cid in catalog.sector_outputs}
+        if len(units)>1 and any(t.metric in {"production_units","consumption_units","quoted_price_mean_cents"} for t in targets):
+            raise ValueError("aggregate observable incompatible with mixed commodity units")
     needed=sorted({t.key for t in targets})
     values={k:[] for k in needed}
     for seed in sorted(seeds):

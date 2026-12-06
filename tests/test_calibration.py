@@ -54,3 +54,15 @@ def test_nonidentifiable_grid_reported():
     r=calibrate(p,d)
     assert r["identifiability"]=="nonunique_on_grid"
     assert len(r["near_optimal_parameters"])==2 and r["holdout"]["loss"]==0
+
+def test_mixed_commodity_aggregate_calibration_rejected():
+    from pathlib import Path
+    from civitas.calibration import predictions
+    c=Scenario.from_file(Path(__file__).resolve().parents[1]/"scenarios/production_network.json")
+    raw=deepcopy(c.commodity_catalog)
+    raw["units"].append(dict(id="kg",dimension="mass",numerator=1,denominator=1))
+    next(x for x in raw["commodities"] if x["id"]=="raw")["unit"]="kg"
+    c=replace(c,commodity_catalog=raw)
+    c.validate()
+    t=Target("train",1,"production_units","model_output_units_per_period",0,1,1)
+    with pytest.raises(ValueError,match="mixed commodity units"):predictions(c,[1],(t,))
