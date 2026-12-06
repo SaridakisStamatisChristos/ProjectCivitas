@@ -1,0 +1,30 @@
+name: CIVITAS long-horizon and scale qualification
+on:
+  push:
+    branches:
+      - feature/civitas-master-a-j
+    paths:
+      - 'tools/qualification/scale_matrix.py'
+      - '.github/workflows/scale-research.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e .
+      - run: lscpu
+      - run: python -m tools.qualification.scale_matrix --output qualification-scale --timeout 300
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scale-research-${{ github.sha }}
+          path: qualification-scale/

@@ -1,10 +1,10 @@
-# Master continuation — A1–E2 closed
+# Master continuation — A1–E3 closed
 
 - Branch: feature/civitas-master-a-j; stable main remains 85d9671978df6ce40a58e895aee5cb1d2a938a58; original development 77eed02ff5071e1914bb7403c3f181d7d248f3d3 unchanged. No stable merge/tag.
-- Latest qualified executable source: 0b28661fae8fca361fd47e80dbb5c3acf73600d6; evidence-only closure follows. 22 of 50 gates closed.
+- Latest qualified executable source: 0b28661fae8fca361fd47e80dbb5c3acf73600d6; evidence-only closure follows. 23 of 50 gates closed.
 - A–D reports: docs/implementation/campaign-a-qualification.md through campaign-d-qualification.md. Requirement register: docs/implementation/requirements.md.
 - D5: 377 tests, legacy replay and CLI green, scoped 47623291461; paired three-mode finance study 47623291462, 24 runs / 288 periods, all identities zero. Artifact 15976945525. Recorded source and case digest in campaign-d-research-summary.json.
-- E1: 20 reruns, 1248 periods, 41184 exact archived metric cells, all RNG matches; 96 archived runs / 5760 periods independently verified. Artifact 15977065856; scoped 377 passed (47623791736). Two explicit historical source/schema compatibility repairs were needed; no historical evidence changed. E2 qualified: 384 tests, 48 factorial/held-out simulations, 2304 periods, matched initial/RNG, zero discrepancies. Evidence artifacts 15977006720, 15977185741. Next E3 general experiment framework and deterministic resume.
+- E1: 20 reruns, 1248 periods, 41184 exact archived metric cells, all RNG matches; 96 archived runs / 5760 periods independently verified. Artifact 15977065856; scoped 377 passed (47623791736). Two explicit historical source/schema compatibility repairs were needed; no historical evidence changed. E2 qualified: 384 tests, 48 factorial/held-out simulations, 2304 periods, matched initial/RNG, zero discrepancies. Evidence artifacts 15977006720, 15977185741. E3 verified by resumable experiment qualification 47624376476: 24 cells, 576 periods per suite, artifact 15976753378; latest regression 47624493942 passed 389 tests at 21f582b. E4 implemented matrix, pending execution; E5 calibration next.
 - Local Git DNS unavailable; actual execution via native GitHub Actions. Full release matrices deferred to F5/J5. Preserve predecessor archives and do not claim empirical validity.
 
 
