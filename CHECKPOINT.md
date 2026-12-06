@@ -11,6 +11,8 @@
 
 - C1 implemented: opt-in versioned commodity catalog, exact rational unit conversions, grade-specific fungibility, physical location snapshots and period balances. Await exact-head CI before C1 closure. Next C2 actual input procurement and production constraints.
 
+- C1 qualified at `1305bd8f2465dbed79b622065cd1007391df5fe5`, [CI 47615244586](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47615244586): 335 passed, legacy and CLI recovery green. C2 implemented actual opening-stock intermediate purchases and constrained batches, with cumulative input use persisted in format 8. Await C2 scoped CI; C3 buffered logistics next.
+
 ---
 
 # 2026-11-16 — creditor-protected dividend control (experimental v0.2)

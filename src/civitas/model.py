@@ -116,6 +116,7 @@ class Scenario:
     # None retains exact legacy initialization; populated by World Genesis only.
     world_genesis: dict[str, Any] | None = None
     commodity_catalog: dict[str, Any] | None = None
+    production_network: dict[str, Any] | None = None
     sectors: tuple[Sector, ...] = field(default_factory=lambda: (
         Sector("food", 1.0, 1500, 1400, 1.25, 2),
         Sector("goods", 0.55, 2500, 2300, 1.25, 3),
@@ -152,6 +153,8 @@ class Scenario:
         data = asdict(self)
         # Exact legacy config digests/checkpoint JSON must stay unchanged for
         # every pre-Genesis scenario. Omit the optional field when disabled.
+        if data["production_network"] is None:
+            del data["production_network"]
         if data["commodity_catalog"] is None:
             del data["commodity_catalog"]
         if data["world_genesis"] is None:
@@ -180,6 +183,9 @@ class Scenario:
             from civitas.commodities import CommodityCatalog
             catalog=CommodityCatalog.from_dict(self.commodity_catalog)
             catalog.validate_scenario(self)
+        if self.production_network is not None:
+            from civitas.production_network import ProductionNetwork
+            ProductionNetwork.from_scenario(self)
         from civitas.world_genesis import validate_resolved
         validate_resolved(self.world_genesis, self)
         for name in ("population", "steps", "seed", "initial_household_cash_cents",

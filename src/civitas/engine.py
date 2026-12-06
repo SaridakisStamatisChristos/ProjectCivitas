@@ -116,6 +116,8 @@ class Simulation:
             # Independent substreams preserve legacy market RNG consumption.
             from civitas.world_genesis import apply_initialization
             apply_initialization(state, c)
+        if c.production_network is not None:
+            state.network_inputs_used=np.zeros(len(c.sectors),dtype=np.int64)
         if c.firm_identity_mode == "legal_entity_v1":
             from civitas.firm_registry import FirmRegistry
             state.firm_registry = FirmRegistry.initial(state,c)
@@ -178,6 +180,10 @@ class Simulation:
         nfirm_sector = c.firms_per_sector
         nf = ns * nfirm_sector
         H = len(s.household_cash)
+        from civitas.production_network import ProductionNetwork, Procurement, procure
+        network=ProductionNetwork.from_scenario(c) if c.production_network is not None else None
+        procurement=Procurement.empty(nf,ns)
+        network_forecast=network.forecasts(c,H) if network else None
         s.journal = {}
         s.transaction_events = []
         s.noncash_events = []
@@ -280,8 +286,15 @@ class Simulation:
                 firm_last_sales=int(s.last_sales[f]),
                 sector_last_unmet_per_firm=int(s.last_unmet[sec]) / nfirm_sector,
             )
+            if network is not None:
+                # The added order forecast is bounded; the existing target uses
+                # only actual inventory and demand signals, never virtual stock.
+                expected=max(expected,H*sector.demand_probability/nfirm_sector+
+                             network_forecast[sec]/nfirm_sector)
             target = math.ceil(expected * (1 + c.output_inventory_buffer))
             need = max(0, target - int(s.inventory[f]))
+            if network is not None:
+                need=min(need,network.recipes[sec].capacity_units)
             desired_output[f] = need
             if c.capital_enabled:
                 need = min(need, int(s.firm_capital[f]) * c.capital_output_per_unit)
@@ -342,6 +355,8 @@ class Simulation:
                         changed = True
                 if not changed:
                     break
+        if network is not None:
+            procure(s,c,network,production,procurement)
         used_resource = exact_dot(production, resource_cost)
         s.resource -= used_resource
         s.cumulative_resource_extracted = checked_i64(s.cumulative_resource_extracted + used_resource, nonnegative=True, label="cumulative_resource_extracted")
@@ -357,7 +372,7 @@ class Simulation:
                 if production[f] > 0:
                     s.firm_inventory_basis_cents[f] = checked_add_i64(
                         int(s.firm_inventory_basis_cents[f]),
-                        int(firm_wages[f]) + int(firm_resource_fees[f]))
+                        int(firm_wages[f]) + int(firm_resource_fees[f]) + int(procurement.purchases[f]))
                 else:
                     firm_uncapitalized_labor_cost[f] = firm_wages[f]
         if s.trace_enabled:
@@ -365,7 +380,7 @@ class Simulation:
                 if count:
                     s.physical_events.append({"kind": "manufacture", "firm": f, "units": int(count),
                                                "resource_units": int(count) * int(resource_cost[f]),
-                                               "basis_cents": (int(firm_wages[f]) + int(firm_resource_fees[f])
+                                               "basis_cents": (int(firm_wages[f]) + int(firm_resource_fees[f]) + int(procurement.purchases[f])
                                                                if c.cost_basis_accounting_enabled else 0)})
         add_nonnegative(s.inventory, production)
         for k in range(ns):
@@ -590,11 +605,11 @@ class Simulation:
             capital_quote = int(quotes.min())
         depreciation_expense_cents = capital_depreciation_losses.astype(object) * capital_quote
         firm_operating_surplus = (sale_revenues.astype(object) + capital_sale_revenues -
-                                  firm_wages - firm_resource_fees)
+                                  firm_wages - firm_resource_fees + procurement.revenues - procurement.purchases)
         firm_profit_proxy = firm_operating_surplus - depreciation_expense_cents
         firm_cost_basis_earnings = (sale_revenues.astype(object) + capital_sale_revenues -
                                     firm_consumption_cogs - firm_capital_goods_cogs -
-                                    firm_uncapitalized_labor_cost - firm_book_depreciation_cost)
+                                    firm_uncapitalized_labor_cost - firm_book_depreciation_cost + procurement.revenues - procurement.cogs)
         dividends = 0
         for f in range(nf):
             profit = int(firm_cost_basis_earnings[f] if c.cost_basis_accounting_enabled
@@ -660,7 +675,7 @@ class Simulation:
                          credit_flows.firm_principal_repaid +
                          lifecycle_flows.firm_contributions -
                          lifecycle_flows.firm_distributions + lifecycle_flows.salvage_cash_received -
-                         lifecycle_flows.salvage_cash_paid)
+                         lifecycle_flows.salvage_cash_paid + procurement.revenues - procurement.purchases)
         firm_flow_discrepancy = exact_sum(np.abs(s.firm_cash - firm_expected))
         if firm_flow_discrepancy:
             raise AssertionError("firm cash-flow reconciliation violated")
@@ -693,7 +708,7 @@ class Simulation:
             sector = c.sectors[f // nfirm_sector]
             prospect = updated_price(
                 current=int(s.prices[f]), stock=int(s.inventory[f]),
-                units_sold=int(sold[f]),
+                units_sold=int(sold[f])+int(procurement.sold[f]),
                 excess_threshold=max(2, math.ceil(H * sector.demand_probability * 0.25 / nfirm_sector)),
                 adjustment=c.price_adjustment, floor=c.price_floor_cents,
             )
@@ -716,6 +731,7 @@ class Simulation:
                     prospect = int(s.prices[f])
             s.prices[f] = checked_i64(prospect, nonnegative=True, label="posted price")
         s.last_sales[:] = sold
+        add_nonnegative(s.last_sales,procurement.sold)
         s.last_unmet[:] = stock_unmet
         s.step = checked_i64(s.step + 1, nonnegative=True, label="step")
         if s.firm_registry is not None:
@@ -724,6 +740,8 @@ class Simulation:
         expected_stock = (s.cumulative_output.astype(object) - s.cumulative_consumption -
                           s.cumulative_capital_goods_converted -
                           s.cumulative_inventory_liquidated)
+        if network is not None:
+            expected_stock-=s.network_inputs_used
         observed_stock = np.array([exact_sum(s.inventory[k * nfirm_sector:(k+1)*nfirm_sector]) for k in range(ns)], dtype=object)
         if not np.array_equal(expected_stock, observed_stock):
             raise AssertionError("physical product identity violated")
@@ -881,6 +899,10 @@ class Simulation:
         if s.firm_registry is not None:
             metrics['legal_firms_created_total'] = len(s.firm_registry.records)
             metrics['legal_firms_closed_total'] = sum(r.closed_step is not None for r in s.firm_registry.records)
+        if network is not None:
+            metrics.update({"intermediate_purchases_cents":exact_sum(procurement.purchases),
+                "intermediate_seller_cogs_cents":exact_sum(procurement.cogs),
+                "intermediate_inputs_used":{cid:int(procurement.used[k]) for k,cid in enumerate(network.catalog.sector_outputs)}})
         if catalog is not None:
             metrics["commodity_opening_balances"]=opening_commodities["totals"]
             metrics["commodity_closing_balances"]=catalog.snapshot(s,c.firms_per_sector)["totals"]

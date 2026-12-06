@@ -122,6 +122,9 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
         k = e["kind"]
         if k.startswith("salvage_") or k == "firm_liquidation":
             physical.append(e)
+        elif k == "intermediate_use":
+            inv[e["supplier"]]-=e["units"]
+            ib[e["supplier"]]-=e["seller_basis_cents"]
         elif k == "manufacture":
             inv[e["firm"]] += e["units"]
             ib[e["firm"]] += e["basis_cents"]

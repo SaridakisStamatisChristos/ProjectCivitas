@@ -97,6 +97,15 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
     consumption_sectors = [0] * len(scenario.sectors)
     sales = Counter()
     purchases = Counter()
+    input_cash=Counter()
+    input_cost=Counter()
+    input_quantities=Counter()
+    intermediate_cogs=0
+    manufactured_units={}
+    network=None
+    if scenario.production_network is not None:
+        from civitas.production_network import ProductionNetwork
+        network=ProductionNetwork.from_scenario(scenario)
     salvage=Counter()
     salvage_units=Counter()
     salvage_cash=Counter()
@@ -110,6 +119,7 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
     last_stage = -1
     stage = {"depreciate": 0, "regenerate": 1, "manufacture": 2,
              "consumer_sale": 3, "convert_capital": 4, "firm_liquidation": 5,
+             "intermediate_use":2,
              "salvage_inventory":5,"salvage_capital":5}
     for i, event in enumerate(events):
         if type(event) is not dict or type(event.get("kind")) is not str:
@@ -120,6 +130,7 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
             "firm_liquidation": {"kind", "firm", "inventory_units",
                                  "capital_units", "inventory_basis_cents",
                                  "capital_basis_cents"},
+            "intermediate_use":{"kind","supplier","buyer","commodity","units","seller_basis_cents","cash_cents"},
             "salvage_inventory":{"kind","seller","buyer","units","seller_basis_cents","cash_cents"},
             "salvage_capital":{"kind","seller","buyer","units","seller_basis_cents","cash_cents"},
             "depreciate": {"kind", "firm", "units", "basis_cents"},
@@ -160,6 +171,24 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
                 raise PhysicalAuditError("resource regeneration overflows signed-int64")
             resource += units
             regenerated += units
+            continue
+        if kind=="intermediate_use":
+            supplier,buyer=firm("supplier"),firm("buyer")
+            sec=supplier//scenario.firms_per_sector
+            if (network is None or produced_firms or supplier==buyer or
+                    event["commodity"]!=network.catalog.sector_outputs[sec]):
+                raise PhysicalAuditError("invalid or late intermediate procurement")
+            cents=_integer(event,"cash_cents",positive=True)
+            basis=_integer(event,"seller_basis_cents")
+            if (units>inventory[supplier] or cents!=units*prices[supplier] or
+                    basis!=inv_basis[supplier]*units//inventory[supplier]):
+                raise PhysicalAuditError("intermediate cash/title/carrying basis differs")
+            inventory[supplier]-=units
+            inv_basis[supplier]-=basis
+            input_cash[(buyer,supplier,cents)]+=1
+            input_cost[buyer]+=cents
+            input_quantities[(buyer,event["commodity"])]+=units
+            intermediate_cogs+=basis
             continue
         if kind in ("salvage_inventory","salvage_capital"):
             seller,buyer=firm("seller"),firm("buyer")
@@ -221,6 +250,7 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
             if f in produced_firms:
                 raise PhysicalAuditError("duplicate production event for firm")
             produced_firms.add(f)
+            manufactured_units[f]=units
             inventory[f] += units
             inv_basis[f] += basis
             resource -= resource_units
@@ -302,6 +332,9 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
                             for tx in period.transactions if tx.get("reason") == "resource_fee")
     monetary_salvage=Counter((tx["reason"].removeprefix("firm_salvage_"),tx["source_id"],tx["destination_id"],tx["cents"])
         for tx in period.transactions if tx.get("reason") in ("firm_salvage_inventory","firm_salvage_capital"))
+    monetary_inputs=Counter((tx['source_id'],tx['destination_id'],tx['cents']) for tx in period.transactions if tx.get('reason')=='intermediate_purchase')
+    if input_cash!=monetary_inputs:
+        raise PhysicalAuditError('intermediate transfers disagree with cash')
     if salvage!=monetary_salvage:
         raise PhysicalAuditError("salvage title transfers disagree with cash settlement")
     if sales != monetary_sales or purchases != monetary_capital:
@@ -316,7 +349,7 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
             wages[tx["source_id"]] += tx["cents"]
     if scenario.cost_basis_accounting_enabled:
         for f in range(nf):
-            if production_basis_by_firm[f] != (wages[f] + expenses[f] if f in produced_firms else 0):
+            if production_basis_by_firm[f] != (wages[f] + expenses[f] + input_cost[f] if f in produced_firms else 0):
                 raise PhysicalAuditError("manufacturing cost basis disagrees with wage and resource expense")
     else:
         if any(x["basis_cents"] for x in events if "basis_cents" in x) or any(
@@ -341,6 +374,24 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
         "capital_investment_goods_value_cents": sum(
             event["price_cents"] for event in events if event["kind"] == "convert_capital"),
     }
+    if network is not None:
+        required=Counter()
+        for f in range(nf):
+            output=manufactured_units.get(f,0)
+            recipe=network.recipes[f//scenario.firms_per_sector]
+            if output>recipe.capacity_units:
+                raise PhysicalAuditError("output exceeds recipe capacity")
+            for inp in recipe.inputs:
+                n=(output*inp.numerator+inp.denominator-1)//inp.denominator
+                if n: required[(f,inp.commodity)]=n
+        if required!=input_quantities:
+            raise PhysicalAuditError("recipe inputs do not reconcile produced output")
+        for key,value in {"intermediate_purchases_cents":sum(input_cost.values()),
+                           "intermediate_seller_cogs_cents":intermediate_cogs}.items():
+            if period.metrics.get(key)!=value:raise PhysicalAuditError("intermediate accounting metric differs")
+        used={cid:sum(v for (f,k),v in input_quantities.items() if k==cid) for cid in network.catalog.sector_outputs}
+        if period.metrics.get("intermediate_inputs_used")!=used:
+            raise PhysicalAuditError("intermediate physical metric differs")
     if scenario.firm_salvage_enabled:
         expected_metrics.update({
             "firm_salvage_inventory_units":salvage_units["inventory"],

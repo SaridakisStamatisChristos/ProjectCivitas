@@ -62,6 +62,7 @@ class State:
     lifecycle_events: list[dict] = field(default_factory=list)
     firm_registry: FirmRegistry | None = None
     firm_identity_events: list[dict] = field(default_factory=list)
+    network_inputs_used: np.ndarray = field(default_factory=lambda: np.empty(0,dtype=np.int64))
 
     def __post_init__(self) -> None:
         if len(self.firm_active) == 0:
@@ -157,6 +158,11 @@ class State:
             a = getattr(self, name)
             if not isinstance(a, np.ndarray) or a.shape != shape or a.dtype != np.dtype(dtype):
                 raise ValueError(f"checkpoint/state dimensions or dtype invalid: {name}")
+        expected_network_shape=(ns,) if scenario.production_network is not None else (0,)
+        if (not isinstance(self.network_inputs_used,np.ndarray) or
+                self.network_inputs_used.dtype!=np.dtype(np.int64) or
+                self.network_inputs_used.shape!=expected_network_shape or np.any(self.network_inputs_used<0)):
+            raise ValueError("invalid network cumulative input consumption")
         if np.any(self.household_of_agent < 0) or np.any(self.household_of_agent >= h):
             raise ValueError("agent household ID out of range")
         if np.any(self.last_employment < -1) or np.any(self.last_employment >= nf):

@@ -143,7 +143,8 @@ class CommodityCatalog:
             raise ValueError("catalog sector mapping differs from scenario")
         # Existing capital conversion is a one-for-one physical transformation.
         if scenario.capital_enabled:
-            k=next(i for i,s in enumerate(scenario.sectors) if s.name==scenario.capital_input_sector)
+            k=next((i for i,s in enumerate(scenario.sectors) if s.name==scenario.capital_input_sector),None)
+            if k is None: raise ValueError('unknown capital conversion input sector')
             source=self.unit(self.commodity(self.sector_outputs[k]).unit)
             target=self.unit(self.commodity(self.capital).unit)
             if source.dimension!=target.dimension or source.scale!=target.scale:

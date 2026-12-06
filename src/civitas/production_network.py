@@ -1,0 +1,174 @@
+"""Fixed-proportion production and actual opening-stock procurement.
+
+All coefficients describe input storage quanta per output storage quantum.
+A production batch rounds required inputs UP, not down. Every procurement
+precedes manufacture; goods made this period cannot feed this period.
+"""
+from __future__ import annotations
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+import numpy as np
+from civitas.commodities import CommodityCatalog
+from civitas.numeric import I64_MAX, checked_i64, add_at
+from civitas.economy_costs import allocated_basis
+if TYPE_CHECKING:
+    from civitas.state import State
+    from civitas.model import Scenario
+
+@dataclass(frozen=True)
+class Input:
+    commodity: str
+    numerator: int
+    denominator: int
+    def required(self, output: int)->int:
+        return (output*self.numerator+self.denominator-1)//self.denominator
+
+@dataclass(frozen=True)
+class Recipe:
+    output: str
+    capacity_units: int
+    inputs: tuple[Input,...]
+
+@dataclass(frozen=True)
+class ProductionNetwork:
+    catalog: CommodityCatalog
+    recipes: tuple[Recipe,...]
+
+    @classmethod
+    def from_scenario(cls, c:Scenario):
+        if c.commodity_catalog is None:
+            raise ValueError("production network requires commodity catalog")
+        catalog=CommodityCatalog.from_dict(c.commodity_catalog)
+        raw=c.production_network
+        if (type(raw) is not dict or set(raw)!={"schema_version","recipes"} or
+                type(raw["schema_version"]) is not int or raw["schema_version"]!=1 or
+                type(raw["recipes"]) is not list):
+            raise ValueError("invalid production network schema")
+        if not c.cost_basis_accounting_enabled:
+            raise ValueError("production network requires historical-cost accounting")
+        recipes={}
+        for r in raw["recipes"]:
+            if type(r) is not dict or set(r)!={"output","capacity_units","inputs"}:
+                raise ValueError("invalid recipe schema")
+            output=r["output"]
+            if type(output) is not str or output not in catalog.sector_outputs or output in recipes:
+                raise ValueError("unknown or duplicate recipe output")
+            capacity=r["capacity_units"]
+            if type(capacity) is not int or not 1<=capacity<=I64_MAX:
+                raise ValueError("invalid recipe capacity")
+            if type(r["inputs"]) is not list or len(r["inputs"])>len(c.sectors):
+                raise ValueError("invalid recipe input list")
+            seen=set(); inputs=[]
+            for x in r["inputs"]:
+                if type(x) is not dict or set(x)!={"commodity","numerator","denominator"}:
+                    raise ValueError("invalid recipe input coefficient")
+                cid=x["commodity"]
+                if (type(cid) is not str or cid not in catalog.sector_outputs or cid in seen or
+                        catalog.commodity(cid).kind not in {"intermediate","dual_use"}):
+                    raise ValueError("invalid or duplicate intermediate commodity")
+                n,d=x["numerator"],x["denominator"]
+                if any(type(v) is not int or not 1<=v<=I64_MAX for v in (n,d)):
+                    raise ValueError("recipe coefficient must be positive rational")
+                inp=Input(cid,n,d)
+                if inp.required(capacity)>I64_MAX:
+                    raise ValueError("maximum recipe input exceeds storage")
+                seen.add(cid); inputs.append(inp)
+            recipes[output]=Recipe(output,capacity,tuple(sorted(inputs,key=lambda x:x.commodity)))
+        if set(recipes)!=set(catalog.sector_outputs):
+            raise ValueError("exactly one recipe per sector output required")
+        for cid,sec in zip(catalog.sector_outputs,c.sectors,strict=True):
+            if catalog.commodity(cid).kind=="intermediate" and sec.demand_probability:
+                raise ValueError("intermediate-only goods cannot have household demand")
+        return cls(catalog,tuple(recipes[x] for x in catalog.sector_outputs))
+
+    def forecasts(self,c:Scenario,households:int)->list[int]:
+        """Bounded planning forecast, not guaranteed sales or demand creation.
+
+        Start with exogenous household requests. Back-propagate anticipated
+        downstream orders for at most number-of-sectors rounds, clamped to
+        each sector's total physical capacity (also for cycles).
+        """
+        nf=c.firms_per_sector
+        base=[int(np.ceil(households*s.demand_probability)) for s in c.sectors]
+        targets=[min(v,r.capacity_units*nf) for v,r in zip(base,self.recipes)]
+        extra=[0]*len(base)
+        for _ in self.recipes:
+            extra=[0]*len(base)
+            for target,recipe in zip(targets,self.recipes):
+                # Estimate aggregate input with conservative per-firm rounding.
+                q,rem=divmod(target,nf)
+                for inp in recipe.inputs:
+                    k=self.catalog.sector_outputs.index(inp.commodity)
+                    extra[k]+=(nf-rem)*inp.required(q)+rem*inp.required(q+1)
+            targets=[min(b+d,r.capacity_units*nf) for b,d,r in zip(base,extra,self.recipes)]
+        return [min(d,r.capacity_units*nf) for d,r in zip(extra,self.recipes)]
+
+@dataclass
+class Procurement:
+    purchases: np.ndarray
+    revenues: np.ndarray
+    cogs: np.ndarray
+    sold: np.ndarray
+    used: np.ndarray
+    @classmethod
+    def empty(cls,nf,ns):
+        return cls(*(np.zeros(nf,dtype=np.int64) for _ in range(4)),np.zeros(ns,dtype=np.int64))
+
+def _plan(state:State,c:Scenario,network:ProductionNetwork,buyer:int,output:int):
+    """Pure purchase feasibility and cheapest-first allocations at current stock."""
+    recipe=network.recipes[buyer//c.firms_per_sector]
+    budget=int(state.firm_cash[buyer])-output*c.sectors[buyer//c.firms_per_sector].resource_per_unit*c.resource_extraction_fee_cents_per_unit
+    if budget<0:return None
+    plan=[]
+    for inp in recipe.inputs:
+        sector=network.catalog.sector_outputs.index(inp.commodity)
+        remaining=inp.required(output)
+        suppliers=sorted(range(sector*c.firms_per_sector,(sector+1)*c.firms_per_sector),
+                         key=lambda f:(int(state.prices[f]),f))
+        for seller in suppliers:
+            if seller==buyer or not state.firm_active[seller] or not remaining:continue
+            price=int(state.prices[seller])
+            units=min(remaining,int(state.inventory[seller]),budget//price,
+                      (I64_MAX-int(state.firm_cash[seller]))//price)
+            if units:
+                plan.append((sector,seller,units,units*price))
+                budget-=units*price;remaining-=units
+        if remaining:return None
+    return plan
+
+def procure(state:State,c:Scenario,network:ProductionNetwork,production:np.ndarray,flows:Procurement)->None:
+    """Reduce planned batches to feasible output and acquire/consume exact inputs.
+
+    Internal transition: enclosing Simulation.step rolls back any failure.
+    All purchases are from opening finished stock; no manufacturing occurs
+    here. Seller's carrying cost is expensed, cash acquisition cost becomes
+    part of the buyer's manufactured output. No intermediary stock persists
+    in this just-in-time mode (C3 adds buffered logistics).
+    """
+    for offset in range(len(production)):
+        buyer=(state.step+offset)%len(production)
+        if not int(production[buyer]):continue
+        lo,hi=0,int(production[buyer])
+        while lo<hi:
+            mid=(lo+hi+1)//2
+            if _plan(state,c,network,buyer,mid) is not None:lo=mid
+            else:hi=mid-1
+        production[buyer]=lo
+        plan=_plan(state,c,network,buyer,lo)
+        if plan is None:raise AssertionError("zero batch not feasible")
+        for sec,seller,units,cents in plan:
+            basis=allocated_basis(stock_units=int(state.inventory[seller]),
+                stock_cost_cents=int(state.firm_inventory_basis_cents[seller]),withdrawn_units=units)
+            state.transfer("firm",buyer,"firm",seller,cents,"intermediate_purchase")
+            state.inventory[seller]-=units
+            state.firm_inventory_basis_cents[seller]-=basis
+            add_at(flows.purchases,buyer,cents)
+            add_at(flows.revenues,seller,cents)
+            add_at(flows.cogs,seller,basis)
+            add_at(flows.sold,seller,units)
+            add_at(flows.used,sec,units)
+            add_at(state.network_inputs_used,sec,units)
+            if state.trace_enabled:
+                state.physical_events.append(dict(kind="intermediate_use",supplier=seller,buyer=buyer,
+                    commodity=network.catalog.sector_outputs[sec],units=units,
+                    seller_basis_cents=basis,cash_cents=cents))
