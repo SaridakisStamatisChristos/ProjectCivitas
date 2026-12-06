@@ -53,7 +53,7 @@ def resolve(plan):
 def default_society_plan(*,mode="hybrid",seed=42,name="integrated_society",population=10000):
     """Complete small-to-medium integrated synthetic society; not calibrated."""
     if type(population) is not int or not 8<=population<=50000:raise ValueError("default society population must be in [8,50000]; use explicit plan otherwise")
-    base=dict(name=name,population=population,household_size=2,steps=24,seed=seed,firms_per_sector=3,market_regions=2,
+    base=dict(name=name,population=population,household_size=2,steps=24,seed=seed,firms_per_sector=4,market_regions=2,
               initial_household_cash_cents=20000,initial_firm_cash_cents=100000,labor_participation=1.0,
               transaction_trace=True,capital_enabled=True,initial_capital_units_per_firm=20,
               cost_basis_accounting_enabled=True,firm_lifecycle_enabled=True,firm_identity_mode="legal_entity_v1",
@@ -68,12 +68,12 @@ def default_society_plan(*,mode="hybrid",seed=42,name="integrated_society",popul
         options={"keep":{"kind":"none"},"change":{"kind":"tax_rate_bps","value":2000}},
         voting=dict(method="plurality",seats=None,ballots=[dict(person=i,ranking=["change","keep"]) for i in (0,1,2)]))
     tech=dict(family="process",revision=1,sector="goods",prerequisites=[],capital_min_units=2,skill_floor_bps=5000,productivity_bps=15000,capacity_units=1000,resource_per_unit=1,inputs=[])
-    project=dict(id="research",step=0,firm_id=3,technique="process@1",workers=1,wage_cents=20,capital_units=1,resource_units=1,success_bps=10000)
-    requests=[dict(id=f"adopt_{firm}",step=2,firm_id=firm,technique="process@1",delay=1,workers=1,wage_cents=10,skill_gain_bps=1000,fee_cents=5,license_cents=0) for firm in (3,4)]
+    project=dict(id="research",step=0,firm_id=4,technique="process@1",workers=1,wage_cents=20,capital_units=1,resource_units=1,success_bps=10000)
+    requests=[dict(id=f"adopt_{firm}",step=2,firm_id=firm,technique="process@1",delay=1,workers=1,wage_cents=10,skill_gain_bps=1000,fee_cents=5,license_cents=0) for firm in (4,5)]
     alternatives=[]
     for ident,form,scope,diffusion in (("open_investor","investor","global","open"),("regional_worker","cooperative","regional","regional")):
         governance=dict(version=1,institutions=[institution],proposals=[proposal],enactment=True,
-            organizations=dict(version=1,initial=[dict(firm_id=3,contract=dict(form=form,default_payout_bps=6500,votes=[]))],transitions=[]))
+            organizations=dict(version=1,initial=[dict(firm_id=4,contract=dict(form=form,default_payout_bps=6500,votes=[]))],transitions=[]))
         technology=dict(version=1,techniques=[tech],initially_known=[],releases=[],research=dict(ip="open",projects=[project]),adoption=dict(mode=diffusion,requests=requests),deployment=dict(version=1,sector_entry={}))
         social=dict(version=1,topology="seeded_ring",scope=scope,initial_neighbors=1,max_degree=4,max_edges=population+64,events=[dict(id="new_link",step=2,action="add",a=0,b=population)],sharing="peer_quotes")
         alternatives.append(dict(id=ident,overrides=dict(governance=governance,technology=technology,social=social)))
