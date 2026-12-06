@@ -2,7 +2,7 @@
 def validate_budget_demand(c):
     raw = c.budget_demand
     if (type(raw) is not dict or set(raw) != {"version", "income_bps", "wealth_bps"}
-            or type(raw["version"]) is not int or raw["version"] != 1
+            or type(raw["version"]) is not int or raw["version"] not in (1, 2)
             or any(type(raw[k]) is not int or not 0 <= raw[k] <= 10000
                    for k in ("income_bps", "wealth_bps"))):
         raise ValueError("invalid budget demand configuration")
@@ -36,3 +36,25 @@ def allocate_budgets(*, opening_cash, disposable_income, available_cash,
             allocated += amount
         result[active[-1]][h] = budget - allocated
     return result
+
+
+def incremental_enabled(c):
+    return c.budget_demand is not None and c.budget_demand["version"] == 2
+
+
+def extra_budgets(*, opening_cash, prior_dividends, current_income, first_spending,
+                  available_cash, eligible, weights, income_bps, wealth_bps):
+    """Residual discretionary budget after all legacy first-unit purchases.
+
+    Prior dividends are treated as income once, not also as opening wealth.
+    No extra budget is required for baseline purchases.
+    """
+    residual = [
+        min(int(cash), max(0, ((max(0, int(income)) + int(dividend)) * income_bps
+            + max(0, int(opening) - int(dividend)) * wealth_bps) // 10000 - int(spent)))
+        for opening, dividend, income, spent, cash in zip(
+            opening_cash, prior_dividends, current_income, first_spending, available_cash, strict=True)
+    ]
+    return allocate_budgets(opening_cash=residual, disposable_income=[0]*len(residual),
+        available_cash=residual, eligible=eligible, weights=weights,
+        income_bps=0, wealth_bps=10000)

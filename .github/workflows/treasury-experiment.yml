@@ -3,7 +3,6 @@ on:
   push:
     branches: [experiment/treasury-distribution]
     paths:
-      - 'src/**'
       - 'research/run_treasury_survival.py'
       - '.github/workflows/treasury-experiment.yml'
   workflow_dispatch:

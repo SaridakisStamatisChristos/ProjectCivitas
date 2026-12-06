@@ -126,6 +126,9 @@ class Simulation:
             cumulative_consumption=np.zeros(ns, dtype=np.int64),
             cumulative_capital_goods_converted=np.zeros(ns, dtype=np.int64),
         )
+        from civitas.budget_demand import incremental_enabled
+        if incremental_enabled(c):
+            state.prior_dividends_cents = np.zeros(h, dtype=np.int64)
         if c.world_genesis is not None:
             # Independent substreams preserve legacy market RNG consumption.
             from civitas.world_genesis import apply_initialization
@@ -664,6 +667,10 @@ class Simulation:
 
         if fiscal_config is not None:fiscal_distribute(s,fiscal_config,fiscal_flows,household_transfers,household_income)
         reserve_blocked = 0
+        from civitas.budget_demand import incremental_enabled
+        incremental = incremental_enabled(c)
+        first_served = np.zeros((ns,H), dtype=bool) if incremental else None
+        extra_units = extra_cents = extra_unmet = 0
         demand_draws = None
         sector_budgets = None
         if c.budget_demand is not None:
@@ -672,14 +679,15 @@ class Simulation:
             demand_draws = [(self.rng.random(H) < q.demand_probability,
                              self.rng.random(H) < c.buyer_cheapest_probability,
                              self.rng.permutation(H)) for q in c.sectors]
-            sector_budgets = allocate_budgets(
-                opening_cash=household_opening_assets,
-                disposable_income=wages.astype(object) - household_taxes + household_transfers,
-                available_cash=s.household_cash,
-                eligible=[d[0] for d in demand_draws],
-                weights=[q.price_cents for q in c.sectors],
-                income_bps=c.budget_demand["income_bps"],
-                wealth_bps=c.budget_demand["wealth_bps"])
+            if not incremental:
+                sector_budgets = allocate_budgets(
+                    opening_cash=household_opening_assets,
+                    disposable_income=wages.astype(object) - household_taxes + household_transfers,
+                    available_cash=s.household_cash,
+                    eligible=[d[0] for d in demand_draws],
+                    weights=[q.price_cents for q in c.sectors],
+                    income_bps=c.budget_demand["income_bps"],
+                    wealth_bps=c.budget_demand["wealth_bps"])
         # Period draws are fixed-shape for every sector, independent of stock.
         # Unaffordable attempted demands are NOT counted as stock shortages.
         for k, sector in enumerate(c.sectors):
@@ -819,6 +827,8 @@ class Simulation:
                         add_at(sold, f, 1)
                         add_at(sale_revenues, f, price)
                         bought = True
+                        if incremental:
+                            first_served[k,h] = True
                         break
                 if not bought:
                     if len(eligible_ids) > len(ids) and any(
@@ -834,6 +844,57 @@ class Simulation:
                     else:
                         add_at(budget_unmet, k, 1)
             add_at(s.cumulative_consumption, k, exact_sum(sold[sector_ids]))
+        if incremental:
+            from civitas.budget_demand import extra_budgets
+            budgets = extra_budgets(opening_cash=household_opening_assets,
+                prior_dividends=s.prior_dividends_cents,
+                current_income=wages.astype(object)-household_taxes+household_transfers,
+                first_spending=household_purchase_spending,
+                available_cash=s.household_cash, eligible=first_served,
+                weights=[q.price_cents for q in c.sectors],
+                income_bps=c.budget_demand["income_bps"],
+                wealth_bps=c.budget_demand["wealth_bps"])
+            for k in range(ns):
+                ids = [f for f in range(k*nfirm_sector,(k+1)*nfirm_sector) if s.firm_active[f]]
+                if not ids:
+                    continue
+                by_price = sorted(ids, key=lambda f:(int(s.prices[f]),(f+s.step)%nf))
+                cheapest = int(s.prices[by_price[0]])
+                _, prefers, shuffled = demand_draws[k]
+                order = shuffled if c.rationing_order_rule == "random" else range(H)
+                sector_extra = 0
+                for h in order:
+                    remaining = min(int(s.household_cash[h]), budgets[k][h])
+                    if remaining < cheapest:
+                        continue
+                    favorite = ids[(int(h)+s.step)%len(ids)]
+                    candidates = (by_price if c.buyer_seller_rule=="cheapest" or
+                                  (c.buyer_seller_rule=="mixed" and prefers[h]) else
+                                  [favorite]+[f for f in by_price if f!=favorite])
+                    for f in candidates:
+                        price = int(s.prices[f])
+                        quantity = min(int(s.inventory[f]),remaining//price)
+                        for _ in range(quantity):
+                            s.transfer("household",int(h),"firm",f,price,"sale")
+                            add_at(household_purchase_spending,h,price)
+                            if s.trace_enabled:
+                                s.physical_events.append(dict(kind="consumer_sale",firm=f,household=int(h),
+                                    units=1,basis_cents=0,price_cents=price))
+                            s.inventory[f]-=1
+                            add_at(sold,f,1)
+                            add_at(sale_revenues,f,price)
+                        value = quantity*price
+                        remaining -= value
+                        sector_extra += quantity
+                        extra_cents += value
+                    if remaining >= cheapest:
+                        if any(int(s.inventory[f]) and int(s.prices[f])<=remaining for f in ids):
+                            raise AssertionError("affordable discretionary stock failed to clear")
+                        unmet = remaining//cheapest
+                        add_at(stock_unmet,k,unmet)
+                        extra_unmet += unmet
+                add_at(s.cumulative_consumption,k,sector_extra)
+                extra_units += sector_extra
         # Investment is physical conversion of already-produced goods into capital.
         # Monetary purchases are firm-to-firm transfers; own-firm conversion
         # requires a goods stock but never fabricates a cash movement.
@@ -984,6 +1045,8 @@ class Simulation:
                         add_at(firm_dividend_payments, f, amount)
                         dividends += amount
 
+        if incremental:
+            s.prior_dividends_cents[:] = household_dividends
         # Savings are non-interest-bearing cash, not bank deposits.
         # When enabled, a prior savings balance can fund a documented
         # bilateral capital-goods loan. A household reserves a fraction of its
@@ -1224,6 +1287,9 @@ class Simulation:
             "resource_discrepancy_units": s.initial_resource + s.cumulative_resource_regenerated - s.cumulative_resource_extracted - s.resource,
             "goods_discrepancy_units": exact_sum(np.abs(expected_stock - observed_stock)),
         }
+        if incremental:
+            metrics.update(discretionary_extra_units=extra_units, discretionary_extra_spending_cents=extra_cents,
+                           discretionary_stock_unmet_units=extra_unmet)
         if c.discretionary_cash_reserve_cents:
             metrics["discretionary_reserve_blocked_units"] = reserve_blocked
         if c.firm_lifecycle_enabled:

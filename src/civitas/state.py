@@ -86,6 +86,7 @@ class State:
     governance: object | None = None
     technology: object | None = None
     social: object | None = None
+    prior_dividends_cents: np.ndarray | None = None
 
     def active_households(self):
         if self.demography is None:
@@ -212,6 +213,15 @@ class State:
             a = getattr(self, name)
             if not isinstance(a, np.ndarray) or a.shape != shape or a.dtype != np.dtype(dtype):
                 raise ValueError(f"checkpoint/state dimensions or dtype invalid: {name}")
+        from civitas.budget_demand import incremental_enabled
+        if incremental_enabled(scenario):
+            a = self.prior_dividends_cents
+            if (not isinstance(a, np.ndarray) or a.shape != (h,) or a.dtype != np.int64
+                    or np.any(a < 0) or exact_sum(a) > self.initial_total_money
+                    or np.any(a > self.household_cash) or (self.step == 0 and np.any(a))):
+                raise ValueError('invalid prior dividend history')
+        elif self.prior_dividends_cents is not None:
+            raise ValueError('unexpected prior dividend history')
         expected_network_shape=(ns,) if scenario.production_network is not None else (0,)
         if (not isinstance(self.network_inputs_used,np.ndarray) or
                 self.network_inputs_used.dtype!=np.dtype(np.int64) or
