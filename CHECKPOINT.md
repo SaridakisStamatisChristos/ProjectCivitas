@@ -1,3 +1,9 @@
+# G1 CLOSED — next G2
+
+Exact source 8860ba1dbd266aa74049dc625a7bf302b321752b; scoped regression 47636232966: 421 passed; legacy and old development checkpoint replay green. G1 scheduled birth/death/formation, stable IDs, estate money and claims, age eligibility, independent opening replay and format-14 persistence qualified. 31/50 closed. Next G2 lifecycle participation, education costs/time, skills and heterogeneous needs. F5 candidate and main protected.
+
+---
+
 # G1 scoped regression green; final adversarial increment
 
 Exact source 5b5564b6689c697bf4d68be67385325794d426dd: 418 passed, scoped Actions 47636032752 green (legacy replay and previous-source migration). Added independent formation funding check, demographic fingerprint, direct loan title and tampering tests. G1 remains IMPLEMENTED pending this exact-head scoped regression; then close and begin G2. F5/main untouched.
