@@ -1,3 +1,9 @@
+## 0.2.0rc1 — candidate under qualification
+
+- Freeze A–F scope and qualify the exact source across native Python/OS matrix.
+- Accept validated v0.2.0.dev0 checkpoint formats 3–13 explicitly; source-bound historical runs keep original replay identity.
+- No stable release or main merge authorized.
+
 ## 0.2.0 development — F1–F4
 
 - Source-bound SDK and CLI replay/inspection, resumable experiments, unit-aware scientific visualization, and offline browser workstation.

@@ -1,3 +1,10 @@
+# F5 candidate — qualification required
+
+- Parent `5e8c0a0ecfbb128ded522b18d214732b5c51684c`, A1–F4 closed (29/50). v0.2.0rc1 metadata is a provisional candidate, not qualified yet. Explicit dev0 format 3–13 compatibility and actual prior-source migration checks; native matrix and Chromium DOM job ready.
+- Next: scoped candidate regression; then create immutable release/v0.2.0rc1 branch and ordinary PR to main to initiate F5 matrix. Keep feature branch at candidate until all checks pass; repair failures; record exact source/evidence. No main merge or stable release. G1 only after F5 passes.
+
+---
+
 # F4 qualified — resume F5
 
 - Exact source `4c1a1f1a981df1a4372d7a3d6f28011f14498402`, [47633626062](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47633626062): 410 passed; clean wheel/source installation, installed example/replay/plots, 22 README links/assets, legacy compatibility green. Artifact 15980504440. A1–F4 closed (29/50).

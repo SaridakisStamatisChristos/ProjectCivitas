@@ -1,11 +1,11 @@
 # CIVITAS
 **Computational laboratory for reproducible artificial economies and societies**
 
-Current development train: **0.2.0.dev0** · Python 3.11+ · MIT · local-first, CPU-only, no network service required.
+Current development train: **0.2.0rc1 (candidate under qualification)** · Python 3.11+ · MIT · local-first, CPU-only, no network service required.
 
 ![CIVITAS architecture](docs/assets/architecture.svg)
 
-CIVITAS simulates heterogeneous households, firms, markets, production, resources, financial claims and fiscal policy. Campaigns A–E qualified the economic substrate; F exposes it through a public SDK, command line, scientific plots and a local browser workstation. The v0.2 release gate is still pending. The stable main branch is not changed by this development train.
+CIVITAS simulates heterogeneous households, firms, markets, production, resources, financial claims and fiscal policy. Campaigns A–E qualified the economic substrate; F exposes it through a public SDK, command line, scientific plots and a local browser workstation. The v0.2 release gate is pending; this is not a stable release. The stable main branch is not changed by this development train.
 
 ## Run locally
 
