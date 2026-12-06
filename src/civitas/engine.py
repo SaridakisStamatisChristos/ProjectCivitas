@@ -43,6 +43,7 @@ class Period:
     migration_transactions: list[dict] = field(default_factory=list)
     service_transactions: list[dict] = field(default_factory=list)
     governance_transactions: list[dict] = field(default_factory=list)
+    technology_transactions: list[dict] = field(default_factory=list)
 
 
 class Simulation:
@@ -161,6 +162,9 @@ class Simulation:
         if c.governance is not None:
             from civitas.governance import GovernanceState
             state.governance=GovernanceState.empty("organizations" in c.governance)
+        if c.technology is not None:
+            from civitas.technology import TechnologyState
+            state.technology=TechnologyState.initial(c)
         return state
 
     @property
@@ -230,7 +234,17 @@ class Simulation:
                 opening=deepcopy(state)
                 services=serve(state,effective_scenario)
                 audit_services(opening,state,services,effective_scenario)
+            technology=[]
+            if state.technology is not None:
+                from civitas.technology import advance as release_technology,audit as audit_technology
+                opening=deepcopy(state)
+                technology=release_technology(state,self.scenario)
+                audit_technology(opening,state,technology,self.scenario)
             period=self._step()
+            if state.technology is not None:
+                period.technology_transactions=technology
+                period.metrics.update(technology_known=len(state.technology.available),technology_released=sum(e['status']=='released' for e in technology),technology_release_denied=sum(e['status']!='released' for e in technology))
+                state.technology.validate(state,self.scenario)
             if policy_enabled(self.scenario):
                 audit_execution(state,period,effective_scenario,policy_values)
                 period.metrics.update(institution_policies_enacted=sum(x["status"]=="enacted" for x in enactments),institution_policies_rejected=sum(x["status"]=="rejected" for x in enactments),institution_projects_executed=sum(x["status"]=="executed" for x in enactments),institution_project_spending_cents=sum(x["cents"] for x in enactments),institution_project_resource_units=sum(x["resource_units"] for x in enactments),institution_project_service_units=sum(x["units"] for x in enactments),institution_effective_tax_rate_bps=policy_values.get("tax_rate_bps"),institution_effective_redistribution_bps=policy_values.get("redistribution_bps"))

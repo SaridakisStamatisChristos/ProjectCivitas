@@ -1,3 +1,9 @@
+# I1 IMPLEMENTED — exact-head qualification pending
+
+Versioned technique registry with dependency graph, capital/skill/sector compatibility, input and resource feasibility, release scheduler, independent replay, v16 wrapper checkpoint, event exports, tests. Preserve exogenous automation and disabled baseline. 40/50 closed. Qualify I1 before I2. No merge.
+
+---
+
 # H5 CLOSED — Campaign H qualified; next I1
 
 Exact source 57206314fe9fb4511f8b2dd27480d33ea3372769; scoped regression 47643332866: 474 passed in 62.06s, legacy and migration green. Research 47643332898 green; artifact 15984049811, 36 cells, 1728 periods, 864 negative-control period pairs, all initial state and initial/end RNG fingerprints matched within seeds, 4525940 aggregate tax cents and 4956500 aggregate worker-surplus cents across all runs. Synthetic ballots/three seeds, one private organization treatment; no empirical predictions or rankings. 40/50 closed. I1 next: technology registry, prerequisites, capital/input feasibility, immutable versioned recipes, technology state transitions and checkpoint. Main and qualified v0.2 RC protected.

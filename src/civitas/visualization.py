@@ -15,6 +15,9 @@ from civitas.model import Scenario
 
 # These labels describe simulator quantities, not GDP, CPI or empirical data.
 SCALAR_UNITS = {
+    "technology_known": "available technique revisions",
+    "technology_released": "technique releases / period",
+    "technology_release_denied": "unsuccessful releases / period",
     "organization_investor_firms": "active firms",
     "organization_cooperative_firms": "active firms",
     "organization_public_firms": "active firms",

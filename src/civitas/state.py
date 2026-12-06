@@ -84,6 +84,7 @@ class State:
     fiscal_events: list[dict] = field(default_factory=list)
     demography: object | None = None
     governance: object | None = None
+    technology: object | None = None
 
     def active_households(self):
         if self.demography is None:
@@ -238,6 +239,8 @@ class State:
             raise ValueError("agent household ID out of range")
         if self.demography is not None:
             self.demography.validate(self, scenario)
+        if (self.technology is None)!=(scenario.technology is None):raise ValueError('technology checkpoint mode mismatch')
+        if self.technology is not None:self.technology.validate(self,scenario)
         if (self.governance is None)!=(scenario.governance is None):raise ValueError('governance checkpoint mode mismatch')
         if self.governance is not None:self.governance.validate(self,scenario)
         if scenario.geography is not None:

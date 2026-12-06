@@ -379,6 +379,7 @@ def state_fingerprint(state: State) -> str:
     if state.environment is not None:sha.update(canonical(state.environment.to_dict()).encode())
     if state.demography is not None:sha.update(canonical(state.demography.to_dict()).encode())
     if state.governance is not None:sha.update(canonical(state.governance.to_dict()).encode())
+    if state.technology is not None:sha.update(canonical(state.technology.to_dict()).encode())
     return sha.hexdigest()
 
 

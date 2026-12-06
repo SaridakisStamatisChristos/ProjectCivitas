@@ -168,8 +168,10 @@ def _write_checkpoint(path: str | Path, scenario: Scenario, state: State, rng_st
                                             6 if scenario.firm_lifecycle_enabled else
                                             5 if scenario.credit_enabled else
                                             (4 if scenario.cost_basis_accounting_enabled else 3))
+    base_version=15 if state.governance is not None else 14 if state.demography is not None else economic_version
     np.savez_compressed(
-        target, checkpoint_version=np.array(15 if state.governance is not None else 14 if state.demography is not None else economic_version,dtype=np.int64),
+        target, checkpoint_version=np.array(16 if state.technology is not None else base_version,dtype=np.int64),
+        **({'technology_base_version':np.array(base_version,dtype=np.int64),'technology_json':np.array(canonical_json(state.technology.to_dict()))} if state.technology is not None else {}),
         **({'economic_version':np.array(economic_version,dtype=np.int64),'demography_json':np.array(canonical_json(state.demography.to_dict()))} if state.demography is not None else {}),
         **({'governance_json':np.array(canonical_json(state.governance.to_dict()))} if state.governance is not None else {}),
         software_version=np.array(__version__),
@@ -223,13 +225,21 @@ def _write_checkpoint(path: str | Path, scenario: Scenario, state: State, rng_st
 def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
     with _validated_npz(Path(path)) as z:
         version = _scalar_int(z, "checkpoint_version")
-        if version not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15):
+        if version not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16):
             raise ValueError("unsupported checkpoint format")
         software_version = _scalar_string(z, "software_version")
-        expected_version = {1: "0.1.0", 2: "0.2.0.dev0", 3: __version__, 4: __version__, 5: __version__, 6: __version__, 7: __version__, 8: __version__, 9: __version__, 10: __version__, 11: __version__, 12: __version__, 13: __version__, 14: __version__, 15: __version__}[version]
+        expected_version = {1: "0.1.0", 2: "0.2.0.dev0", 3: __version__, 4: __version__, 5: __version__, 6: __version__, 7: __version__, 8: __version__, 9: __version__, 10: __version__, 11: __version__, 12: __version__, 13: __version__, 14: __version__, 15: __version__, 16: __version__}[version]
         if software_version != expected_version and not (3 <= version <= 13 and software_version in ("0.2.0.dev0","0.2.0rc1") and __version__ == "0.3.0.dev0"):
             raise ValueError("checkpoint software version differs; migration required")
         scenario = Scenario.from_dict(_strict_json(_scalar_string(z, "config_json")))
+        technology_mode=version==16
+        if technology_mode!=(scenario.technology is not None) or technology_mode!=('technology_json' in z.files) or technology_mode!=('technology_base_version' in z.files):raise ValueError("technology checkpoint mode mismatch")
+        if technology_mode:
+            from civitas.technology import TechnologyState
+            technology=TechnologyState.from_dict(_strict_json(_scalar_string(z,"technology_json")))
+            version=_scalar_int(z,"technology_base_version")
+            if version not in range(3,16):raise ValueError("invalid technology base checkpoint")
+        else:technology=None
         governance_mode=version==15
         if governance_mode!=(scenario.governance is not None) or governance_mode!=('governance_json' in z.files):raise ValueError('governance checkpoint mode mismatch')
         if governance_mode:
@@ -358,7 +368,7 @@ def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
             from civitas.fiscal import FiscalState
             lifecycle['fiscal']=FiscalState.from_dict(_strict_json(_scalar_string(z,'fiscal_json')))
         state = State(
-            loans=loans, demography=demography, governance=governance, **lifecycle,
+            loans=loans, demography=demography, governance=governance, technology=technology, **lifecycle,
             step=_scalar_int(z, "step"), gov_cash=_scalar_int(z, "gov_cash"), resource=_scalar_int(z, "resource"),
             initial_total_money=_scalar_int(z, "initial_total_money"),
             initial_resource=_scalar_int(z, "initial_resource"),
@@ -389,6 +399,10 @@ def save_run(directory: str | Path, scenario: Scenario, periods: list,
     with (target / "journals.jsonl").open("w", encoding="utf-8") as f:
         for p in periods:
             f.write(canonical_json({"step": p.metrics["step"], "entries": p.journal}) + "\n")
+    if scenario.technology is not None:
+        with (target/'technology_transactions.jsonl').open('w',encoding='utf-8') as f:
+            for period in periods:
+                for event in period.technology_transactions:f.write(canonical_json({'step':period.metrics['step'],**event})+'\n')
     if scenario.governance is not None:
         with (target/'governance_transactions.jsonl').open('w',encoding='utf-8') as f:
             for period in periods:
