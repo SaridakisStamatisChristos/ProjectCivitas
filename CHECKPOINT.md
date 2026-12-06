@@ -1,3 +1,9 @@
+# I5 CLOSED — Campaign I qualified; next J1
+
+Exact source 84bfecb16904972f3701563d13dca61b703add16; scoped regression 47654260624: 503 passed in 43.42s, legacy and migration green. Research 47654260632 green, artifact 15989467300; 192 cells, 4608 periods, 1152 negative-control pairs, six matched seed/ownership initial state strata, all three initial/end RNG seed groups matched; 64 successful and 32 failed funded attempts, 160 completed adoptions, 11966 deployed output units, 19200 research cents. Six main effects and 15 pair interactions, four actual figures. Three fixed seeds, short horizon, synthetic evidence only. 45/50 closed. J1 next: bounded social graph, stable identity, graph updates, peer information, replay and scale tests. Main and qualified v0.2 RC protected.
+
+---
+
 # I5 IMPLEMENTED — source-bound research qualification pending
 
 Six binary factors × three fixed seeds × 24 periods, 192 cells and 4608 planned audited periods. Matched initial states within ownership strata, independent discovery outcomes, zero-diffusion negative controls, six main effects and fifteen two-factor interactions with seed Monte Carlo uncertainty; actual plots. 44/50 closed. Qualify research and scoped regression before J1. No merge.
