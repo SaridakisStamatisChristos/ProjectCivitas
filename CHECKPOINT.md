@@ -10,6 +10,8 @@
 - Full release matrices, graphical README, dependency notices/changelog, release candidate and ordinary PR only at F/J gates; original MIT LICENSE retained. Do not merge without explicit approval.
 - Local Git DNS unavailable; actual execution performed using native GitHub Actions runners. No claim of unexecuted tests. Retain all original experiments/history and verify exact-head evidence after later changes.
 
+- D1 contract and independent journal reference implemented, pending exact-head scoped CI. The selected initial bank is a single cash-funded, deposit-backed intermediary; no base issuance. D2–D4 must integrate actual transitions and independent replay rather than exposing the reference oracle as a functioning bank.
+
 ---
 
 # 2026-11-16 — creditor-protected dividend control (experimental v0.2)
