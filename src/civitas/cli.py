@@ -5,21 +5,14 @@ from dataclasses import replace
 import json
 from pathlib import Path
 import statistics
-import time
 from civitas.engine import Simulation
 from civitas.model import Scenario
-from civitas.persistence import checkpoint_load, checkpoint_save, save_run
+from civitas.persistence import checkpoint_load
 
 
 def _run(sim: Simulation, steps: int, output: Path) -> dict:
-    start_step = sim.state.step
-    t0 = time.perf_counter()
-    periods = sim.run(steps)
-    elapsed = time.perf_counter() - t0
-    meta = save_run(output, sim.scenario, periods, seed=sim.scenario.seed,
-                    elapsed_seconds=elapsed, initial_step=start_step)
-    checkpoint_save(output / "checkpoint.npz", sim.scenario, sim.state, sim.rng.bit_generator.state)
-    return meta
+    from civitas.sdk import execute
+    return execute(sim, steps, output)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -37,7 +30,10 @@ def main(argv: list[str] | None = None) -> int:
     resume.add_argument("--steps", type=int, required=True)
     resume.add_argument("--output", type=Path, default=Path("results/resumed"))
     suite = sub.add_parser("suite", help="replicated runs across scenario files")
-    suite.add_argument("--scenarios", nargs="+", required=True, type=Path)
+    suite_input = suite.add_mutually_exclusive_group(required=True)
+    suite_input.add_argument("--scenarios", nargs="+", type=Path)
+    suite_input.add_argument("--plan", type=Path, help="source-bound resumable experiment plan")
+    suite.add_argument("--max-new-cells", type=int, help="checkpoint after this many new plan cells")
     suite.add_argument("--seeds", default="7,11,13")
     suite.add_argument("--steps", type=int)
     suite.add_argument("--output", type=Path, default=Path("results/suite"))
@@ -55,7 +51,44 @@ def main(argv: list[str] | None = None) -> int:
     balance.add_argument("--checkpoint", required=True, type=Path)
     balance.add_argument("--details", action="store_true", help="include every household and firm account")
     balance.add_argument("--output", type=Path, help="write JSON report instead of printing")
+    validate = sub.add_parser("validate", help="validate an editable scenario")
+    validate.add_argument("--scenario", required=True, type=Path)
+    verification = sub.add_parser("verify", help="verify a source-bound suite")
+    verification.add_argument("--suite", required=True, type=Path)
+    verification.add_argument("--historical", action="store_true", help="inspect compatible historical records without requiring current source")
+    for command in ("inspect", "audit", "export"):
+        action = sub.add_parser(command, help=f"{command} a recorded run")
+        action.add_argument("--run", required=True, type=Path)
+        if command == "export":
+            action.add_argument("--output", required=True, type=Path)
+    compare = sub.add_parser("compare", help="compare two runs by matching period")
+    compare.add_argument("--left", required=True, type=Path)
+    compare.add_argument("--right", required=True, type=Path)
+    compare.add_argument("--metric", required=True)
     args = parser.parse_args(argv)
+    from civitas import sdk
+    from civitas.experiments import read_json
+    if args.command == "validate":
+        result = sdk.validate_scenario(args.scenario).to_dict()
+    elif args.command == "verify":
+        result = sdk.verify_suite(args.suite, require_current=not args.historical)
+    elif args.command == "inspect":
+        result = sdk.inspect_run(args.run)
+    elif args.command == "audit":
+        result = sdk.audit_run(args.run)
+    elif args.command == "export":
+        result = {"output": str(sdk.export_run(args.run, args.output))}
+    elif args.command == "compare":
+        result = sdk.compare_runs(args.left, args.right, args.metric)
+    elif args.command == "suite" and args.plan is not None:
+        if args.steps is not None or args.seeds != "7,11,13":
+            parser.error("plan supplies steps and seeds")
+        result = sdk.run_suite(args.output, read_json(args.plan), max_new_cells=args.max_new_cells)
+    else:
+        result = None
+    if result is not None:
+        print(json.dumps(result, indent=2, allow_nan=False))
+        return 0
     if args.command == "balance-sheet":
         from civitas.balance_sheet import capture_book_snapshot
         scenario, state, _ = checkpoint_load(args.checkpoint)
@@ -94,10 +127,19 @@ def main(argv: list[str] | None = None) -> int:
         seeds = [int(s) for s in args.seeds.split(",")]
         if not seeds or any(seed < 0 for seed in seeds):
             parser.error("seeds must be nonnegative integers")
+        if args.max_new_cells is not None:
+            parser.error("--max-new-cells requires --plan")
+        if len(set(seeds)) != len(seeds):
+            parser.error("duplicate seeds")
+        scenarios = [sdk.validate_scenario(p) for p in args.scenarios]
+        names = [c.name for c in scenarios]
+        if len(set(names)) != len(names) or any(
+                not n or n in (".", "..") or "/" in n or chr(92) in n or ":" in n
+                for n in names):
+            parser.error("scenario names must be distinct safe directory names")
         args.output.mkdir(parents=True, exist_ok=True)
         grouped: dict[str, list[dict]] = {}
-        for p in args.scenarios:
-            scenario = Scenario.from_file(p)
+        for scenario in scenarios:
             for seed in seeds:
                 c = replace(scenario, seed=seed)
                 c.validate()

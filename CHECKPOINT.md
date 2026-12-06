@@ -1,3 +1,12 @@
+# F1 implementation candidate — awaiting scoped qualification
+
+- Parent: `cbd86ac6ddd6a3bf20b3213b579f71b7faef56fb`; A1–E5 prior evidence preserved, 25/50 closed. Main unchanged. Latest qualified executable source remains `1cbb78dfcfaa004fe287239868a31400d39bafee`.
+- F1 candidate: source-bound SDK run/resume, sealed artifact manifests, exact checkpoint replay audit, inspect/compare/export, plan-backed suite and verify CLI; old commands retained. Existing nonempty run output now rejected to avoid mixing records. Tests: tests/test_sdk.py.
+- **Next:** inspect scoped CI on this candidate, repair actual failures, close F1 only after qualification, then F2. Full release matrices remain deferred to F5/J5.
+- Local Git DNS unavailable; connector write and Actions execution path used. No merge or release authorized.
+
+---
+
 # Master continuation — A1–E5 qualified
 
 - Branch: `feature/civitas-master-a-j`; stable main remains `85d9671978df6ce40a58e895aee5cb1d2a938a58`; original development `77eed02ff5071e1914bb7403c3f181d7d248f3d3` unchanged. No stable merge/tag.
