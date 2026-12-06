@@ -44,8 +44,11 @@ def validate_action(action,c):
 
 def validate_config(raw,c):
     if c.demography is None:raise ValueError("governance requires demography")
-    if type(raw) is not dict or set(raw)-{"enactment"}!={"version","institutions","proposals"} or type(raw["version"]) is not int or raw["version"]!=1 or type(raw.get("enactment",False)) is not bool:
+    if type(raw) is not dict or set(raw)-{"enactment","organizations"}!={"version","institutions","proposals"} or type(raw["version"]) is not int or raw["version"]!=1 or type(raw.get("enactment",False)) is not bool:
         raise ValueError("invalid governance schema")
+    if "organizations" in raw:
+        from civitas.organizations import validate_config as validate_org
+        validate_org(raw["organizations"],c)
     bodies=raw["institutions"];proposals=raw["proposals"]
     if type(bodies) is not list or len(bodies)>100 or type(proposals) is not list or len(proposals)>MAX_PROPOSALS:
         raise ValueError("institution or proposal capacity exceeded")
@@ -108,16 +111,23 @@ def authorization(s,c,b,p):
 @dataclass
 class GovernanceState:
     records:dict
+    organization_transitions:dict|None=None
     @classmethod
-    def empty(cls):return cls({})
-    def to_dict(self):return deepcopy(asdict(self))
+    def empty(cls,organizations=False):return cls({},{} if organizations else None)
+    def to_dict(self):
+        data=deepcopy(asdict(self))
+        if self.organization_transitions is None:del data["organization_transitions"]
+        return data
     @classmethod
     def from_dict(cls,raw):
-        if type(raw) is not dict or set(raw)!={"records"} or type(raw["records"]) is not dict:
+        if type(raw) is not dict or set(raw)-{"organization_transitions"}!={"records"} or type(raw["records"]) is not dict or ("organization_transitions" in raw and type(raw["organization_transitions"]) is not dict):
             raise ValueError("invalid governance checkpoint")
-        return cls(deepcopy(raw["records"]))
+        return cls(deepcopy(raw["records"]),deepcopy(raw.get("organization_transitions")))
     def validate(self,s,c):
         if type(self.records) is not dict:raise ValueError("invalid proposal records")
+        from civitas.organizations import enabled,validate_state
+        if enabled(c)!=(self.organization_transitions is not None):raise ValueError("organization checkpoint mode mismatch")
+        if enabled(c):validate_state(s,c,self.organization_transitions)
         proposals={p["id"]:p for p in c.governance["proposals"] if p["submit_step"]<s.step}
         if set(self.records)!=set(proposals):raise ValueError("proposal lifecycle mismatch")
         for i,r in self.records.items():

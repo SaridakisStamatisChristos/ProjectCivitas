@@ -1,3 +1,9 @@
+# H4 PARTIAL — core organization integration
+
+Organization contracts, legal title/treasury equity, distinct control and actual payout, transitions and independent checks integrated. Targeted adversarial tests and exact-head qualification remain due before H4 closure. 38/50 closed. No merge.
+
+---
+
 # H3 CLOSED — next H4
 
 Exact source 9c6f0886a12d591021fbf0726f453965fd786659; scoped Actions 47642099936: 468 passed in 46.66s, legacy and migration green. Repaired earlier rollback call compatibility failure, all original tests retained. 38/50 closed. Next H4 organizational forms, separate legal equity and control, actual surplus allocation, synthetic transitions. Main and qualified v0.2 RC protected.

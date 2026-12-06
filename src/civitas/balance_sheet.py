@@ -59,6 +59,7 @@ class BookSnapshot:
     bank_equity: int = 0
     fiscal: dict | None = None
     bond_assets: tuple[int,...] = ()
+    public_slots: tuple[int,...] | None = None
 
     def totals(self) -> dict[str, int]:
         household_money = sum(self.household_cash) + sum(self.household_savings)
@@ -80,6 +81,9 @@ class BookSnapshot:
             'government_bond_principal_cents':sum(b['principal'] for b in self.fiscal['bonds']),
             'government_coupon_payable_cents':sum(b['coupon'] for b in self.fiscal['bonds']),
             'government_book_net_worth_cents':self.government_cash-bond_claims})
+        if self.public_slots is not None:
+            public_equity=sum(self.firm_equity[f] for f in self.public_slots)
+            extra.update(government_public_enterprise_equity_cents=public_equity,government_book_net_worth_including_public_equity_cents=self.government_cash-bond_claims+public_equity)
         return {
             **extra,
             "step": self.step,
@@ -119,7 +123,7 @@ class BookSnapshot:
                  "capital_basis_cents": cap, "loan_liability_cents": debt,
                  **({"input_basis_cents":self.input_basis[f]} if self.logistics is not None else {}),
                  **({"interest_liability_cents":self.firm_interest[f]} if self.next_loan_id is not None else {}),
-                 "book_equity_cents": equity}
+                 "book_equity_cents": equity,**({"asset_title":"treasury" if f in self.public_slots else "registered_households" if self.owners[f] else "unassigned"} if self.public_slots is not None else {})}
                 for f, (cash, inv, cap, debt, equity) in enumerate(zip(
                     self.firm_cash, self.firm_inventory_basis, self.firm_capital_basis,
                     self.firm_debt, self.firm_equity, strict=True))]
@@ -181,6 +185,9 @@ def capture_book_snapshot(state: State, scenario: Scenario) -> BookSnapshot:
     hi,fi=state.interest_balances()
     equity = tuple(cash[i] + inventory[i] + capital[i] + input_basis[i] - debts[i]-fi[i] for i in range(len(cash)))
     allocated, unowned = _owner_residual(equity, state.firm_owner_households, len(hc))
+    from civitas.organizations import public_slots
+    public=public_slots(state,scenario)
+    if public is not None:unowned-=sum(equity[f] for f in public)
     if state.bank is not None:allocated=tuple(a+b for a,b in zip(allocated,state.bank.owner_equity(state),strict=True))
     snapshot = BookSnapshot(
         step=int(state.step), household_cash=hc, household_savings=hs,
@@ -198,7 +205,7 @@ def capture_book_snapshot(state: State, scenario: Scenario) -> BookSnapshot:
         firm_interest=tuple(fi) if state.next_loan_id is not None else (),next_loan_id=state.next_loan_id,
         bank=state.bank.to_dict() if state.bank is not None else None,bank_principal=bank_principal,bank_interest=bank_interest,bank_equity=bank_equity,
         fiscal=state.fiscal.to_dict() if state.fiscal is not None else None,
-        bond_assets=tuple(state.fiscal.claims(len(hc))) if state.fiscal is not None else ())
+        bond_assets=tuple(state.fiscal.claims(len(hc))) if state.fiscal is not None else (),public_slots=public)
     check_book_snapshot(snapshot)
     return snapshot
 
@@ -221,9 +228,13 @@ def check_book_snapshot(snapshot: BookSnapshot) -> None:
             raise BalanceSheetError("bank balance sheet differs")
         be,_=_owner_residual((snapshot.bank_equity,),(snapshot.bank['owners'],),len(owned))
         owned=tuple(a+b for a,b in zip(owned,be,strict=True))
+    public_equity=0
+    if snapshot.public_slots is not None:
+        if tuple(sorted(set(snapshot.public_slots)))!=snapshot.public_slots or any(type(f) is not int or not 0<=f<len(snapshot.firm_equity) or snapshot.owners[f] for f in snapshot.public_slots):raise BalanceSheetError("invalid public equity title")
+        public_equity=sum(snapshot.firm_equity[f] for f in snapshot.public_slots);unowned-=public_equity
     if owned != snapshot.household_equity or unowned != snapshot.unowned_equity:
         raise BalanceSheetError("household equity allocation differs from owner registry")
-    if (t["household_book_equity_cents"] + snapshot.unowned_equity !=
+    if (t["household_book_equity_cents"] + snapshot.unowned_equity + public_equity !=
             t["firm_total_book_equity_cents"]+snapshot.bank_equity):
         raise BalanceSheetError("household claims do not sum to firm equity")
     if snapshot.fiscal is not None:
@@ -231,7 +242,7 @@ def check_book_snapshot(snapshot: BookSnapshot) -> None:
         for x in snapshot.fiscal["bonds"]:claims[x["holder"]]+=x["principal"]+x["coupon"]
         if tuple(claims)!=snapshot.bond_assets:raise BalanceSheetError("government debt and household bond assets differ")
     if (t["household_book_net_worth_cents"] + snapshot.government_cash - sum(snapshot.bond_assets) +
-            snapshot.unowned_equity != t["national_book_net_worth_cents"]):
+            snapshot.unowned_equity + public_equity != t["national_book_net_worth_cents"]):
         raise BalanceSheetError("consolidated net worth double-counted assets or debts")
     if t["national_book_net_worth_cents"] != (t["total_money_cents"] +
             t["firm_inventory_basis_cents"] + t["firm_capital_basis_cents"]):
@@ -315,7 +326,7 @@ def audit_book_period(opening: BookSnapshot, closing: State,
             earnings[event["destination_id"]] += cents
         elif reason in ("capital_purchase","intermediate_purchase","firm_salvage_inventory","firm_salvage_capital"):
             earnings[event["destination_id"]] += cents
-        elif reason in ("dividend", "firm_liquidation_distribution",
+        elif reason in ("dividend", "firm_public_dividend", "firm_liquidation_distribution",
                         "firm_liquidation_escheat"):
             dividend[event["source_id"]] += cents
         elif reason == "firm_capital_contribution":

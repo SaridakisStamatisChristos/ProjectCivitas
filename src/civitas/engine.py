@@ -141,6 +141,8 @@ class Simulation:
         if c.banking is not None:
             from civitas.banking import BankState
             state.bank=BankState.empty(h)
+        from civitas.organizations import initial as initialize_organizations
+        initialize_organizations(state,c)
         if c.firm_identity_mode == "legal_entity_v1":
             from civitas.firm_registry import FirmRegistry
             state.firm_registry = FirmRegistry.initial(state,c)
@@ -158,7 +160,7 @@ class Simulation:
             state.participation[:]=eligibility(state,c)
         if c.governance is not None:
             from civitas.governance import GovernanceState
-            state.governance=GovernanceState.empty()
+            state.governance=GovernanceState.empty("organizations" in c.governance)
         return state
 
     @property
@@ -210,6 +212,12 @@ class Simulation:
                 audit_enact(opening,state,enactments,self.scenario)
                 governance.extend(enactments)
                 effective_scenario,policy_values=effective(state,self.scenario)
+            from civitas.organizations import enabled as org_enabled,advance as change_org,audit_transitions
+            if org_enabled(self.scenario):
+                opening=deepcopy(state)
+                organization_events=change_org(state,self.scenario)
+                audit_transitions(opening,state,organization_events,self.scenario)
+                governance.extend(organization_events)
             education=[]
             if self.scenario.life_course is not None:
                 from civitas.life_course import advance as educate,audit as audit_education
@@ -227,7 +235,7 @@ class Simulation:
                 audit_execution(state,period,effective_scenario,policy_values)
                 period.metrics.update(institution_policies_enacted=sum(x["status"]=="enacted" for x in enactments),institution_policies_rejected=sum(x["status"]=="rejected" for x in enactments),institution_projects_executed=sum(x["status"]=="executed" for x in enactments),institution_project_spending_cents=sum(x["cents"] for x in enactments),institution_project_resource_units=sum(x["resource_units"] for x in enactments),institution_project_service_units=sum(x["units"] for x in enactments),institution_effective_tax_rate_bps=policy_values.get("tax_rate_bps"),institution_effective_redistribution_bps=policy_values.get("redistribution_bps"))
             if state.governance is not None:
-                period.governance_transactions=governance
+                period.governance_transactions=governance+period.governance_transactions
                 period.metrics.update(institution_proposals_submitted=sum(e['kind']=='proposal' for e in governance),institution_proposals_rejected=sum(e['kind']=='proposal' and e['status']=='rejected' for e in governance))
                 if any('voting' in p for p in self.scenario.governance['proposals']):
                     period.metrics.update(institution_elections=sum(e['kind']=='election' for e in governance),institution_votes=sum(e['turnout'] for e in governance if e['kind']=='election'),institution_eligible=sum(e['eligible'] for e in governance if e['kind']=='election'),institution_abstentions=sum(e['abstentions'] for e in governance if e['kind']=='election'))
@@ -779,9 +787,22 @@ class Simulation:
                                     firm_consumption_cogs - firm_capital_goods_cogs -
                                     firm_uncapitalized_labor_cost - firm_book_depreciation_cost + procurement.revenues - procurement.cogs - procurement.losses - np.array(credit_flows.interest_accrued_firm,dtype=object))
         dividends = 0
+        from civitas.organizations import enabled as org_enabled,contracts as org_contracts,settle as org_settle
+        organization_contracts=org_contracts(s,c) if org_enabled(c) else {}
+        organization_distributions=[]
         for f in range(nf):
             profit = int(firm_cost_basis_earnings[f] if c.cost_basis_accounting_enabled
                          else firm_profit_proxy[f])
+            contract=organization_contracts.get(s.firm_registry.active_ids[f]) if s.firm_registry is not None else None
+            if contract is not None:
+                event=org_settle(s,c,f,contract,profit)
+                organization_distributions.append(event)
+                add_at(firm_dividend_payments,f,event["cents"])
+                if event["destination"]=="household":
+                    for row in event["payments"]:
+                        h,amount=row["id"],row["cents"]
+                        add_at(household_income,h,amount);add_at(household_dividends,h,amount);dividends+=amount
+                continue
             distributed = min(int(s.firm_cash[f]), floor_fraction(max(0, profit), c.dividend_share))
             # The opt-in liquidator assumes zero recovery for noncash assets.
             # Preserve creditors' full outstanding principal before any owner payout.
@@ -857,7 +878,7 @@ class Simulation:
             raise AssertionError("firm cash-flow reconciliation violated")
         if s.gov_cash != (government_opening_cash + tax_revenue +
                           exact_sum(firm_resource_fees) - transfer_spending + fiscal_flows.issued-fiscal_flows.coupon_paid-fiscal_flows.principal_paid-fiscal_flows.transfer_paid +
-                          s.journal.get("firm_liquidation_escheat", {}).get("cents", 0)):
+                          s.journal.get("firm_liquidation_escheat", {}).get("cents", 0)+s.journal.get("firm_public_dividend", {}).get("cents",0)):
             raise AssertionError("government cash-flow reconciliation violated")
 
         firm_book_equity_discrepancy = None
@@ -1104,6 +1125,11 @@ class Simulation:
             metrics.update({"bank_loan_origination_cents":exact_sum(credit_flows.firm_principal_advanced),
                             "bank_loan_repayment_cents":exact_sum(credit_flows.firm_principal_repaid),
                             "bank_interest_paid_cents":sum(credit_flows.interest_paid_firm)})
+        if org_enabled(c):
+            forms=[organization_contracts.get(i,{"form":"investor"})["form"] for i in s.firm_registry.active_ids if i is not None]
+            metrics.update(organization_investor_firms=forms.count("investor"),organization_cooperative_firms=forms.count("cooperative"),organization_public_firms=forms.count("public"),organization_worker_surplus_cents=sum(x["cents"] for x in organization_distributions if x["form"]=="cooperative"),firm_public_dividends_cents=sum(x["cents"] for x in organization_distributions if x["form"]=="public"),organization_votes=sum(x["votes"] for x in organization_distributions))
+            from civitas.balance_sheet import capture_book_snapshot
+            metrics.update({k:v for k,v in capture_book_snapshot(s,c).totals().items() if k in {"government_public_enterprise_equity_cents","government_book_net_worth_including_public_equity_cents"}})
         if s.firm_registry is not None:
             metrics['legal_firms_created_total'] = len(s.firm_registry.records)
             metrics['legal_firms_closed_total'] = sum(r.closed_step is not None for r in s.firm_registry.records)
@@ -1148,7 +1174,7 @@ class Simulation:
                         financial_transactions=list(s.financial_events),bank_transactions=list(s.bank_events),fiscal_transactions=list(s.fiscal_events),
                         lifecycle_transactions=list(s.lifecycle_events),
                         firm_identity_transactions=list(s.firm_identity_events),
-                        firm_period_ids=([s.firm_registry.id_at_period(f,s.step) for f in range(nf)] if s.firm_registry is not None else None))
+                        firm_period_ids=([s.firm_registry.id_at_period(f,s.step) for f in range(nf)] if s.firm_registry is not None else None),governance_transactions=organization_distributions)
         if s.trace_enabled:
             from civitas.ledger_audit import audit_period
             audit_period(opening_ledger, s, period)
