@@ -38,6 +38,7 @@ class Period:
     financial_transactions: list[dict] = field(default_factory=list)
     bank_transactions: list[dict] = field(default_factory=list)
     fiscal_transactions: list[dict] = field(default_factory=list)
+    demographic_transactions: list[dict] = field(default_factory=list)
 
 
 class Simulation:
@@ -62,6 +63,8 @@ class Simulation:
             allocation_rng = np.random.default_rng(
                 np.random.SeedSequence([scenario.seed, scenario.region_assignment_seed, 20261113]))
             allocation_rng.shuffle(self.household_regions)
+        if self.state.demography is not None:
+            self.household_regions = np.asarray(self.state.demography.regions,dtype=np.int64)
         self.agent_regions = self.household_regions[self.state.household_of_agent]
         self.firm_regions = np.tile(np.arange(scenario.firms_per_sector, dtype=np.int64) % regions,
                                     len(scenario.sectors))
@@ -137,6 +140,13 @@ class Simulation:
         if c.firm_identity_mode == "legal_entity_v1":
             from civitas.firm_registry import FirmRegistry
             state.firm_registry = FirmRegistry.initial(state,c)
+        if c.demography is not None:
+            from civitas.demography import DemographicState
+            regions=np.arange(h,dtype=np.int64)%c.market_regions
+            if c.household_region_assignment=='balanced_shuffle' and c.market_regions>1:
+                np.random.default_rng(np.random.SeedSequence([c.seed,c.region_assignment_seed,20261113])).shuffle(regions)
+            state.demography=DemographicState.initial(state,c,regions)
+            state.participation[:]=[p and -b>=c.demography.get('adult_age_years',18)*c.demography.get('periods_per_year',12) for p,b in zip(state.demography.labor_preferences,state.demography.birth_steps)]
         return state
 
     @property
@@ -158,7 +168,21 @@ class Simulation:
         before = deepcopy(state)
         rng_before = deepcopy(self.rng.bit_generator.state)
         try:
-            return self._step()
+            events=[]
+            if state.demography is not None:
+                from civitas.demography import advance
+                from civitas.demography_audit import audit
+                events=advance(state,self.scenario)
+                audit(before,state,events,self.scenario)
+                self.household_regions=np.asarray(state.demography.regions,dtype=np.int64)
+                self.agent_regions=self.household_regions[state.household_of_agent]
+            period=self._step()
+            if state.demography is not None:
+                period.demographic_transactions=events
+                period.metrics.update(state.demography.cohort_metrics(state.step,self.scenario))
+                period.metrics.update(demography_births=sum(e['kind']=='birth' for e in events),demography_deaths=sum(e['kind']=='death' for e in events),demography_formations=sum(e['kind']=='formation' for e in events),demography_dissolutions=sum(e['kind']=='dissolution' for e in events),demography_estate_distributions_cents=sum(e['cents'] for e in events if e['kind']=='cash' and e['reason']=='estate_distribution'))
+                state.validate_dimensions(self.scenario)
+            return period
         except BaseException:
             for name, saved in vars(before).items():
                 current = getattr(state, name)
@@ -169,6 +193,9 @@ class Simulation:
                 else:
                     setattr(state, name, saved)
             self.rng.bit_generator.state = rng_before
+            if state.demography is not None:
+                self.household_regions=np.asarray(state.demography.regions,dtype=np.int64)
+                self.agent_regions=self.household_regions[state.household_of_agent]
             raise
 
     def _step(self) -> Period:
@@ -199,10 +226,14 @@ class Simulation:
         nfirm_sector = c.firms_per_sector
         nf = ns * nfirm_sector
         H = len(s.household_cash)
+        active_ids=s.active_households()
+        active_mask=np.zeros(H,dtype=bool);active_mask[active_ids]=True
+        active_H=len(active_ids)
+        live_n=c.population if s.demography is None else int(s.demography.alive().sum())
         from civitas.production_network import ProductionNetwork, Procurement, procure
         network=ProductionNetwork.from_scenario(c) if c.production_network is not None else None
         procurement=Procurement.empty(nf,ns)
-        network_forecast=network.forecasts(c,H) if network else None
+        network_forecast=network.forecasts(c,active_H) if network else None
         s.journal = {}
         s.transaction_events = []
         s.noncash_events = []
@@ -322,14 +353,14 @@ class Simulation:
                 continue
             expected = expected_sales(
                 rule=c.hiring_expectation_rule, period=s.step,
-                sector_household_demand=H * sector.demand_probability / nfirm_sector,
+                sector_household_demand=active_H * sector.demand_probability / nfirm_sector,
                 firm_last_sales=int(s.last_sales[f]),
                 sector_last_unmet_per_firm=int(s.last_unmet[sec]) / nfirm_sector,
             )
             if network is not None:
                 # The added order forecast is bounded; the existing target uses
                 # only actual inventory and demand signals, never virtual stock.
-                expected=max(expected,H*sector.demand_probability/nfirm_sector+
+                expected=max(expected,active_H*sector.demand_probability/nfirm_sector+
                              network_forecast[sec]/nfirm_sector)
             target = math.ceil(expected * (1 + c.output_inventory_buffer))
             need = max(0, target - int(s.inventory[f]))
@@ -445,11 +476,11 @@ class Simulation:
                 tax_revenue += tax
                 add_at(household_taxes, h, tax)
         transfer_spending = 0
-        if H and tax_revenue:
+        if active_H and tax_revenue:
             budget = floor_fraction(tax_revenue, c.redistribution_share)
-            eligible = max(1, math.ceil(H * c.transfer_recipient_fraction))
+            eligible = max(1, math.ceil(active_H * c.transfer_recipient_fraction))
             # Bottom ranked households by gross wage, stable household-ID tie-break.
-            recipients = np.argsort(wages, kind="stable")[:eligible]
+            recipients = active_ids[np.argsort(wages[active_ids], kind="stable")[:eligible]]
             base, remainder = divmod(budget, eligible)
             for j, h in enumerate(recipients):
                 amount = base + (1 if j < remainder else 0)
@@ -464,7 +495,7 @@ class Simulation:
         # Period draws are fixed-shape for every sector, independent of stock.
         # Unaffordable attempted demands are NOT counted as stock shortages.
         for k, sector in enumerate(c.sectors):
-            would_buy = self.rng.random(H) < sector.demand_probability
+            would_buy = (self.rng.random(H) < sector.demand_probability) & active_mask
             prefers_cheapest = self.rng.random(H) < c.buyer_cheapest_probability
             # Draw permutation even for deterministic order: same RNG consumption
             # across treatment arms isolates order without shifting future draws.
@@ -588,6 +619,7 @@ class Simulation:
                  for value in s.household_savings], dtype=np.int64)
         else:
             lending_caps = np.zeros(H, dtype=np.int64)
+        lending_caps[~active_mask]=0
         if c.capital_enabled and c.capital_investment_budget_share > 0:
             capital_sec = next(i for i, sector in enumerate(c.sectors)
                                if sector.name == c.capital_input_sector)
@@ -707,7 +739,8 @@ class Simulation:
         savings_deposits = 0
         if c.household_savings_rate:
             net_income = wages.astype(object) - household_taxes + household_transfers + household_dividends
-            for h in range(H):
+            for h in active_ids:
+                h=int(h)
                 amount = min(floor_fraction(max(0, int(net_income[h])), c.household_savings_rate),
                              max(0, int(s.household_cash[h]) - c.household_liquidity_floor_cents))
                 if amount > 0:
@@ -779,7 +812,7 @@ class Simulation:
             prospect = updated_price(
                 current=int(s.prices[f]), stock=int(s.inventory[f]),
                 units_sold=int(sold[f])+int(procurement.sold[f]),
-                excess_threshold=max(2, math.ceil(H * sector.demand_probability * 0.25 / nfirm_sector)),
+                excess_threshold=max(2, math.ceil(active_H * sector.demand_probability * 0.25 / nfirm_sector)),
                 adjustment=c.price_adjustment, floor=c.price_floor_cents,
             )
             if (c.price_update_rule == "affordability_guard" and prospect > int(s.prices[f])
@@ -798,8 +831,8 @@ class Simulation:
                         affordable,
                         (s.household_cash.astype(object) +
                          s.household_savings.astype(object)) >= prospect)
-                min_affordable = math.ceil(H * c.price_affordability_floor)
-                if int(np.count_nonzero(affordable)) < min_affordable:
+                min_affordable = math.ceil(active_H * c.price_affordability_floor)
+                if int(np.count_nonzero(affordable[active_ids])) < min_affordable:
                     prospect = int(s.prices[f])
             s.prices[f] = checked_i64(prospect, nonnegative=True, label="posted price")
         s.last_sales[:] = sold
@@ -850,28 +883,28 @@ class Simulation:
         total_sales = exact_sum(sold)
         transaction_price = (float(exact_dot(sold, old_prices)) / total_sales if total_sales else None)
         metrics = {
-            "step": s.step, "population": c.population, "households": H,
-            "labor_force": workforce_count, "labor_participation_rate": (workforce_count / c.population if c.population else None),
+            "step": s.step, "population": live_n, "households": active_H,
+            "labor_force": workforce_count, "labor_participation_rate": (workforce_count / live_n if live_n else None),
             "employed": employee_count, "employment_rate": (employee_count / workforce_count if workforce_count else None),
             "production_units": exact_sum(production), "consumption_units": total_sales,
             "production_by_sector": {q.name: exact_sum(production[i*nfirm_sector:(i+1)*nfirm_sector]) for i,q in enumerate(c.sectors)},
             "consumption_by_sector": {q.name: exact_sum(sold[i*nfirm_sector:(i+1)*nfirm_sector]) for i,q in enumerate(c.sectors)},
             "quoted_price_mean_cents": (float(np.mean(s.prices)) if nf else None),
             "transaction_weighted_price_cents": transaction_price,
-            "mean_household_income_cents": (float(household_income.mean()) if H else None),
-            "income_gini": gini(household_income),
-            "mean_household_disposable_income_cents": (float(disposable_income.mean()) if H else None),
-            "disposable_income_gini": gini(disposable_income),
+            "mean_household_income_cents": (float(household_income[active_ids].mean()) if active_H else None),
+            "income_gini": gini(household_income[active_ids]),
+            "mean_household_disposable_income_cents": (float(disposable_income[active_ids].mean()) if active_H else None),
+            "disposable_income_gini": gini(disposable_income[active_ids]),
             "disposable_income_total_cents": exact_sum(disposable_income),
             "household_gross_wages_cents": exact_sum(wages),
             "household_income_tax_cents": exact_sum(household_taxes),
             "household_transfer_income_cents": exact_sum(household_transfers),
             "household_dividend_income_cents": exact_sum(household_dividends),
-            "mean_household_modeled_net_worth_cents": (float(modeled_net_worth.mean()) if H else None),
-            "modeled_net_worth_gini": gini(modeled_net_worth),
+            "mean_household_modeled_net_worth_cents": (float(modeled_net_worth[active_ids].mean()) if active_H else None),
+            "modeled_net_worth_gini": gini(modeled_net_worth[active_ids]),
             "equity_asset_value_cents": exact_sum(equity),
-            "mean_household_liquid_wealth_cents": (float(s.household_cash.mean()) if H else None),
-            "liquid_wealth_gini": gini(s.household_cash),
+            "mean_household_liquid_wealth_cents": (float(s.household_cash[active_ids].mean()) if active_H else None),
+            "liquid_wealth_gini": gini(s.household_cash[active_ids]),
             "household_savings_stock_cents": exact_sum(s.household_savings),
             "household_loan_assets_cents": exact_sum(s.household_loan_assets_cents),
             "firm_loan_liabilities_cents": exact_sum(s.firm_loan_liabilities_cents),
@@ -883,7 +916,7 @@ class Simulation:
             "household_savings_deposited_cents": savings_deposits,
             "household_savings_withdrawn_cents": s.journal.get("savings_withdrawal", {}).get("cents", 0),
             "household_monetary_assets_cents": exact_sum(s.household_cash.astype(object) + s.household_savings),
-            "household_monetary_assets_gini": gini(s.household_cash.astype(object) + s.household_savings),
+            "household_monetary_assets_gini": gini(s.household_cash[active_ids].astype(object) + s.household_savings[active_ids]),
             "household_cashflow_discrepancy_cents": household_flow_discrepancy,
             "firm_cashflow_discrepancy_cents": firm_flow_discrepancy,
             "government_tax_revenue_cents": tax_revenue,

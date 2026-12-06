@@ -158,8 +158,7 @@ def _write_checkpoint(path: str | Path, scenario: Scenario, state: State, rng_st
     owner_sizes = np.array([len(o) for o in owners], dtype=np.int64)
     owner_offsets = np.r_[0, np.cumsum(owner_sizes)]
     owner_ids = np.concatenate(owners) if len(owners) else np.array([], dtype=np.int64)
-    np.savez_compressed(
-        target, checkpoint_version=np.array(13 if state.fiscal is not None else
+    economic_version=(13 if state.fiscal is not None else
                                             12 if state.bank is not None else
                                             11 if state.next_loan_id is not None else
                                             10 if state.environment is not None else
@@ -168,8 +167,10 @@ def _write_checkpoint(path: str | Path, scenario: Scenario, state: State, rng_st
                                             7 if state.firm_registry is not None else
                                             6 if scenario.firm_lifecycle_enabled else
                                             5 if scenario.credit_enabled else
-                                            (4 if scenario.cost_basis_accounting_enabled else 3),
-                                            dtype=np.int64),
+                                            (4 if scenario.cost_basis_accounting_enabled else 3))
+    np.savez_compressed(
+        target, checkpoint_version=np.array(14 if state.demography is not None else economic_version,dtype=np.int64),
+        **({'economic_version':np.array(economic_version,dtype=np.int64),'demography_json':np.array(canonical_json(state.demography.to_dict()))} if state.demography is not None else {}),
         software_version=np.array(__version__),
         config_json=np.array(canonical_json(scenario.to_dict())),
         rng_json=np.array(canonical_json(rng_state)),
@@ -221,13 +222,21 @@ def _write_checkpoint(path: str | Path, scenario: Scenario, state: State, rng_st
 def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
     with _validated_npz(Path(path)) as z:
         version = _scalar_int(z, "checkpoint_version")
-        if version not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13):
+        if version not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14):
             raise ValueError("unsupported checkpoint format")
         software_version = _scalar_string(z, "software_version")
-        expected_version = {1: "0.1.0", 2: "0.2.0.dev0", 3: __version__, 4: __version__, 5: __version__, 6: __version__, 7: __version__, 8: __version__, 9: __version__, 10: __version__, 11: __version__, 12: __version__, 13: __version__}[version]
-        if software_version != expected_version and not (3 <= version <= 13 and software_version == "0.2.0.dev0" and __version__ == "0.2.0rc1"):
+        expected_version = {1: "0.1.0", 2: "0.2.0.dev0", 3: __version__, 4: __version__, 5: __version__, 6: __version__, 7: __version__, 8: __version__, 9: __version__, 10: __version__, 11: __version__, 12: __version__, 13: __version__, 14: __version__}[version]
+        if software_version != expected_version and not (3 <= version <= 13 and software_version in ("0.2.0.dev0","0.2.0rc1") and __version__ == "0.3.0.dev0"):
             raise ValueError("checkpoint software version differs; migration required")
         scenario = Scenario.from_dict(_strict_json(_scalar_string(z, "config_json")))
+        demographic_mode=version==14
+        if demographic_mode!=(scenario.demography is not None) or demographic_mode!=('demography_json' in z.files) or demographic_mode!=('economic_version' in z.files):raise ValueError('demography checkpoint mode mismatch')
+        if demographic_mode:
+            from civitas.demography import DemographicState
+            demography=DemographicState.from_dict(_strict_json(_scalar_string(z,'demography_json')))
+            version=_scalar_int(z,'economic_version')
+            if version not in range(3,14):raise ValueError('invalid economic checkpoint version')
+        else:demography=None
         fiscal_mode=version==13
         if fiscal_mode!=(scenario.fiscal is not None) or fiscal_mode!=('fiscal_json' in z.files):raise ValueError('fiscal checkpoint mode mismatch')
         if fiscal_mode:
@@ -342,7 +351,7 @@ def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
             from civitas.fiscal import FiscalState
             lifecycle['fiscal']=FiscalState.from_dict(_strict_json(_scalar_string(z,'fiscal_json')))
         state = State(
-            loans=loans, **lifecycle,
+            loans=loans, demography=demography, **lifecycle,
             step=_scalar_int(z, "step"), gov_cash=_scalar_int(z, "gov_cash"), resource=_scalar_int(z, "resource"),
             initial_total_money=_scalar_int(z, "initial_total_money"),
             initial_resource=_scalar_int(z, "initial_resource"),
@@ -373,6 +382,10 @@ def save_run(directory: str | Path, scenario: Scenario, periods: list,
     with (target / "journals.jsonl").open("w", encoding="utf-8") as f:
         for p in periods:
             f.write(canonical_json({"step": p.metrics["step"], "entries": p.journal}) + "\n")
+    if scenario.demography is not None:
+        with (target/'demographic_transactions.jsonl').open('w',encoding='utf-8') as f:
+            for period in periods:
+                for event in period.demographic_transactions:f.write(canonical_json({'step':period.metrics['step'],**event})+'\n')
     if scenario.transaction_trace:
         if scenario.fiscal is not None:
             with (target/'fiscal_transactions.jsonl').open('w',encoding='utf-8') as f:

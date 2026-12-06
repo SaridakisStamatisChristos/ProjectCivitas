@@ -1,2 +1,2 @@
 """CIVITAS scientific simulation core."""
-__version__ = "0.2.0rc1"
+__version__ = "0.3.0.dev0"

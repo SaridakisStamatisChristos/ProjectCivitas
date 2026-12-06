@@ -88,3 +88,61 @@ class DemographicState:
         events=c.demography.get("events",[])
         integer(self.cursor,0,len(events))
         if self.cursor!=sum(e["step"]<s.step for e in events):raise ValueError("demographic cursor mismatch")
+
+    def cohort_metrics(self,step,c):
+        ages=[(step-b)//c.demography.get("periods_per_year",12) for b,d in zip(self.birth_steps,self.death_steps) if d is None]
+        return dict(demography_children=sum(a<18 for a in ages),demography_working_age=sum(18<=a<65 for a in ages),demography_older=sum(a>=65 for a in ages),demography_estates=sum(h is not None for h in self.heirs))
+
+def advance(s,c):
+    """Opening lifecycle events; estates keep titles and distribute realized cash."""
+    d=s.demography;raw=c.demography;events=[];alive=d.alive().tolist()
+    def transfer(src,h,dst,k,n,reason):
+        if n:
+            s.transfer(src,h,dst,k,n,reason)
+            events.append(dict(kind="cash",source=src,source_id=h,destination=dst,destination_id=k,cents=n,reason=reason))
+    def dissolve(h):
+        living=sorted({int(x) for a,x in zip(alive,s.household_of_agent) if a})
+        if h not in living and d.heirs[h] is None:
+            d.heirs[h]=living[0] if living else -1
+            events.append(dict(kind="dissolution",household=h,heir=d.heirs[h]))
+    schedule=raw.get("events",[])
+    while d.cursor<len(schedule) and schedule[d.cursor]["step"]==s.step:
+        e=schedule[d.cursor];kind=e["kind"]
+        if kind=="birth":
+            h=e["household"]
+            if h>=len(d.heirs) or d.heirs[h] is not None or len(alive)>=raw.get("max_people",MAX_IDS):raise ValueError("birth requires living household and capacity")
+            p=len(alive)
+            rng=np.random.default_rng(np.random.SeedSequence([c.seed,p,37114]))
+            pref=bool(rng.random()<c.labor_participation)
+            d.birth_steps.append(s.step);d.death_steps.append(None);d.labor_preferences.append(pref);alive.append(True)
+            s.household_of_agent=np.append(s.household_of_agent,np.int64(h))
+            s.participation=np.append(s.participation,False)
+            s.last_employment=np.append(s.last_employment,np.int32(-1))
+            s.skills=np.concatenate((s.skills,np.ones((1,len(c.sectors)))))
+            events.append(dict(kind="birth",person=p,household=h,birth_step=s.step,labor_preference=pref))
+        else:
+            p=e["person"]
+            if p>=len(alive) or not alive[p]:raise ValueError("event requires living person")
+            h=int(s.household_of_agent[p])
+            if kind=="death":
+                d.death_steps[p]=s.step;alive[p]=False;s.participation[p]=False;s.last_employment[p]=-1
+                events.append(dict(kind="death",person=p,household=h,death_step=s.step))
+            else:
+                if len(d.heirs)>=raw.get("max_households",MAX_IDS):raise ValueError("household capacity exhausted")
+                k=len(d.heirs);d.heirs.append(None);d.regions.append(d.regions[h])
+                for name in ("household_cash","household_savings","household_loan_assets_cents"):
+                    setattr(s,name,np.append(getattr(s,name),np.int64(0)))
+                if s.bank is not None:s.bank.deposits.append(0);s.bank.requests.append(0)
+                s.household_of_agent[p]=k
+                events.append(dict(kind="formation",person=p,origin=h,household=k,region=d.regions[k]))
+                transfer("household",h,"household",k,e["endowment_cents"],"household_endowment")
+            dissolve(h)
+        d.cursor+=1
+    for h,k in enumerate(d.heirs):
+        if k is not None:
+            beneficiary=d.beneficiary(h)
+            for account,balances in (("household",s.household_cash),("savings",s.household_savings)):
+                transfer(account,h,account if beneficiary!=-1 else "government",beneficiary if beneficiary!=-1 else 0,int(balances[h]),"estate_distribution")
+    adult=raw.get("adult_age_years",18)*raw.get("periods_per_year",12)
+    s.participation[:]=[a and p and s.step-b>=adult for a,p,b in zip(alive,d.labor_preferences,d.birth_steps)]
+    return events

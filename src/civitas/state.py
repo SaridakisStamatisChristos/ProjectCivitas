@@ -82,6 +82,12 @@ class State:
     bank_events: list[dict] = field(default_factory=list)
     fiscal: FiscalState | None = None
     fiscal_events: list[dict] = field(default_factory=list)
+    demography: object | None = None
+
+    def active_households(self):
+        if self.demography is None:
+            return np.arange(len(self.household_cash), dtype=np.int64)
+        return self.demography.active_households()
 
     def firm_interest(self,f:int)->int:
         return sum(l.interest_cents for l in self.loans if l.borrower_firm==f) if self.next_loan_id is not None else 0
@@ -181,6 +187,10 @@ class State:
         """Check every persisted array and all ID domains against the schema."""
         n, ns = scenario.population, len(scenario.sectors)
         h = (n + scenario.household_size - 1) // scenario.household_size
+        if (scenario.demography is None) != (self.demography is None):
+            raise ValueError('demography checkpoint mode mismatch')
+        if self.demography is not None:
+            n, h = len(self.demography.birth_steps), len(self.demography.heirs)
         nf = ns * scenario.firms_per_sector
         specs = {
             "household_of_agent": ((n,), np.int64), "participation": ((n,), np.bool_),
@@ -225,6 +235,8 @@ class State:
             raise ValueError("interest mode differs from scenario")
         if np.any(self.household_of_agent < 0) or np.any(self.household_of_agent >= h):
             raise ValueError("agent household ID out of range")
+        if self.demography is not None:
+            self.demography.validate(self, scenario)
         if np.any(self.last_employment < -1) or np.any(self.last_employment >= nf):
             raise ValueError("employment firm ID out of range")
         if not np.isfinite(self.skills).all() or np.any(self.skills < 0) or np.any(self.skills > 100):
