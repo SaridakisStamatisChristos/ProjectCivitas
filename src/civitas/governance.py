@@ -70,7 +70,7 @@ def validate_config(raw,c):
             if len(set(b["submitters"]))!=len(b["submitters"]):raise ValueError("duplicate submitter")
     ids=set()
     for p in proposals:
-        if type(p) is not dict or set(p)!={"id","institution","proposer","submit_step","election_step","effective_step","options"}:
+        if type(p) is not dict or set(p)-{"voting"}!={"id","institution","proposer","submit_step","election_step","effective_step","options"}:
             raise ValueError("invalid proposal schema")
         i=identifier(p["id"])
         if i in ids or identifier(p["institution"]) not in by_id:raise ValueError("duplicate proposal or unknown institution")
@@ -80,6 +80,9 @@ def validate_config(raw,c):
         options=p["options"]
         if type(options) is not dict or not 2<=len(options)<=20:raise ValueError("proposal needs 2–20 options")
         for k,a in options.items():identifier(k);validate_action(a,c)
+        if "voting" in p:
+            from civitas.elections import validate
+            validate(p["voting"],options)
 
 def is_open(b,step):
     return b["open_step"]<=step and (b["close_step"] is None or step<b["close_step"])
@@ -119,10 +122,16 @@ class GovernanceState:
         if set(self.records)!=set(proposals):raise ValueError("proposal lifecycle mismatch")
         for i,r in self.records.items():
             p=proposals[i]
-            if type(r) is not dict or set(r)!={"status","reason","submitted_step","election_step","effective_step"}:
+            election_due="voting" in p and p["election_step"]<s.step and r.get("status")!="rejected" if type(r) is dict else False
+            fields={"status","reason","submitted_step","election_step","effective_step"}
+            if election_due:fields|={"election","accepted_ballots"}
+            if type(r) is not dict or set(r)!=fields:
                 raise ValueError("invalid proposal record")
             if (r["submitted_step"],r["election_step"],r["effective_step"])!=(p["submit_step"],p["election_step"],p["effective_step"]):
                 raise ValueError("proposal dates differ from charter schedule")
+            if election_due:
+                from civitas.elections import validate_record
+                validate_record(p,r,s);continue
             if r["status"]=="pending" and r["reason"] is None:continue
             if r["status"]!="rejected" or r["reason"] not in {"institution_closed","not_member","no_submission_right","outside_authority","outside_jurisdiction"}:
                 raise ValueError("invalid proposal authorization state")
@@ -139,6 +148,14 @@ def advance(s,c):
         r=dict(status="pending" if reason is None else "rejected",reason=reason,submitted_step=s.step,election_step=p["election_step"],effective_step=p["effective_step"])
         s.governance.records[p["id"]]=r
         events.append(dict(kind="proposal",proposal=p["id"],institution=b["id"],proposer=p["proposer"],**r))
+    from civitas.elections import decide
+    for p in sorted(c.governance["proposals"],key=lambda p:p["id"]):
+        if "voting" not in p or p["election_step"]!=s.step:continue
+        r=s.governance.records[p["id"]]
+        if r["status"]!="pending":continue
+        outcome,accepted=decide(p,members(s,c,bodies[p["institution"]]))
+        r.update(status="decided" if outcome["winner"] is not None else "no_decision",election=outcome,accepted_ballots=accepted)
+        events.append(dict(kind="election",proposal=p["id"],institution=p["institution"],at_step=s.step,**outcome))
     return events
 
 def audit(before,after,events,c):
@@ -161,5 +178,15 @@ def audit(before,after,events,c):
                 "outside_jurisdiction" if any(a["kind"]=="project" and b["region"] is not None and a["region"]!=b["region"] for a in acts) else None)
         r=dict(status="rejected" if reason else "pending",reason=reason,submitted_step=step,election_step=p["election_step"],effective_step=p["effective_step"])
         records[p["id"]]=r;expected.append(dict(kind="proposal",proposal=p["id"],institution=b["id"],proposer=person,**r))
+    from civitas.elections import independent
+    for p in sorted(c.governance["proposals"],key=lambda p:p["id"]):
+        if "voting" not in p or p["election_step"]!=step:continue
+        r=records[p["id"]]
+        if r["status"]!="pending":continue
+        b=bodies[p["institution"]];d=before.demography
+        eligible=[i for i,birth in enumerate(d.birth_steps) if d.death_steps[i] is None and b["open_step"]<=step and (b["close_step"] is None or step<b["close_step"]) and step-birth>=b["minimum_age_years"]*c.demography.get("periods_per_year",12) and (b["region"] is None or d.regions[int(before.household_of_agent[i])]==b["region"])]
+        outcome,accepted=independent(p,eligible)
+        r.update(status="decided" if outcome["winner"] is not None else "no_decision",election=outcome,accepted_ballots=accepted)
+        expected.append(dict(kind="election",proposal=p["id"],institution=p["institution"],at_step=step,**outcome))
     if events!=expected or records!=after.governance.records or before.total_money()!=after.total_money() or before.resource!=after.resource:
         raise AssertionError("independent institutional authorization replay mismatch")

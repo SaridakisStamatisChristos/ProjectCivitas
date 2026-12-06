@@ -218,6 +218,8 @@ class Simulation:
             if state.governance is not None:
                 period.governance_transactions=governance
                 period.metrics.update(institution_proposals_submitted=sum(e['kind']=='proposal' for e in governance),institution_proposals_rejected=sum(e['kind']=='proposal' and e['status']=='rejected' for e in governance))
+                if any('voting' in p for p in self.scenario.governance['proposals']):
+                    period.metrics.update(institution_elections=sum(e['kind']=='election' for e in governance),institution_votes=sum(e['turnout'] for e in governance if e['kind']=='election'),institution_eligible=sum(e['eligible'] for e in governance if e['kind']=='election'),institution_abstentions=sum(e['abstentions'] for e in governance if e['kind']=='election'))
             if self.scenario.public_services is not None:
                 from civitas.public_services import metrics as service_metrics
                 period.service_transactions=services
