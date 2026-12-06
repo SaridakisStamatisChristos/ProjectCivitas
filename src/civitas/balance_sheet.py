@@ -49,6 +49,7 @@ class BookSnapshot:
     capital_units: tuple[int, ...]
     input_basis: tuple[int,...] = ()
     logistics: dict | None = None
+    environment: dict | None = None
 
     def totals(self) -> dict[str, int]:
         household_money = sum(self.household_cash) + sum(self.household_savings)
@@ -162,7 +163,8 @@ def capture_book_snapshot(state: State, scenario: Scenario) -> BookSnapshot:
         unowned_equity=unowned, prices=_exact_ints(state.prices),
         resource=int(state.resource), inventory_units=_exact_ints(state.inventory),
         capital_units=_exact_ints(state.firm_capital),input_basis=input_basis,
-        logistics=state.logistics.to_dict() if state.logistics is not None else None)
+        logistics=state.logistics.to_dict() if state.logistics is not None else None,
+        environment=state.environment.to_dict() if state.environment is not None else None)
     check_book_snapshot(snapshot)
     return snapshot
 
@@ -222,7 +224,7 @@ def audit_book_period(opening: BookSnapshot, closing: State,
                  opening.household_loan_assets, opening.firm_debt), closing, period)
     audit_physical_period(PhysicalOpening(opening.inventory_units,
                  opening.firm_inventory_basis, opening.capital_units,
-                 opening.firm_capital_basis, opening.prices, opening.resource,opening.logistics),
+                 opening.firm_capital_basis, opening.prices, opening.resource,opening.logistics,opening.environment),
                  closing, period, scenario)
     end = capture_book_snapshot(closing, scenario)
     t = end.totals()

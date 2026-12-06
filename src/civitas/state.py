@@ -5,6 +5,7 @@ import numpy as np
 from civitas.numeric import I64_MAX, checked_i64, exact_sum, integer
 from civitas.firm_registry import FirmRegistry
 from civitas.logistics import LogisticsState
+from civitas.environment import EnvironmentalState
 
 
 @dataclass
@@ -65,6 +66,7 @@ class State:
     firm_identity_events: list[dict] = field(default_factory=list)
     network_inputs_used: np.ndarray = field(default_factory=lambda: np.empty(0,dtype=np.int64))
     logistics: LogisticsState | None = None
+    environment: EnvironmentalState | None = None
 
     def input_basis(self,firm:int)->int:
         return self.logistics.owned_basis(firm) if self.logistics is not None else 0
@@ -172,6 +174,11 @@ class State:
         if (self.logistics is not None)!=buffered:
             raise ValueError("logistics state differs from scenario")
         if self.logistics is not None:self.logistics.validate(self,scenario)
+        environmental=scenario.production_network is not None and 'environment' in scenario.production_network
+        if (self.environment is not None)!=environmental:raise ValueError('environment state differs from scenario')
+        if environmental:
+            from civitas.environment import EnvironmentalContract
+            self.environment.validate(EnvironmentalContract.from_scenario(scenario))
         if np.any(self.household_of_agent < 0) or np.any(self.household_of_agent >= h):
             raise ValueError("agent household ID out of range")
         if np.any(self.last_employment < -1) or np.any(self.last_employment >= nf):

@@ -148,6 +148,8 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
             cb[e["buyer"]] += e["capital_cost_cents"]
         elif logistics is not None and k in KINDS:
             pass
+        elif book.environment is not None and k.startswith("environment_"):
+            pass
         else:
             _require(k == "regenerate", "unknown pre-liquidation physical event")
 

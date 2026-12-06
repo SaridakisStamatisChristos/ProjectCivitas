@@ -121,6 +121,9 @@ class Simulation:
             if 'logistics' in c.production_network:
                 from civitas.logistics import LogisticsState
                 state.logistics=LogisticsState.empty(nf,len(c.sectors))
+            if 'environment' in c.production_network:
+                from civitas.environment import EnvironmentalContract,EnvironmentalState
+                state.environment=EnvironmentalState.initial(EnvironmentalContract.from_scenario(c))
         if c.firm_identity_mode == "legal_entity_v1":
             from civitas.firm_registry import FirmRegistry
             state.firm_registry = FirmRegistry.initial(state,c)
@@ -222,6 +225,10 @@ class Simulation:
         if network is not None and network.logistics is not None:
             from civitas.logistics import begin_period
             begin_period(s,network.logistics,procurement)
+        if network is not None and network.environment is not None:
+            from civitas.environment import begin_environment
+            opening_environment=s.environment.to_dict()
+            begin_environment(s,network.environment)
         firm_consumption_cogs = np.zeros(nf, dtype=np.int64)
         firm_capital_goods_cogs = np.zeros(nf, dtype=np.int64)
         firm_uncapitalized_labor_cost = np.zeros(nf, dtype=np.int64)
@@ -363,11 +370,17 @@ class Simulation:
                 if not changed:
                     break
         if network is not None:
+            if network.environment is not None:
+                from civitas.environment import constrain_environment
+                constrain_environment(s,c,network.environment,production)
             if network.logistics is not None:
                 from civitas.logistics import procure_buffered
                 procure_buffered(s,c,network,production,procurement)
             else:
                 procure(s,c,network,production,procurement)
+        if network is not None and network.environment is not None:
+            from civitas.environment import finalize_environment
+            finalize_environment(s,c,network.environment,production)
         used_resource = exact_dot(production, resource_cost)
         s.resource -= used_resource
         s.cumulative_resource_extracted = checked_i64(s.cumulative_resource_extracted + used_resource, nonnegative=True, label="cumulative_resource_extracted")
@@ -748,6 +761,7 @@ class Simulation:
         s.step = checked_i64(s.step + 1, nonnegative=True, label="step")
         if s.firm_registry is not None:
             s.firm_registry.validate(s,c)
+        if network is not None:s.validate_dimensions(c)
         s.validate(expected_resources=(s.initial_resource + s.cumulative_resource_regenerated - s.cumulative_resource_extracted))
         expected_stock = (s.cumulative_output.astype(object) - s.cumulative_consumption -
                           s.cumulative_capital_goods_converted -
@@ -918,6 +932,12 @@ class Simulation:
             metrics.update({"intermediate_purchases_cents":exact_sum(procurement.purchases),
                 "intermediate_seller_cogs_cents":exact_sum(procurement.cogs),
                 "intermediate_inputs_used":{cid:int(procurement.used[k]) for k,cid in enumerate(network.catalog.sector_outputs)}})
+        if s.environment is not None:
+            current=s.environment.to_dict()
+            metrics["environment_stocks"]=current["stocks"]
+            for field in ("extracted","regenerated","emitted","sunk"):
+                metrics["environment_"+field]={cid:value-opening_environment[field][cid] for cid,value in current[field].items()}
+            metrics["environment_discrepancies"]=s.environment.discrepancies(network.environment)
         if s.logistics is not None:
             metrics.update({'input_owned_basis_cents':sum(s.input_basis(f) for f in range(nf)),
                 'input_spoilage_basis_cents':exact_sum(procurement.losses),

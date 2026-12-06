@@ -32,6 +32,7 @@ class PhysicalOpening:
     prices: tuple[int, ...]
     resource: int
     logistics: dict | None = None
+    environment: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -56,6 +57,7 @@ def capture_physical_opening(state: State) -> PhysicalOpening:
         prices=tuple(map(int, state.prices)),
         resource=int(state.resource),
         logistics=state.logistics.to_dict() if state.logistics is not None else None,
+        environment=state.environment.to_dict() if state.environment is not None else None,
     )
 
 
@@ -124,6 +126,7 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
              "consumer_sale": 3, "convert_capital": 4, "firm_liquidation": 5,
              "intermediate_use":2,"input_dispatch":2,"input_delivery":2,"input_consume":2,
              "input_arrival":0,"input_spoilage":0,"input_disposal":5,"shipment_disposal":5,
+             "environment_regenerate":0,"environment_sink":0,"environment_extract":2,"environment_emit":2,
              "salvage_inventory":5,"salvage_capital":5}
     for i, event in enumerate(events):
         if type(event) is not dict or type(event.get("kind")) is not str:
@@ -134,6 +137,8 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
             "firm_liquidation": {"kind", "firm", "inventory_units",
                                  "capital_units", "inventory_basis_cents",
                                  "capital_basis_cents"},
+            **{name:{"kind","commodity","units"} for name in ("environment_regenerate","environment_sink")},
+            **{name:{"kind","commodity","units","firm"} for name in ("environment_extract","environment_emit")},
             "input_dispatch":{"kind","shipment_id","supplier","buyer","commodity","units","cash_cents","arrival_step","buyer_legal_id","supplier_legal_id","seller_basis_cents"},
             **{name:{"kind","shipment_id","supplier","buyer","commodity","units","cash_cents","arrival_step","buyer_legal_id","supplier_legal_id"} for name in ("input_arrival","input_delivery","shipment_disposal")},
             **{name:{"kind","buyer","commodity","units","basis_cents"} for name in ("input_spoilage","input_consume","input_disposal")},
@@ -178,6 +183,9 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
                 raise PhysicalAuditError("resource regeneration overflows signed-int64")
             resource += units
             regenerated += units
+            continue
+        if kind.startswith("environment_"):
+            if opening.environment is None:raise PhysicalAuditError("unexpected environmental event")
             continue
         if kind in {"input_arrival","input_delivery","input_spoilage","input_disposal","shipment_disposal","input_consume"}:
             if opening.logistics is None:
@@ -436,6 +444,9 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
         if (period.metrics["production_by_sector"].get(sec.name) != prod_sectors[j] or
                 period.metrics["consumption_by_sector"].get(sec.name) != consumption_sectors[j]):
             raise PhysicalAuditError("sector production/consumption differs from replay")
+    if opening.environment is not None:
+        from civitas.environment_audit import audit_environment
+        audit_environment(opening.environment,closing,period,scenario)
     if opening.logistics is not None:
         from civitas.logistics_audit import audit_logistics
         audit_logistics(opening.logistics,closing,period,scenario)

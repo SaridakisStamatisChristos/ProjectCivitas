@@ -15,6 +15,8 @@
 
 - C2 verified at `f2b69d94204e1c55370845d527978a691c21d2f1`, [CI 47615616697](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47615616697): 340 tests passed, legacy/CLI green. Initial failure was the cash auditor expecting an absent opt-in metric; repaired without changing legacy schema. C3 buffered logistics implemented; await exact-head CI before C3 closure.
 
+- C3 qualified at `f652f17688c359f8b78f46ffad45ebc8e62e4747`, [CI 47616119123](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47616119123): 345 passed, legacy/CLI green, in-transit restart and title replay; lifecycle research [47616119156](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47616119156) green. C4 additional typed resource/emission reservoirs implemented, await exact-head verification before C5.
+
 ---
 
 # 2026-11-16 — creditor-protected dividend control (experimental v0.2)

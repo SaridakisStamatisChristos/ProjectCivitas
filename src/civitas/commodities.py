@@ -163,6 +163,10 @@ class CommodityCatalog:
         rows.append(dict(commodity=self.resource,unit=self.commodity(self.resource).unit,
                     owner_kind="environment",owner_id=0,legal_firm_id=None,
                     compartment="natural",quanta=int(state.resource)))
+        if state.environment is not None:
+            for i,(cid,amount) in enumerate(sorted(state.environment.stocks.items()),start=1):
+                rows.append(dict(commodity=cid,unit=self.commodity(cid).unit,owner_kind='environment',owner_id=i,
+                                 legal_firm_id=None,compartment='natural' if self.commodity(cid).kind=='resource' else 'waste',quanta=amount))
         if state.logistics is not None:
             for slot,row in enumerate(state.logistics.stock):
                 for k,amount in enumerate(row):

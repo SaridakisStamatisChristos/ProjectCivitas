@@ -12,6 +12,7 @@ from civitas.commodities import CommodityCatalog
 from civitas.numeric import I64_MAX, checked_i64, add_at
 from civitas.economy_costs import allocated_basis
 from civitas.logistics import LogisticsConfig
+from civitas.environment import EnvironmentalContract
 if TYPE_CHECKING:
     from civitas.state import State
     from civitas.model import Scenario
@@ -35,6 +36,7 @@ class ProductionNetwork:
     catalog: CommodityCatalog
     recipes: tuple[Recipe,...]
     logistics: LogisticsConfig | None = None
+    environment: EnvironmentalContract | None = None
 
     @classmethod
     def from_scenario(cls, c:Scenario):
@@ -42,7 +44,7 @@ class ProductionNetwork:
             raise ValueError("production network requires commodity catalog")
         catalog=CommodityCatalog.from_dict(c.commodity_catalog)
         raw=c.production_network
-        if (type(raw) is not dict or set(raw) not in ({"schema_version","recipes"},{"schema_version","recipes","logistics"}) or
+        if (type(raw) is not dict or not {"schema_version","recipes"}<=set(raw) or not set(raw)<={"schema_version","recipes","logistics","environment"} or
                 type(raw["schema_version"]) is not int or raw["schema_version"]!=1 or
                 type(raw["recipes"]) is not list):
             raise ValueError("invalid production network schema")
@@ -84,7 +86,8 @@ class ProductionNetwork:
         logistics=LogisticsConfig.from_dict(raw["logistics"]) if "logistics" in raw else None
         if logistics and len(c.sectors)**2*c.firms_per_sector>1_000_000:
             raise ValueError("buffered logistics exceeds supported dense input location count")
-        return cls(catalog,tuple(recipes[x] for x in catalog.sector_outputs),logistics)
+        environment=EnvironmentalContract.from_scenario(c) if 'environment' in raw else None
+        return cls(catalog,tuple(recipes[x] for x in catalog.sector_outputs),logistics,environment)
 
     def forecasts(self,c:Scenario,households:int)->list[int]:
         """Bounded planning forecast, not guaranteed sales or demand creation.
