@@ -41,7 +41,7 @@ Source: CIVITAS Master Implementation Handoff v1.0, 2026-12-06. Baseline `77eed0
 | G5 | Demographic research and closure | CLOSED | research/demography-plan.json; tools/qualification/demography_research.py; cohort metrics/plots | bb69cea; scoped 47637584523: 436 passed; research 47637584595: 24×72 periods, matched controls, artifact 15981794051 |
 | H1 | Institutional contract and rights | CLOSED | governance.py; charter rights, prospective dates, independent authorization replay, format 15 | 407bb15; scoped 47638366980: 447 passed; artifact 15982564619 |
 | H2 | Collective decisions and voting | CLOSED | elections.py, governance.py, engine metrics, checkpoint tally validation, tests/test_elections.py | 6f5097d; scoped 47641438688: 460 passed; synthetic ranked ballots and deterministic lexical ties |
-| H3 | Fiscal governance and public goods | OPEN | Baseline fiscal transfers only | No exact-head runtime result; Bounded enacted policy and feasible projects |
+| H3 | Fiscal governance and public goods | IMPLEMENTED | policy.py, governance.py, effective scenario, exact-bps taxes, constrained projects, independent audits/tests | Scoped qualification pending; prospective opt-in policy and bounded abstract projects |
 | H4 | Institutional alternatives | OPEN | Baseline ownership arrays | No exact-head runtime result; Control rights, profit/loss and transitions |
 | H5 | Governance experiment suite | OPEN | No verified implementation | No exact-head runtime result; Matched controls and governance/economy audit |
 | I1 | Technology registry | PARTIAL | model.py exogenous automation | No exact-head runtime result; Versioned techniques and prerequisites |

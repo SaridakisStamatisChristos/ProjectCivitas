@@ -97,6 +97,11 @@ def metric_unit(c: Scenario, metric: str) -> str:
             return commodity_unit(cat.capital)
     if field in SCALAR_UNITS:
         return SCALAR_UNITS[field]
+    if field in {'institution_elections','institution_proposals_submitted','institution_proposals_rejected','institution_policies_enacted','institution_policies_rejected','institution_projects_executed'}:return 'institutional events / period'
+    if field in {'institution_votes','institution_eligible','institution_abstentions'}:return 'person-election counts / period'
+    if field in {'institution_effective_tax_rate_bps','institution_effective_redistribution_bps'}:return 'basis points (enacted rate, absent before enactment)'
+    if field=='institution_project_resource_units':return commodity_unit(cat.resource)+' / period' if cat else 'primary resource quanta / period'
+    if field=='institution_project_service_units':return 'abstract public project service units / period'
     if field in {'demography_children','demography_working_age','demography_older','demography_births','demography_deaths','education_completed','education_unfunded','education_capacity_denied'}:return 'persons or person-sessions (model count)'
     if field in {'demography_estates','demography_formations','demography_dissolutions'}:return 'household accounts (model count)'
     if field in {'housing_occupied','housing_unserved'}:return 'households / period'

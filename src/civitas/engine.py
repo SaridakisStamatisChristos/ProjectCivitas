@@ -202,6 +202,14 @@ class Simulation:
                 opening=deepcopy(state)
                 governance=govern(state,self.scenario)
                 audit_governance(opening,state,governance,self.scenario)
+            from civitas.policy import enabled as policy_enabled,advance as enact,audit as audit_enact,effective,audit_execution
+            enactments=[];effective_scenario=self.scenario;policy_values={}
+            if policy_enabled(self.scenario):
+                opening=deepcopy(state)
+                enactments=enact(state,self.scenario)
+                audit_enact(opening,state,enactments,self.scenario)
+                governance.extend(enactments)
+                effective_scenario,policy_values=effective(state,self.scenario)
             education=[]
             if self.scenario.life_course is not None:
                 from civitas.life_course import advance as educate,audit as audit_education
@@ -212,9 +220,12 @@ class Simulation:
             if self.scenario.public_services is not None:
                 from civitas.public_services import advance as serve,audit as audit_services
                 opening=deepcopy(state)
-                services=serve(state,self.scenario)
-                audit_services(opening,state,services,self.scenario)
-            period=self._step()
+                services=serve(state,effective_scenario)
+                audit_services(opening,state,services,effective_scenario)
+            period=self._step(effective_scenario,policy_values)
+            if policy_enabled(self.scenario):
+                audit_execution(state,period,effective_scenario,policy_values)
+                period.metrics.update(institution_policies_enacted=sum(x["status"]=="enacted" for x in enactments),institution_policies_rejected=sum(x["status"]=="rejected" for x in enactments),institution_projects_executed=sum(x["status"]=="executed" for x in enactments),institution_project_spending_cents=sum(x["cents"] for x in enactments),institution_project_resource_units=sum(x["resource_units"] for x in enactments),institution_project_service_units=sum(x["units"] for x in enactments),institution_effective_tax_rate_bps=policy_values.get("tax_rate_bps"),institution_effective_redistribution_bps=policy_values.get("redistribution_bps"))
             if state.governance is not None:
                 period.governance_transactions=governance
                 period.metrics.update(institution_proposals_submitted=sum(e['kind']=='proposal' for e in governance),institution_proposals_rejected=sum(e['kind']=='proposal' and e['status']=='rejected' for e in governance))
@@ -255,9 +266,10 @@ class Simulation:
                 self.agent_regions=self.household_regions[state.household_of_agent]
             raise
 
-    def _step(self) -> Period:
+    def _step(self, effective_scenario=None, policy_values=None) -> Period:
         s = self.state
-        c = self.scenario
+        c = self.scenario if effective_scenario is None else effective_scenario
+        policy_values={} if policy_values is None else policy_values
         catalog=None
         if c.commodity_catalog is not None:
             from civitas.commodities import CommodityCatalog
@@ -532,15 +544,15 @@ class Simulation:
         # Labor-income taxes follow payroll. Government starts with zero money.
         tax_revenue = 0
         for h in np.flatnonzero(wages):
-            tax = floor_fraction(int(wages[h]), c.tax_rate)
+            tax = (int(wages[h])*policy_values["tax_rate_bps"]//10000 if "tax_rate_bps" in policy_values else floor_fraction(int(wages[h]), c.tax_rate))
             if tax:
                 s.transfer("household", int(h), "government", 0, tax, "wage_tax")
                 tax_revenue += tax
                 add_at(household_taxes, h, tax)
         transfer_spending = 0
-        if active_H and tax_revenue:
-            budget = floor_fraction(tax_revenue, c.redistribution_share)
-            eligible = max(1, math.ceil(active_H * c.transfer_recipient_fraction))
+        if active_H and tax_revenue and policy_values.get("transfer_recipient_bps",1)>0:
+            budget = (tax_revenue*policy_values["redistribution_bps"]//10000 if "redistribution_bps" in policy_values else floor_fraction(tax_revenue, c.redistribution_share))
+            eligible = ((active_H*policy_values["transfer_recipient_bps"]+9999)//10000 if "transfer_recipient_bps" in policy_values else max(1, math.ceil(active_H * c.transfer_recipient_fraction)))
             # Bottom ranked households by gross wage, stable household-ID tie-break.
             recipients = active_ids[np.argsort(wages[active_ids], kind="stable")[:eligible]]
             base, remainder = divmod(budget, eligible)

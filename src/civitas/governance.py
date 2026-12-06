@@ -44,7 +44,7 @@ def validate_action(action,c):
 
 def validate_config(raw,c):
     if c.demography is None:raise ValueError("governance requires demography")
-    if type(raw) is not dict or set(raw)!={"version","institutions","proposals"} or type(raw["version"]) is not int or raw["version"]!=1:
+    if type(raw) is not dict or set(raw)-{"enactment"}!={"version","institutions","proposals"} or type(raw["version"]) is not int or raw["version"]!=1 or type(raw.get("enactment",False)) is not bool:
         raise ValueError("invalid governance schema")
     bodies=raw["institutions"];proposals=raw["proposals"]
     if type(bodies) is not list or len(bodies)>100 or type(proposals) is not list or len(proposals)>MAX_PROPOSALS:
@@ -125,13 +125,19 @@ class GovernanceState:
             election_due="voting" in p and p["election_step"]<s.step and r.get("status")!="rejected" if type(r) is dict else False
             fields={"status","reason","submitted_step","election_step","effective_step"}
             if election_due:fields|={"election","accepted_ballots"}
+            enactment_due=election_due and c.governance.get("enactment",False) and r.get("status")=="decided" and p["effective_step"]<s.step
+            if enactment_due:fields.add("enactment")
             if type(r) is not dict or set(r)!=fields:
                 raise ValueError("invalid proposal record")
             if (r["submitted_step"],r["election_step"],r["effective_step"])!=(p["submit_step"],p["election_step"],p["effective_step"]):
                 raise ValueError("proposal dates differ from charter schedule")
             if election_due:
                 from civitas.elections import validate_record
-                validate_record(p,r,s);continue
+                validate_record(p,r,s)
+                if enactment_due:
+                    from civitas.policy import validate_record as validate_enactment
+                    validate_enactment(p,r,s,c)
+                continue
             if r["status"]=="pending" and r["reason"] is None:continue
             if r["status"]!="rejected" or r["reason"] not in {"institution_closed","not_member","no_submission_right","outside_authority","outside_jurisdiction"}:
                 raise ValueError("invalid proposal authorization state")
