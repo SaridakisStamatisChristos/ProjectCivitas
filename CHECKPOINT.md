@@ -1,3 +1,11 @@
+# F3 qualified — resume F4
+
+- Exact source `1f2ecd75f81671b460f019db5c10363b37c843b5`: [47633071304](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47633071304), 410 passed in 46.43s; legacy/CLI/plots green; native Windows and Ubuntu portable checks green; native run [47633071229](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47633071229). A1–F3 closed (28/50).
+- F3 report: docs/implementation/campaign-f3-qualification.md. Initial native Windows pause failure repaired with explicit SQLite closure and synchronized worker lifecycle; specific underlying worker failure was not logged in original run, so causal diagnosis remains provisional.
+- Next F4: graphical README, examples, licensing and package qualification; verify packaged UI assets and actual browser interaction as part of release preparation. Full matrix only F5/J5.
+
+---
+
 # F3 Windows repair candidate
 
 - Prior candidate `008f2cb3c6a6e314f115d91c61d9ece42c60c8c9`: portable 47632867248 Ubuntu green, Windows 1 failed / 31 passed (pause returned failed; worker diagnostic absent). Root cause not yet proven. Concrete risk: sqlite context manager commits but does not close the connection; Windows may reject run-directory rename while a connection remains open. Explicit close added. Also synchronize terminal worker status and active ownership, reject duplicate HTTP JSON keys, surface worker diagnostics in test failures.

@@ -1,0 +1,6 @@
+# F3 local workstation qualification
+
+- Exact source 1f2ecd75f81671b460f019db5c10363b37c843b5. [Scoped 47633071304](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47633071304): 410 passed in 46.43s; legacy/CLI/plots green; native Windows and Ubuntu portable checks green. Artifact 15980955415.
+- [Native portable 47633071229](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47633071229): Windows and Ubuntu passed; artifacts 15980262783, 15979948624. Tests exercise actual local HTTP startup, immutable scenario creation, backend thread run, exact resumed trajectory, pause, lock contention, access boundary, compare and export. Browser DOM interaction not yet directly observed; deferred to package/release preparation.
+- Initial Windows job 146029183346: 1 failed, 31 passed; pause returned failed without diagnostic. Repair explicitly closes SQLite before directory publication and synchronizes final status, adds diagnostics and duplicate JSON-key rejection. Final native checks passed; exact original worker exception was unavailable, so root cause is not asserted proven.
+- Limitations: one local writer; per-period checkpoint overhead; stop at boundaries; historical incompatible runs cannot execute. No public network deployment or empirical claims.
