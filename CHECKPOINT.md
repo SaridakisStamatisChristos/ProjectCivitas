@@ -1,3 +1,9 @@
+# H1 IMPLEMENTED — scoped qualification pending
+
+Institutional contracts, authorization, charter lifecycle, bounded policy schema, checkpoint format 15 and independent authorization audit implemented. Next verify exact commit and then H2. A–G 35/50 closed. Main and qualified v0.2 RC branch remain protected.
+
+---
+
 # G5 CLOSED — next H1
 
 Exact source bb69cea8d6b75dd439346bb70bf006950bb4d0db; scoped 47637584523: 436 passed, legacy and migration green. Demographic research 47637584595: 24 cells, 1728 periods, all initial state/RNG and ending RNG matched for three seeds; all independent roll-forward/capacity checks passed; artifact 15981794051. A–G closed, 35/50. Next H1 versioned institutional contract and rights, authorized governance lifecycle and effective timestamps. Main and qualified F5 branch remain protected.

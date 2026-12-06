@@ -83,6 +83,7 @@ class State:
     fiscal: FiscalState | None = None
     fiscal_events: list[dict] = field(default_factory=list)
     demography: object | None = None
+    governance: object | None = None
 
     def active_households(self):
         if self.demography is None:
@@ -237,6 +238,8 @@ class State:
             raise ValueError("agent household ID out of range")
         if self.demography is not None:
             self.demography.validate(self, scenario)
+        if (self.governance is None)!=(scenario.governance is None):raise ValueError('governance checkpoint mode mismatch')
+        if self.governance is not None:self.governance.validate(self,scenario)
         if scenario.geography is not None:
             from civitas.geography import validate_state as validate_geography
             validate_geography(self,scenario)

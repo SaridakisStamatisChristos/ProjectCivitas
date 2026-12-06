@@ -100,6 +100,7 @@ class Scenario:
     life_course: dict[str, Any] | None = None
     geography: dict[str, Any] | None = None
     public_services: dict[str, Any] | None = None
+    governance: dict[str, Any] | None = None
     credit_repayment_fraction: float = 0.25
     credit_firm_cash_reserve_cents: int = 100_000
     credit_lender_savings_share: float = 0.5
@@ -165,6 +166,8 @@ class Scenario:
         # every pre-Genesis scenario. Omit the optional field when disabled.
         if data["discretionary_cash_reserve_cents"] == 0:
             del data["discretionary_cash_reserve_cents"]
+        if data["governance"] is None:
+            del data["governance"]
         if data["public_services"] is None:
             del data["public_services"]
         if data["geography"] is None:
@@ -257,6 +260,9 @@ class Scenario:
             raise ValueError("savings_essential_sector must be nonempty string")
         if type(self.cost_basis_accounting_enabled) is not bool:
             raise ValueError("cost_basis_accounting_enabled must be boolean")
+        if self.governance is not None:
+            from civitas.governance import validate_config as validate_governance
+            validate_governance(self.governance,self)
         if self.public_services is not None:
             from civitas.public_services import validate_config as validate_services
             validate_services(self.public_services,self)

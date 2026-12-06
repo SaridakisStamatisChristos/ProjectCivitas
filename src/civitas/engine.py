@@ -42,6 +42,7 @@ class Period:
     education_transactions: list[dict] = field(default_factory=list)
     migration_transactions: list[dict] = field(default_factory=list)
     service_transactions: list[dict] = field(default_factory=list)
+    governance_transactions: list[dict] = field(default_factory=list)
 
 
 class Simulation:
@@ -155,6 +156,9 @@ class Simulation:
         if c.life_course is not None:
             from civitas.life_course import eligibility
             state.participation[:]=eligibility(state,c)
+        if c.governance is not None:
+            from civitas.governance import GovernanceState
+            state.governance=GovernanceState.empty()
         return state
 
     @property
@@ -192,6 +196,12 @@ class Simulation:
                 audit_migration(opening,state,migrations,self.scenario)
                 self.household_regions=np.asarray(state.demography.regions,dtype=np.int64)
                 self.agent_regions=self.household_regions[state.household_of_agent]
+            governance=[]
+            if self.scenario.governance is not None:
+                from civitas.governance import advance as govern,audit as audit_governance
+                opening=deepcopy(state)
+                governance=govern(state,self.scenario)
+                audit_governance(opening,state,governance,self.scenario)
             education=[]
             if self.scenario.life_course is not None:
                 from civitas.life_course import advance as educate,audit as audit_education
@@ -205,6 +215,9 @@ class Simulation:
                 services=serve(state,self.scenario)
                 audit_services(opening,state,services,self.scenario)
             period=self._step()
+            if state.governance is not None:
+                period.governance_transactions=governance
+                period.metrics.update(institution_proposals_submitted=sum(e['kind']=='proposal' for e in governance),institution_proposals_rejected=sum(e['kind']=='proposal' and e['status']=='rejected' for e in governance))
             if self.scenario.public_services is not None:
                 from civitas.public_services import metrics as service_metrics
                 period.service_transactions=services
