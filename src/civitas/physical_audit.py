@@ -31,6 +31,7 @@ class PhysicalOpening:
     capital_basis: tuple[int, ...]
     prices: tuple[int, ...]
     resource: int
+    logistics: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -54,6 +55,7 @@ def capture_physical_opening(state: State) -> PhysicalOpening:
         capital_basis=tuple(map(int, state.firm_capital_basis_cents)),
         prices=tuple(map(int, state.prices)),
         resource=int(state.resource),
+        logistics=state.logistics.to_dict() if state.logistics is not None else None,
     )
 
 
@@ -101,6 +103,7 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
     input_cost=Counter()
     input_quantities=Counter()
     intermediate_cogs=0
+    intermediate_cash=0
     manufactured_units={}
     network=None
     if scenario.production_network is not None:
@@ -119,7 +122,8 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
     last_stage = -1
     stage = {"depreciate": 0, "regenerate": 1, "manufacture": 2,
              "consumer_sale": 3, "convert_capital": 4, "firm_liquidation": 5,
-             "intermediate_use":2,
+             "intermediate_use":2,"input_dispatch":2,"input_delivery":2,"input_consume":2,
+             "input_arrival":0,"input_spoilage":0,"input_disposal":5,"shipment_disposal":5,
              "salvage_inventory":5,"salvage_capital":5}
     for i, event in enumerate(events):
         if type(event) is not dict or type(event.get("kind")) is not str:
@@ -130,6 +134,9 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
             "firm_liquidation": {"kind", "firm", "inventory_units",
                                  "capital_units", "inventory_basis_cents",
                                  "capital_basis_cents"},
+            "input_dispatch":{"kind","shipment_id","supplier","buyer","commodity","units","cash_cents","arrival_step","buyer_legal_id","supplier_legal_id","seller_basis_cents"},
+            **{name:{"kind","shipment_id","supplier","buyer","commodity","units","cash_cents","arrival_step","buyer_legal_id","supplier_legal_id"} for name in ("input_arrival","input_delivery","shipment_disposal")},
+            **{name:{"kind","buyer","commodity","units","basis_cents"} for name in ("input_spoilage","input_consume","input_disposal")},
             "intermediate_use":{"kind","supplier","buyer","commodity","units","seller_basis_cents","cash_cents"},
             "salvage_inventory":{"kind","seller","buyer","units","seller_basis_cents","cash_cents"},
             "salvage_capital":{"kind","seller","buyer","units","seller_basis_cents","cash_cents"},
@@ -172,11 +179,22 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
             resource += units
             regenerated += units
             continue
-        if kind=="intermediate_use":
+        if kind in {"input_arrival","input_delivery","input_spoilage","input_disposal","shipment_disposal","input_consume"}:
+            if opening.logistics is None:
+                raise PhysicalAuditError("unexpected buffered title event")
+            if kind=="input_consume":
+                f=firm("buyer");k=_integer(event,"commodity")
+                if produced_firms or k>=len(network.catalog.sector_outputs):
+                    raise PhysicalAuditError("late or invalid input consumption")
+                input_quantities[(f,network.catalog.sector_outputs[k])]+=units
+                input_cost[f]+=_integer(event,"basis_cents")
+            continue
+        if kind in {"intermediate_use","input_dispatch"}:
             supplier,buyer=firm("supplier"),firm("buyer")
             sec=supplier//scenario.firms_per_sector
             if (network is None or produced_firms or supplier==buyer or
-                    event["commodity"]!=network.catalog.sector_outputs[sec]):
+                    (event["commodity"]!=network.catalog.sector_outputs[sec] if kind=="intermediate_use" else event["commodity"]!=sec) or
+                    (kind=="input_dispatch")!=(opening.logistics is not None)):
                 raise PhysicalAuditError("invalid or late intermediate procurement")
             cents=_integer(event,"cash_cents",positive=True)
             basis=_integer(event,"seller_basis_cents")
@@ -186,8 +204,10 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
             inventory[supplier]-=units
             inv_basis[supplier]-=basis
             input_cash[(buyer,supplier,cents)]+=1
-            input_cost[buyer]+=cents
-            input_quantities[(buyer,event["commodity"])]+=units
+            intermediate_cash+=cents
+            if kind=='intermediate_use':
+                input_cost[buyer]+=cents
+                input_quantities[(buyer,event['commodity'])]+=units
             intermediate_cogs+=basis
             continue
         if kind in ("salvage_inventory","salvage_capital"):
@@ -386,7 +406,7 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
                 if n: required[(f,inp.commodity)]=n
         if required!=input_quantities:
             raise PhysicalAuditError("recipe inputs do not reconcile produced output")
-        for key,value in {"intermediate_purchases_cents":sum(input_cost.values()),
+        for key,value in {"intermediate_purchases_cents":intermediate_cash,
                            "intermediate_seller_cogs_cents":intermediate_cogs}.items():
             if period.metrics.get(key)!=value:raise PhysicalAuditError("intermediate accounting metric differs")
         used={cid:sum(v for (f,k),v in input_quantities.items() if k==cid) for cid in network.catalog.sector_outputs}
@@ -416,5 +436,8 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
         if (period.metrics["production_by_sector"].get(sec.name) != prod_sectors[j] or
                 period.metrics["consumption_by_sector"].get(sec.name) != consumption_sectors[j]):
             raise PhysicalAuditError("sector production/consumption differs from replay")
+    if opening.logistics is not None:
+        from civitas.logistics_audit import audit_logistics
+        audit_logistics(opening.logistics,closing,period,scenario)
     return PhysicalReport(len(events), produced, consumed, extracted, regenerated, added,
                           depreciated, sum(inv_basis), sum(cap_basis))

@@ -118,6 +118,9 @@ class Simulation:
             apply_initialization(state, c)
         if c.production_network is not None:
             state.network_inputs_used=np.zeros(len(c.sectors),dtype=np.int64)
+            if 'logistics' in c.production_network:
+                from civitas.logistics import LogisticsState
+                state.logistics=LogisticsState.empty(nf,len(c.sectors))
         if c.firm_identity_mode == "legal_entity_v1":
             from civitas.firm_registry import FirmRegistry
             state.firm_registry = FirmRegistry.initial(state,c)
@@ -204,7 +207,8 @@ class Simulation:
             firm_opening_book_equity = (s.firm_cash.astype(object) +
                                         s.firm_inventory_basis_cents.astype(object) +
                                         s.firm_capital_basis_cents.astype(object) -
-                                        s.firm_loan_liabilities_cents.astype(object))
+                                        s.firm_loan_liabilities_cents.astype(object) +
+                                        np.array([s.input_basis(f) for f in range(nf)],dtype=object))
         credit_flows = CreditFlows.empty(s)
         lifecycle_flows = LifecycleFlows.empty(s)
         if c.firm_lifecycle_enabled and c.firm_reentry_enabled:
@@ -215,6 +219,9 @@ class Simulation:
                           term=c.credit_term_periods,
                           reserve_cents=c.credit_firm_cash_reserve_cents,
                           flows=credit_flows,priority_rule=c.creditor_priority_rule)
+        if network is not None and network.logistics is not None:
+            from civitas.logistics import begin_period
+            begin_period(s,network.logistics,procurement)
         firm_consumption_cogs = np.zeros(nf, dtype=np.int64)
         firm_capital_goods_cogs = np.zeros(nf, dtype=np.int64)
         firm_uncapitalized_labor_cost = np.zeros(nf, dtype=np.int64)
@@ -356,7 +363,11 @@ class Simulation:
                 if not changed:
                     break
         if network is not None:
-            procure(s,c,network,production,procurement)
+            if network.logistics is not None:
+                from civitas.logistics import procure_buffered
+                procure_buffered(s,c,network,production,procurement)
+            else:
+                procure(s,c,network,production,procurement)
         used_resource = exact_dot(production, resource_cost)
         s.resource -= used_resource
         s.cumulative_resource_extracted = checked_i64(s.cumulative_resource_extracted + used_resource, nonnegative=True, label="cumulative_resource_extracted")
@@ -372,7 +383,7 @@ class Simulation:
                 if production[f] > 0:
                     s.firm_inventory_basis_cents[f] = checked_add_i64(
                         int(s.firm_inventory_basis_cents[f]),
-                        int(firm_wages[f]) + int(firm_resource_fees[f]) + int(procurement.purchases[f]))
+                        int(firm_wages[f]) + int(firm_resource_fees[f]) + int(procurement.input_cost[f]))
                 else:
                     firm_uncapitalized_labor_cost[f] = firm_wages[f]
         if s.trace_enabled:
@@ -380,7 +391,7 @@ class Simulation:
                 if count:
                     s.physical_events.append({"kind": "manufacture", "firm": f, "units": int(count),
                                                "resource_units": int(count) * int(resource_cost[f]),
-                                               "basis_cents": (int(firm_wages[f]) + int(firm_resource_fees[f]) + int(procurement.purchases[f])
+                                               "basis_cents": (int(firm_wages[f]) + int(firm_resource_fees[f]) + int(procurement.input_cost[f])
                                                                if c.cost_basis_accounting_enabled else 0)})
         add_nonnegative(s.inventory, production)
         for k in range(ns):
@@ -609,7 +620,7 @@ class Simulation:
         firm_profit_proxy = firm_operating_surplus - depreciation_expense_cents
         firm_cost_basis_earnings = (sale_revenues.astype(object) + capital_sale_revenues -
                                     firm_consumption_cogs - firm_capital_goods_cogs -
-                                    firm_uncapitalized_labor_cost - firm_book_depreciation_cost + procurement.revenues - procurement.cogs)
+                                    firm_uncapitalized_labor_cost - firm_book_depreciation_cost + procurement.revenues - procurement.cogs - procurement.losses)
         dividends = 0
         for f in range(nf):
             profit = int(firm_cost_basis_earnings[f] if c.cost_basis_accounting_enabled
@@ -621,7 +632,7 @@ class Simulation:
                 distributed = creditor_protected_dividend(
                     proposed_cents=int(distributed),
                     cash_cents=int(s.firm_cash[f]),
-                    inventory_basis_cents=int(s.firm_inventory_basis_cents[f]),
+                    inventory_basis_cents=int(s.firm_inventory_basis_cents[f])+s.input_basis(f),
                     capital_basis_cents=int(s.firm_capital_basis_cents[f]),
                     loan_principal_cents=int(s.firm_loan_liabilities_cents[f]),
                 )
@@ -688,7 +699,8 @@ class Simulation:
         if c.cost_basis_accounting_enabled:
             closing = (s.firm_cash.astype(object) + s.firm_inventory_basis_cents.astype(object) +
                        s.firm_capital_basis_cents.astype(object) -
-                       s.firm_loan_liabilities_cents.astype(object))
+                       s.firm_loan_liabilities_cents.astype(object) +
+                       np.array([s.input_basis(f) for f in range(nf)],dtype=object))
             expected = (firm_opening_book_equity + firm_cost_basis_earnings.astype(object) -
                         firm_dividend_payments.astype(object) +
                         credit_flows.firm_principal_defaulted.astype(object) +
@@ -696,7 +708,7 @@ class Simulation:
                         lifecycle_flows.firm_distributions.astype(object) -
                         lifecycle_flows.firm_asset_writeoffs.astype(object) +
                         lifecycle_flows.salvage_cash_received.astype(object) -
-                        lifecycle_flows.salvage_basis_sold.astype(object))
+                        lifecycle_flows.salvage_basis_sold.astype(object) - lifecycle_flows.input_writeoffs.astype(object))
             firm_book_equity_discrepancy = sum(abs(int(a-b)) for a,b in zip(closing,expected))
             if firm_book_equity_discrepancy:
                 raise AssertionError("firm book-equity reconciliation violated")
@@ -743,6 +755,9 @@ class Simulation:
         if network is not None:
             expected_stock-=s.network_inputs_used
         observed_stock = np.array([exact_sum(s.inventory[k * nfirm_sector:(k+1)*nfirm_sector]) for k in range(ns)], dtype=object)
+        if s.logistics is not None:
+            expected_stock-=np.array(s.logistics.wasted,dtype=object)
+            observed_stock+=np.array(s.logistics.totals(),dtype=object)
         if not np.array_equal(expected_stock, observed_stock):
             raise AssertionError("physical product identity violated")
 
@@ -903,6 +918,12 @@ class Simulation:
             metrics.update({"intermediate_purchases_cents":exact_sum(procurement.purchases),
                 "intermediate_seller_cogs_cents":exact_sum(procurement.cogs),
                 "intermediate_inputs_used":{cid:int(procurement.used[k]) for k,cid in enumerate(network.catalog.sector_outputs)}})
+        if s.logistics is not None:
+            metrics.update({'input_owned_basis_cents':sum(s.input_basis(f) for f in range(nf)),
+                'input_spoilage_basis_cents':exact_sum(procurement.losses),
+                'input_liquidation_basis_cents':exact_sum(lifecycle_flows.input_writeoffs),
+                'pending_shipments':len(s.logistics.shipments),
+                'input_waste_cumulative':dict(zip(network.catalog.sector_outputs,s.logistics.wasted,strict=True))})
         if catalog is not None:
             metrics["commodity_opening_balances"]=opening_commodities["totals"]
             metrics["commodity_closing_balances"]=catalog.snapshot(s,c.firms_per_sector)["totals"]

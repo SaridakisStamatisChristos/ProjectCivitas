@@ -30,6 +30,7 @@ class LifecycleFlows:
     salvage_cash_received: np.ndarray
     salvage_cash_paid: np.ndarray
     salvage_basis_sold: np.ndarray
+    input_writeoffs: np.ndarray
     salvage_inventory_units: int = 0
     salvage_capital_units: int = 0
     salvage_inventory_cents: int = 0
@@ -48,7 +49,7 @@ class LifecycleFlows:
         return cls(np.zeros(nf, dtype=np.int64), np.zeros(h, dtype=np.int64),
                    np.zeros(nf, dtype=np.int64), np.zeros(h, dtype=np.int64),
                    np.zeros(nf, dtype=np.int64),np.zeros(nf,dtype=np.int64),
-                   np.zeros(nf,dtype=np.int64),np.zeros(nf,dtype=np.int64))
+                   np.zeros(nf,dtype=np.int64),np.zeros(nf,dtype=np.int64),np.zeros(nf,dtype=np.int64))
 
 
 def reenter(state: State, *, contribution_cents: int, flows: LifecycleFlows,
@@ -117,6 +118,9 @@ def liquidate(state: State, firm: int, *, credit: CreditFlows,
         raise ValueError('cannot liquidate an already inactive firm')
     if scenario is not None and scenario.firm_salvage_enabled:
         sell_assets(state,firm,scenario,flows)
+    if state.logistics is not None:
+        from civitas.logistics import dispose_firm
+        flows.input_writeoffs[firm]=dispose_firm(state,firm)
     contracts=[loan for loan in state.loans if loan.borrower_firm==firm]
     payments=settlement_plan(contracts,int(state.firm_cash[firm]),rule=priority_rule)
     for contract,payment in zip(contracts,payments,strict=True):
@@ -181,8 +185,8 @@ def close_insolvent(state: State, *, credit: CreditFlows,
             continue
         equity=int(state.firm_cash[firm])-int(state.firm_loan_liabilities_cents[firm])
         if cost_basis_enabled:
-            equity+=int(state.firm_inventory_basis_cents[firm])+int(state.firm_capital_basis_cents[firm])
-        exhausted=not(int(state.firm_cash[firm]) or int(state.inventory[firm]) or int(state.firm_capital[firm]))
+            equity+=int(state.firm_inventory_basis_cents[firm])+int(state.firm_capital_basis_cents[firm])+state.input_basis(firm)
+        exhausted=not(int(state.firm_cash[firm]) or int(state.inventory[firm]) or int(state.firm_capital[firm]) or state.input_basis(firm))
         if equity<0 or exhausted:
             flows.book_insolvencies+=int(equity<0)
             flows.exhausted_closures+=int(exhausted and equity>=0)

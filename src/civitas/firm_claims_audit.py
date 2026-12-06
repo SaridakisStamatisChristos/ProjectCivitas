@@ -118,11 +118,18 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
                               period.firm_period_ids[f]])
         cursor += 1
 
+    logistics=None
+    if book.logistics is not None:
+        from civitas.logistics_audit import Replay,KINDS
+        logistics=Replay(book.logistics,c,book.step,period)
+        logistics.closing_slots={e['firm'] for e in period.lifecycle_transactions if e['kind']=='firm_liquidation'}
     for e in period.physical_transactions:
         k = e["kind"]
+        if logistics is not None and k in KINDS and k not in {'input_disposal','shipment_disposal'}:
+            logistics.apply(e)
         if k.startswith("salvage_") or k == "firm_liquidation":
             physical.append(e)
-        elif k == "intermediate_use":
+        elif k in ("input_dispatch","intermediate_use"):
             inv[e["supplier"]]-=e["units"]
             ib[e["supplier"]]-=e["seller_basis_cents"]
         elif k == "manufacture":
@@ -139,6 +146,8 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
             ib[e["supplier"]] -= e["basis_cents"]
             cap[e["buyer"]] += e["units"]
             cb[e["buyer"]] += e["capital_cost_cents"]
+        elif logistics is not None and k in KINDS:
+            pass
         else:
             _require(k == "regenerate", "unknown pre-liquidation physical event")
 
@@ -148,12 +157,12 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
     def debt(f):
         return sum(x[2] for x in contracts if x[1] == f)
     def equity(f):
-        return cash[f] + ib[f] + cb[f] - debt(f)
+        return cash[f] + ib[f] + cb[f] + (logistics.owned_basis(f) if logistics is not None else 0) - debt(f)
     for f in range(len(cash)):
         if not active[f]:
             continue
         bad = equity(f) < 0
-        empty = cash[f] == inv[f] == cap[f] == 0
+        empty = cash[f] == inv[f] == cap[f] == 0 and (logistics is None or logistics.owned_basis(f)==0)
         if not (bad or empty):
             continue
         insolvent += int(bad)
@@ -187,6 +196,10 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
                     stock[buyer] += n
                     basis[f] -= removed
                     basis[buyer] += paid
+        if logistics is not None:
+            for e in period.physical_transactions:
+                if e['kind'] in {'input_disposal','shipment_disposal'} and e['buyer']==f:logistics.apply(e)
+            _require(logistics.owned_basis(f)==0,'closed estate retains input assets')
         liquidation_losses += settle([x for x in contracts if x[1] == f], cash[f], True)
         contracts = [x for x in contracts if x[2]]
         if inv[f] or cap[f]:

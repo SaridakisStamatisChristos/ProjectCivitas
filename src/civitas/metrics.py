@@ -35,7 +35,7 @@ def household_equity_values(state, scenario) -> np.ndarray:
         if not len(owners):
             continue
         value = (int(state.firm_cash[f]) + int(state.inventory[f]) * int(state.prices[f])
-                 + int(state.firm_capital[f]) * capital_price)
+                 + int(state.firm_capital[f]) * capital_price + state.input_basis(f))
         if scenario.credit_enabled:
             value = max(0, value - int(state.firm_loan_liabilities_cents[f]))
         base, remainder = divmod(value, len(owners))

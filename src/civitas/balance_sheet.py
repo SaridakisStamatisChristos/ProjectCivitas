@@ -47,13 +47,15 @@ class BookSnapshot:
     resource: int
     inventory_units: tuple[int, ...]
     capital_units: tuple[int, ...]
+    input_basis: tuple[int,...] = ()
+    logistics: dict | None = None
 
     def totals(self) -> dict[str, int]:
         household_money = sum(self.household_cash) + sum(self.household_savings)
         claim = sum(self.household_loan_assets)
         firm_money = sum(self.firm_cash)
         debt = sum(self.firm_debt)
-        inventory = sum(self.firm_inventory_basis)
+        inventory = sum(self.firm_inventory_basis)+sum(self.input_basis)
         capital = sum(self.firm_capital_basis)
         equity = sum(self.firm_equity)
         attributed = sum(self.household_equity)
@@ -91,6 +93,7 @@ class BookSnapshot:
             result["firms"] = [
                 {"id": f, "cash_cents": cash, "inventory_basis_cents": inv,
                  "capital_basis_cents": cap, "loan_liability_cents": debt,
+                 **({"input_basis_cents":self.input_basis[f]} if self.logistics is not None else {}),
                  "book_equity_cents": equity}
                 for f, (cash, inv, cap, debt, equity) in enumerate(zip(
                     self.firm_cash, self.firm_inventory_basis, self.firm_capital_basis,
@@ -146,7 +149,8 @@ def capture_book_snapshot(state: State, scenario: Scenario) -> BookSnapshot:
         raise BalanceSheetError("negative or overflowing balance-sheet stock")
     if sum(claims) != sum(debts):
         raise BalanceSheetError("bilateral loans do not balance")
-    equity = tuple(cash[i] + inventory[i] + capital[i] - debts[i] for i in range(len(cash)))
+    input_basis=tuple(state.input_basis(f) for f in range(len(cash)))
+    equity = tuple(cash[i] + inventory[i] + capital[i] + input_basis[i] - debts[i] for i in range(len(cash)))
     allocated, unowned = _owner_residual(equity, state.firm_owner_households, len(hc))
     snapshot = BookSnapshot(
         step=int(state.step), household_cash=hc, household_savings=hs,
@@ -157,7 +161,8 @@ def capture_book_snapshot(state: State, scenario: Scenario) -> BookSnapshot:
         government_cash=int(state.gov_cash),
         unowned_equity=unowned, prices=_exact_ints(state.prices),
         resource=int(state.resource), inventory_units=_exact_ints(state.inventory),
-        capital_units=_exact_ints(state.firm_capital))
+        capital_units=_exact_ints(state.firm_capital),input_basis=input_basis,
+        logistics=state.logistics.to_dict() if state.logistics is not None else None)
     check_book_snapshot(snapshot)
     return snapshot
 
@@ -167,10 +172,10 @@ def check_book_snapshot(snapshot: BookSnapshot) -> None:
     t = snapshot.totals()
     if t["household_loan_assets_cents"] != t["firm_loan_liabilities_cents"]:
         raise BalanceSheetError("aggregate financial principal differs")
-    for cash, inv, cap, debt, equity in zip(snapshot.firm_cash,
+    for f,(cash, inv, cap, debt, equity) in enumerate(zip(snapshot.firm_cash,
              snapshot.firm_inventory_basis, snapshot.firm_capital_basis,
-             snapshot.firm_debt, snapshot.firm_equity, strict=True):
-        if cash + inv + cap != debt + equity:
+             snapshot.firm_debt, snapshot.firm_equity, strict=True)):
+        if cash + inv + cap + (snapshot.input_basis[f] if snapshot.input_basis else 0) != debt + equity:
             raise BalanceSheetError("firm assets != liabilities + book equity")
     owned, unowned = _owner_residual(snapshot.firm_equity, snapshot.owners,
                                     len(snapshot.household_cash))
@@ -217,7 +222,7 @@ def audit_book_period(opening: BookSnapshot, closing: State,
                  opening.household_loan_assets, opening.firm_debt), closing, period)
     audit_physical_period(PhysicalOpening(opening.inventory_units,
                  opening.firm_inventory_basis, opening.capital_units,
-                 opening.firm_capital_basis, opening.prices, opening.resource),
+                 opening.firm_capital_basis, opening.prices, opening.resource,opening.logistics),
                  closing, period, scenario)
     end = capture_book_snapshot(closing, scenario)
     t = end.totals()
@@ -239,8 +244,12 @@ def audit_book_period(opening: BookSnapshot, closing: State,
             elif kind == "firm_liquidation":
                 earnings[event["firm"]] -= (event["inventory_basis_cents"] +
                                                event["capital_basis_cents"])
-            elif kind == "intermediate_use":
+            elif kind in ("input_dispatch","intermediate_use"):
                 earnings[event["supplier"]]-=event["seller_basis_cents"]
+            elif kind in ("input_spoilage","input_disposal"):
+                earnings[event["buyer"]]-=event["basis_cents"]
+            elif kind=="shipment_disposal":
+                earnings[event["buyer"]]-=event["cash_cents"]
             elif kind in ("salvage_inventory","salvage_capital"):
                 earnings[event["seller"]]-=event["seller_basis_cents"]
             elif kind == "consumer_sale":

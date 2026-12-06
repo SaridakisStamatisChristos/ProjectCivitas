@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from civitas.numeric import I64_MAX, checked_i64, exact_sum, integer
 from civitas.firm_registry import FirmRegistry
+from civitas.logistics import LogisticsState
 
 
 @dataclass
@@ -63,6 +64,10 @@ class State:
     firm_registry: FirmRegistry | None = None
     firm_identity_events: list[dict] = field(default_factory=list)
     network_inputs_used: np.ndarray = field(default_factory=lambda: np.empty(0,dtype=np.int64))
+    logistics: LogisticsState | None = None
+
+    def input_basis(self,firm:int)->int:
+        return self.logistics.owned_basis(firm) if self.logistics is not None else 0
 
     def __post_init__(self) -> None:
         if len(self.firm_active) == 0:
@@ -163,6 +168,10 @@ class State:
                 self.network_inputs_used.dtype!=np.dtype(np.int64) or
                 self.network_inputs_used.shape!=expected_network_shape or np.any(self.network_inputs_used<0)):
             raise ValueError("invalid network cumulative input consumption")
+        buffered=scenario.production_network is not None and "logistics" in scenario.production_network
+        if (self.logistics is not None)!=buffered:
+            raise ValueError("logistics state differs from scenario")
+        if self.logistics is not None:self.logistics.validate(self,scenario)
         if np.any(self.household_of_agent < 0) or np.any(self.household_of_agent >= h):
             raise ValueError("agent household ID out of range")
         if np.any(self.last_employment < -1) or np.any(self.last_employment >= nf):

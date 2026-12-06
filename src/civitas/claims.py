@@ -32,11 +32,11 @@ def classify_firm(state: State, firm: int, term: int, *, cost_basis_enabled: boo
     cash=int(state.firm_cash[firm])
     assets=cash
     if cost_basis_enabled:
-        assets+=int(state.firm_inventory_basis_cents[firm])+int(state.firm_capital_basis_cents[firm])
+        assets+=int(state.firm_inventory_basis_cents[firm])+int(state.firm_capital_basis_cents[firm])+state.input_basis(firm)
     principal=int(state.firm_loan_liabilities_cents[firm])
     due=sum(l.outstanding_cents for l in state.loans if l.borrower_firm==firm and state.step-l.opened_step>=term)
     return Distress(cash,assets,principal,due,max(0,due-cash),assets-principal,
-                    not(cash or int(state.inventory[firm]) or int(state.firm_capital[firm])))
+                    not(cash or int(state.inventory[firm]) or int(state.firm_capital[firm]) or state.input_basis(firm)))
 
 def settlement_plan(contracts: list[LoanContract], available_cents: int, *, rule: str) -> list[int]:
     """Pure integer allocation, indexed in the original stable contract order."""

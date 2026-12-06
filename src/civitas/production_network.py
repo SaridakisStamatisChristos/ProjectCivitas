@@ -11,6 +11,7 @@ import numpy as np
 from civitas.commodities import CommodityCatalog
 from civitas.numeric import I64_MAX, checked_i64, add_at
 from civitas.economy_costs import allocated_basis
+from civitas.logistics import LogisticsConfig
 if TYPE_CHECKING:
     from civitas.state import State
     from civitas.model import Scenario
@@ -33,6 +34,7 @@ class Recipe:
 class ProductionNetwork:
     catalog: CommodityCatalog
     recipes: tuple[Recipe,...]
+    logistics: LogisticsConfig | None = None
 
     @classmethod
     def from_scenario(cls, c:Scenario):
@@ -40,7 +42,7 @@ class ProductionNetwork:
             raise ValueError("production network requires commodity catalog")
         catalog=CommodityCatalog.from_dict(c.commodity_catalog)
         raw=c.production_network
-        if (type(raw) is not dict or set(raw)!={"schema_version","recipes"} or
+        if (type(raw) is not dict or set(raw) not in ({"schema_version","recipes"},{"schema_version","recipes","logistics"}) or
                 type(raw["schema_version"]) is not int or raw["schema_version"]!=1 or
                 type(raw["recipes"]) is not list):
             raise ValueError("invalid production network schema")
@@ -79,7 +81,10 @@ class ProductionNetwork:
         for cid,sec in zip(catalog.sector_outputs,c.sectors,strict=True):
             if catalog.commodity(cid).kind=="intermediate" and sec.demand_probability:
                 raise ValueError("intermediate-only goods cannot have household demand")
-        return cls(catalog,tuple(recipes[x] for x in catalog.sector_outputs))
+        logistics=LogisticsConfig.from_dict(raw["logistics"]) if "logistics" in raw else None
+        if logistics and len(c.sectors)**2*c.firms_per_sector>1_000_000:
+            raise ValueError("buffered logistics exceeds supported dense input location count")
+        return cls(catalog,tuple(recipes[x] for x in catalog.sector_outputs),logistics)
 
     def forecasts(self,c:Scenario,households:int)->list[int]:
         """Bounded planning forecast, not guaranteed sales or demand creation.
@@ -110,9 +115,11 @@ class Procurement:
     cogs: np.ndarray
     sold: np.ndarray
     used: np.ndarray
+    input_cost: np.ndarray
+    losses: np.ndarray
     @classmethod
     def empty(cls,nf,ns):
-        return cls(*(np.zeros(nf,dtype=np.int64) for _ in range(4)),np.zeros(ns,dtype=np.int64))
+        return cls(*(np.zeros(nf,dtype=np.int64) for _ in range(4)),np.zeros(ns,dtype=np.int64),np.zeros(nf,dtype=np.int64),np.zeros(nf,dtype=np.int64))
 
 def _plan(state:State,c:Scenario,network:ProductionNetwork,buyer:int,output:int):
     """Pure purchase feasibility and cheapest-first allocations at current stock."""
@@ -163,6 +170,7 @@ def procure(state:State,c:Scenario,network:ProductionNetwork,production:np.ndarr
             state.inventory[seller]-=units
             state.firm_inventory_basis_cents[seller]-=basis
             add_at(flows.purchases,buyer,cents)
+            add_at(flows.input_cost,buyer,cents)
             add_at(flows.revenues,seller,cents)
             add_at(flows.cogs,seller,basis)
             add_at(flows.sold,seller,units)

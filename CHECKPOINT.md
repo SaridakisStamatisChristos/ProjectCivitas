@@ -13,6 +13,8 @@
 
 - C1 qualified at `1305bd8f2465dbed79b622065cd1007391df5fe5`, [CI 47615244586](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47615244586): 335 passed, legacy and CLI recovery green. C2 implemented actual opening-stock intermediate purchases and constrained batches, with cumulative input use persisted in format 8. Await C2 scoped CI; C3 buffered logistics next.
 
+- C2 verified at `f2b69d94204e1c55370845d527978a691c21d2f1`, [CI 47615616697](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47615616697): 340 tests passed, legacy/CLI green. Initial failure was the cash auditor expecting an absent opt-in metric; repaired without changing legacy schema. C3 buffered logistics implemented; await exact-head CI before C3 closure.
+
 ---
 
 # 2026-11-16 — creditor-protected dividend control (experimental v0.2)

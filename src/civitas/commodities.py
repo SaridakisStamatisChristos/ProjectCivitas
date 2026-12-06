@@ -163,6 +163,18 @@ class CommodityCatalog:
         rows.append(dict(commodity=self.resource,unit=self.commodity(self.resource).unit,
                     owner_kind="environment",owner_id=0,legal_firm_id=None,
                     compartment="natural",quanta=int(state.resource)))
+        if state.logistics is not None:
+            for slot,row in enumerate(state.logistics.stock):
+                for k,amount in enumerate(row):
+                    cid=self.sector_outputs[k]
+                    rows.append(dict(commodity=cid,unit=self.commodity(cid).unit,owner_kind="firm_slot",
+                        owner_id=slot,legal_firm_id=state.firm_registry.active_ids[slot] if state.firm_registry else None,
+                        compartment="input",quanta=amount))
+            for x in state.logistics.shipments:
+                cid=self.sector_outputs[x["commodity"]]
+                rows.append(dict(commodity=cid,unit=self.commodity(cid).unit,owner_kind="firm_slot",
+                    owner_id=x["buyer"],legal_firm_id=x["buyer_legal_id"],compartment="transit",
+                    shipment_id=x["shipment_id"],quanta=x["units"]))
         totals={c.id:0 for c in self.commodities}
         for row in rows:
             totals[row["commodity"]]+=row["quanta"]
