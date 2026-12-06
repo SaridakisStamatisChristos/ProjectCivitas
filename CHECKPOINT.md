@@ -1,14 +1,12 @@
-# Master continuation — A1–E3 closed
+# Master continuation — A1–E5 qualified
 
-- Branch: feature/civitas-master-a-j; stable main remains 85d9671978df6ce40a58e895aee5cb1d2a938a58; original development 77eed02ff5071e1914bb7403c3f181d7d248f3d3 unchanged. No stable merge/tag.
-- Latest qualified executable source: 0b28661fae8fca361fd47e80dbb5c3acf73600d6; evidence-only closure follows. 23 of 50 gates closed.
-- A–D reports: docs/implementation/campaign-a-qualification.md through campaign-d-qualification.md. Requirement register: docs/implementation/requirements.md.
-- D5: 377 tests, legacy replay and CLI green, scoped 47623291461; paired three-mode finance study 47623291462, 24 runs / 288 periods, all identities zero. Artifact 15976945525. Recorded source and case digest in campaign-d-research-summary.json.
-- E1: 20 reruns, 1248 periods, 41184 exact archived metric cells, all RNG matches; 96 archived runs / 5760 periods independently verified. Artifact 15977065856; scoped 377 passed (47623791736). Two explicit historical source/schema compatibility repairs were needed; no historical evidence changed. E2 qualified: 384 tests, 48 factorial/held-out simulations, 2304 periods, matched initial/RNG, zero discrepancies. Evidence artifacts 15977006720, 15977185741. E3 verified by resumable experiment qualification 47624376476: 24 cells, 576 periods per suite, artifact 15976753378; latest regression 47624493942 passed 389 tests at 21f582b. E4 implemented matrix, pending execution; E5 calibration next.
-- Local Git DNS unavailable; actual execution via native GitHub Actions. Full release matrices deferred to F5/J5. Preserve predecessor archives and do not claim empirical validity.
-
-
-- E4 exact source 9a6ed4f4db70f3bca08873c2d25e673dd5a048fe: 19/19 scale cells, 1614 periods and 808 exact full-state restarts; scale CI 47626073065 and scoped 47626073038 green. E5 initial source 0c6276f: synthetic recovery 47626330268 and scoped 47626330160 (397 passed) green; subsequent adversarial guard rejects incompatible typed aggregate observables. Await guard rerun before closure.
+- Branch: `feature/civitas-master-a-j`; stable main remains `85d9671978df6ce40a58e895aee5cb1d2a938a58`; original development `77eed02ff5071e1914bb7403c3f181d7d248f3d3` unchanged. No stable merge/tag.
+- Latest qualified executable source: `1cbb78dfcfaa004fe287239868a31400d39bafee`. Evidence-only closure follows. **25 of 50 subcampaign gates closed**; A–E qualified.
+- A–E reports: docs/implementation/campaign-a-qualification.md through campaign-e-qualification.md. Requirement register: docs/implementation/requirements.md.
+- E1: 20 reruns, 1248 periods, 41184 exact metric cells, 20 RNG matches, 96 archived runs / 5760 periods independently verified. E2: 48 matched factorial/held-out simulations, 2304 periods, zero discrepancies; adverse results retained.
+- E3: 24-cell/576-period suite exact byte-equivalent resume from five complete cells, artifact 15976753378; 389 passed after corruption fixture repair. E4: 19/19 scale cells, 1614 periods plus 808 restart suffix periods, exact persisted-state replay, zero discrepancies, no deferred cells; artifact 15976974010. E5: nine candidate synthetic grid, separate train/holdout seeds and targets; exact known parameter recovery, zero losses, mixed-unit aggregate rejection; artifact 15978300824. Final [scoped regression 47626554847](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47626554847): **398 passed**, legacy parity and CLI green.
+- **Next dependency-ready task F1**: typed Python SDK, public stable CLI for suite/verify/audit/inspect/compare/export, maintain existing genesis/run/resume commands and artifact compatibility, local editable scenarios and import/export round trips; then F2 visualization, F3 local workstation, F4 graphical README/packaging, F5 full release qualification and ordinary PR only after gates. No merge without explicit approval.
+- Local Git DNS unavailable; actual execution via GitHub Actions runners. Full release matrices deferred to F5/J5. Preserve predecessor archives; no empirical model validity or stable release claimed.
 
 ---
 

@@ -1,0 +1,9 @@
+{
+  "source_sha": "068a9c39ddec8e18a88fffe9fa67dcd08db3aeed",
+  "partial_cells": 5,
+  "simulations_per_suite": 24,
+  "periods_per_suite": 576,
+  "exact_equal_shards": true,
+  "summary_sha256": "fee41d470f413aa6ccd53695fc1dd3066278464ee15ad7f8bbbbe51a72ea264b",
+  "experiment_id": "d961a5ab7f53fa67bc4f90b78940cceed6cd5cdb6bb2715e5c2b1abbfae7cb4b"
+}
