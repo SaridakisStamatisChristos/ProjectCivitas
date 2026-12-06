@@ -1,3 +1,9 @@
+# J1 IMPLEMENTED — exact-head qualification pending
+
+Bounded sparse person graph, deterministic topology, scheduled links, death/migration pruning, prior-employment peer referrals in actual two-quote market, independent graph and referral checks, portable v17 wrapper, scale and replay tests. 45/50 closed. Qualify J1 before J2. No merge.
+
+---
+
 # I5 CLOSED — Campaign I qualified; next J1
 
 Exact source 84bfecb16904972f3701563d13dca61b703add16; scoped regression 47654260624: 503 passed in 43.42s, legacy and migration green. Research 47654260632 green, artifact 15989467300; 192 cells, 4608 periods, 1152 negative-control pairs, six matched seed/ownership initial state strata, all three initial/end RNG seed groups matched; 64 successful and 32 failed funded attempts, 160 completed adoptions, 11966 deployed output units, 19200 research cents. Six main effects and 15 pair interactions, four actual figures. Three fixed seeds, short horizon, synthetic evidence only. 45/50 closed. J1 next: bounded social graph, stable identity, graph updates, peer information, replay and scale tests. Main and qualified v0.2 RC protected.

@@ -85,6 +85,7 @@ class State:
     demography: object | None = None
     governance: object | None = None
     technology: object | None = None
+    social: object | None = None
 
     def active_households(self):
         if self.demography is None:
@@ -239,6 +240,8 @@ class State:
             raise ValueError("agent household ID out of range")
         if self.demography is not None:
             self.demography.validate(self, scenario)
+        if (self.social is None)!=(scenario.social is None):raise ValueError('social checkpoint mode mismatch')
+        if self.social is not None:self.social.validate(self,scenario)
         if (self.technology is None)!=(scenario.technology is None):raise ValueError('technology checkpoint mode mismatch')
         if self.technology is not None:self.technology.validate(self,scenario)
         if (self.governance is None)!=(scenario.governance is None):raise ValueError('governance checkpoint mode mismatch')

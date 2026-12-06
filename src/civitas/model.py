@@ -102,6 +102,7 @@ class Scenario:
     public_services: dict[str, Any] | None = None
     governance: dict[str, Any] | None = None
     technology: dict[str, Any] | None = None
+    social: dict[str, Any] | None = None
     credit_repayment_fraction: float = 0.25
     credit_firm_cash_reserve_cents: int = 100_000
     credit_lender_savings_share: float = 0.5
@@ -167,6 +168,8 @@ class Scenario:
         # every pre-Genesis scenario. Omit the optional field when disabled.
         if data["discretionary_cash_reserve_cents"] == 0:
             del data["discretionary_cash_reserve_cents"]
+        if data["social"] is None:
+            del data["social"]
         if data["technology"] is None:
             del data["technology"]
         if data["governance"] is None:
@@ -263,6 +266,9 @@ class Scenario:
             raise ValueError("savings_essential_sector must be nonempty string")
         if type(self.cost_basis_accounting_enabled) is not bool:
             raise ValueError("cost_basis_accounting_enabled must be boolean")
+        if self.social is not None:
+            from civitas.social import validate_config as validate_social
+            validate_social(self.social,self)
         if self.technology is not None:
             from civitas.technology import validate_config as validate_technology
             validate_technology(self.technology,self)

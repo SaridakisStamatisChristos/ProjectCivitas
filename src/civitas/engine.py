@@ -44,6 +44,7 @@ class Period:
     service_transactions: list[dict] = field(default_factory=list)
     governance_transactions: list[dict] = field(default_factory=list)
     technology_transactions: list[dict] = field(default_factory=list)
+    social_transactions: list[dict] = field(default_factory=list)
 
 
 class Simulation:
@@ -165,6 +166,9 @@ class Simulation:
         if c.technology is not None:
             from civitas.technology import TechnologyState
             state.technology=TechnologyState.initial(c)
+        if c.social is not None:
+            from civitas.social import SocialState
+            state.social=SocialState.initial(c)
         return state
 
     @property
@@ -202,6 +206,11 @@ class Simulation:
                 audit_migration(opening,state,migrations,self.scenario)
                 self.household_regions=np.asarray(state.demography.regions,dtype=np.int64)
                 self.agent_regions=self.household_regions[state.household_of_agent]
+            social=[]
+            if state.social is not None:
+                from civitas.social import advance as update_graph,audit as audit_graph
+                opening=deepcopy(state);social=update_graph(state,self.scenario)
+                audit_graph(opening,state,social,self.scenario)
             governance=[]
             if self.scenario.governance is not None:
                 from civitas.governance import advance as govern,audit as audit_governance
@@ -251,6 +260,12 @@ class Simulation:
                     audit_adoption(opening,state,adoption_events,self.scenario)
                     technology.extend(adoption_events)
             period=self._step()
+            if state.social is not None:
+                from civitas.social import metrics as graph_metrics
+                period.social_transactions=social+period.social_transactions
+                period.metrics.update(graph_metrics(state,self.scenario))
+                period.metrics.update(social_links_added=sum(x['status']=='added' for x in social),social_links_removed=sum(x['status']=='removed' for x in social),social_links_denied=sum(x['status']=='denied' for x in social))
+                state.social.validate(state,self.scenario)
             if state.technology is not None:
                 period.technology_transactions=technology
                 period.metrics.update(technology_known=len(state.technology.available),technology_released=sum(e['kind']=='technology_release' and e['status']=='released' for e in technology),technology_release_denied=sum(e['kind']=='technology_release' and e['status']!='released' for e in technology))
@@ -334,6 +349,10 @@ class Simulation:
         nfirm_sector = c.firms_per_sector
         nf = ns * nfirm_sector
         H = len(s.household_cash)
+        peer_offers={};peer_events=[]
+        if s.social is not None:
+            from civitas.social import referrals,audit_referrals
+            peer_offers=referrals(s,c);audit_referrals(s,c,peer_offers)
         active_ids=s.active_households()
         active_mask=np.zeros(H,dtype=bool);active_mask[active_ids]=True
         active_H=len(active_ids)
@@ -662,6 +681,11 @@ class Simulation:
                 if c.buyer_price_information == "two_quotes" and len(ids) > 2:
                     first = (int(h) * 13007 + int(s.step) * 107 + k * 29) % len(ids)
                     ids = [ids[first], ids[(first + 1) % len(ids)]]
+                    offer=peer_offers.get((int(h),k))
+                    if offer is not None and offer[2] in eligible_ids and offer[2] not in ids:
+                        recipient,source,referred=offer
+                        displaced=ids[1];ids[1]=referred
+                        peer_events.append(dict(kind='peer_quote',household=int(h),sector=sector.name,recipient=recipient,source=source,firm=referred,replaced_firm=displaced,quote_cents=int(s.prices[referred]),observed_period=s.step))
                     by_price = sorted(ids, key=lambda f: (int(s.prices[f]), (f + s.step) % nf))
                 emergency_access = (c.household_savings_rate > 0 and
                                     c.savings_emergency_food_enabled and
@@ -1227,12 +1251,13 @@ class Simulation:
                 metrics["commodity_closing_balances"][cid] for cid in net}
             if any(metrics["commodity_discrepancies"].values()):raise AssertionError("typed commodity stock mismatch")
             metrics["commodity_units"]={q.id:q.unit for q in catalog.commodities}
+        if s.social is not None:metrics.update(social_referrals_available=len(peer_offers),social_peer_quotes=len(peer_events))
         period = Period(metrics, {key: dict(value) for key, value in s.journal.items()},
                         list(s.transaction_events), list(s.noncash_events), list(s.physical_events),
                         financial_transactions=list(s.financial_events),bank_transactions=list(s.bank_events),fiscal_transactions=list(s.fiscal_events),
                         lifecycle_transactions=list(s.lifecycle_events),
                         firm_identity_transactions=list(s.firm_identity_events),
-                        firm_period_ids=([s.firm_registry.id_at_period(f,s.step) for f in range(nf)] if s.firm_registry is not None else None),governance_transactions=organization_distributions)
+                        firm_period_ids=([s.firm_registry.id_at_period(f,s.step) for f in range(nf)] if s.firm_registry is not None else None),governance_transactions=organization_distributions,social_transactions=peer_events)
         if s.trace_enabled:
             from civitas.ledger_audit import audit_period
             audit_period(opening_ledger, s, period)

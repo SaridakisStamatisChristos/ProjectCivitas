@@ -15,6 +15,14 @@ from civitas.model import Scenario
 
 # These labels describe simulator quantities, not GDP, CPI or empirical data.
 SCALAR_UNITS = {
+    "social_edges": "undirected social links",
+    "social_mean_degree": "links per living person",
+    "social_isolates": "unconnected living persons",
+    "social_links_added": "links added / period",
+    "social_links_removed": "links removed / period",
+    "social_links_denied": "denied link requests / period",
+    "social_referrals_available": "household-sector peer referrals",
+    "social_peer_quotes": "peer-mediated quote substitutions / period",
     "technology_deployed_firms": "legal firms with adopted technique",
     "technology_deployed_output_units": "model output bundle quanta / period",
     "technology_total_employed": "persons employed in production, R&D or training",
