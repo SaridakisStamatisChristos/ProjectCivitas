@@ -1,3 +1,10 @@
+# F4 implementation candidate — package and browser qualification pending
+
+- Parent `a2d6a210e122f669eff7cb43deec6a079eb902e9`; A1–F3 closed (28/50). Graphical README, archived historical README, MIT notices, source/wheel build, executable installed example, and exact source archive artifact added.
+- Next: verify scoped CI including wheel and sdist installs; download exact source archive, exercise actual browser DOM, and close F4 only with evidence. F5 full release matrix follows. Main untouched.
+
+---
+
 # F3 qualified — resume F4
 
 - Exact source `1f2ecd75f81671b460f019db5c10363b37c843b5`: [47633071304](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47633071304), 410 passed in 46.43s; legacy/CLI/plots green; native Windows and Ubuntu portable checks green; native run [47633071229](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47633071229). A1–F3 closed (28/50).

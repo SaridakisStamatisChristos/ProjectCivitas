@@ -18,6 +18,9 @@ plot = ["matplotlib>=3.9,<4"]
 [project.scripts]
 civitas = "civitas.cli:main"
 
+[tool.setuptools]
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

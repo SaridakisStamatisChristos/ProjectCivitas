@@ -1,3 +1,8 @@
+## 0.2.0 development — F1–F4
+
+- Source-bound SDK and CLI replay/inspection, resumable experiments, unit-aware scientific visualization, and offline browser workstation.
+- Graphical documentation, executable example, distribution notices, and package qualification candidate. Release gate F5 pending.
+
 ## Unreleased — v0.2.0.dev0: bounded firm lifecycle (2026-11-15)
 
 - Opt-in liquidation of negative-book-equity or exhausted firm slots, with loan settlement, symmetric default, scrapping and owner payouts.
