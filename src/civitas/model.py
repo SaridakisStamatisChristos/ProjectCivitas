@@ -46,6 +46,7 @@ class Scenario:
     redistribution_share: float = 0.90
     transfer_recipient_fraction: float = 0.30
     dividend_share: float = 0.65
+    treasury_distribution: dict[str, Any] | None = None
     ownership_fraction: float = 0.08
     buyer_cheapest_probability: float = 0.75
     # Market-mechanism ablations; defaults preserve the historical algorithm.
@@ -165,6 +166,8 @@ class Scenario:
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
+        if data['treasury_distribution'] is None:
+            del data['treasury_distribution']
         # Exact legacy config digests/checkpoint JSON must stay unchanged for
         # every pre-Genesis scenario. Omit the optional field when disabled.
         if data["discretionary_cash_reserve_cents"] == 0:
@@ -220,6 +223,9 @@ class Scenario:
         return self.credit_rate_shock_bps if self.credit_rate_shock_step is not None and step>=self.credit_rate_shock_step else self.credit_interest_bps
 
     def validate(self) -> None:
+        if self.treasury_distribution is not None:
+            from civitas.dividend_policy import validate_treasury_distribution
+            validate_treasury_distribution(self)
         if not isinstance(self.sectors, (tuple, list)) or not self.sectors or any(not isinstance(q, Sector) for q in self.sectors):
             raise ValueError("nonempty sequence of Sector definitions required")
         if self.commodity_catalog is not None:

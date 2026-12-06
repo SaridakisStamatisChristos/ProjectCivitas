@@ -19,7 +19,7 @@ from civitas.numeric import (add_at, add_nonnegative, checked_i64, exact_sum,
 from civitas.economy_costs import allocated_basis, checked_add_i64
 from civitas.finance import CreditFlows, service_loans, available_credit, originate
 from civitas.market_rules import expected_sales, updated_price, consumption_budget
-from civitas.dividend_policy import creditor_protected_dividend
+from civitas.dividend_policy import creditor_protected_dividend, treasury_dividend
 from civitas.firm_lifecycle import LifecycleFlows, close_insolvent, reenter
 
 
@@ -903,7 +903,16 @@ class Simulation:
                         h,amount=row["id"],row["cents"]
                         add_at(household_income,h,amount);add_at(household_dividends,h,amount);dividends+=amount
                 continue
-            distributed = min(int(s.firm_cash[f]), floor_fraction(max(0, profit), c.dividend_share))
+            if c.treasury_distribution is None:
+                distributed = min(int(s.firm_cash[f]), floor_fraction(max(0, profit), c.dividend_share))
+            else:
+                distributed = treasury_dividend(
+                    cash_cents=int(s.firm_cash[f]),
+                    contributed_cash_cents=c.initial_firm_cash_cents,
+                    operating_cost_cents=int(firm_wages[f]) + int(firm_resource_fees[f]),
+                    reserve_periods_bps=c.treasury_distribution["reserve_periods_bps"],
+                    surplus_payout_bps=c.treasury_distribution["surplus_payout_bps"],
+                )
             # The opt-in liquidator assumes zero recovery for noncash assets.
             # Preserve creditors' full outstanding principal before any owner payout.
             if getattr(c, "firm_lifecycle_enabled", False):
