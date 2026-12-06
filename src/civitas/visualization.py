@@ -15,6 +15,12 @@ from civitas.model import Scenario
 
 # These labels describe simulator quantities, not GDP, CPI or empirical data.
 SCALAR_UNITS = {
+    "technology_adoptions_started": "adoption starts / period",
+    "technology_adoptions_denied": "adoption denials / period",
+    "technology_adoptions_completed": "completed adoptions / period",
+    "technology_adoptions_cancelled": "cancelled adoptions / period",
+    "technology_active_adopters": "active adopting legal firms",
+    "technology_training_workers": "person-periods of training",
     "research_successes": "successful research attempts / period",
     "research_failures": "failed research attempts / period",
     "research_denied": "unfunded or ineligible attempts / period",

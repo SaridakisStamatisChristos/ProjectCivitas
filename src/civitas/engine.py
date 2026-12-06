@@ -245,6 +245,11 @@ class Simulation:
                     opening=deepcopy(state);research_events=research(state,self.scenario)
                     audit_research(opening,state,research_events,self.scenario)
                     technology.extend(research_events)
+                if state.technology.adoption is not None:
+                    from civitas.adoption import advance as adopt,audit as audit_adoption
+                    opening=deepcopy(state);adoption_events=adopt(state,self.scenario)
+                    audit_adoption(opening,state,adoption_events,self.scenario)
+                    technology.extend(adoption_events)
             period=self._step()
             if state.technology is not None:
                 period.technology_transactions=technology
@@ -252,6 +257,10 @@ class Simulation:
                 if state.technology.research is not None:
                     rs=[x for x in technology if x["kind"]=="research_attempt"]
                     period.metrics.update(research_successes=sum(x["status"]=="success" for x in rs),research_failures=sum(x["status"]=="failure" for x in rs),research_denied=sum(x["status"] not in ("success","failure") for x in rs),research_spending_cents=sum(x["cents"] for x in rs),research_workers=sum(len(x["workers"]) for x in rs),research_capital_services=sum(x["capital_units"] for x in rs),research_resource_units=sum(x["resource_units"] for x in rs))
+                if state.technology.adoption is not None:
+                    from civitas.adoption import active_techniques
+                    starts=[x for x in technology if x["kind"]=="adoption_start"];finishes=[x for x in technology if x["kind"]=="adoption_finish"]
+                    period.metrics.update(technology_adoptions_started=sum(x["status"]=="pending" for x in starts),technology_adoptions_denied=sum(x["status"]=="denied" for x in starts),technology_adoptions_completed=sum(x["status"]=="adopted" for x in finishes),technology_adoptions_cancelled=sum(x["status"]=="cancelled" for x in finishes),technology_active_adopters=len(active_techniques(state,state.step-1)),technology_training_workers=sum(len(x["training"]) for x in starts),technology_adoption_spending_cents=sum(x["cents"] for x in starts),technology_license_cents=sum(x["license_cents"] for x in starts))
                 state.technology.validate(state,self.scenario)
             if policy_enabled(self.scenario):
                 audit_execution(state,period,effective_scenario,policy_values)
@@ -449,7 +458,9 @@ class Simulation:
         candidate = s.participation.copy()
         from civitas.research_projects import reservations
         research_workers,research_capital=reservations(s,s.step)
-        if research_workers:candidate[sorted(research_workers)]=False
+        from civitas.adoption import training_workers
+        learning_workers=training_workers(s,s.step)
+        if research_workers or learning_workers:candidate[sorted(research_workers|learning_workers)]=False
         desired_output = np.zeros(nf, dtype=np.int64)
         labor_potential = np.zeros(nf, dtype=np.int64)
         for offset in range(nf):

@@ -1,3 +1,8 @@
+# I3 IMPLEMENTED — exact-head qualification pending
+
+Identity-bound diffusion modes, access rights, finite training wages/fees/licenses, skill learning, delayed activation and cancellation, independent settlement replay, checkpoint history, tests. 42/50 closed. Qualify I3 before I4 productive deployment. No merge.
+
+---
 # I2 CLOSED — next I3
 
 Exact source 50efca1b52dcfe0b4a2acc0e6b49effb1d5ef165; scoped regression 47652706426: 489 passed in 39.40s, legacy and migration green. Repaired historical research prerequisite validation, preserved all tests. 42/50 closed. I3 next: bounded diffusion, licensing, adoption costs, learning and prospective activation. Main and qualified v0.2 RC protected.

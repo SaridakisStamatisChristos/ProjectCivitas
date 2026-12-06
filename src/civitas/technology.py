@@ -27,7 +27,7 @@ def registry(c):
     return {key(t):t for t in c.technology["techniques"]}
 
 def validate_config(raw,c):
-    if type(raw) is not dict or set(raw)-{"research"}!={"version","techniques","initially_known","releases"} or type(raw["version"]) is not int or raw["version"]!=1:
+    if type(raw) is not dict or set(raw)-{"research","adoption"}!={"version","techniques","initially_known","releases"} or type(raw["version"]) is not int or raw["version"]!=1:
         raise ValueError("invalid technology schema")
     techniques=raw["techniques"]
     if type(techniques) is not list or len(techniques)>MAX_TECHNIQUES:raise ValueError("technology registry capacity")
@@ -84,33 +84,43 @@ def validate_config(raw,c):
     if "research" in raw:
         from civitas.research_projects import validate_config as validate_research
         validate_research(raw["research"],c,ids)
+    if "adoption" in raw:
+        from civitas.adoption import validate_config as validate_adoption
+        validate_adoption(raw["adoption"],c,ids)
 
 @dataclass
 class TechnologyState:
     available:dict
     releases:dict
     research:dict|None=None
+    adoption:dict|None=None
 
     @classmethod
     def initial(cls,c):
-        return cls({name:-1 for name in sorted(c.technology["initially_known"])},{},{} if "research" in c.technology else None)
+        return cls({name:-1 for name in sorted(c.technology["initially_known"])},{},{} if "research" in c.technology else None,{} if "adoption" in c.technology else None)
 
     @classmethod
     def from_dict(cls,raw):
-        if type(raw) is not dict or set(raw)-{"research"}!={"version","available","releases"} or type(raw["version"]) is not int or raw["version"]!=1 or type(raw["available"]) is not dict or type(raw["releases"]) is not dict:
+        if type(raw) is not dict or set(raw)-{"research","adoption"}!={"version","available","releases"} or type(raw["version"]) is not int or raw["version"]!=1 or type(raw["available"]) is not dict or type(raw["releases"]) is not dict:
             raise ValueError("invalid technology checkpoint")
         if "research" in raw and type(raw["research"]) is not dict:raise ValueError("invalid research checkpoint")
-        return cls(deepcopy(raw["available"]),deepcopy(raw["releases"]),deepcopy(raw.get("research")))
+        if "adoption" in raw and type(raw["adoption"]) is not dict:raise ValueError("invalid adoption checkpoint")
+        return cls(deepcopy(raw["available"]),deepcopy(raw["releases"]),deepcopy(raw.get("research")),deepcopy(raw.get("adoption")))
 
     def to_dict(self):
         out=dict(version=1,available=deepcopy(self.available),releases=deepcopy(self.releases))
         if self.research is not None:out["research"]=deepcopy(self.research)
+        if self.adoption is not None:out["adoption"]=deepcopy(self.adoption)
         return out
 
     def validate(self,s,c):
         if ("research" in c.technology)!=(self.research is not None):raise ValueError("research mode mismatch")
         known,records=replay(c,s.step,self.research,s)
         if self.available!=known or self.releases!=records:raise ValueError("technology availability differs from authorized release history")
+        if ("adoption" in c.technology)!=(self.adoption is not None):raise ValueError("adoption mode mismatch")
+        if self.adoption is not None:
+            from civitas.adoption import validate_state
+            validate_state(s,c)
 
 def replay(c,end,research=None,s=None,skip_current_research=False):
     """Independent history reconstruction: one opening knowledge snapshot per date."""
