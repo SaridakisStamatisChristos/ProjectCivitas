@@ -371,6 +371,7 @@ def state_fingerprint(state: State) -> str:
                           "initial_capital_total": state.initial_capital_total}).encode())
     if state.firm_registry is not None:
         sha.update(canonical(state.firm_registry.to_dict()).encode())
+    if state.fiscal is not None:sha.update(canonical(state.fiscal.to_dict()).encode())
     if state.bank is not None:sha.update(canonical(state.bank.to_dict()).encode())
     if state.next_loan_id is not None:sha.update(canonical({'next_loan_id':state.next_loan_id,'contracts':[vars(l) for l in state.loans]}).encode())
     if len(state.network_inputs_used):sha.update(canonical(state.network_inputs_used.tolist()).encode())

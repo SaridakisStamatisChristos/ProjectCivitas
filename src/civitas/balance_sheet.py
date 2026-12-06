@@ -57,6 +57,8 @@ class BookSnapshot:
     bank_principal: int = 0
     bank_interest: int = 0
     bank_equity: int = 0
+    fiscal: dict | None = None
+    bond_assets: tuple[int,...] = ()
 
     def totals(self) -> dict[str, int]:
         household_money = sum(self.household_cash) + sum(self.household_savings)
@@ -73,6 +75,11 @@ class BookSnapshot:
         extra=({"household_interest_assets_cents":sum(self.household_interest),
                 "firm_interest_liabilities_cents":sum(self.firm_interest)} if self.next_loan_id is not None else {})
         if self.bank is not None:extra.update({'bank_reserves_cents':reserve,'bank_loan_assets_cents':self.bank_principal,'bank_interest_assets_cents':self.bank_interest,'bank_deposit_liabilities_cents':deposits,'bank_book_equity_cents':self.bank_equity,'household_deposit_assets_cents':deposits})
+        bond_claims=sum(self.bond_assets)
+        if self.fiscal is not None:extra.update({'household_bond_assets_cents':bond_claims,
+            'government_bond_principal_cents':sum(b['principal'] for b in self.fiscal['bonds']),
+            'government_coupon_payable_cents':sum(b['coupon'] for b in self.fiscal['bonds']),
+            'government_book_net_worth_cents':self.government_cash-bond_claims})
         return {
             **extra,
             "step": self.step,
@@ -80,7 +87,7 @@ class BookSnapshot:
             "household_savings_cents": sum(self.household_savings),
             "household_loan_assets_cents": claim,
             "household_book_equity_cents": attributed,
-            "household_book_net_worth_cents": household_money + claim + attributed + sum(self.household_interest)+deposits,
+            "household_book_net_worth_cents": household_money + claim + attributed + sum(self.household_interest)+deposits+bond_claims,
             "firm_cash_cents": firm_money,
             "firm_inventory_basis_cents": inventory,
             "firm_capital_basis_cents": capital,
@@ -102,7 +109,8 @@ class BookSnapshot:
                  "loan_claim_cents": claims, "attributed_equity_cents": equity,
                  **({"interest_claim_cents":self.household_interest[h]} if self.next_loan_id is not None else {}),
                  **({"deposit_claim_cents":self.bank["deposits"][h]} if self.bank is not None else {}),
-                 "book_net_worth_cents": cash + savings + claims + equity+(self.household_interest[h] if self.next_loan_id is not None else 0)+(self.bank["deposits"][h] if self.bank is not None else 0)}
+                 **({"bond_claim_cents":self.bond_assets[h]} if self.fiscal is not None else {}),
+                 "book_net_worth_cents": cash + savings + claims + equity+(self.bond_assets[h] if self.fiscal is not None else 0)+(self.household_interest[h] if self.next_loan_id is not None else 0)+(self.bank["deposits"][h] if self.bank is not None else 0)}
                 for h, (cash, savings, claims, equity) in enumerate(zip(
                     self.household_cash, self.household_savings,
                     self.household_loan_assets, self.household_equity, strict=True))]
@@ -188,7 +196,9 @@ def capture_book_snapshot(state: State, scenario: Scenario) -> BookSnapshot:
         environment=state.environment.to_dict() if state.environment is not None else None,
         household_interest=tuple(hi) if state.next_loan_id is not None else (),
         firm_interest=tuple(fi) if state.next_loan_id is not None else (),next_loan_id=state.next_loan_id,
-        bank=state.bank.to_dict() if state.bank is not None else None,bank_principal=bank_principal,bank_interest=bank_interest,bank_equity=bank_equity)
+        bank=state.bank.to_dict() if state.bank is not None else None,bank_principal=bank_principal,bank_interest=bank_interest,bank_equity=bank_equity,
+        fiscal=state.fiscal.to_dict() if state.fiscal is not None else None,
+        bond_assets=tuple(state.fiscal.claims(len(hc))) if state.fiscal is not None else ())
     check_book_snapshot(snapshot)
     return snapshot
 
@@ -216,7 +226,11 @@ def check_book_snapshot(snapshot: BookSnapshot) -> None:
     if (t["household_book_equity_cents"] + snapshot.unowned_equity !=
             t["firm_total_book_equity_cents"]+snapshot.bank_equity):
         raise BalanceSheetError("household claims do not sum to firm equity")
-    if (t["household_book_net_worth_cents"] + snapshot.government_cash +
+    if snapshot.fiscal is not None:
+        claims=[0]*len(snapshot.household_cash)
+        for x in snapshot.fiscal["bonds"]:claims[x["holder"]]+=x["principal"]+x["coupon"]
+        if tuple(claims)!=snapshot.bond_assets:raise BalanceSheetError("government debt and household bond assets differ")
+    if (t["household_book_net_worth_cents"] + snapshot.government_cash - sum(snapshot.bond_assets) +
             snapshot.unowned_equity != t["national_book_net_worth_cents"]):
         raise BalanceSheetError("consolidated net worth double-counted assets or debts")
     if t["national_book_net_worth_cents"] != (t["total_money_cents"] +
@@ -257,6 +271,10 @@ def audit_book_period(opening: BookSnapshot, closing: State,
                  opening.firm_inventory_basis, opening.capital_units,
                  opening.firm_capital_basis, opening.prices, opening.resource,opening.logistics,opening.environment),
                  closing, period, scenario)
+    if opening.fiscal is not None:
+        from civitas.fiscal_audit import audit_fiscal
+        audit_fiscal(opening,closing,period,scenario)
+    elif period.fiscal_transactions:raise BalanceSheetError("unexpected fiscal event")
     end = capture_book_snapshot(closing, scenario)
     t = end.totals()
     if t["total_money_cents"] != opening.totals()["total_money_cents"]:
@@ -326,7 +344,7 @@ def audit_book_period(opening: BookSnapshot, closing: State,
     for event in period.transactions:
         reason, value = event["reason"], event["cents"]
         if reason in ("wages", "transfer", "dividend",
-                      "firm_liquidation_distribution","bank_distribution"):
+                      "firm_liquidation_distribution","bank_distribution","fiscal_transfer"):
             net_household_flows[event["destination_id"]] += value
         elif reason in ("wage_tax", "sale", "firm_capital_contribution","bank_capital_contribution"):
             net_household_flows[event["source_id"]] -= value
@@ -336,15 +354,19 @@ def audit_book_period(opening: BookSnapshot, closing: State,
     if opening.bank is not None:
         for ev in period.bank_transactions:
             if ev["kind"]=="deposit_haircut":losses[ev["household"]]+=ev["cents"]
+    if opening.fiscal is not None:
+        for ev in period.fiscal_transactions:
+            if ev['kind']=='coupon_accrual':household_interest_net[ev['holder']]+=ev['cents']
+            elif ev['kind'] in ('coupon_default','principal_default'):losses[ev['holder']]+=ev['cents']
     for h in range(len(opening.household_cash)):
         own_delta = end.household_equity[h] - opening.household_equity[h]
         expected = (opening.household_cash[h] + opening.household_savings[h] +
                     opening.household_loan_assets[h] + opening.household_equity[h] +
                     net_household_flows[h] + own_delta - losses[h]+household_interest_net[h]+
                     (opening.household_interest[h] if opening.next_loan_id is not None else 0)+
-                    (opening.bank["deposits"][h] if opening.bank is not None else 0))
+                    (opening.bank["deposits"][h] if opening.bank is not None else 0)+(opening.bond_assets[h] if opening.fiscal is not None else 0))
         actual = (end.household_cash[h] + end.household_savings[h] +
-                  end.household_loan_assets[h] + end.household_equity[h]+(end.household_interest[h] if end.next_loan_id is not None else 0)+(end.bank["deposits"][h] if end.bank is not None else 0))
+                  end.household_loan_assets[h] + end.household_equity[h]+(end.household_interest[h] if end.next_loan_id is not None else 0)+(end.bank["deposits"][h] if end.bank is not None else 0)+(end.bond_assets[h] if end.fiscal is not None else 0))
         if expected != actual:
             raise BalanceSheetError(f"household {h}: financial/owner net-worth roll-forward differs")
     before = opening.totals()

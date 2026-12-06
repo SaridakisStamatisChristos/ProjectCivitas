@@ -37,6 +37,7 @@ class Period:
     firm_period_ids: list[int | None] | None = None
     financial_transactions: list[dict] = field(default_factory=list)
     bank_transactions: list[dict] = field(default_factory=list)
+    fiscal_transactions: list[dict] = field(default_factory=list)
 
 
 class Simulation:
@@ -127,6 +128,9 @@ class Simulation:
                 from civitas.environment import EnvironmentalContract,EnvironmentalState
                 state.environment=EnvironmentalState.initial(EnvironmentalContract.from_scenario(c))
         if c.credit_interest_bps is not None:state.next_loan_id=0
+        if c.fiscal is not None:
+            from civitas.fiscal import FiscalState
+            state.fiscal=FiscalState.empty()
         if c.banking is not None:
             from civitas.banking import BankState
             state.bank=BankState.empty(h)
@@ -207,6 +211,7 @@ class Simulation:
         s.firm_identity_events = []
         s.financial_events = []
         s.bank_events = []
+        s.fiscal_events = []
         wages = np.zeros(H, dtype=np.int64)
         household_income = np.zeros(H, dtype=np.int64)
         household_taxes = np.zeros(H, dtype=np.int64)
@@ -221,6 +226,10 @@ class Simulation:
         from civitas.banking import BankConfig,BankFlows,start_period,resolve,finish_period,metrics as bank_metrics
         bank_config=BankConfig.from_dict(c.banking) if c.banking is not None else None
         bank_flows=BankFlows.empty(H)
+        from civitas.fiscal import FiscalConfig,FiscalFlows,start_period as fiscal_start,distribute as fiscal_distribute,metrics as fiscal_metrics
+        fiscal_config=FiscalConfig.from_dict(c.fiscal) if c.fiscal is not None else None
+        fiscal_flows=FiscalFlows.empty(H)
+        government_opening_cash=s.gov_cash
         if c.cost_basis_accounting_enabled:
             firm_opening_book_equity = (s.firm_cash.astype(object) +
                                         s.firm_inventory_basis_cents.astype(object) +
@@ -229,6 +238,7 @@ class Simulation:
                                         np.array([s.input_basis(f) for f in range(nf)],dtype=object)-np.array(opening_f_interest,dtype=object))
         credit_flows = CreditFlows.empty(s)
         lifecycle_flows = LifecycleFlows.empty(s)
+        if fiscal_config is not None:fiscal_start(s,fiscal_config,fiscal_flows)
         if c.firm_lifecycle_enabled and c.firm_reentry_enabled:
             reenter(s, contribution_cents=c.firm_reentry_contribution_cents,
                     flows=lifecycle_flows,scenario=c)
@@ -250,7 +260,6 @@ class Simulation:
         firm_capital_goods_cogs = np.zeros(nf, dtype=np.int64)
         firm_uncapitalized_labor_cost = np.zeros(nf, dtype=np.int64)
         firm_book_depreciation_cost = np.zeros(nf, dtype=np.int64)
-        government_opening_cash = s.gov_cash
         capital_sale_revenues = np.zeros(nf, dtype=np.int64)
         capital_purchase_spending = np.zeros(nf, dtype=np.int64)
         firm_dividend_payments = np.zeros(nf, dtype=np.int64)
@@ -450,6 +459,7 @@ class Simulation:
                     add_at(household_income, h, amount)
                     add_at(household_transfers, h, amount)
 
+        if fiscal_config is not None:fiscal_distribute(s,fiscal_config,fiscal_flows,household_transfers,household_income)
         # Period draws are fixed-shape for every sector, independent of stock.
         # Unaffordable attempted demands are NOT counted as stock shortages.
         for k, sector in enumerate(c.sectors):
@@ -713,7 +723,7 @@ class Simulation:
                               credit_flows.household_principal_advanced +
                               credit_flows.household_principal_repaid + np.array(credit_flows.interest_paid_household,dtype=object) -
                               lifecycle_flows.household_contributions +
-                              lifecycle_flows.household_distributions+np.array(bank_flows.household_cash_delta,dtype=object))
+                              lifecycle_flows.household_distributions+np.array(bank_flows.household_cash_delta,dtype=object)+np.array(fiscal_flows.cash_delta,dtype=object))
         household_actual = s.household_cash.astype(object) + s.household_savings
         household_flow_discrepancy = exact_sum(np.abs(household_actual - household_expected))
         if household_flow_discrepancy:
@@ -729,7 +739,7 @@ class Simulation:
         if firm_flow_discrepancy:
             raise AssertionError("firm cash-flow reconciliation violated")
         if s.gov_cash != (government_opening_cash + tax_revenue +
-                          exact_sum(firm_resource_fees) - transfer_spending +
+                          exact_sum(firm_resource_fees) - transfer_spending + fiscal_flows.issued-fiscal_flows.coupon_paid-fiscal_flows.principal_paid-fiscal_flows.transfer_paid +
                           s.journal.get("firm_liquidation_escheat", {}).get("cents", 0)):
             raise AssertionError("government cash-flow reconciliation violated")
 
@@ -786,7 +796,7 @@ class Simulation:
         s.step = checked_i64(s.step + 1, nonnegative=True, label="step")
         if s.firm_registry is not None:
             s.firm_registry.validate(s,c)
-        if network is not None or bank_config is not None:s.validate_dimensions(c)
+        if network is not None or bank_config is not None or fiscal_config is not None:s.validate_dimensions(c)
         s.validate(expected_resources=(s.initial_resource + s.cumulative_resource_regenerated - s.cumulative_resource_extracted))
         expected_stock = (s.cumulative_output.astype(object) - s.cumulative_consumption -
                           s.cumulative_capital_goods_converted -
@@ -805,12 +815,13 @@ class Simulation:
         if np.any(disposable_income < 0):
             raise AssertionError("negative household disposable income")
         if exact_sum(disposable_income) != (exact_sum(wages) - tax_revenue +
-                                            transfer_spending + dividends):
+                                            transfer_spending + dividends+fiscal_flows.transfer_paid):
             raise AssertionError("household income flow identity violated")
         equity = household_equity_values(s, c)
         modeled_net_worth = (s.household_cash.astype(object) + s.household_savings + equity +
                              s.household_loan_assets_cents+np.array(end_h_interest,dtype=object))
         if s.bank is not None:modeled_net_worth+=np.array(s.bank.deposits,dtype=object)+np.array(s.bank.owner_equity(s),dtype=object)
+        if s.fiscal is not None:modeled_net_worth+=np.array(s.fiscal.claims(H),dtype=object)
         expected_claims = (household_opening_claims.astype(object) +
                            credit_flows.household_principal_advanced -
                            credit_flows.household_principal_repaid -
@@ -964,6 +975,9 @@ class Simulation:
                 "matured_total_due_cents":credit_flows.maturity_total_due_cents,
                 "maturity_total_liquidity_gap_cents":credit_flows.maturity_total_gap_cents,
                 "base_money_cents":s.total_money(),"broad_money_cents":s.total_money()-s.gov_cash-(s.bank.reserves-sum(s.bank.deposits) if s.bank is not None else 0)})
+        if fiscal_config is not None:
+            metrics.update(fiscal_metrics(s,fiscal_flows,fiscal_config))
+            metrics.update({'base_money_cents':s.total_money(),'broad_money_cents':s.total_money()-s.gov_cash-(s.bank.reserves-sum(s.bank.deposits) if s.bank is not None else 0)})
         if bank_config is not None:
             metrics.update(bank_metrics(s,bank_flows,bank_config))
             metrics.update({"bank_loan_origination_cents":exact_sum(credit_flows.firm_principal_advanced),
@@ -1010,7 +1024,7 @@ class Simulation:
             metrics["commodity_units"]={q.id:q.unit for q in catalog.commodities}
         period = Period(metrics, {key: dict(value) for key, value in s.journal.items()},
                         list(s.transaction_events), list(s.noncash_events), list(s.physical_events),
-                        financial_transactions=list(s.financial_events),bank_transactions=list(s.bank_events),
+                        financial_transactions=list(s.financial_events),bank_transactions=list(s.bank_events),fiscal_transactions=list(s.fiscal_events),
                         lifecycle_transactions=list(s.lifecycle_events),
                         firm_identity_transactions=list(s.firm_identity_events),
                         firm_period_ids=([s.firm_registry.id_at_period(f,s.step) for f in range(nf)] if s.firm_registry is not None else None))

@@ -7,6 +7,7 @@ from civitas.firm_registry import FirmRegistry
 from civitas.logistics import LogisticsState
 from civitas.environment import EnvironmentalState
 from civitas.banking import BankState
+from civitas.fiscal import FiscalState
 
 
 @dataclass
@@ -79,6 +80,8 @@ class State:
     financial_events: list[dict] = field(default_factory=list)
     bank: BankState | None = None
     bank_events: list[dict] = field(default_factory=list)
+    fiscal: FiscalState | None = None
+    fiscal_events: list[dict] = field(default_factory=list)
 
     def firm_interest(self,f:int)->int:
         return sum(l.interest_cents for l in self.loans if l.borrower_firm==f) if self.next_loan_id is not None else 0
@@ -210,6 +213,10 @@ class State:
         if environmental:
             from civitas.environment import EnvironmentalContract
             self.environment.validate(EnvironmentalContract.from_scenario(scenario))
+        if (self.fiscal is not None)!=(scenario.fiscal is not None):raise ValueError('fiscal state differs from scenario')
+        if self.fiscal is not None:
+            from civitas.fiscal import FiscalConfig
+            self.fiscal.validate(self,FiscalConfig.from_dict(scenario.fiscal))
         if (self.bank is not None)!=(scenario.banking is not None):raise ValueError('bank state differs from scenario')
         if self.bank is not None:
             from civitas.banking import BankConfig

@@ -45,6 +45,10 @@ TRANSFER_RULES = {
     "bank_loan_origination":("bank","firm"),
     "bank_loan_repayment":("firm","bank"),
     "bank_interest_payment":("firm","bank"),
+    "fiscal_bond_issue":("savings","government"),
+    "fiscal_coupon_payment":("government","savings"),
+    "fiscal_principal_payment":("government","savings"),
+    "fiscal_transfer":("government","household"),
     "firm_capital_contribution": ("household", "firm"),
     "firm_liquidation_distribution": ("firm", "household"),
     "firm_liquidation_escheat": ("firm", "government"),
@@ -75,6 +79,10 @@ REASON_METRICS = {
     "bank_loan_origination":"bank_loan_origination_cents",
     "bank_loan_repayment":"bank_loan_repayment_cents",
     "bank_interest_payment":"bank_interest_paid_cents",
+    "fiscal_bond_issue":"fiscal_bond_issuance_cents",
+    "fiscal_coupon_payment":"fiscal_coupon_payment_cents",
+    "fiscal_principal_payment":"fiscal_principal_payment_cents",
+    "fiscal_transfer":"fiscal_transfer_cents",
     "firm_capital_contribution": "firm_reentry_contributions_cents",
     "firm_liquidation_distribution": "firm_liquidation_distributions_cents",
     "firm_liquidation_escheat": "firm_liquidation_escheat_cents",
@@ -262,7 +270,7 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
         if reason in ('loan_origination','loan_repayment'):measured+=transfer_totals['bank_'+reason]
         if reason=='loan_interest_payment':measured+=transfer_totals['bank_interest_payment']
         if (field not in period.metrics and measured == 0 and
-                (reason.startswith('firm_') or reason.startswith('bank_') or reason in ('intermediate_purchase','loan_interest_payment'))):
+                (reason.startswith('firm_') or reason.startswith('bank_') or reason.startswith('fiscal_') or reason in ('intermediate_purchase','loan_interest_payment'))):
             continue
         if type(period.metrics.get(field)) is not int or period.metrics[field] != measured:
             raise LedgerAuditError(f"metric {field} differs from underlying transactions")

@@ -159,7 +159,8 @@ def _write_checkpoint(path: str | Path, scenario: Scenario, state: State, rng_st
     owner_offsets = np.r_[0, np.cumsum(owner_sizes)]
     owner_ids = np.concatenate(owners) if len(owners) else np.array([], dtype=np.int64)
     np.savez_compressed(
-        target, checkpoint_version=np.array(12 if state.bank is not None else
+        target, checkpoint_version=np.array(13 if state.fiscal is not None else
+                                            12 if state.bank is not None else
                                             11 if state.next_loan_id is not None else
                                             10 if state.environment is not None else
                                             9 if state.logistics is not None else
@@ -211,6 +212,7 @@ def _write_checkpoint(path: str | Path, scenario: Scenario, state: State, rng_st
         **({'network_inputs_used':state.network_inputs_used} if scenario.production_network is not None else {}),
         **({'logistics_json':np.array(canonical_json(state.logistics.to_dict()))} if state.logistics is not None else {}),
         **({'environment_json':np.array(canonical_json(state.environment.to_dict()))} if state.environment is not None else {}),
+        **({'fiscal_json':np.array(canonical_json(state.fiscal.to_dict()))} if state.fiscal is not None else {}),
         **({'bank_json':np.array(canonical_json(state.bank.to_dict()))} if state.bank is not None else {}),
         **({'interest_json':np.array(canonical_json({'next_loan_id':state.next_loan_id,'contracts':[vars(l) for l in state.loans]}))} if state.next_loan_id is not None else {}),
     )
@@ -219,13 +221,17 @@ def _write_checkpoint(path: str | Path, scenario: Scenario, state: State, rng_st
 def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
     with _validated_npz(Path(path)) as z:
         version = _scalar_int(z, "checkpoint_version")
-        if version not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12):
+        if version not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13):
             raise ValueError("unsupported checkpoint format")
         software_version = _scalar_string(z, "software_version")
-        expected_version = {1: "0.1.0", 2: "0.2.0.dev0", 3: __version__, 4: __version__, 5: __version__, 6: __version__, 7: __version__, 8: __version__, 9: __version__, 10: __version__, 11: __version__, 12: __version__}[version]
+        expected_version = {1: "0.1.0", 2: "0.2.0.dev0", 3: __version__, 4: __version__, 5: __version__, 6: __version__, 7: __version__, 8: __version__, 9: __version__, 10: __version__, 11: __version__, 12: __version__, 13: __version__}[version]
         if software_version != expected_version:
             raise ValueError("checkpoint software version differs; migration required")
         scenario = Scenario.from_dict(_strict_json(_scalar_string(z, "config_json")))
+        fiscal_mode=version==13
+        if fiscal_mode!=(scenario.fiscal is not None) or fiscal_mode!=('fiscal_json' in z.files):raise ValueError('fiscal checkpoint mode mismatch')
+        if fiscal_mode:
+            version=12 if scenario.banking is not None else 11 if scenario.credit_interest_bps is not None else 10 if scenario.production_network is not None and 'environment' in scenario.production_network else 9 if scenario.production_network is not None and 'logistics' in scenario.production_network else 8 if scenario.production_network is not None else 7 if scenario.firm_identity_mode=='legal_entity_v1' else 6 if scenario.firm_lifecycle_enabled else 5 if scenario.credit_enabled else 4 if scenario.cost_basis_accounting_enabled else 3
         bank_mode=version==12
         if bank_mode!=(scenario.banking is not None) or bank_mode!=('bank_json' in z.files):raise ValueError('bank checkpoint mode mismatch')
         interest=version in (11,12)
@@ -332,6 +338,9 @@ def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
         if bank_mode:
             from civitas.banking import BankState
             lifecycle['bank']=BankState.from_dict(_strict_json(_scalar_string(z,'bank_json')))
+        if fiscal_mode:
+            from civitas.fiscal import FiscalState
+            lifecycle['fiscal']=FiscalState.from_dict(_strict_json(_scalar_string(z,'fiscal_json')))
         state = State(
             loans=loans, **lifecycle,
             step=_scalar_int(z, "step"), gov_cash=_scalar_int(z, "gov_cash"), resource=_scalar_int(z, "resource"),
@@ -365,6 +374,10 @@ def save_run(directory: str | Path, scenario: Scenario, periods: list,
         for p in periods:
             f.write(canonical_json({"step": p.metrics["step"], "entries": p.journal}) + "\n")
     if scenario.transaction_trace:
+        if scenario.fiscal is not None:
+            with (target/'fiscal_transactions.jsonl').open('w',encoding='utf-8') as f:
+                for period in periods:
+                    for event in period.fiscal_transactions:f.write(canonical_json({'step':period.metrics['step'],**event})+'\n')
         if scenario.banking is not None:
             with (target/'bank_transactions.jsonl').open('w',encoding='utf-8') as f:
                 for period in periods:

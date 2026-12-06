@@ -132,6 +132,8 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
             owners[f] = tuple(r["owners"])
             if r["origin"] == "incorporation":
                 prices[f] = c.sectors[f // c.firms_per_sector].price_cents
+    while cursor<len(transfers) and transfers[cursor]["reason"] in ("fiscal_bond_issue","fiscal_coupon_payment","fiscal_principal_payment"):
+        apply(transfers[cursor]);cursor+=1
     while cursor < len(transfers) and transfers[cursor]["reason"] == "firm_capital_contribution":
         apply(transfers[cursor])
         cursor += 1

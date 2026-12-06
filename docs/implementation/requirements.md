@@ -21,8 +21,8 @@ Source: CIVITAS Master Implementation Handoff v1.0, 2026-12-06. Baseline `77eed0
 | C5 | Network research and audit | CLOSED | commodity_audit.py; research/run_production_network.py; campaign-c-qualification.md | 6566acf; Actions 47616814300: 352 passed; 47616814232: 16 simulations, 384 periods, zero discrepancies, 4 closures and 8 transit disposals |
 | D1 | Financial domain/contract specification | CLOSED | financial-contract.md; financial_contract.py; test_financial_contract.py | 357 tests passed at cea8e60; scoped CI 47617382447; reference journal only; production D2–D4 open |
 | D2 | Interest-bearing direct credit | CLOSED | interest.py; finance.py; interest-credit.md; integrated state, book/claim audit and format 11 | 22628c5; Actions 47621619436: 365 passed, exact legacy and recovery green; lifecycle 47621619425 green |
-| D3 | Banking mode | IMPLEMENTED | banking.py; bank_audit.py; banking.md; format 12; integrated lending, withdrawals and resolution | Await exact-head CI |
-| D4 | Fiscal and monetary authority | PARTIAL | model.py; engine.py | No exact-head runtime result; Debt, budget and explicit authority |
+| D3 | Banking mode | CLOSED | banking.py; bank_audit.py; banking.md; format 12 | c57b1fb; Actions 47622387174: 370 passed, legacy and CLI green; solvent queue, insolvency haircut, wind-down, checkpoint tests |
+| D4 | Fiscal and monetary authority | IMPLEMENTED | fiscal.py; fiscal_audit.py; fiscal.md; format 13 | Await exact-head CI; funded dated bond claims, coupons, budget constraints, fixed base/broad money |
 | D5 | Financial stress and verification | PARTIAL | research/run_credit_sensitivity.py; ledger_audit.py | No exact-head runtime result; Three-mode experiments and full financial identities |
 | E1 | Replication and diagnosis | PARTIAL | research/v02_demand_contraction_experiment.md | No exact-head runtime result; Reproduce retained results with source/config identity |
 | E2 | Mechanism alternatives and falsification | PARTIAL | market_rules.py; model.py; research/run_market_factorial.py | No exact-head runtime result; Validate alternatives and held-out controls |
