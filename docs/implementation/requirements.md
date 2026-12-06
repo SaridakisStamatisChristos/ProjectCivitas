@@ -34,7 +34,7 @@ Source: CIVITAS Master Implementation Handoff v1.0, 2026-12-06. Baseline `77eed0
 | F3 | Interactive workstation | CLOSED | workstation.py, workstation.html, cli.py, test_workstation.py, workstation.md | 1f2ecd7; 47633071304 410 passed in 46.43s; legacy/CLI/plots green; native Windows and Ubuntu portable checks green; 47633071229 native startup/HTTP recovery; actual DOM check deferred to F4/F5 |
 | F4 | Documentation/examples/packaging | CLOSED | README.md, README.history.md, docs/assets, examples/quickstart.py, THIRD_PARTY_NOTICES.md, MANIFEST.in | 4c1a1f1; 47633626062: 410 passed; wheel/sdist clean installs, actual example and all 22 README links; artifact 15980504440 |
 | F5 | v0.2 candidate | CLOSED | v0.2.0rc1; 66519db; release branch, PR #1 | Release matrix 47634886572: 8×410 passed + Chromium; artifacts/migration in F5-qualification.md; no merge |
-| G1 | Population lifecycle | PARTIAL | demography.py identity registry | Engine events, settlement, audit, persistence and verification pending |
+| G1 | Population lifecycle | IMPLEMENTED | demography.py, demography_audit.py, engine/state/model, format 14; bank/fiscal eligibility | Runtime verification, independent audit adversarial tests, replay and zero population pending |
 | G2 | Skills, education and needs | PARTIAL | state.py; model.py | No exact-head runtime result; Lifecycle participation and resource-accounted education |
 | G3 | Spatial regions and migration | PARTIAL | model.py; docs/v02_region_information.md | No exact-head runtime result; Location/capacity/migration and transfer accounting |
 | G4 | Housing and public services | OPEN | No verified implementation | No exact-head runtime result; Capacity, title and resource/funding reconciliation |

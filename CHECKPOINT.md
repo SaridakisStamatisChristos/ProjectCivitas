@@ -1,3 +1,9 @@
+# G1 integrated — verification pending
+
+Engine opt-in lifecycle, format 14, conserved estate accounts and opening audit now integrated at c7a421a and this successor. Fiscal and bank eligibility/audit excludes estates from fresh allocations. G1 PARTIAL until adversarial tests and scoped regression pass. Next: test newborn, formation, all-dead, estate claims, invalid-event atomicity, bank/fiscal combinations, legacy replay. No merge.
+
+---
+
 # G1 registry increment (PARTIAL)
 
 Stable identity registry/configuration implemented; not yet wired into engine. Next integrate events, estate settlement, independent replay, economic eligibility, persistence and tests. F5 remains qualified; main and release branch protected.

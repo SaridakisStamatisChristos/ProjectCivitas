@@ -58,7 +58,7 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
     bank=None
     if book.bank is not None:
         from civitas.bank_audit import Replay
-        bank=Replay(book,c)
+        bank=Replay(book,c,closing.active_households())
     accrued=interest_paid=interest_lost=discarded=total_due=total_gap=0
 
     def record(x,kind,**extra):

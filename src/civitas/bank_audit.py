@@ -8,9 +8,10 @@ def require(ok,msg):
     if not ok:raise BankAuditError(msg)
 
 class Replay:
-    def __init__(self,book,scenario):
+    def __init__(self,book,scenario,active=None):
         self.data=deepcopy(book.bank);self.raw=scenario.banking;self.step=book.step
         self.households=list(book.household_cash)
+        self.active=list(range(len(self.households))) if active is None else list(map(int,active))
         self.events=[]
         self.flows=dict(capital=0,deposits=0,withdrawals=0,requests=0,haircuts=0,distributions=0)
     def record(self,kind,**kw):self.events.append(dict(kind=kind,**kw))
@@ -39,7 +40,7 @@ class Replay:
         d=self.data;c=self.raw
         if d["closed"]:return
         if not d["capitalized"]:
-            order=sorted(range(len(self.households)),key=lambda h:(-self.households[h],h))
+            order=sorted(self.active,key=lambda h:(-self.households[h],h))
             owners=sorted(order[:c["owner_count"]])
             q,r=divmod(c["initial_capital_cents"],len(owners))
             for i,h in enumerate(owners):
@@ -62,7 +63,8 @@ class Replay:
                 self.record("withdrawal",household=h,cents=q)
         if not(self.draining() or shock):
             total_deposits=sum(d['deposits'])
-            for h,cash in enumerate(self.households):
+            for h in self.active:
+                cash=self.households[h]
                 if requested[h]:continue
                 q=min(int(Fraction(cash*c["deposit_share_bps"],10000)),2**63-1-d["reserves"],2**63-1-total_deposits)
                 if q:

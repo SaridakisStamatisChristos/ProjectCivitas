@@ -8,6 +8,7 @@ def audit_fiscal(book,closing,period,scenario):
     def require(ok,message):
         if not ok:raise FiscalAuditError(message)
     raw=scenario.fiscal;data=deepcopy(book.fiscal);step=book.step
+    active=list(map(int,closing.active_households()))
     balances={"household":list(book.household_cash),"savings":list(book.household_savings),
               "government":[book.government_cash],"firm":list(book.firm_cash)}
     if book.bank is not None:balances["bank"]=[book.bank["reserves"]]
@@ -56,7 +57,8 @@ def audit_fiscal(book,closing,period,scenario):
     issue=next((x for x in raw["issues"] if x["step"]==step),None)
     if issue:
         remaining=issue["cents"]
-        for h,v in enumerate(balances["savings"]):
+        for h in active:
+            v=balances["savings"][h]
             n=min(remaining,int(Fraction(v*raw["savings_share_bps"],10000)),2**63-1-balances["government"][0])
             if n:
                 expect("savings",h,"government",0,n,"fiscal_bond_issue")
@@ -74,10 +76,10 @@ def audit_fiscal(book,closing,period,scenario):
     while cursor<len(tx) and tx[cursor]["reason"] in after_opening:
         apply(tx[cursor]);cursor+=1
     budget=min(balances["government"][0],raw["transfer_budget_cents"])
-    n=len(balances["household"])
+    n=len(active)
     if n and budget:
         count=-(-n*raw["recipient_fraction_bps"]//10000)
-        selected=sorted(range(n),key=lambda h:(balances["household"][h],h))[:count]
+        selected=sorted(active,key=lambda h:(balances["household"][h],h))[:count]
         q,r=divmod(budget,count)
         for j,h in enumerate(selected):
             amount=q+int(j<r)

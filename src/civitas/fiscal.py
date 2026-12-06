@@ -152,7 +152,8 @@ def start_period(state,cfg,flows):
     issue=next((i for i in cfg.issues if i.step==state.step),None)
     if issue is not None:
         remaining=issue.cents
-        for h,cash in enumerate(state.household_savings):
+        for h in state.active_households():
+            h=int(h);cash=state.household_savings[h]
             n=min(remaining,int(cash)*cfg.savings_share_bps//10000,I64_MAX-state.gov_cash)
             if n:
                 state.transfer("savings",h,"government",0,n,"fiscal_bond_issue")
@@ -166,10 +167,11 @@ def start_period(state,cfg,flows):
 def distribute(state,cfg,flows,household_transfers,household_income):
     from civitas.numeric import add_at
     budget=min(state.gov_cash,cfg.transfer_budget_cents)
-    n=len(state.household_cash)
+    active=list(map(int,state.active_households()))
+    n=len(active)
     if not budget or not n:return
     count=(n*cfg.recipient_fraction_bps+9999)//10000
-    selected=sorted(range(n),key=lambda h:(int(state.household_cash[h]),h))[:count]
+    selected=sorted(active,key=lambda h:(int(state.household_cash[h]),h))[:count]
     q,r=divmod(budget,len(selected))
     for j,h in enumerate(selected):
         amount=q+int(j<r)

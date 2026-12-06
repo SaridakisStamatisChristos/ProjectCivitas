@@ -106,7 +106,7 @@ def start_period(state,cfg,flows):
     if b.closed:return
     if not b.capitalized:
         q,r=divmod(cfg.initial_capital_cents,cfg.owner_count)
-        selected=sorted(range(n),key=lambda h:(-int(state.household_cash[h]),h))[:cfg.owner_count]
+        selected=sorted(map(int,state.active_households()),key=lambda h:(-int(state.household_cash[h]),h))[:cfg.owner_count]
         if len(selected)!=cfg.owner_count:raise ValueError("insufficient bank investors")
         owners=sorted(selected)
         costs=[q+int(i<r) for i in range(len(owners))]
@@ -134,7 +134,7 @@ def start_period(state,cfg,flows):
             trace(state,"withdrawal",household=h,cents=amount)
     if not (draining or shock):
         total_deposits=sum(b.deposits)
-        for h in range(n):
+        for h in map(int,state.active_households()):
             if requested[h]:continue
             amount=min(int(state.household_cash[h])*cfg.deposit_share_bps//10000,
                        I64_MAX-b.reserves,I64_MAX-total_deposits)
