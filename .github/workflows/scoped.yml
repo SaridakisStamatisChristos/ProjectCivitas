@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/civitas-master-a-j
+      - fix/k1-audit-replay
     paths:
       - 'src/**'
       - 'tests/**'

@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import csv
+from contextlib import closing
 from dataclasses import replace
 import hashlib
 import json
+import math
+import sqlite3
 from pathlib import Path
 import tempfile
 import time
@@ -143,8 +146,61 @@ def inspect_run(directory: str | Path) -> dict[str, Any]:
     return dict(manifest=manifest, metadata=metadata, scenario=c.to_dict(),
                 observations=rows, current_runtime_matches=manifest["runtime"]==runtime())
 
+def _audit_metadata(actual: dict, expected: dict) -> None:
+    """Compare replay-derived metadata, excluding only environment/timing telemetry."""
+    if not isinstance(actual, dict) or set(actual) != set(expected):
+        raise ValueError("replay metadata field mismatch")
+    elapsed = actual["elapsed_wall_seconds"]
+    if (type(elapsed) not in (int, float) or not math.isfinite(elapsed)
+            or elapsed < 0 or not isinstance(actual["platform"], str)):
+        raise ValueError("invalid run metadata telemetry")
+    ignored = {"elapsed_wall_seconds", "platform"}
+    if canonical({k: v for k, v in actual.items() if k not in ignored}) != canonical(
+            {k: v for k, v in expected.items() if k not in ignored}):
+        raise ValueError("replay metadata mismatch")
+
+
+def _audit_database(path: Path, reference: Path, metadata: dict) -> None:
+    """Compare the logical run record, not SQLite page layout or wall time."""
+    def record(file: Path):
+        # Immutable, read-only snapshot of the manifested file; do not read WAL
+        # sidecars or allow a supplied database to change its schema.
+        uri = file.resolve().as_uri() + "?mode=ro&immutable=1"
+        with closing(sqlite3.connect(uri, uri=True)) as db:
+            db.execute("PRAGMA trusted_schema=OFF")
+            schema = db.execute(
+                "SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY type,name"
+            ).fetchmany(2)
+            if len(schema) != 1 or schema[0][:3] != ("table", "runs", "runs"):
+                raise ValueError("replay SQLite schema mismatch")
+            rows = db.execute(
+                "SELECT run_id,scenario,seed,config_sha256,model_version,steps,"
+                "elapsed_seconds,metadata_json FROM runs"
+            ).fetchmany(2)
+            if len(rows) != 1:
+                raise ValueError("replay SQLite row count mismatch")
+            return schema, rows[0]
+
+    try:
+        actual_schema, actual = record(path)
+        expected_schema, expected = record(reference)
+        if actual_schema != expected_schema or canonical(actual[:6]) != canonical(expected[:6]):
+            raise ValueError("replay SQLite run record mismatch")
+        if (type(actual[6]) not in (int, float) or not math.isfinite(actual[6])
+                or actual[6] != metadata["elapsed_wall_seconds"]
+                or not isinstance(actual[7], str)):
+            raise ValueError("replay SQLite telemetry mismatch")
+        # Require the database's metadata to agree with the already verified
+        # JSON metadata, including telemetry; no SQLite byte equality assumed.
+        from civitas.persistence import canonical_json
+        if actual[7] != canonical_json(metadata):
+            raise ValueError("replay SQLite metadata mismatch")
+    except (sqlite3.Error, OverflowError) as exc:
+        raise ValueError("invalid replay SQLite database") from exc
+
+
 def audit_run(directory: str | Path) -> dict[str, Any]:
-    """Replay from the opening state and compare all persisted state members.
+    """Replay from opening state and compare metrics, events and persisted state.
 
     Transaction-level independent engine auditors execute if transaction_trace
     was enabled in the original scenario; otherwise this is a replay audit only.
@@ -166,7 +222,17 @@ def audit_run(directory: str | Path) -> dict[str, Any]:
             raise ValueError("replay discrepancy at period "+str(expected["step"]))
     with tempfile.TemporaryDirectory() as tmp:
         replay_root=Path(tmp)/"events"
-        save_run(replay_root,c,periods,seed=c.seed,elapsed_seconds=0.0,initial_step=m["initial_step"])
+        replay_metadata = save_run(
+            replay_root, c, periods, seed=c.seed, elapsed_seconds=0.0,
+            initial_step=m["initial_step"],
+        )
+        # CSV is generated from Period.metrics, not the derived observations.
+        # Compare its complete canonical serialization, including the header.
+        if _file_hash(replay_root / "metrics.csv") != _file_hash(root / "metrics.csv"):
+            raise ValueError("replay metrics.csv mismatch")
+        _audit_metadata(record["metadata"], replay_metadata)
+        _audit_database(root / "experiments.sqlite3",
+                        replay_root / "experiments.sqlite3", record["metadata"])
         expected_logs={p.name for p in replay_root.glob("*.jsonl")}
         if expected_logs!={name for name in m["files"] if name.endswith(".jsonl")}:
             raise ValueError("replay event stream set mismatch")

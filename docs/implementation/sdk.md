@@ -16,3 +16,7 @@ civitas verify --suite results/suite
 ```
 
 Plan JSON follows docs/implementation/experiments.md, with schema_version 1, base scenario object and unique seeds. Legacy `suite --scenarios ...` remains supported. `verify --historical` does not permit resuming a mismatched runtime. Inspect validates file hashes and metadata; audit replays every period and compares all saved checkpoint members, including RNG. Independent transaction auditors execute for trace-enabled runs only. Compare aligns actual step IDs, retains missing values, and does not infer causation. Mixed-unit metrics need explicit physical interpretation. JSON export preserves null and nested typed values; CSV uses empty fields for null and JSON for nested objects. Results are synthetic, not empirical evidence.
+
+## K1 replay coverage
+
+Exact replay regenerates `metrics.csv` from replayed period metrics and compares the complete CSV, including column names and all rows. It verifies deterministic metadata and the logical SQLite run record against replay, including consistency between duplicated metadata. Wall-clock time and platform-description telemetry are not independently replayable; recorded values are checked for consistency, not authenticity. Manifest digests alone do not authenticate authorship or establish the provenance of the opening state. Earlier source-bound runs require the original source/runtime; use the patched version to generate fresh auditable runs. Economic rules and output formats are unchanged.
