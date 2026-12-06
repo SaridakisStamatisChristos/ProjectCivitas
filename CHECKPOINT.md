@@ -1,3 +1,9 @@
+# H3 CLOSED — next H4
+
+Exact source 9c6f0886a12d591021fbf0726f453965fd786659; scoped Actions 47642099936: 468 passed in 46.66s, legacy and migration green. Repaired earlier rollback call compatibility failure, all original tests retained. 38/50 closed. Next H4 organizational forms, separate legal equity and control, actual surplus allocation, synthetic transitions. Main and qualified v0.2 RC protected.
+
+---
+
 # H3 rollback-interface repair — qualification pending
 
 Run 47641938855: 467 passed, 1 failure in existing late-injection rollback test (changed private _step call signature). Restored no-argument _step and derive effective policy from authoritative enacted records inside it. H3 remains IMPLEMENTED, 37/50 closed; rerun scoped qualification then H4. No merge.
