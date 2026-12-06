@@ -1,3 +1,10 @@
+# F2 adversarial verification — pending final scoped run
+
+- F2 implementation `532e0c2a29c14891a4f5f6034f7b2ce600887f73`: scoped [47632210337](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47632210337), 405 passed, legacy/CLI and actual PNG/SVG exports green, artifact 15980561483. Source-bound experiment requalification 47632210325: 24 cells, 576 periods, exact equal resume shards; artifact 15980386280.
+- Added direct typed-unit rejection, flow component and checkpoint book-total oracle tests. No production changes in this increment. Await final scoped regression before F2 closure; next F3.
+
+---
+
 # F2 implementation candidate — awaiting scoped qualification
 
 - Parent `ae105ce592a3f96ae4c50c574c86ebacbf744dd5`; A1–F1 closed (26/50). Latest qualified executable source `24efde07b968b37bfdcfd728966f2a9f8684b708`.

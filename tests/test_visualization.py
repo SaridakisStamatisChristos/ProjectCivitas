@@ -46,3 +46,32 @@ def test_units_and_missing_are_explicit():
         viz.metric_unit(c,"arbitrary")
     with pytest.raises(ValueError):
         viz.metric_unit(c,"production_by_sector")
+
+def test_typed_flow_and_mixed_unit_rejection(tmp_path):
+    from copy import deepcopy
+    c=Scenario.from_file(Path(__file__).resolve().parents[1]/"scenarios/production_network.json")
+    raw=deepcopy(c.commodity_catalog)
+    raw["units"].append(dict(id="kg",dimension="mass",numerator=1,denominator=1))
+    next(x for x in raw["commodities"] if x["id"]=="raw")["unit"]="kg"
+    c=replace(c,commodity_catalog=raw,steps=1)
+    c.validate()
+    root=tmp_path/"typed"
+    sdk.run(c,root)
+    for metric in ("production_units","consumption_units","quoted_price_mean_cents"):
+        with pytest.raises(ValueError,match="mixed commodity units"):
+            viz.from_runs([root],metric)
+    report=viz.from_runs([root],"intermediate_inputs_used:raw")
+    assert "kg" in report["unit"]
+    expected=sdk.inspect_run(root)["observations"][0]["intermediate_inputs_used"]["raw"]
+    assert report["series"][0]["points"][0]["mean"]==expected
+
+def test_observed_balance_sheet_matches_actual_final_checkpoint(tmp_path):
+    from civitas.balance_sheet import capture_book_snapshot
+    from civitas.persistence import checkpoint_load
+    c=Scenario(name="book",population=20,steps=1,cost_basis_accounting_enabled=True)
+    root=tmp_path/"book"
+    sdk.run(c,root)
+    cfg,state,_=checkpoint_load(root/"checkpoint.npz")
+    expected=capture_book_snapshot(state,cfg).totals()["firm_total_book_equity_cents"]
+    report=viz.from_runs([root],"book_firm_total_book_equity_cents")
+    assert report["series"][0]["points"][0]["mean"]==expected
