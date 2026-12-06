@@ -9,6 +9,8 @@
 - Full release matrices, graphical README, dependency notices/changelog, release candidate and ordinary PR only at their F/J gates; original MIT LICENSE retained. Do not merge without explicit approval.
 - Local Git DNS unavailable; actual execution performed using native GitHub Actions runners. No claim of unexecuted tests. Retain all original experiments/history and verify exact-head evidence after later changes.
 
+- C1 implemented: opt-in versioned commodity catalog, exact rational unit conversions, grade-specific fungibility, physical location snapshots and period balances. Await exact-head CI before C1 closure. Next C2 actual input procurement and production constraints.
+
 ---
 
 # 2026-11-16 — creditor-protected dividend control (experimental v0.2)

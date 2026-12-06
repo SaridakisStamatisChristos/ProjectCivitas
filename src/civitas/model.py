@@ -115,6 +115,7 @@ class Scenario:
     firm_reentry_contribution_cents: int = 0
     # None retains exact legacy initialization; populated by World Genesis only.
     world_genesis: dict[str, Any] | None = None
+    commodity_catalog: dict[str, Any] | None = None
     sectors: tuple[Sector, ...] = field(default_factory=lambda: (
         Sector("food", 1.0, 1500, 1400, 1.25, 2),
         Sector("goods", 0.55, 2500, 2300, 1.25, 3),
@@ -151,6 +152,8 @@ class Scenario:
         data = asdict(self)
         # Exact legacy config digests/checkpoint JSON must stay unchanged for
         # every pre-Genesis scenario. Omit the optional field when disabled.
+        if data["commodity_catalog"] is None:
+            del data["commodity_catalog"]
         if data["world_genesis"] is None:
             del data["world_genesis"]
         if data['firm_entry_mode']=='existing_owner' and data['incorporation_owner_count']==1 and data['incorporation_max_per_period']==1 and data['incorporation_household_reserve_cents']==0:
@@ -173,6 +176,10 @@ class Scenario:
     def validate(self) -> None:
         if not isinstance(self.sectors, (tuple, list)) or not self.sectors or any(not isinstance(q, Sector) for q in self.sectors):
             raise ValueError("nonempty sequence of Sector definitions required")
+        if self.commodity_catalog is not None:
+            from civitas.commodities import CommodityCatalog
+            catalog=CommodityCatalog.from_dict(self.commodity_catalog)
+            catalog.validate_scenario(self)
         from civitas.world_genesis import validate_resolved
         validate_resolved(self.world_genesis, self)
         for name in ("population", "steps", "seed", "initial_household_cash_cents",

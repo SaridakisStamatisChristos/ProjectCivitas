@@ -156,6 +156,11 @@ class Simulation:
     def _step(self) -> Period:
         s = self.state
         c = self.scenario
+        catalog=None
+        if c.commodity_catalog is not None:
+            from civitas.commodities import CommodityCatalog
+            catalog=CommodityCatalog.from_dict(c.commodity_catalog)
+            opening_commodities=catalog.snapshot(s,c.firms_per_sector)
         # Capture only in opt-in trace mode; no hot-path array copies otherwise.
         if s.trace_enabled:
             opening_active = tuple(bool(v) for v in s.firm_active)
@@ -876,6 +881,10 @@ class Simulation:
         if s.firm_registry is not None:
             metrics['legal_firms_created_total'] = len(s.firm_registry.records)
             metrics['legal_firms_closed_total'] = sum(r.closed_step is not None for r in s.firm_registry.records)
+        if catalog is not None:
+            metrics["commodity_opening_balances"]=opening_commodities["totals"]
+            metrics["commodity_closing_balances"]=catalog.snapshot(s,c.firms_per_sector)["totals"]
+            metrics["commodity_units"]={q.id:q.unit for q in catalog.commodities}
         period = Period(metrics, {key: dict(value) for key, value in s.journal.items()},
                         list(s.transaction_events), list(s.noncash_events), list(s.physical_events),
                         lifecycle_transactions=list(s.lifecycle_events),
