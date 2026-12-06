@@ -53,6 +53,6 @@ Source: CIVITAS Master Implementation Handoff v1.0, 2026-12-06. Baseline `77eed0
 | J2 | Integrated world orchestration | CLOSED | society_genesis.py, world_genesis v2, orchestration.py, CLI and phase exports, integrated replay tests | 6e97f59387aa; scoped 47655713703: 516 passed; legacy/migration/render green |
 | J3 | Multi-society interaction and shocks | CLOSED | societies.py, trade/migration/adoption routing, actual settlement and export, embargo tests | 29611e528987; scoped 47656146663: 519 passed; legacy/migration/render green |
 | J4 | Emergent behavior research and observatory | CLOSED | observatory SDK/CLI, cohort/network/timeline exports, paired society research and negative controls | ec2ca616bd1b; scoped 47656618898: 521 passed; research 47656618963: 48 cells / 576 periods / 144 negative controls; artifact 15989954160 |
-| J5 | Integrated v0.3 release candidate | IMPLEMENTED | Versioned distribution, SDK/CLI/browser society workflow, migrations, installed end-to-end replay, full qualification matrix | Exact-SHA release qualification pending; no merge |
+| J5 | Integrated v0.3 release candidate | CLOSED | Versioned distribution, SDK/CLI/browser society workflow, migrations, installed end-to-end replay, full qualification matrix | J5-qualification.md; exact 5f4e20b22f8c; run 47657362760, 9/9 green; 522 passed per native environment; PR #2 unmerged |
 
 For each later change add exact source SHA, code/test IDs, experiment artifact identity, execution environment and limitations. Do not copy historical PASS into current gates.

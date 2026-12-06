@@ -1,3 +1,14 @@
+# CIVITAS continuation checkpoint — J5 qualified / A–J complete
+
+- **50/50 campaign gates CLOSED**, December 6, 2026. No further implementation campaign remains in the master handoff.
+- Exact qualified v0.3.0rc1 source `5f4e20b22f8cee10465469ea46ec99c9b25c10ac`, frozen on `release/v0.3.0rc1`; [PR #2](https://github.com/SaridakisStamatisChristos/ProjectCivitas/pull/2) is ordinary review only. [Release qualification 47657362760](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47657362760): 9/9 jobs successful. Eight native configurations each passed 522 tests (4,176 executions); actual Chromium qualification passed.
+- Native legacy parity, real prior-source formats 3–17 migration, installed CLI/SDK, and 12-period integrated society exact restart (5+7), replayed event stream checks, observatory plots/exports and installed example succeeded on every matrix configuration. Browser: 3 jobs, 13 periods, zero external requests/errors.
+- [Final evidence and constraints](docs/implementation/J5-qualification.md), [50-gate register](docs/implementation/requirements.md). This closure is documentation-only; the qualified release branch is unchanged.
+- Stable `main` remains `85d9671978df6ce40a58e895aee5cb1d2a938a58`; qualified v0.2.0rc1 remains `66519db7c1e1a2211ae4396ab40fa196936eb942` (PR #1). No merge, stable tag, or published stable release authorized or performed.
+- Next action: owner review of candidate and evidence, not another implementation campaign. Synthetic simulation qualification is not empirical economic or societal validation.
+
+---
+
 # CIVITAS continuation checkpoint — J5 candidate preparation
 
 - 49/50 closed; v0.3.0rc1 candidate prepared, final exact-SHA native matrix and browser evidence required. J5 not closed until all gates pass.
