@@ -1,3 +1,11 @@
+# F2 qualified — resume F3
+
+- Exact source `81bbd69100b7e76c77cbe4f84ef2c9ca097e4502`: [47632407187](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47632407187), 407 passed in 61.65s; legacy/CLI and actual PNG/SVG green, artifact 15980407541. A1–F2 closed (27/50).
+- F2 report: docs/implementation/campaign-f2-qualification.md. E3 source-bound suite replay green at 532e0c2; 24 simulations and 576 periods.
+- Next F3: offline local workstation with editable scenario, validated execution, per-period durable recovery, progress, comparison and exports; UI never owns authoritative state. Main protected; full matrix only F5/J5.
+
+---
+
 # F2 adversarial verification — pending final scoped run
 
 - F2 implementation `532e0c2a29c14891a4f5f6034f7b2ce600887f73`: scoped [47632210337](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47632210337), 405 passed, legacy/CLI and actual PNG/SVG exports green, artifact 15980561483. Source-bound experiment requalification 47632210325: 24 cells, 576 periods, exact equal resume shards; artifact 15980386280.
