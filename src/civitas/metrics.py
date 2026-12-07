@@ -14,6 +14,18 @@ def gini(values: np.ndarray) -> float | None:
     return float((2.0 * np.dot(np.arange(1, n + 1), x) / (n * x.sum())) - (n + 1) / n)
 
 
+def signed_wealth_observation(values: np.ndarray) -> dict:
+    """Preserve signed wealth; conventional nonnegative Gini is undefined if negative."""
+    exact=[int(v) for v in values]
+    if any(v!=raw for v,raw in zip(exact,values,strict=True)):
+        raise ValueError("signed wealth requires integer minor units")
+    negative=[v for v in exact if v<0]
+    return {"gini":None if negative else gini(values),
+            "negative_count":len(negative),"negative_total_cents":-sum(negative),
+            "undefined_reason":"negative modeled net worth" if negative else
+                "zero or empty wealth" if not exact or not sum(exact) else None}
+
+
 def household_equity_values(state, scenario) -> np.ndarray:
     """Allocate model-marked firm equity equally among registered owners.
 

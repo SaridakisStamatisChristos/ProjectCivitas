@@ -1096,7 +1096,7 @@ class Simulation:
         if not np.array_equal(expected_stock, observed_stock):
             raise AssertionError("physical product identity violated")
 
-        from civitas.metrics import gini, household_equity_values
+        from civitas.metrics import gini, household_equity_values, signed_wealth_observation
         disposable_income = wages.astype(object) - household_taxes + household_transfers + household_dividends
         if np.any(disposable_income < 0):
             raise AssertionError("negative household disposable income")
@@ -1108,6 +1108,7 @@ class Simulation:
                              s.household_loan_assets_cents+np.array(end_h_interest,dtype=object))
         if s.bank is not None:modeled_net_worth+=np.array(s.bank.deposits,dtype=object)+np.array(s.bank.owner_equity(s),dtype=object)
         if s.fiscal is not None:modeled_net_worth+=np.array(s.fiscal.claims(H),dtype=object)
+        signed_wealth=signed_wealth_observation(modeled_net_worth[active_ids]) if s.deposit_bridge is not None else None
         expected_claims = (household_opening_claims.astype(object) +
                            credit_flows.household_principal_advanced -
                            credit_flows.household_principal_repaid -
@@ -1142,7 +1143,7 @@ class Simulation:
             "household_transfer_income_cents": exact_sum(household_transfers),
             "household_dividend_income_cents": exact_sum(household_dividends),
             "mean_household_modeled_net_worth_cents": (float(modeled_net_worth[active_ids].mean()) if active_H else None),
-            "modeled_net_worth_gini": gini(modeled_net_worth[active_ids]),
+            "modeled_net_worth_gini": signed_wealth["gini"] if signed_wealth is not None else gini(modeled_net_worth[active_ids]),
             "equity_asset_value_cents": exact_sum(equity),
             "mean_household_liquid_wealth_cents": (float(s.household_cash[active_ids].mean()) if active_H else None),
             "liquid_wealth_gini": gini(s.household_cash[active_ids]),
@@ -1272,6 +1273,10 @@ class Simulation:
                             "bank_loan_repayment_cents":exact_sum(credit_flows.firm_principal_repaid),
                             "bank_interest_paid_cents":sum(credit_flows.interest_paid_firm)})
         if s.deposit_bridge is not None:
+            if signed_wealth["negative_count"]:
+                metrics["modeled_net_worth_gini_undefined_reason"]=signed_wealth["undefined_reason"]
+                metrics["negative_modeled_net_worth_households"]=signed_wealth["negative_count"]
+                metrics["negative_modeled_net_worth_total_cents"]=signed_wealth["negative_total_cents"]
             metrics["base_money_cents"]=s.deposit_bridge.money()["base_minor"]
             metrics["broad_money_cents"]=s.deposit_bridge.money()["broad_minor"]
             metrics["bank_insolvent"]=int(s.bank.equity(s)<0)

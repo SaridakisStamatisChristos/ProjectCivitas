@@ -30,6 +30,9 @@ def test_actual_bank_run_and_reserve_recovery(tmp_path):
     assert m["bank_run_cohort_pending_cents"]==m["bank_run_demand_cents"]
     assert m["bank_run_cohort_settled_cents"]==0
     assert m["commercial_bank_books"]["bank:0"]["reserves"]==0
+    assert m["modeled_net_worth_gini"] is None
+    assert m["negative_modeled_net_worth_households"]>0
+    assert m["negative_modeled_net_worth_total_cents"]>0
     assert m["base_money_cents"]==st.initial_total_money
     path=tmp_path/"run.npz";checkpoint_save(path,c,st,sim.rng.bit_generator.state)
     cfg,restored,rng=checkpoint_load(path);other=Simulation(cfg,state=restored,rng_state=rng)
@@ -49,3 +52,13 @@ def test_invalid_run_contract():
                     {"deposit_run":{"step":True,"bank_index":0,"share_bps":100}},
                     {"deposit_run":{"step":0,"bank_index":0,"share_bps":0}}):
         with pytest.raises(ValueError):replace(c,**changes).validate()
+
+
+def test_signed_wealth_observation_preserves_negative_values():
+    from civitas.metrics import signed_wealth_observation,gini
+    v=np.array([-5,0,15],dtype=object)
+    assert signed_wealth_observation(v)=={"gini":None,"negative_count":1,"negative_total_cents":5,
+                                         "undefined_reason":"negative modeled net worth"}
+    assert list(v)==[-5,0,15]
+    with pytest.raises(ValueError):gini(v)
+    assert signed_wealth_observation(np.array([1,3],dtype=object))["gini"]==0.25

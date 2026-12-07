@@ -336,6 +336,28 @@
         },
         {
           "scope": "Dated deposit flight shock into household's separate savings bank, actual persistent queue and independent demand/cohort replay, zero-reserve stress and funded recovery. CI pending."
+        },
+        {
+          "source": "6b8fa688d34c3eb75b65a61aba9247d26fcdfa01",
+          "run": 47815046375,
+          "job": 146614943370,
+          "tests": 605,
+          "artifact": 16057078220,
+          "provider_digest": "sha256:d1f72982361b0e0d55493acec14e87b41cb68eb1bb26912bb97e689c031b5f42",
+          "scope": "Actual full-engine insolvency, 20000-cent loan loss and 19999 deposit haircut, protection budgets 0/50/1000 with 100 treasury, all independent audits/restart and scoped gates green."
+        },
+        {
+          "source": "7e3598a7d105de8f15cf3404e7bd8a4ca4c61e7c",
+          "run": 47815713665,
+          "job": 146617240371,
+          "status": "FAILED",
+          "tests_passed": 606,
+          "failed": 1,
+          "artifact": 16058585835,
+          "cause": "Valid negative signed modeled net worth under insolvent bank ownership was fed into nonnegative Gini and crashed simulation.",
+          "earliest_invalidated_phase": "SPEC",
+          "repair": "Preserve signed net worth; explicit undefined conventional Gini only for negative observations; report count and total magnitude, retain strict generic Gini.",
+          "reverification": "pending"
         }
       ],
       "depends_on": [
