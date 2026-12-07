@@ -158,3 +158,73 @@ def test_currency_isolation_and_sdk_artifacts(tmp_path):
     assert sdk.audit_run(dest)['exact_replay']
     timeline=[x for x in observatory.inspect(dest)['timeline'] if x['stream']=='central_bank_operations']
     assert [x['event']['operation']['status'] for x in timeline]==['settled','settled','rejected']
+
+
+@pytest.mark.parametrize('name',['integrated_endogenous_deposits_v1','integrated_two_bank_cross_credit_v1','integrated_two_bank_deposit_run_v1'])
+def test_fixed_policy_rate_actual_reserve_creation(name,tmp_path):
+    old=Scenario.from_file(Path(__file__).resolve().parents[1]/'scenarios'/f'{name}.json')
+    c=replace(old,central_bank_enabled=True,central_bank_rate_bps=100,
+              central_bank_operations=[dict(step=0,kind='currency_issue',household=0,cents=100),
+                                       dict(step=0,kind='treasury_sweep_in',cents=1)])
+    sim=Simulation(c);base=sim.state.initial_total_money
+    issued=0
+    for _ in range(3):
+        p=sim.step(); b=sim.state.deposit_bridge
+        rows=[r for r in p.metrics['central_bank_operations'] if r['kind']=='reserve_remuneration']
+        assert len(rows)==c.deposit_bank_count
+        amount=sum(r['reserve_before']//100 for r in rows)
+        assert amount>0 and amount==sum(r['cents'] for r in rows)
+        issued+=amount
+        assert p.metrics['money_discrepancy_cents']==0
+        assert sim.state.total_money()==base-1+issued
+        assert b.issuer_remuneration()==issued
+        assert b.central_bank().statement()['equity_minor']==-base-issued
+        assert sum(d[1] for event in p.monetary_transactions for d in event['money_delta'])==amount-(_==0)
+    path=tmp_path/'resume.npz';checkpoint_save(path,c,sim.state,sim.rng.bit_generator.state)
+    cfg,state,rng=checkpoint_load(path);resumed=Simulation(cfg,state=state,rng_state=rng)
+    p,q=sim.step(),resumed.step()
+    assert p.metrics==q.metrics and p.monetary_transactions==q.monetary_transactions
+    with pytest.raises((ValueError,AssertionError)):
+        Simulation(replace(c,central_bank_rate_bps=101),state=sim.state)
+
+
+def test_reserve_rate_bounds_and_zero_policy():
+    from civitas.central_bank_policy import pay_reserves
+    cb=book();l=cb.ledger
+    for rate in [-1,10001,True,1.5]:
+        before=l.to_dict()
+        with pytest.raises(ValueError):pay_reserves(cb,'b',rate,step=1)
+        assert before==l.to_dict()
+    assert pay_reserves(cb,'b',0,step=1) is None
+    ev=pay_reserves(cb,'b',100,step=1)
+    assert ev.money_delta==(('CIV',12,0),)
+    assert l.sector_book('b','CIV')['equity_minor']==12
+    assert cb.statement()['equity_minor']==-1212
+    before=l.to_dict()
+    with pytest.raises(ValueError):pay_reserves(cb,'b',100,step=1)
+    assert before==l.to_dict()
+    assert MonetaryLedger.from_dict(l.to_dict()).to_dict()==l.to_dict()
+    old=Scenario.from_file(Path(__file__).resolve().parents[1]/'scenarios'/'integrated_endogenous_deposits_v1.json')
+    with pytest.raises(ValueError):replace(old,central_bank_rate_bps=0).validate()
+    sim=Simulation(replace(old,central_bank_enabled=True,central_bank_rate_bps=0))
+    p=sim.step()
+    assert p.metrics['central_bank_operations'][0]['status']=='zero'
+    assert sim.state.total_money()==sim.state.initial_total_money
+
+
+def test_remuneration_export_and_history_omission(tmp_path):
+    from civitas import sdk
+    from civitas.central_bank_policy import audit_policy_history
+    from types import SimpleNamespace
+    old=Scenario.from_file(Path(__file__).resolve().parents[1]/'scenarios'/'integrated_two_bank_cross_credit_v1.json')
+    c=replace(old,central_bank_enabled=True,central_bank_rate_bps=100)
+    dest=tmp_path/'run';sdk.run(c,dest,steps=2)
+    assert sdk.audit_run(dest)['exact_replay']
+    sim=Simulation(c);sim.step();b=sim.state.deposit_bridge
+    events=b.event_slice(0)
+    forged=SimpleNamespace(network=b.network,event_slice=lambda _:events[:-1])
+    with pytest.raises(AssertionError,match='missing positive'):
+        audit_policy_history(forged,c,sim.state.step)
+    from civitas.central_bank_policy import interest
+    assert interest(99,100)==0 and interest(100,100)==1
+    assert interest(2**63-1,10000)==2**63-1

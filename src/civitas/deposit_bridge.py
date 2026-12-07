@@ -37,6 +37,11 @@ class EngineDepositBridge:
         wallets={r["creditor"]:r["principal_minor"] for r in self.ledger.positions() if r["kind"]=="currency"}
         return tuple(wallets.get(f"h:{h}",0) for h in range(count))
 
+    def issuer_remuneration(self):
+        if not self.central_bank_enabled: return 0
+        return sum(d[1] for event in self.ledger.events if event.kind == "reserve_remuneration"
+                   for d in event.money_delta if d[0] == CURRENCY)
+
     def treasury_balance(self):
         return self.ledger.position("treasury:issuer")["principal_minor"] if self.central_bank_enabled else 0
 

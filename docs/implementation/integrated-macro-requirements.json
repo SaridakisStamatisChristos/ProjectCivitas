@@ -515,8 +515,12 @@
       "implementation": "Policy-rate corridor or single policy rate with documented floor/cap; reserves remuneration, secured lending and eligible collateral, explicit repayment/maturity and central bank losses.",
       "acceptance": "Rate and collateral boundary tests; facility changes balance sheets correctly; no automatic unlimited lender-of-last-resort.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "Increment A: fixed scenario policy rate 0–10000 bps per period, floor rounding, reserve interest authorized issuer expense and commercial bank income. Actual engine closing settlement, money bridge, independent bank/cash and journal history replay, SDK export, restart, zero and invalid rates, duplicate and omitted event rejection. Native targeted regression: 60 passed. Fresh scoped CI pending. Secured lending, collateral valuation/liens and servicing/default loss integration still open."
+        }
+      ],
       "depends_on": [
         "M3.1"
       ]

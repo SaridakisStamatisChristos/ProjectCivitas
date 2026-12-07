@@ -343,7 +343,9 @@ def audit_book_period(opening: BookSnapshot, closing: State,
     elif period.fiscal_transactions:raise BalanceSheetError("unexpected fiscal event")
     end = capture_book_snapshot(closing, scenario)
     t = end.totals()
-    if t["total_money_cents"]+end.issuer_treasury != opening.totals()["total_money_cents"]+opening.issuer_treasury:
+    remuneration=sum(r["cents"] for r in period.metrics.get("central_bank_operations",[])
+                     if r["kind"]=="reserve_remuneration" and r["status"]=="settled")
+    if t["total_money_cents"]+end.issuer_treasury != opening.totals()["total_money_cents"]+opening.issuer_treasury+remuneration:
         raise BalanceSheetError("period created or destroyed money")
     # Test each firm's net-worth identity using actual traced economic events.
     earnings = [0] * len(opening.firm_cash)

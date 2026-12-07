@@ -383,7 +383,8 @@ class State:
         # M3.1 only reclassifies the original issuer liabilities. The treasury
         # issuer account is outside the monetary base; it is not lost money.
         treasury=self.deposit_bridge.treasury_balance() if self.deposit_bridge is not None else 0
-        if self.total_money()+treasury != self.initial_total_money:
+        issued=self.deposit_bridge.issuer_remuneration() if self.deposit_bridge is not None else 0
+        if self.total_money()+treasury != self.initial_total_money+issued:
             raise AssertionError("unexplained monetary balance change")
         if expected_resources is not None and self.resource != expected_resources:
             raise AssertionError("unexplained resource stock change")

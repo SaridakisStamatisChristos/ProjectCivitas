@@ -1218,7 +1218,7 @@ class Simulation:
             "unmet_budget_demand_units": exact_sum(budget_unmet),
             "information_missed_purchase_opportunities": exact_sum(missed_quote_opportunities),
             "total_money_cents": s.total_money(),
-            "money_discrepancy_cents": s.total_money() + (s.deposit_bridge.treasury_balance() if s.deposit_bridge is not None else 0) - s.initial_total_money,
+            "money_discrepancy_cents": s.total_money() + (s.deposit_bridge.treasury_balance() if s.deposit_bridge is not None else 0) - s.initial_total_money - (s.deposit_bridge.issuer_remuneration() if s.deposit_bridge is not None else 0),
             "resource_discrepancy_units": s.initial_resource + s.cumulative_resource_regenerated - s.cumulative_resource_extracted - s.resource,
             "goods_discrepancy_units": exact_sum(np.abs(expected_stock - observed_stock)),
         }
