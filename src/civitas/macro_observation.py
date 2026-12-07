@@ -1,0 +1,167 @@
+"""Version 1 fixed-base macro observations. No empirical GDP/CPI claims.
+
+Current-price cash flows, noncash capital conversion, book residuals, and
+fixed-reference-price quantities are separate. All monetary sums use Python
+integers; only the explicitly labeled turnover ratio is floating point.
+"""
+
+
+def transaction_flows(cash_events, physical_events):
+    reasons = {}
+    gross = 0
+    for event in cash_events:
+        cents = int(event["cents"])
+        if cents < 0:
+            raise AssertionError("negative cash event")
+        gross += cents
+        reason = event["reason"]
+        reasons[reason] = reasons.get(reason, 0) + cents
+    own, external = 0, 0
+    for event in physical_events:
+        if event["kind"] == "convert_capital":
+            if event["supplier"] == event["buyer"]:
+                own += int(event["price_cents"])
+            else:
+                external += int(event["price_cents"])
+    if external != reasons.get("capital_purchase", 0):
+        raise AssertionError("capital conversion cash mismatch")
+    consumer = reasons.get("sale", 0)
+    intermediate = reasons.get("intermediate_purchase", 0)
+    savings_in = reasons.get("savings_deposit", 0)
+    savings_out = reasons.get("savings_withdrawal", 0)
+    return {
+        "macro_nominal_consumption_cents": consumer,
+        "macro_external_capital_purchase_cents": external,
+        "macro_own_capital_conversion_quote_cents": own,
+        "macro_nominal_final_use_ex_inventory_cents": consumer + external + own,
+        "macro_intermediate_purchase_cents": intermediate,
+        "macro_market_purchase_cash_cents": consumer + intermediate + external,
+        "macro_gross_cash_transfer_cents": gross,
+        "macro_savings_internal_transfer_cents": savings_in + savings_out,
+        "macro_savings_deposit_less_withdrawal_cents": savings_in - savings_out,
+    }
+
+
+def sector_accounts(book):
+    """Standalone institutional sectors; ownership residuals may be signed."""
+    def value(key):
+        return book.get(key, 0)
+    def row(assets, liabilities, equity):
+        if assets != liabilities + equity:
+            raise AssertionError("sector balance sheet mismatch")
+        return {"assets_cents": assets, "liabilities_cents": liabilities, "equity_cents": equity}
+    h = value("household_cash_cents") + value("household_savings_cents")
+    h += value("household_loan_assets_cents") + value("household_interest_assets_cents")
+    h += value("household_deposit_assets_cents") + value("household_bond_assets_cents")
+    h += value("household_book_equity_cents")
+    f = value("firm_cash_cents") + value("firm_inventory_basis_cents") + value("firm_capital_basis_cents")
+    fd = value("firm_loan_liabilities_cents") + value("firm_interest_liabilities_cents")
+    bank = value("bank_reserves_cents") + value("bank_loan_assets_cents") + value("bank_interest_assets_cents")
+    deposits = value("bank_deposit_liabilities_cents")
+    treasury_debt = value("government_bond_principal_cents") + value("government_coupon_payable_cents")
+    government = value("government_cash_cents")
+    financial_assets = (value("household_loan_assets_cents") + value("household_interest_assets_cents")
+                        + value("household_deposit_assets_cents") + value("household_bond_assets_cents")
+                        + value("bank_loan_assets_cents") + value("bank_interest_assets_cents"))
+    financial_liabilities = fd + deposits + treasury_debt
+    if financial_assets != financial_liabilities:
+        raise AssertionError("consolidated financial claims do not cancel")
+    unowned = value("unowned_firm_equity_cents")
+    consolidated = h + government - treasury_debt + unowned
+    if consolidated != value("national_book_net_worth_cents"):
+        raise AssertionError("consolidated book net worth mismatch")
+    return {
+        "households": row(h, 0, value("household_book_net_worth_cents")),
+        "nonfinancial_firms": row(f, fd, value("firm_total_book_equity_cents")),
+        "commercial_bank": row(bank, deposits, value("bank_book_equity_cents")),
+        "treasury": row(government, treasury_debt, government - treasury_debt),
+        "financial_claims_cents": financial_assets,
+        "unassigned_ownership_residual_cents": unowned,
+        "consolidated_book_net_worth_cents": consolidated,
+        "base_money_cents": value("total_money_cents"),
+        "broad_money_cents": value("total_money_cents") - government - value("bank_reserves_cents") + deposits,
+    }
+
+
+def reference_quantities(scenario, metrics, opening, closing):
+    """Exact commodity stock/flow bridge at fixed scenario reference quotes.
+
+    Reference prices are per storage quantum. Output net of intermediate use
+    equals final consumption + capital conversion + inventory change + loss.
+    This is a synthetic production-volume proxy, not calibrated GDP.
+    """
+    refs = {}
+    catalog = scenario.commodity_catalog
+    nf = scenario.firms_per_sector
+    for k, sector in enumerate(scenario.sectors):
+        cid = catalog["sector_outputs"][k] if catalog is not None else sector.name
+        if catalog is None:
+            op = sum(opening["firm_inventory_units"][k*nf:(k+1)*nf])
+            cl = sum(closing["firm_inventory_units"][k*nf:(k+1)*nf])
+        else:
+            op = metrics["commodity_opening_balances"][cid]
+            cl = metrics["commodity_closing_balances"][cid]
+        produced = metrics["production_by_sector"][sector.name]
+        consumed = metrics["consumption_by_sector"][sector.name]
+        intermediate = metrics.get("intermediate_inputs_used", {}).get(cid, 0)
+        conversion = closing["cumulative_goods_converted"][k] - opening["cumulative_goods_converted"][k]
+        scrap = closing["cumulative_inventory_scrapped"][k] - opening["cumulative_inventory_scrapped"][k]
+        waste = closing["cumulative_input_waste"][k] - opening["cumulative_input_waste"][k]
+        if min(produced, consumed, intermediate, conversion, scrap, waste, op, cl) < 0:
+            raise AssertionError("negative physical flow or stock")
+        if produced - intermediate - consumed - conversion - scrap - waste != cl - op:
+            raise AssertionError("reference quantity bridge mismatch: " + cid)
+        refs[cid] = dict(reference_price_cents=sector.price_cents, production=produced,
+                         intermediate_use=intermediate, consumption=consumed, conversion=conversion,
+                         inventory_change=cl-op, losses=scrap+waste)
+    def priced(key):
+        return sum(row[key]*row["reference_price_cents"] for row in refs.values())
+    gross = priced("production")
+    inputs = priced("intermediate_use")
+    net = gross - inputs
+    return refs, {
+        "macro_reference_gross_output_cents": gross,
+        "macro_reference_intermediate_use_cents": inputs,
+        "macro_reference_net_output_cents": net,
+        "macro_reference_consumption_cents": priced("consumption"),
+        "macro_reference_capital_formation_cents": priced("conversion"),
+        "macro_reference_inventory_change_cents": priced("inventory_change"),
+        "macro_reference_goods_losses_cents": priced("losses"),
+        "macro_reference_net_after_goods_losses_cents": net - priced("losses"),
+    }
+
+
+def observe_macro(scenario, period, execution_quotes):
+    m = period.metrics
+    chronology = m["macro_chronology"]
+    opening, closing = chronology["opening"], chronology["closing"]
+    op, cl = sector_accounts(opening["book"]), sector_accounts(closing["book"])
+    flows = transaction_flows(period.transactions, period.physical_transactions)
+    if (flows["macro_nominal_consumption_cents"] != m["sales_cents"]
+            or flows["macro_external_capital_purchase_cents"] != m["capital_interfirm_purchases_cents"]
+            or flows["macro_external_capital_purchase_cents"] + flows["macro_own_capital_conversion_quote_cents"] != m["capital_investment_goods_value_cents"]
+            or flows["macro_intermediate_purchase_cents"] != m.get("intermediate_purchases_cents", 0)):
+        raise AssertionError("macro flows disagree with engine cash or conversion totals")
+    if flows["macro_gross_cash_transfer_cents"] != sum(v["cents"] for v in period.journal.values()):
+        raise AssertionError("macro transfer volume disagrees with journal")
+    refs, real = reference_quantities(scenario, m, opening, closing)
+    denom = op["broad_money_cents"] + cl["broad_money_cents"]
+    # Purchases only: excludes wages, taxes, asset resale, financial and internal transfers.
+    turnover = 2*flows["macro_market_purchase_cash_cents"]/denom if denom else None
+    nominal_output = sum(int(e["units"])*int(execution_quotes[e["firm"]])
+                         for e in period.physical_transactions if e["kind"] == "manufacture")
+    return {
+        **flows, **real,
+        "macro_nominal_gross_output_quote_cents": nominal_output,
+        "macro_market_turnover_ratio": turnover,
+        "macro_base_money_cents": cl["base_money_cents"],
+        "macro_broad_money_cents": cl["broad_money_cents"],
+        "macro_disposable_income_less_consumption_cents":
+            m["disposable_income_total_cents"] - flows["macro_nominal_consumption_cents"],
+        "macro_accounts": {
+            "schema_version": 1, "opening": op, "closing": cl,
+            "reference_quantities": refs,
+            "turnover_undefined_reason": "zero mean broad money" if not denom else None,
+            "measurement_boundary": "fixed-base model; synthetic reference quotes; no currency issuer account",
+        },
+    }

@@ -93,7 +93,7 @@ def test_opt_in_changes_observation_not_dynamics():
     assert "integrated_macro_version" not in b.scenario.to_dict()
     for _ in range(5):
         p, q = a.step(), b.step()
-        assert {k: v for k, v in p.metrics.items() if k != "macro_chronology"} == q.metrics
+        assert {k: v for k, v in p.metrics.items() if not k.startswith("macro_")} == q.metrics
         for field in FIELDS.values():
             assert getattr(p, field) == getattr(q, field)
     assert a.rng.bit_generator.state == b.rng.bit_generator.state

@@ -53,9 +53,13 @@ def render_network(snapshot,destination):
 def inspect(directory):
     root=Path(directory);record=sdk.inspect_run(root);manifest=record["manifest"]
     c,opening,_=checkpoint_load(root/"opening.npz");_,closing,_=checkpoint_load(root/"checkpoint.npz")
-    if c.demography is None:raise ValueError("demographic run required")
+    macro = c.integrated_macro_version is not None
+    if c.demography is None and not macro:raise ValueError("demographic or integrated macroeconomic run required")
     timeline=[]
-    for filename in ("governance_transactions.jsonl","technology_transactions.jsonl","society_transactions.jsonl","migration_transactions.jsonl","social_transactions.jsonl"):
+    streams = ("governance_transactions.jsonl","technology_transactions.jsonl","society_transactions.jsonl","migration_transactions.jsonl","social_transactions.jsonl")
+    if macro:
+        streams += ("bank_transactions.jsonl", "fiscal_transactions.jsonl", "financial_transactions.jsonl")
+    for filename in streams:
         if filename not in manifest["files"]:continue
         with (root/filename).open(encoding="utf-8") as stream:
             for line in stream:
@@ -64,6 +68,9 @@ def inspect(directory):
                 timeline.append(dict(stream=filename.removesuffix(".jsonl"),event=row))
     timeline.sort(key=lambda x:x["event"]["step"])
     keys=("step","population","demography_children","demography_working_age","demography_older","population_by_region","cohort_skill_mean","cohort_skill_sd","production_units","consumption_units","employment_rate","disposable_income_gini","technology_total_employment_rate","technology_disposable_income_gini","resource_stock","cross_region_trade_cents","social_edges","social_peer_quotes")
+    if macro:
+        keys += ("macro_chronology", "macro_accounts", "macro_market_turnover_ratio")
+        keys += tuple(k for k in record["observations"][0] if k.startswith("macro_") and k.endswith("_cents")) if record["observations"] else ()
     return dict(run_id=manifest["run_id"],runtime=manifest["runtime"],current_runtime_matches=record["current_runtime_matches"],scenario=record["scenario"]["name"],observations=[{k:r[k] for k in keys if k in r} for r in record["observations"]],timeline=timeline,opening_network=network_snapshot(opening) if opening.social is not None else None,closing_network=network_snapshot(closing) if closing.social is not None else None,limitation="Verified artifact integrity and observed aggregates; not empirical validation, consciousness, optimality or causal proof.")
 
 def export(directories,destination,*,figures=True):
@@ -79,6 +86,8 @@ def export(directories,destination,*,figures=True):
         stage=Path(tmp)/"report";stage.mkdir()
         atomic_json(stage/"observatory.json",dict(schema_version=1,runs=reports))
         metrics=["demography_children","demography_working_age","demography_older","production_units","employment_rate","disposable_income_gini","resource_stock","social_peer_quotes","cross_region_trade_cents"]
+        metrics += ["macro_nominal_consumption_cents", "macro_reference_net_output_cents",
+                    "macro_base_money_cents", "macro_broad_money_cents", "macro_market_turnover_ratio"]
         for metric in metrics:
             if all(r["observations"] and all(metric in row for row in r["observations"]) for r in reports):
                 report=viz.from_runs(paths,metric)

@@ -31,6 +31,9 @@ def stocks(state, book):
         "firm_inventory_units": [int(v) for v in state.inventory],
         "firm_capital_units": [int(v) for v in state.firm_capital],
         "environment_stocks": dict(state.environment.stocks) if state.environment is not None else {},
+        "cumulative_goods_converted": [int(v) for v in state.cumulative_capital_goods_converted],
+        "cumulative_inventory_scrapped": [int(v) for v in state.cumulative_inventory_liquidated],
+        "cumulative_input_waste": list(state.logistics.wasted) if state.logistics is not None else [0]*len(state.cumulative_output),
     }
 
 

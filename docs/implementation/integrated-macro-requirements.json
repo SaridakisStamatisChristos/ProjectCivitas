@@ -56,10 +56,17 @@
       "implementation": "Freeze versioned period phase schedule, event provenance, stable identities and deterministic shock timing; expose opening/closing stocks and institutional events.",
       "acceptance": "Hand-calculated multi-period chronology; no future information or double settlement; interrupted/restarted execution exact.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
-          "scope": "Actual core phase instrumentation and hand-calculated chronology tests committed, execution pending."
+          "source": "5bbacec57eaa961aff7fbca237ef23f644fe3088",
+          "run": 47793131116,
+          "job": 146540120894,
+          "tests": 538,
+          "artifact": 16047312566,
+          "provider_digest": "sha256:21dc7606cd7f5d70fcc607a865a1c0c2a5de92eb8bcf9e6f30056c3b3ab70f86",
+          "expires": "2027-03-07T09:45:03Z",
+          "scope": "Fourteen actual phase boundaries; independent event hash reconstruction; hand-worked banking and coupon; dated rate; exact replay; disabled parity; regression/migration/CLI/rendering."
         }
       ],
       "depends_on": [
@@ -71,8 +78,12 @@
       "implementation": "Add macro observation schema and institutional sector balance sheets, nominal/real definitions and turnover measurement; bind real SDK/CLI/observatory data.",
       "acceptance": "Independent tiny transaction table and input-output example; no double counting intermediates, savings or own conversion; undefined ratios explicit.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "Macro measures, stock-flow oracle, SDK/CLI/observatory candidate; exact-source CI pending."
+        }
+      ],
       "depends_on": [
         "M1.3"
       ]

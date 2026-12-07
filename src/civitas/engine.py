@@ -1325,6 +1325,8 @@ class Simulation:
                 audit_claims_period(opening_book,opening_contracts,s,period,c)
         if macro is not None:
             period.metrics["macro_chronology"] = macro.finish()
+            from civitas.macro_observation import observe_macro
+            period.metrics.update(observe_macro(c, period, old_prices))
         return period
 
     def run(self, steps: int | None = None) -> list[Period]:

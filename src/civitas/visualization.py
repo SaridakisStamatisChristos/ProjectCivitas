@@ -15,6 +15,12 @@ from civitas.model import Scenario
 
 # These labels describe simulator quantities, not GDP, CPI or empirical data.
 SCALAR_UNITS = {
+    "macro_market_turnover_ratio": "market cash purchases / mean broad money per model period",
+    "macro_nominal_gross_output_quote_cents": "model cents at execution quotes / period (not realized receipts)",
+    "macro_nominal_final_use_ex_inventory_cents": "model cents of final use excluding inventory change / period",
+    "macro_reference_gross_output_cents": "fixed reference-price model cents / period",
+    "macro_reference_net_output_cents": "fixed reference-price output less intermediate use / period",
+    "macro_reference_net_after_goods_losses_cents": "fixed reference-price output less intermediate use and goods losses / period",
     "cross_region_trade_count": "merchandise transfers / period",
     "cross_region_migrants": "persons moved / period",
     "cross_region_knowledge_exchanges": "cross-region adoptions started / period",
