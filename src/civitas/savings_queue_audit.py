@@ -36,8 +36,16 @@ def audit_queue(book,scenario,closing,period):
     require(len(blocked_sources)==len(pending),"duplicate opening household instruction")
     expected=[{"kind":"savings_queue_begin","transfer_offset":offset}]
     rate=Fraction(str(scenario.household_savings_rate))
+    run=scenario.deposit_run
+    demand=0
+    def cohort(o):
+        return run is not None and o["submitted_step"]==run["step"] and int(o["source"].split(":")[1])%count==run["bank_index"]
     for h in range(len(cash)):
-        n=min(int(max(0,income[h])*rate),max(0,cash[h]-floor))
+        spendable=max(0,cash[h]-floor)
+        n=min(int(max(0,income[h])*rate),spendable)
+        if run is not None and book.step==run["step"] and h%count==run["bank_index"]:
+            shock=spendable*run["share_bps"]//10000
+            demand+=shock;n=max(n,shock)
         if not n or f"household:{h}" in blocked_sources:continue
         ident=f"saving:{book.step}:{h}"
         o={"id":ident,"source":f"household:{h}","destination":f"savings:{h}",
@@ -45,6 +53,8 @@ def audit_queue(book,scenario,closing,period):
         require(ident not in pending,"duplicate new order")
         pending[ident]=o
         expected.append({"kind":"payment_submitted","order":o})
+    submitted=sum(e["order"]["amount"] for e in expected if e["kind"]=="payment_submitted" and cohort(e["order"]))
+    cohort_settled=0
     paid=[];settlements={e["reference"][5:]:e["sequence"] for e in period.monetary_transactions if e["kind"]=="rtgs_payment"}
     for o in sorted(pending.values(),key=lambda o:(o["submitted_step"],o["id"])):
         h=int(o["source"].split(":")[1]);n=o["amount"];ident=o["id"]
@@ -64,6 +74,7 @@ def audit_queue(book,scenario,closing,period):
         paid.append({"source":"household","source_id":h,"destination":"savings","destination_id":h,
                      "cents":n,"reason":"savings_deposit"})
         cash[h]-=n;savings[h]+=n;reserves[a]-=n;reserves[b]+=n
+        if cohort(o):cohort_settled+=n
         del pending[ident]
     require(not settlements,"unmatched settlement event")
     require(expected==events,"independent savings queue decisions differ")
@@ -78,3 +89,10 @@ def audit_queue(book,scenario,closing,period):
             and m["bank_queued_payment_submissions"]==sum(e["kind"]=="payment_submitted" for e in expected)
             and m["bank_queued_payment_settlements"]==len(paid)
             and m["household_savings_deposited_cents"]==sum(tx["cents"] for tx in paid),"queue metrics differ")
+
+    if run is not None:
+        require(m["bank_run_demand_cents"]==demand
+                and m["bank_run_cohort_submitted_cents"]==submitted
+                and m["bank_run_cohort_settled_cents"]==cohort_settled
+                and m["bank_run_cohort_pending_cents"]==sum(o["amount"] for o in pending.values() if cohort(o)),
+                "bank run metrics differ from independent queue replay")

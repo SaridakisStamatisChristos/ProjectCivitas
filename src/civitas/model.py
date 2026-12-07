@@ -100,6 +100,7 @@ class Scenario:
     deposit_cross_bank_savings: bool = False
     deposit_prudential: dict[str, Any] | None = None
     deposit_resolution: dict[str, Any] | None = None
+    deposit_run: dict[str, Any] | None = None
     loan_loss_provision_bps: int = 0
     banking: dict[str, Any] | None = None
     fiscal: dict[str, Any] | None = None
@@ -194,6 +195,8 @@ class Scenario:
             del data["demography"]
         if data["fiscal"] is None:
             del data["fiscal"]
+        if data["deposit_run"] is None:
+            del data["deposit_run"]
         if data["deposit_resolution"] is None:
             del data["deposit_resolution"]
         if data["deposit_prudential"] is None:
@@ -334,6 +337,15 @@ class Scenario:
         if (type(self.deposit_cross_bank_savings) is not bool
                 or self.deposit_cross_bank_savings and (self.deposit_bank_count<2 or self.savings_emergency_food_enabled)):
             raise ValueError("cross-bank savings queue requires multiple banks without immediate emergency withdrawal")
+        if self.deposit_run is not None:
+            from civitas.monetary_ledger import bounded
+            raw=self.deposit_run
+            if (not self.deposit_cross_bank_savings or type(raw) is not dict
+                    or set(raw)!={"step","bank_index","share_bps"}):
+                raise ValueError("deposit run requires cross-bank savings and a dated shock")
+            bounded(raw["step"],"run step")
+            bounded(raw["bank_index"],"run bank",0,self.deposit_bank_count-1)
+            bounded(raw["share_bps"],"run share",1,10000)
         if self.deposit_resolution is not None:
             from civitas.monetary_ledger import bounded
             raw=self.deposit_resolution

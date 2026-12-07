@@ -324,6 +324,18 @@
         },
         {
           "scope": "Actual engine closing deposit haircuts and authorized treasury-funded protection, per-account and bank independent waterfall, household/firm/government book and monetary-journal reconciliation, adverse opening fixture and exact restart tests. Fresh scoped CI pending; actual interbank funding lifecycle and bank-run instruction policy still open."
+        },
+        {
+          "source": "99522ab3203e6edf83d104ea4fccdedf5eea8920",
+          "run": 47814206437,
+          "job": 146612084584,
+          "tests": 601,
+          "artifact": 16058095427,
+          "provider_digest": "sha256:9321645d06fa4a823191d4b3d3f0b25e32c26dc13eb250c4524b5189e6987a12",
+          "scope": "Repaired funding, waterfall, protection and all scoped compatibility gates green."
+        },
+        {
+          "scope": "Dated deposit flight shock into household's separate savings bank, actual persistent queue and independent demand/cohort replay, zero-reserve stress and funded recovery. CI pending."
         }
       ],
       "depends_on": [

@@ -6,7 +6,7 @@ Markets are posted-price, budget constrained, with finite stock and rationing.
 No issuance, mortality or reproduction. v0.2 adds optional physical capital, savings and bilateral credit.
 """
 from __future__ import annotations
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, asdict
 from copy import deepcopy
 import math
 from typing import Any
@@ -969,6 +969,14 @@ class Simulation:
                     else:
                         s.transfer("household", h, "savings", h, amount, "savings_deposit")
                         savings_deposits += amount
+        run_demand=0
+        if c.deposit_run is not None and s.step==c.deposit_run["step"]:
+            for h in active_ids:
+                h=int(h)
+                if h%c.deposit_bank_count!=c.deposit_run["bank_index"]:continue
+                n=max(0,int(s.household_cash[h])-c.household_liquidity_floor_cents)*c.deposit_run["share_bps"]//10000
+                run_demand+=n
+                if n:savings_requests[h]=max(n,savings_requests.get(h,0))
         if c.deposit_cross_bank_savings:
             savings_deposits=s.deposit_bridge.queue_savings(s,savings_requests,c.household_liquidity_floor_cents)
 
@@ -1283,6 +1291,17 @@ class Simulation:
                     metrics["bank_pending_payment_cents"]=sum(o["amount"] for o in pending)
                     metrics["bank_queued_payment_submissions"]=sum(e["kind"]=="payment_submitted" for e in s.bank_events)
                     metrics["bank_queued_payment_settlements"]=sum(e["kind"]=="payment_attempt" and e["status"]=="settled" for e in s.bank_events)
+                    if c.deposit_run is not None:
+                        policy=c.deposit_run
+                        def cohort(o):
+                            return o["submitted_step"]==policy["step"] and int(o["source"].split(":")[1])%c.deposit_bank_count==policy["bank_index"]
+                        metrics["bank_run_demand_cents"]=run_demand
+                        metrics["bank_run_cohort_submitted_cents"]=sum(e["order"]["amount"] for e in s.bank_events
+                            if e["kind"]=="payment_submitted" and cohort(e["order"]))
+                        metrics["bank_run_cohort_settled_cents"]=sum(s.deposit_bridge.network.order(e["id"]).amount for e in s.bank_events
+                            if e["kind"]=="payment_attempt" and e["status"]=="settled"
+                            and cohort(asdict(s.deposit_bridge.network.order(e["id"]))))
+                        metrics["bank_run_cohort_pending_cents"]=sum(o["amount"] for o in pending if cohort(o))
         if org_enabled(c):
             forms=[organization_contracts.get(i,{"form":"investor"})["form"] for i in s.firm_registry.active_ids if i is not None]
             metrics.update(organization_investor_firms=forms.count("investor"),organization_cooperative_firms=forms.count("cooperative"),organization_public_firms=forms.count("public"),organization_worker_surplus_cents=sum(x["cents"] for x in organization_distributions if x["form"]=="cooperative"),firm_public_dividends_cents=sum(x["cents"] for x in organization_distributions if x["form"]=="public"),organization_votes=sum(x["votes"] for x in organization_distributions))
