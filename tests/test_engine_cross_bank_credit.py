@@ -15,7 +15,7 @@ def config():
 
 def test_actual_cross_bank_origination_and_repayment(tmp_path):
     c=replace(config(),labor_participation=0,capital_investment_budget_share=0,
-        credit_repayment_fraction=1,credit_interest_bps=100,
+        credit_repayment_fraction=0,credit_interest_bps=100,
         household_savings_rate=0,firm_salvage_enabled=False)
     sim=Simulation(c);st=sim.state;bridge=st.deposit_bridge
     before=bridge.network.reserve_balances();cash=int(st.firm_cash[0]);base=bridge.money()["base_minor"]
@@ -29,10 +29,11 @@ def test_actual_cross_bank_origination_and_repayment(tmp_path):
     sim.step()
     path=tmp_path/"cross.npz";checkpoint_save(path,c,st,sim.rng.bit_generator.state)
     cfg,restored,rng=checkpoint_load(path);other=Simulation(cfg,state=restored,rng_state=rng)
-    a,b=sim.step(),other.step()
-    assert a.metrics==b.metrics and a.monetary_transactions==b.monetary_transactions
-    assert a.metrics["bank_loan_repayments_cents"]==1000
-    assert a.metrics["interest_paid_cents"]==10
+    for _ in range(4):
+        a,b=sim.step(),other.step()
+        assert a.metrics==b.metrics and a.monetary_transactions==b.monetary_transactions
+    assert a.metrics["bank_loan_repayment_cents"]==1000
+    assert a.metrics["interest_paid_cents"]==40
     assert a.metrics["base_money_cents"]==base
     assert sim.state.deposit_bridge.ledger.position("loan:0")["status"]=="closed"
 
@@ -50,7 +51,7 @@ def test_multiseed_actual_cross_bank_production(seed):
     sim=Simulation(c);base=sim.state.initial_total_money
     rows=[p.metrics for p in sim.run(8)]
     assert sum(r["bank_loan_origination_cents"] for r in rows)>0
-    assert sum(r["bank_loan_repayments_cents"] for r in rows)>0
+    assert sum(r["bank_loan_repayment_cents"] for r in rows)>0
     for m in rows:
         assert m["base_money_cents"]==base
         assert m["money_discrepancy_cents"]==m["loan_discrepancy_cents"]==m["goods_discrepancy_units"]==0
