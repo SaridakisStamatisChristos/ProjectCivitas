@@ -61,6 +61,9 @@ def execute(state, scenario):
         trace.append({**request, 'index':i, 'deposit_before':a, 'reserve_before':r,
                       'wallet_before':w, 'status':'settled' if eligible else 'rejected',
                       'sequence':event.sequence if event is not None else None})
+    if scenario.open_market_policy is not None:
+        from civitas.open_market_period import execute as execute_market
+        trace.extend(execute_market(state,scenario))
     if scenario.central_bank_facility is not None:
         from civitas.central_bank_facility_period import execute as execute_facilities
         trace.extend(execute_facilities(state,scenario))
@@ -79,6 +82,10 @@ def audit_cash(accounts, notes, treasury, period):
     """Independent account-level oracle; bank replay checks local reserve input."""
     previous = -1
     for row in period.metrics['central_bank_operations']:
+        if row["kind"].startswith("omo_"):
+            from civitas.open_market_period import reserve_change,treasury_change
+            accounts["bank"][0]+=reserve_change(row);treasury+=treasury_change(row)
+            continue
         if row["kind"].startswith("cb_facility_"):
             from civitas.central_bank_facility_period import net_issuance
             accounts["bank"][0]+=net_issuance([row])
@@ -116,12 +123,14 @@ def audit_banks(replay, period, contracts):
     """Replay reserve and deposit movement for each independent bank book."""
     all_rows = period.metrics['central_bank_operations']
     trace = [r for r in all_rows if r['kind'] in KINDS]
+    market_rows=[r for r in all_rows if r['kind'].startswith('omo_')]
     facility_rows=[r for r in all_rows if r['kind'].startswith('cb_facility_')]
     policy_rows = [r for r in all_rows if r['kind'] == 'reserve_remuneration']
-    require(all_rows == trace + facility_rows + policy_rows, 'issuer policy chronology differs')
+    require(all_rows == trace + market_rows + facility_rows + policy_rows, 'issuer policy chronology differs')
     expected = [(i, request) for i, request in enumerate(replay.scenario.central_bank_operations or [])
                 if request['step'] == replay.opening_book.step]
     require(len(trace) == len(expected), 'issuer request missing or duplicated')
+    treasury=replay.opening_book.issuer_treasury
     for row,(i,request) in zip(trace,expected,strict=True):
         require(row['index']==i and all(row[k]==v for k,v in request.items()), 'unauthorized issuer request')
         household = request['kind'] in NOTE_KINDS
@@ -134,12 +143,15 @@ def audit_banks(replay, period, contracts):
             n = request['cents'] if request['kind'] in ('currency_issue','treasury_sweep_in') else -request['cents']
             replay.data['reserves']-=n; replay.deposits-=n
             if household:replay.households-=n
+            else:treasury+=n
             if multi:
                 replay.reserve[bank]-=n;replay.local[bank]-=n
                 if replay.accounts is not None:
                     replay.accounts[f"{'household' if household else 'government'}:{h}"]-=n
             require(replay.data['reserves']>=0 and replay.deposits>=0 and replay.households>=0,'negative issuer-converted bank stock')
 
+    from civitas.open_market_period import audit_rows as audit_market_rows
+    audit_market_rows(replay,market_rows,treasury)
     from civitas.central_bank_facility_period import audit_rows
     audit_rows(replay,facility_rows,contracts)
     if replay.scenario.central_bank_facility is not None:
@@ -151,6 +163,10 @@ def audit_banks(replay, period, contracts):
 
 def audit_postings(event,row,book):
     """Exact signed journal legs from authorized request, not producer posting builder."""
+    if row['kind'].startswith('omo_'):
+        from civitas.open_market_period import audit_postings as audit_market_postings
+        audit_market_postings(event,row,book.step)
+        return
     if row['kind'].startswith('cb_facility_'):
         from civitas.central_bank_facility_period import audit_postings as audit_facility_postings
         audit_facility_postings(event,row,book.step)
@@ -187,6 +203,8 @@ def audit_history(state,scenario):
     audit_policy_history(b,scenario,state.step)
     from civitas.central_bank_facility_period import audit_history as audit_facility_history
     audit_facility_history(b,scenario,state.step)
+    from civitas.open_market_period import audit_history as audit_market_history
+    audit_market_history(b,scenario,state.step)
     for event in b.event_slice(0):
         kind=event['kind']
         special=any(p['account'].startswith(('i|notes:','i|treasury:issuer|')) for p in event['postings']) or any(
@@ -196,6 +214,8 @@ def audit_history(state,scenario):
             require(genesis==1 and event['step']==0 and event['reference']=='central_bank_genesis' and not event['postings']
                     and not event['closed'] and len(event['opened'])==1 and event['opened'][0]['id']=='treasury:issuer',
                     'invalid issuer genesis history')
+        elif kind in ('omo_issue','omo_buy','omo_sell','omo_redeem'):
+            pass  # independent market history verified above
         elif kind in ('cb_facility_advance','cb_facility_service','cb_facility_resolution'):
             pass  # facility authorization/history verified separately
         elif kind == 'reserve_remuneration':

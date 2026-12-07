@@ -60,15 +60,17 @@ def sector_accounts(book):
     f = value("firm_cash_cents") + value("firm_inventory_basis_cents") + value("firm_capital_basis_cents")
     fd = value("firm_loan_liabilities_cents") + value("firm_interest_liabilities_cents")
     bank = value("bank_reserves_cents") + value("bank_loan_assets_cents") + value("bank_interest_assets_cents") - value("bank_loan_loss_allowance_cents")
+    bank += value("market_bank_bill_assets_cents")
     deposits = value("bank_deposit_liabilities_cents")
     facility_debt = value("central_bank_facility_liabilities_cents")
-    treasury_debt = value("government_bond_principal_cents") + value("government_coupon_payable_cents")
+    treasury_debt = value("government_bond_principal_cents") + value("government_coupon_payable_cents") + value("market_treasury_bill_debt_cents")
     government = value("government_cash_cents") + value("issuer_treasury_deposit_cents")
     financial_assets = (value("household_loan_assets_cents") + value("household_interest_assets_cents")
                         + value("household_deposit_assets_cents") + value("household_bond_assets_cents")
                         + value("bank_loan_assets_cents") + value("bank_interest_assets_cents"))
     if book.get("deposit_mode"):
         financial_assets += value("firm_deposit_assets_cents")+value("treasury_deposit_assets_cents")
+    financial_assets += value("market_bank_bill_assets_cents") + value("market_issuer_bill_assets_cents")
     financial_liabilities = fd + deposits + treasury_debt
     if financial_assets != financial_liabilities:
         raise AssertionError("consolidated financial claims do not cancel")
@@ -151,7 +153,7 @@ def observe_macro(scenario, period, execution_quotes):
                     or issuer["currency_liabilities_minor"]!=snapshot["book"]["household_currency_cents"]
                     or issuer["treasury_deposits_minor"]!=snapshot["book"]["issuer_treasury_deposit_cents"]):
                 raise AssertionError("central bank reserve projection differs")
-            if issuer["assets_minor"]!=snapshot["book"].get("central_bank_facility_liabilities_cents",0):
+            if issuer["assets_minor"]!=snapshot["book"].get("central_bank_facility_liabilities_cents",0)+snapshot["book"].get("market_issuer_bill_assets_cents",0):
                 raise AssertionError("issuer facility asset/liability bridge differs")
             sector["central_bank"]=issuer
             # Existing national measure is the non-issuer book wealth. The

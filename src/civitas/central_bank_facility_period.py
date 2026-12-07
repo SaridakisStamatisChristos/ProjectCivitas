@@ -159,7 +159,7 @@ def audit_rows(replay,rows,contracts):
                 net=x[2]-replay.allowances.get(x[5],0),maturity=x[3]+x[7]) for x in contracts}
     if multi:
         from civitas.funding_audit import net_value
-        equities={b:reserves[b]-replay.local[b]-replay.facility_debt(b)+net_value(replay.funding,b)+sum(x[2]+x[9]-replay.allowances.get(x[5],0)
+        equities={b:reserves[b]-replay.local[b]-replay.facility_debt(b)+replay.bill_assets(b)+net_value(replay.funding,b)+sum(x[2]+x[9]-replay.allowances.get(x[5],0)
                    for x in contracts if replay.lender_for(x[1])==b) for b in reserves}
     else:equities={'bank':replay.equity(contracts)}
     expected=oracle(raw,replay.opening_book.step,replay.facilities,reserves,equities,collateral)

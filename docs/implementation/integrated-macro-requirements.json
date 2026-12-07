@@ -584,6 +584,12 @@
       "evidence": [
         {
           "scope": "Increment A: actual opening-book bank-specific reserve demand, funding floor/spreads and new lending quotes; loan loss and inverse bank-count markup assumptions explicit; original fixed-rate claims preserved. Independent Fraction opening-book oracle verifies metrics and origination events. Native 4 pricing tests passed in 1.73 s; combined targeted 45 passed in 25.50 s. Five exact source/test blobs byte-matched tree 67d61a6347d125ab23a70eded0172be2d23843bf. Fresh scoped CI pending. Open-market eligible asset trades, price/quantity constraints and combined stress remain open."
+        },
+        {
+          "scope": "Increment A exact source 10d6f6dc47d46632207d55b122a6c3dc03af3569: scoped CI run 47865367087 job 146790121380 completed success, 647 tests in 250.78s; all scoped steps passed. Artifact 16079483457 independently matched ZIP SHA256 ce805579e0587e714216670f372d0c4f56fc7013fbdb212abdad718d3f022731; embedded source SHA confirmed."
+        },
+        {
+          "scope": "Increment B native actual funded Treasury zero-coupon security issue, partial outright purchase/sale, constrained dated price and quantity, funded maturity/arrears, independent market period and history replay; integrated reserve scarcity, bank resolution, interbank funding and issuer facilities. Three final exact-source native batches 13/13 (13.30s), 26/26 (23.84s), 15/15 (1.48s), 54 total. Twelve changed source/test blobs match tested hashes in tree d1f5e3574b0131b1d527da95a117c3c5a0e9427a. Scoped CI pending. Face-value accounting and zero capital risk weight are synthetic assumptions, not general fair-value or sovereign risk modeling; dated instructions, not auction; separate from legacy fiscal bond regime. No gate advancement until exact B CI."
         }
       ],
       "depends_on": [

@@ -4,7 +4,7 @@ Existing monetary arrays are checked projections, not extra currency.
 from dataclasses import dataclass, replace, asdict
 from civitas.banking import BankConfig
 from civitas.deposit_settlement import CreditPolicy, SingleBankSettlement
-from civitas.monetary_ledger import bounded, MonetaryLedger
+from civitas.monetary_ledger import bounded, MonetaryLedger, claim
 from civitas.numeric import integer, I64_MAX
 
 CURRENCY = "CIV"
@@ -44,9 +44,19 @@ class EngineDepositBridge:
 
     def issuer_net_issuance(self):
         if not self.central_bank_enabled: return 0
-        return sum(d[1] for event in self.ledger.events if event.kind in
-                   ("reserve_remuneration","cb_facility_advance","cb_facility_service","cb_facility_resolution")
-                   for d in event.money_delta if d[0] == CURRENCY)
+        from civitas.open_market import KINDS
+        return sum(sum(d[1] for d in event.money_delta if d[0]==CURRENCY)+
+                   (sum(p.delta for p in event.postings if p.account==claim("treasury:issuer","asset")) if event.kind in KINDS else 0)
+                   for event in self.ledger.events if event.kind in
+                   ("reserve_remuneration","cb_facility_advance","cb_facility_service","cb_facility_resolution")+KINDS)
+
+    def market_book(self):
+        if not self.central_bank_enabled:return {}
+        from civitas.open_market_period import book
+        return book(self)
+
+    def bill_assets(self,bank):
+        return sum(r["face"] for r in self.market_book().values() if r["holder"]==bank)
 
     def facility_book(self):
         if not self.central_bank_enabled:return {}
@@ -98,7 +108,8 @@ class EngineDepositBridge:
             provisions=sum(r["allowance_minor"] for r in loans)
             book=self.ledger.sector_book(bank,CURRENCY)
             inter=net_book(funding["contracts"],bank) if funding is not None else {}
-            assets=reserves+principal+interest-provisions+inter.get("interbank_assets",0)+inter.get("interbank_interest_assets",0)
+            bills=self.bill_assets(bank)
+            assets=reserves+principal+interest-provisions+bills+inter.get("interbank_assets",0)+inter.get("interbank_interest_assets",0)
             issuer_debt=self.facility_debt(bank)
             liabilities=deposits+inter.get("interbank_liabilities",0)+inter.get("interbank_interest_liabilities",0)+issuer_debt
             if book!={"assets_minor":assets,"liabilities_minor":liabilities,"equity_minor":assets-liabilities}:
@@ -106,7 +117,8 @@ class EngineDepositBridge:
             result[bank]={"reserves":reserves,"deposits":deposits,"principal":principal,
                           "interest":interest,"allowance":provisions,"equity":book["equity_minor"],
                           "owners":list(self.bank_owners[bank]),**inter,
-                          **({"central_bank_debt":issuer_debt} if issuer_debt else {})}
+                          **({"central_bank_debt":issuer_debt} if issuer_debt else {}),
+                          **({"treasury_bill_assets":bills} if bills else {})}
         return result
 
     def risk_observations(self,state,step):
@@ -458,9 +470,9 @@ class EngineDepositBridge:
                 if order.source in pending_households:raise ValueError("duplicate pending household instruction")
                 pending_households.add(order.source)
         allowed={"deposit","reserve","loan"}
-        wallets=[];facility_count=0
+        wallets=[];facility_count=0;bill_count=0
         if self.central_bank_enabled:
-            allowed.update(("treasury_deposit","currency"))
+            allowed.update(("treasury_deposit","currency","bond"))
             wallets=[r for r in positions if r["kind"]=="currency"]
             permitted={f"notes:{h}":f"h:{h}" for h in range(len(state.household_cash))}
             if any(permitted.get(r["id"])!=r["creditor"] or r["debtor"]!="issuer" or r["status"]!="open" for r in wallets):
@@ -472,10 +484,12 @@ class EngineDepositBridge:
                 raise ValueError("issuer treasury registry mismatch")
             from civitas.central_bank_facility_period import validate_registry
             facility_count=validate_registry(self)
+            from civitas.open_market_period import validate_registry as market_registry
+            bill_count=market_registry(self)
             self.central_bank().statement()
         if (sum(r["principal_minor"] for r in reserves)!=state.bank.reserves
                 or any(r["kind"] not in allowed or r["currency"]!=CURRENCY for r in positions)
-                or len(positions)!=len(expected_deposits)+len(reserves)+state.next_loan_id+funding_count+int(self.central_bank_enabled)+len(wallets)+facility_count):
+                or len(positions)!=len(expected_deposits)+len(reserves)+state.next_loan_id+funding_count+int(self.central_bank_enabled)+len(wallets)+facility_count+bill_count):
             raise ValueError("unexpected monetary instrument or reserve registry")
         for kind,n in (("household",len(state.household_cash)),("savings",len(state.household_savings)),
                        ("firm",len(state.firm_cash)),("government",1)):

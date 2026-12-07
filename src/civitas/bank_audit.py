@@ -123,6 +123,10 @@ class DepositReplay:
         self.scenario=scenario
         self.opening_book=book
         self.facilities=deepcopy(book.issuer_facilities or {})
+        self.bills=deepcopy(book.market_bills or {})
+
+    def bill_assets(self,bank=None):
+        return sum(r["face"] for r in self.bills.values() if r["holder"]!="issuer" and (bank is None or r["holder"]==bank))
 
     def facility_debt(self,bank=None):
         return sum(r["principal"]+r["interest"] for r in self.facilities.values() if bank is None or r["bank"]==bank)
@@ -141,7 +145,7 @@ class DepositReplay:
 
     def principal(self,contracts):return sum(x[2] for x in contracts if x[0]==-1)
     def interest(self,contracts):return sum(x[9] for x in contracts if x[0]==-1)
-    def equity(self,contracts):return self.data["reserves"]+self.principal(contracts)+self.interest(contracts)-self.deposits-sum(self.allowances.values())-self.facility_debt()
+    def equity(self,contracts):return self.data["reserves"]+self.principal(contracts)+self.interest(contracts)-self.deposits-sum(self.allowances.values())-self.facility_debt()+self.bill_assets()
 
     def raw_cross_savings(self):return False
 
@@ -207,6 +211,7 @@ class DepositReplay:
             from civitas.central_bank_period import audit_banks
             audit_banks(self,period,contracts)
             require(self.facilities==closing.deposit_bridge.facility_book(),"issuer facility book differs from replay")
+            require(self.bills==closing.deposit_bridge.market_book(),"market security book differs from replay")
         require(self.data==closing.bank.to_dict(),"deposit bank reserve/owner state changed")
         eq=self.equity(contracts);principal=self.principal(contracts);interest=self.interest(contracts)
         dep=self.deposits;c=self.raw
@@ -322,7 +327,7 @@ class MultiDepositReplay(DepositReplay):
         loans=[x for x in contracts if self.lender_for(x[1])==bank]
         principal=sum(x[2] for x in loans)
         from civitas.funding_audit import net_value,net_book
-        equity=self.reserve[bank]+principal+sum(x[9] for x in loans)-self.local[bank]-sum(self.allowances.get(x[5],0) for x in loans)+net_value(self.funding,bank)-self.facility_debt(bank)
+        equity=self.reserve[bank]+principal+sum(x[9] for x in loans)-self.local[bank]-sum(self.allowances.get(x[5],0) for x in loans)+net_value(self.funding,bank)-self.facility_debt(bank)+self.bill_assets(bank)
         inter=net_book(self.funding,bank)["interbank_assets"]
         if self.scenario.deposit_prudential is not None or self.funding is not None or self.scenario.deposit_cross_bank_credit:
             cap=self._risk_capacity(loans,firm,equity,self.reserve[bank],self.local[bank],inter)
@@ -361,10 +366,11 @@ class MultiDepositReplay(DepositReplay):
             loss=sum(self.allowances.get(x[5],0) for x in loans)
             expected[b]={"reserves":self.reserve[b],"deposits":self.local[b],
                          "principal":principal,"interest":interest,"allowance":loss,
-                         "equity":self.reserve[b]+principal+interest-loss-self.local[b]+net_value(self.funding,b)-self.facility_debt(b),
+                         "equity":self.reserve[b]+principal+interest-loss-self.local[b]+net_value(self.funding,b)-self.facility_debt(b)+self.bill_assets(b),
                          "owners":row["owners"],
                          **(net_book(self.funding,b) if self.funding is not None else {}),
-                         **({"central_bank_debt":self.facility_debt(b)} if self.facility_debt(b) else {})}
+                         **({"central_bank_debt":self.facility_debt(b)} if self.facility_debt(b) else {}),
+                         **({"treasury_bill_assets":self.bill_assets(b)} if self.bill_assets(b) else {})}
         require(expected==closing.deposit_bridge.bank_books(),"individual bank books differ from independent replay")
         require(expected==period.metrics.get("commercial_bank_books"),"individual bank observation differs")
         require(sum(r["reserves"] for r in expected.values())==self.data["reserves"],"reserve stock changed")
