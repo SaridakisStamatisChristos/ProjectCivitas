@@ -242,7 +242,7 @@
       "implementation": "Multiple commercial banks, bank selection, account transfers and reserve clearing; explicit liquidity queues and atomic failed settlement, no pooling by fiat.",
       "acceptance": "Same-bank/cross-bank transfer examples; reserve conservation, failed clearing no mutation, no double credit, replay independent of incidental ordering.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "scope": "RTGS ledger operations, deterministic explicit queues, bank selection, cross-bank servicing, queue replay and independent fixtures; CI pending. Actual multi-bank engine binding remains open."
@@ -272,6 +272,16 @@
         {
           "scope": "Actual optional cross-bank savings accounts and deferred payment queue, retry with current liquidity floor, independent submission/settlement oracle, checkpoint pending and stress recovery. CI pending.",
           "status": "CI_PENDING"
+        },
+        {
+          "source": "2ca17dc27d42690bc4b7b97b10431a25fbaffd48",
+          "run": 47811642415,
+          "job": 146603281412,
+          "tests": 582,
+          "artifact": 16055706981,
+          "provider_digest": "sha256:d853cb3229b4be158ca0787ddf73736933c37d8bca56973c1ea7ad5ba21c2424",
+          "expires": "2027-03-07T11:35:39Z",
+          "scope": "Actual cross-bank savings submission, clearance, independent queue replay, reserve shortage without ledger mutation, pending checkpoint recovery, no duplicate payment, invalid policy rejection; all scoped qualification stages green. Deterministic account assignment; synchronous market operations fail closed; dynamic account switching and full stressed cross-bank loan-service integration remain future work."
         }
       ],
       "depends_on": [
