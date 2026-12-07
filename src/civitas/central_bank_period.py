@@ -69,7 +69,8 @@ def execute(state, scenario):
         trace.extend(execute_facilities(state,scenario))
     if scenario.central_bank_rate_bps is not None:
         from civitas.central_bank_policy import remunerate
-        trace.extend(remunerate(state, scenario.central_bank_rate_bps))
+        from civitas.monetary_rule import effective_rate
+        trace.extend(remunerate(state, effective_rate(scenario,state.step,bridge.policy_history)))
     return trace
 
 

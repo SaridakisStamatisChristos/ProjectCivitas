@@ -70,7 +70,8 @@ def audit_cash_row(accounts, row):
 
 
 def audit_bank_rows(replay, rows):
-    rate = replay.scenario.central_bank_rate_bps
+    from civitas.monetary_rule import effective_rate
+    rate = effective_rate(replay.scenario,replay.opening_book.step,replay.opening_book.policy_history,audit=True)
     multi = hasattr(replay, 'reserve')
     banks = sorted(replay.reserve) if multi else ['bank']
     require([r['bank'] for r in rows] == (banks if rate is not None else []),
@@ -113,22 +114,25 @@ def audit_policy_history(bridge, scenario, closing_step):
     reserves = dict.fromkeys(banks,0)
     accounts = {claim(reserve_id(b),'asset'):b for b in banks}
     paid = set(); active_step = 0
-    def finish():
-        if rate is not None:
-            require(all(b in paid or reserves[b]*rate//10000 == 0 for b in banks),
+    def at(t):
+        return rate if scenario.central_bank_rule is None else bridge.policy_history[t]["decision"]["rate_bps"]
+    def finish(t):
+        if t<closing_step:
+            require(all(b in paid or reserves[b]*at(t)//10000 == 0 for b in banks),
                     'missing positive reserve remuneration in checkpoint')
     for event in bridge.event_slice(0):
         step=event['step']
         require(step <= closing_step, 'future issuer history')
         if active_step < step:
-            finish(); paid.clear()
-            if step-active_step>1: finish()
+            finish(active_step); paid.clear()
+            if step-active_step>1:
+                for t in (range(active_step+1,step) if scenario.central_bank_rule is not None else [active_step+1]):finish(t)
             active_step=step
         if event['kind'] == KIND:
             b=event['reference']
             require(rate is not None and b in reserves and b not in paid and step < closing_step,
                     'unauthorized or duplicate reserve remuneration')
-            n=reserves[b]*rate//10000
+            n=reserves[b]*at(step)//10000
             audit_postings(event,dict(bank=b,cents=n),step)
             paid.add(b)
         else:
@@ -137,5 +141,6 @@ def audit_policy_history(bridge, scenario, closing_step):
             if p['account'] in accounts:
                 reserves[accounts[p['account']]] += p['delta']
     if active_step < closing_step:
-        finish(); paid.clear()
-        if closing_step-active_step>1: finish()
+        finish(active_step); paid.clear()
+        if closing_step-active_step>1:
+            for t in (range(active_step+1,closing_step) if scenario.central_bank_rule is not None else [active_step+1]):finish(t)

@@ -101,6 +101,7 @@ class Scenario:
     central_bank_facility: dict[str, Any] | None = None
     central_bank_operations: list[dict[str, Any]] | None = None
     market_rate_policy: dict[str, Any] | None = None
+    central_bank_rule: dict[str, Any] | None = None
     open_market_policy: dict[str, Any] | None = None
     deposit_bank_count: int = 1
     deposit_cross_bank_savings: bool = False
@@ -205,6 +206,8 @@ class Scenario:
             del data["fiscal"]
         if data["open_market_policy"] is None:
             del data["open_market_policy"]
+        if data["central_bank_rule"] is None:
+            del data["central_bank_rule"]
         if data["market_rate_policy"] is None:
             del data["market_rate_policy"]
         if data["central_bank_operations"] is None:
@@ -406,6 +409,9 @@ class Scenario:
             validate(self)
         if self.market_rate_policy is not None:
             from civitas.market_rates import validate
+            validate(self)
+        if self.central_bank_rule is not None:
+            from civitas.monetary_rule import validate
             validate(self)
         if self.central_bank_operations is not None:
             from civitas.central_bank_period import validate_schedule

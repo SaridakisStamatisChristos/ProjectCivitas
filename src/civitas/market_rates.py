@@ -28,7 +28,8 @@ def validate(scenario):
 
 def quote_rows(state,scenario):
     p=scenario.market_rate_policy;b=state.deposit_bridge
-    floor=max(scenario.central_bank_rate_bps,scenario.credit_rate_at(state.step),
+    from civitas.monetary_rule import effective_rate
+    floor=max(effective_rate(scenario,state.step,b.policy_history),scenario.credit_rate_at(state.step),
               *[x['rate_bps'] for x in (scenario.central_bank_facility,scenario.deposit_funding) if x is not None])
     rows={};positions=b.ledger.positions();banks=sorted(b.network.banks) if b.network is not None else ['bank']
     for bank in banks:
@@ -53,7 +54,8 @@ def audit_rows(book,scenario):
     from math import ceil,floor
     p=scenario.market_rate_policy
     base=scenario.credit_rate_shock_bps if scenario.credit_rate_shock_step is not None and book.step>=scenario.credit_rate_shock_step else scenario.credit_interest_bps
-    rates=[base,scenario.central_bank_rate_bps]
+    from civitas.monetary_rule import effective_rate
+    rates=[base,effective_rate(scenario,book.step,book.policy_history,audit=True)]
     for policy in (scenario.deposit_funding,scenario.central_bank_facility):
         if policy is not None:rates.append(policy['rate_bps'])
     cost=max(rates)

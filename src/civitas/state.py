@@ -247,6 +247,8 @@ class State:
                 if self.deposit_bridge.central_bank_enabled!=scenario.central_bank_enabled:
                     raise ValueError("central bank mode differs from scenario")
                 if scenario.central_bank_enabled:
+                    from civitas.monetary_rule import validate_history
+                    validate_history(self,scenario)
                     from civitas.central_bank_period import audit_history
                     audit_history(self,scenario)
                 if (self.deposit_bridge.funding_state is not None)!=(scenario.deposit_funding is not None):

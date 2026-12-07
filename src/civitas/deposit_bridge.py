@@ -21,6 +21,7 @@ class EngineDepositBridge:
     funding_state: dict | None = None
     cross_bank_credit: bool = False
     central_bank_enabled: bool = False
+    policy_history: list | None = None
 
     def central_bank(self):
         if not self.central_bank_enabled:
@@ -204,6 +205,7 @@ class EngineDepositBridge:
         for i,cost in zip(owners,costs,strict=True):
             s.subscribe_capital(f"household:{i}",cost,step=0,reference="opening_capital")
         result = cls(s,ids,owners,central_bank_enabled=scenario.central_bank_enabled)
+        if scenario.central_bank_rule is not None:result.policy_history=[]
         result.open_central_bank()
         if result.money()["base_minor"] != state.initial_total_money:
             raise AssertionError("opening deposit endowment differs")
@@ -252,6 +254,7 @@ class EngineDepositBridge:
         from civitas.engine_funding import initial_state
         result=cls(network.banks[banks[0]],ids,owners,network,local,scenario.deposit_cross_bank_savings,
                    initial_state() if scenario.deposit_funding is not None else None,scenario.deposit_cross_bank_credit,scenario.central_bank_enabled)
+        if scenario.central_bank_rule is not None:result.policy_history=[]
         result.open_central_bank()
         network.audit()
         if result.money()["base_minor"]!=state.initial_total_money:raise ValueError("opening reserve endowment mismatch")
@@ -582,15 +585,17 @@ class EngineDepositBridge:
                                               previous_minor=before,target_minor=target))
 
     def to_dict(self):
+        from copy import deepcopy
         if self.network is not None:
             row={"schema_version":2,"firm_ids":list(self.firm_ids),"owners":list(self.owners),
                  "network":self.network.to_dict(),"bank_owners":{b:list(hs) for b,hs in sorted(self.bank_owners.items())}}
             if self.funding_state is not None:
                 from copy import deepcopy
                 row.update(schema_version=3,funding_state=deepcopy(self.funding_state))
+            if self.policy_history is not None:row["policy_history"]=deepcopy(self.policy_history)
             return row
         return {"schema_version":1,"firm_ids":list(self.firm_ids),"owners":list(self.owners),
-                "ledger":self.ledger.to_dict()}
+                "ledger":self.ledger.to_dict(),**({"policy_history":deepcopy(self.policy_history)} if self.policy_history is not None else {})}
 
     @classmethod
     def from_dict(cls,raw,scenario):
@@ -599,6 +604,7 @@ class EngineDepositBridge:
             keys={"schema_version","firm_ids","owners","network","bank_owners"}
             version=3 if scenario.deposit_funding is not None else 2
             if version==3:keys.add("funding_state")
+            if scenario.central_bank_rule is not None:keys.add("policy_history")
             if type(raw) is not dict or set(raw)!=keys or type(raw["schema_version"]) is not int or raw["schema_version"]!=version:
                 raise ValueError("invalid multibank bridge checkpoint")
             for values in (raw["firm_ids"],raw["owners"],*raw["bank_owners"].values()):
@@ -610,8 +616,8 @@ class EngineDepositBridge:
             if net.currency!=CURRENCY or set(net.banks)!={f"bank:{i}" for i in range(scenario.deposit_bank_count)} or any(p!=policy for p in net.policies.values()):
                 raise ValueError("multibank checkpoint scenario mismatch")
             return cls(net.banks["bank:0"],tuple(raw["firm_ids"]),tuple(raw["owners"]),net,
-                       {b:tuple(hs) for b,hs in raw["bank_owners"].items()},scenario.deposit_cross_bank_savings,raw.get("funding_state"),scenario.deposit_cross_bank_credit,scenario.central_bank_enabled)
-        if type(raw) is not dict or set(raw)!={"schema_version","firm_ids","owners","ledger"} or type(raw["schema_version"]) is not int or raw["schema_version"]!=1:
+                       {b:tuple(hs) for b,hs in raw["bank_owners"].items()},scenario.deposit_cross_bank_savings,raw.get("funding_state"),scenario.deposit_cross_bank_credit,scenario.central_bank_enabled,raw.get("policy_history"))
+        if type(raw) is not dict or set(raw)!=({"schema_version","firm_ids","owners","ledger"}|({"policy_history"} if scenario.central_bank_rule is not None else set())) or type(raw["schema_version"]) is not int or raw["schema_version"]!=1:
             raise ValueError("invalid deposit bridge checkpoint")
         ids,owners=raw["firm_ids"],raw["owners"]
         for values in (ids,owners):
@@ -620,7 +626,7 @@ class EngineDepositBridge:
         ledger=MonetaryLedger.from_dict(raw["ledger"])
         cfg=BankConfig.from_dict(scenario.banking)
         policy=CreditPolicy.from_scenario(scenario,cfg)
-        return cls(SingleBankSettlement(ledger,"bank",CURRENCY,policy),tuple(ids),tuple(owners),central_bank_enabled=scenario.central_bank_enabled)
+        return cls(SingleBankSettlement(ledger,"bank",CURRENCY,policy),tuple(ids),tuple(owners),central_bank_enabled=scenario.central_bank_enabled,policy_history=raw.get("policy_history"))
 
     def event_slice(self,start):
         return [asdict(event) for event in self.ledger.events[start:]]

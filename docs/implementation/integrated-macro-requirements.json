@@ -580,7 +580,7 @@
       "implementation": "Open-market operations in eligible instruments, bank reserve demand, funding spread and endogenous new lending rates with transparent risk/competition assumptions.",
       "acceptance": "Matched asset/reserve transfers, price/quantity constraints, existing fixed-rate debt not silently repriced; stress liquidity.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "scope": "Increment A: actual opening-book bank-specific reserve demand, funding floor/spreads and new lending quotes; loan loss and inverse bank-count markup assumptions explicit; original fixed-rate claims preserved. Independent Fraction opening-book oracle verifies metrics and origination events. Native 4 pricing tests passed in 1.73 s; combined targeted 45 passed in 25.50 s. Five exact source/test blobs byte-matched tree 67d61a6347d125ab23a70eded0172be2d23843bf. Fresh scoped CI pending. Open-market eligible asset trades, price/quantity constraints and combined stress remain open."
@@ -590,6 +590,15 @@
         },
         {
           "scope": "Increment B native actual funded Treasury zero-coupon security issue, partial outright purchase/sale, constrained dated price and quantity, funded maturity/arrears, independent market period and history replay; integrated reserve scarcity, bank resolution, interbank funding and issuer facilities. Three final exact-source native batches 13/13 (13.30s), 26/26 (23.84s), 15/15 (1.48s), 54 total. Twelve changed source/test blobs match tested hashes in tree d1f5e3574b0131b1d527da95a117c3c5a0e9427a. Scoped CI pending. Face-value accounting and zero capital risk weight are synthetic assumptions, not general fair-value or sovereign risk modeling; dated instructions, not auction; separate from legacy fiscal bond regime. No gate advancement until exact B CI."
+        },
+        {
+          "source": "b20a107361d94d17f164028b5aeb3551c3259562",
+          "run": 47868632035,
+          "job": 146801679193,
+          "tests": 656,
+          "artifact": 16082093853,
+          "provider_digest": "sha256:796820a9b1b3681faa02332e42b6bd826709f1132b6628dd81ffcaf447509ada",
+          "scope": "All scoped stages passed, 160.86s regression; archive SHA256 independently matched; original M3.3 gate verified."
         }
       ],
       "depends_on": [
@@ -601,8 +610,12 @@
       "implementation": "Policy rule options (fixed, scheduled shocks, inflation/output-gap feedback with lags), explicit period units, limits and expectations. Endogenous response through decisions, not direct forcing of GDP or CPI.",
       "acceptance": "Prior-information-only tests, rate shocks with held controls, no guarantee of expected aggregate effect; document instrument/regime assumptions.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "Fixed/scheduled/lagged bounded feedback policy with checkpointed prior posted-quote and reference-output observations, adaptive expectation, exact remuneration and new-loan quote integration; 22 targeted tests passed in 21.93s, additional 21 market/facility regression passed in 26.79s. Remote campaign qualification pending."
+        }
+      ],
       "depends_on": [
         "M3.3"
       ]
@@ -612,8 +625,14 @@
       "implementation": "Monetary transmission experiments: tightening, easing, reserve shock, liquidity crisis, no-policy comparator.",
       "acceptance": "Actual rates, lending, money, inflation proxy, investment and output responses; accounting exact; held-out seeds and report ambiguous/contrary outcomes.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "18 matched cells across seeds 7,13,29 (13,29 held out), 6 periods each, exact monetary and environmental accounting in all 108 periods. Pre-shock equality, actual policy rates/quotes, loans, money, inflation proxy, investment, output and queue observations. Finite interbank funding selected on development seed before holdout. Unfunded severe liquidity stress fails RTGS reserve feasibility during procurement; retained negative result, not a valid collapse. Full M3 scoped CI pending.",
+          "artifact": "docs/implementation/integrated-macro-m35-results.json.gz",
+          "sha256": "f3953b00f6b12ce980360c085c4cc2616dbf6d3724e93d0ca8c832ccf56a3fc3"
+        }
+      ],
       "depends_on": [
         "M3.4"
       ]

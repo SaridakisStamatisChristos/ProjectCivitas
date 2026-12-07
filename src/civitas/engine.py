@@ -375,6 +375,10 @@ class Simulation:
             if c.creditor_priority_rule == 'seniority_pro_rata_v1':
                 from civitas.firm_claims_audit import capture_contracts
                 opening_contracts = capture_contracts(s)
+        policy_decision=None
+        if c.central_bank_rule is not None:
+            from civitas.monetary_rule import decision
+            policy_decision=decision(c,s.step,s.deposit_bridge.policy_history)
         market_quotes=None
         if c.market_rate_policy is not None:
             from civitas.market_rates import quote_rows
@@ -1092,6 +1096,9 @@ class Simulation:
             from civitas.central_bank_period import execute
             central_bank_operations=execute(s,c)
             macro_mark("central_bank_settlement")
+        if policy_decision is not None:
+            from civitas.monetary_rule import record
+            record(s,c,policy_decision,production,procurement.used)
         s.step = checked_i64(s.step + 1, nonnegative=True, label="step")
         if s.firm_registry is not None:
             s.firm_registry.validate(s,c)
@@ -1286,6 +1293,8 @@ class Simulation:
             metrics.update({"bank_loan_origination_cents":exact_sum(credit_flows.firm_principal_advanced),
                             "bank_loan_repayment_cents":exact_sum(credit_flows.firm_principal_repaid),
                             "bank_interest_paid_cents":sum(credit_flows.interest_paid_firm)})
+        if policy_decision is not None:
+            metrics["monetary_policy_decision"]=policy_decision
         if market_quotes is not None:
             metrics["market_lending_quotes"]=market_quotes
         if central_bank_operations is not None:
@@ -1417,6 +1426,11 @@ class Simulation:
             period.metrics["macro_chronology"] = macro.finish()
             from civitas.macro_observation import observe_macro
             period.metrics.update(observe_macro(c, period, old_prices))
+            if policy_decision is not None:
+                from civitas.monetary_rule import audit_decision
+                if (audit_decision(c,opening_book.step,opening_book.policy_history)!=policy_decision
+                        or s.deposit_bridge.policy_history[-1]["output"]!=period.metrics["macro_reference_net_output_cents"]):
+                    raise AssertionError("monetary rule decision or observation differs")
         return period
 
     def run(self, steps: int | None = None) -> list[Period]:

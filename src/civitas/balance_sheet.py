@@ -71,6 +71,7 @@ class BookSnapshot:
     issuer_treasury: int = 0
     issuer_facilities: dict | None = None
     market_bills: dict | None = None
+    policy_history: tuple = ()
 
     def bill_assets(self,holder=None):
         return sum(r["face"] for r in (self.market_bills or {}).values() if holder is None or r["holder"]==holder)
@@ -255,7 +256,8 @@ def capture_book_snapshot(state: State, scenario: Scenario) -> BookSnapshot:
         household_notes=state.deposit_bridge.household_notes(len(hc)) if state.deposit_bridge is not None else (),
         issuer_treasury=state.deposit_bridge.treasury_balance() if state.deposit_bridge is not None else 0,
         issuer_facilities=state.deposit_bridge.facility_book() if state.deposit_bridge is not None and state.deposit_bridge.central_bank_enabled else None,
-        market_bills=state.deposit_bridge.market_book() if state.deposit_bridge is not None and state.deposit_bridge.central_bank_enabled else None)
+        market_bills=state.deposit_bridge.market_book() if state.deposit_bridge is not None and state.deposit_bridge.central_bank_enabled else None,
+        policy_history=tuple(state.deposit_bridge.policy_history or ()) if state.deposit_bridge is not None else ())
     check_book_snapshot(snapshot)
     return snapshot
 
