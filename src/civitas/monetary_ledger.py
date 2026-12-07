@@ -1,0 +1,346 @@
+"""Versioned exact double-entry monetary settlement substrate (M2.1).
+
+Debit-positive signed balances, paired claims, per-owner/per-currency balance,
+and explicit issuer-defined monetary boundaries. No implicit money injection.
+This module is not yet a replacement for the legacy Simulation cash engine.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+import json
+import re
+from collections import defaultdict
+from civitas.numeric import I64_MAX
+
+SCHEMA_VERSION = 1
+KINDS = {"household", "firm", "bank", "treasury", "central_bank", "external"}
+INSTRUMENT_KINDS = {"currency", "reserve", "deposit", "treasury_deposit", "loan", "bond"}
+INTEREST_KINDS = {"loan", "bond"}
+TOKEN = re.compile(r"[A-Za-z0-9_.:-]{1,128}\Z")
+CODE = re.compile(r"[A-Z][A-Z0-9]{0,11}\Z")
+
+
+def token(value):
+    if type(value) is not str or TOKEN.fullmatch(value) is None:
+        raise ValueError("invalid stable identifier")
+    return value
+
+
+def bounded(value, label, lo=0, hi=I64_MAX):
+    if type(value) is not int or not lo <= value <= hi:
+        raise ValueError("invalid integer " + label)
+    return value
+
+
+def canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def equity(owner, currency):
+    return f"e|{owner}|{currency}|equity"
+
+
+def nonfinancial_asset(owner, currency):
+    return f"e|{owner}|{currency}|nonfinancial"
+
+
+def claim(instrument, side, component="principal"):
+    if side not in ("asset", "liability") or component not in ("principal", "interest"):
+        raise ValueError("invalid claim account")
+    return f"i|{instrument}|{component}|{side}"
+
+
+@dataclass(frozen=True)
+class Instrument:
+    id: str
+    kind: str
+    currency: str
+    creditor: str
+    debtor: str
+    opened_step: int
+    maturity_step: int | None = None
+    rate_bps: int = 0
+    priority: int = 0
+    provenance: str = "scenario"
+
+
+@dataclass(frozen=True)
+class Account:
+    owner: str
+    currency: str
+    role: str
+    instrument: str | None = None
+    component: str | None = None
+
+
+@dataclass(frozen=True)
+class Posting:
+    account: str
+    delta: int  # positive debit, negative credit, in currency minor units
+
+
+@dataclass(frozen=True)
+class JournalEvent:
+    sequence: int
+    step: int
+    kind: str
+    reference: str
+    postings: tuple[Posting, ...]
+    opened: tuple[Instrument, ...]
+    closed: tuple[str, ...]
+    money_delta: tuple[tuple[str, int, int], ...]  # currency, base, broad
+
+
+class MonetaryLedger:
+    def __init__(self, entities: dict[str, str], currencies: dict[str, int], issuers: dict[str, str]):
+        if type(entities) is not dict or not entities or type(currencies) is not dict or not currencies:
+            raise ValueError("entity and currency registries required")
+        if type(issuers) is not dict or set(issuers) != set(currencies):
+            raise ValueError("one explicit issuer per currency required")
+        for owner, kind in entities.items():
+            token(owner)
+            if type(kind) is not str or kind not in KINDS:
+                raise ValueError("invalid entity kind")
+        for code, decimals in currencies.items():
+            if type(code) is not str or CODE.fullmatch(code) is None:
+                raise ValueError("invalid currency code")
+            bounded(decimals, "minor-unit precision", 0, 9)
+            if type(issuers[code]) is not str or entities.get(issuers[code]) != "central_bank":
+                raise ValueError("currency issuer must be a registered central bank")
+        self._entities = dict(entities)
+        self._currencies = dict(currencies)
+        self._issuers = dict(issuers)
+        self._accounts = {}
+        for owner in sorted(entities):
+            for code in sorted(currencies):
+                self._accounts[equity(owner, code)] = Account(owner, code, "equity")
+                self._accounts[nonfinancial_asset(owner, code)] = Account(owner, code, "asset")
+        self._balances = dict.fromkeys(self._accounts, 0)
+        self._instruments = {}
+        self._closed = set()
+        self._events = []
+        self._money = {c: (0, 0) for c in currencies}
+
+    @property
+    def next_sequence(self):
+        return len(self._events)
+
+    @property
+    def accounts(self):
+        return dict(self._accounts)
+
+    @property
+    def events(self):
+        return tuple(self._events)
+
+    def balance(self, account):
+        return self._balances[account]
+
+    def money(self):
+        return {code: {"base_minor": v[0], "broad_minor": v[1]} for code, v in sorted(self._money.items())}
+
+    def position(self, ident):
+        inst = self._instruments[ident]
+        return dict(asdict(inst), status="closed" if ident in self._closed else "open",
+                    principal_minor=self.balance(claim(ident, "asset")),
+                    interest_minor=self.balance(claim(ident, "asset", "interest"))
+                    if inst.kind in INTEREST_KINDS else 0)
+
+    def _validate_instrument(self, inst, step):
+        if type(inst) is not Instrument:
+            raise ValueError("instrument record required")
+        for value in (inst.id, inst.creditor, inst.debtor, inst.provenance):
+            token(value)
+        if type(inst.kind) is not str or inst.kind not in INSTRUMENT_KINDS:
+            raise ValueError("unknown instrument kind")
+        if type(inst.currency) is not str or inst.currency not in self._currencies:
+            raise ValueError("unknown instrument currency")
+        if inst.creditor == inst.debtor or inst.creditor not in self._entities or inst.debtor not in self._entities:
+            raise ValueError("invalid claim counterparties")
+        if bounded(inst.opened_step, "instrument opening step") != step:
+            raise ValueError("instrument must be registered at its opening step")
+        bounded(inst.rate_bps, "interest rate", 0, 10000)
+        bounded(inst.priority, "priority")
+        if inst.maturity_step is not None:
+            bounded(inst.maturity_step, "maturity", step+1)
+        if inst.kind in INTEREST_KINDS and inst.maturity_step is None:
+            raise ValueError("dated loan or bond requires maturity")
+        creditor = self._entities[inst.creditor]
+        debtor = self._entities[inst.debtor]
+        issuer = self._issuers[inst.currency]
+        if inst.kind == "currency" and (inst.debtor != issuer or creditor == "central_bank"):
+            raise ValueError("currency must be held outside its issuer")
+        if inst.kind == "reserve" and (inst.debtor != issuer or creditor != "bank"):
+            raise ValueError("reserves are issuer liabilities to commercial banks")
+        if inst.kind == "deposit" and debtor != "bank":
+            raise ValueError("commercial deposit must be a bank liability")
+        if inst.kind == "treasury_deposit" and (creditor != "treasury" or inst.debtor != issuer):
+            raise ValueError("invalid treasury account")
+        if inst.kind not in INTEREST_KINDS and inst.rate_bps:
+            raise ValueError("interest-bearing monetary accounts require a later regime contract")
+        if inst.kind in {"currency", "reserve", "treasury_deposit"} and inst.maturity_step is not None:
+            raise ValueError("monetary account is not a dated debt instrument")
+
+    @staticmethod
+    def _claim_accounts(inst):
+        result = {}
+        components = ("principal", "interest") if inst.kind in INTEREST_KINDS else ("principal",)
+        for component in components:
+            for role, owner in (("asset", inst.creditor), ("liability", inst.debtor)):
+                result[claim(inst.id, role, component)] = Account(owner, inst.currency, role, inst.id, component)
+        return result
+
+    def _weights(self, account, inst):
+        if account.role != "asset" or account.component != "principal" or inst is None:
+            return 0, 0
+        base = int(inst.kind in {"currency", "reserve"})
+        broad = int(inst.kind in {"currency", "deposit"} and self._entities[inst.creditor] in {"household", "firm"})
+        return base, broad
+
+    @staticmethod
+    def _check_balance(account, value):
+        bounded(value, "account balance", -I64_MAX, I64_MAX)
+        if account.role == "asset" and value < 0 or account.role == "liability" and value > 0:
+            raise ValueError("account normal balance violated")
+
+    def transact(self, *, sequence, step, kind, reference, postings=(), opened=(), closed=()):
+        """Preflight every affected balance/claim before mutating any state.
+
+        Sequence is a compare-and-swap-style caller expectation, not a network
+        retry mechanism. A transaction cannot cross-balance different owners
+        or currencies. Registration and closure are journaled atomically.
+        """
+        if bounded(sequence, "sequence") != self.next_sequence:
+            raise ValueError("stale or duplicate journal sequence")
+        bounded(step, "step")
+        if self._events and step < self._events[-1].step:
+            raise ValueError("journal time cannot move backwards")
+        token(kind)
+        token(reference)
+        postings, opened, closed = tuple(postings), tuple(opened), tuple(closed)
+        if not (postings or opened or closed):
+            raise ValueError("empty transaction")
+        additions, new_instruments = {}, {}
+        for inst in opened:
+            self._validate_instrument(inst, step)
+            if inst.id in self._instruments or inst.id in new_instruments:
+                raise ValueError("instrument identity already used")
+            new_instruments[inst.id] = inst
+            additions.update(self._claim_accounts(inst))
+        for ident in closed:
+            token(ident)
+        if len(set(closed)) != len(closed) or any(
+                i not in self._instruments or i in self._closed for i in closed):
+            raise ValueError("unknown, duplicate or already closed instrument")
+        def account_for(ident):
+            if ident in additions:
+                return additions[ident]
+            if ident not in self._accounts:
+                raise ValueError("unknown posting account")
+            return self._accounts[ident]
+        def inst_for(ident):
+            return new_instruments.get(ident) or self._instruments.get(ident)
+        changes = defaultdict(int)
+        owner_currency = defaultdict(int)
+        affected = set(new_instruments) | set(closed)
+        money_delta = defaultdict(lambda: [0, 0])
+        for p in postings:
+            if type(p) is not Posting or type(p.account) is not str:
+                raise ValueError("invalid posting")
+            bounded(p.delta, "posting", -I64_MAX, I64_MAX)
+            if not p.delta:
+                raise ValueError("zero posting")
+            a = account_for(p.account)
+            if a.instrument in self._closed:
+                raise ValueError("closed instrument cannot receive postings")
+            changes[p.account] += p.delta
+            owner_currency[a.owner, a.currency] += p.delta
+            if a.instrument is not None:
+                affected.add(a.instrument)
+            w = self._weights(a, inst_for(a.instrument))
+            money_delta[a.currency][0] += w[0]*p.delta
+            money_delta[a.currency][1] += w[1]*p.delta
+        if any(owner_currency.values()):
+            raise ValueError("unbalanced journal by institution and currency")
+        next_balances = {}
+        for ident, delta in changes.items():
+            a = account_for(ident)
+            value = self._balances.get(ident, 0) + delta
+            self._check_balance(a, value)
+            next_balances[ident] = value
+        def resulting(ident):
+            return next_balances.get(ident, self._balances.get(ident, 0))
+        for ident in affected:
+            inst = inst_for(ident)
+            for component in ("principal", "interest") if inst.kind in INTEREST_KINDS else ("principal",):
+                asset = resulting(claim(ident, "asset", component))
+                liability = resulting(claim(ident, "liability", component))
+                if asset != -liability:
+                    raise ValueError("unmatched instrument claim: " + ident)
+                if ident in closed and asset:
+                    raise ValueError("cannot close nonzero instrument: " + ident)
+        new_money = dict(self._money)
+        for code, (base, broad) in money_delta.items():
+            old = self._money[code]
+            new_money[code] = (bounded(old[0]+base, "base money"), bounded(old[1]+broad, "broad money"))
+        event = JournalEvent(sequence, step, kind, reference, postings, opened, closed,
+                             tuple((c, v[0], v[1]) for c, v in sorted(money_delta.items()) if any(v)))
+        # Every check above precedes the authoritative writes.
+        self._accounts.update(additions)
+        self._balances.update(dict.fromkeys(additions, 0))
+        self._balances.update(next_balances)
+        self._instruments.update(new_instruments)
+        self._closed.update(closed)
+        self._money = new_money
+        self._events.append(event)
+        return event
+
+    def audit(self):
+        totals = defaultdict(int)
+        money = {code: [0, 0] for code in self._currencies}
+        for ident, account in self._accounts.items():
+            value = self._balances[ident]
+            self._check_balance(account, value)
+            totals[account.owner, account.currency] += value
+            w = self._weights(account, self._instruments.get(account.instrument))
+            money[account.currency][0] += w[0]*value
+            money[account.currency][1] += w[1]*value
+        if any(totals.values()):
+            raise ValueError("institution/currency balance sheet mismatch")
+        if {c: tuple(v) for c, v in money.items()} != self._money:
+            raise ValueError("monetary stock bridge mismatch")
+        for ident, inst in self._instruments.items():
+            for component in ("principal", "interest") if inst.kind in INTEREST_KINDS else ("principal",):
+                a, b = self.balance(claim(ident, "asset", component)), self.balance(claim(ident, "liability", component))
+                if a != -b or ident in self._closed and a:
+                    raise ValueError("instrument reconciliation failure")
+        return {"institutions": len(self._entities), "instruments": len(self._instruments),
+                "journal_events": len(self._events), "money": self.money()}
+
+    def to_dict(self):
+        return json.loads(canonical({"schema_version": SCHEMA_VERSION, "entities": self._entities,
+            "currencies": self._currencies, "issuers": self._issuers,
+            "events": [asdict(e) for e in self._events], "balances": self._balances,
+            "positions": {i: self.position(i) for i in sorted(self._instruments)}, "money": self.money()}))
+
+    @classmethod
+    def from_dict(cls, data):
+        if type(data) is not dict or set(data) != {
+                "schema_version", "entities", "currencies", "issuers", "events", "balances", "positions", "money"}:
+            raise ValueError("invalid monetary ledger schema")
+        if type(data["schema_version"]) is not int or data["schema_version"] != SCHEMA_VERSION or type(data["events"]) is not list:
+            raise ValueError("unsupported monetary ledger version")
+        ledger = cls(data["entities"], data["currencies"], data["issuers"])
+        try:
+            for e in data["events"]:
+                if type(e) is not dict or set(e) != set(JournalEvent.__dataclass_fields__):
+                    raise ValueError("invalid journal event")
+                ledger.transact(sequence=e["sequence"], step=e["step"], kind=e["kind"], reference=e["reference"],
+                                postings=tuple(Posting(**p) for p in e["postings"]),
+                                opened=tuple(Instrument(**i) for i in e["opened"]), closed=tuple(e["closed"]))
+            ledger.audit()
+            if canonical(ledger.to_dict()) != canonical(data):
+                raise ValueError("replayed ledger differs from recorded state or monetary bridge")
+        except (TypeError, KeyError) as exc:
+            raise ValueError("malformed monetary ledger") from exc
+        return ledger
