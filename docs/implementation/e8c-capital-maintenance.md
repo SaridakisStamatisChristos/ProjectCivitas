@@ -49,3 +49,15 @@ and scoped regressions; R5 complete 24 cells and preserved gates; R6 durable
 evidence and branch-only authority. No auth/deploy/API/full release gates
 (local research). No merge. Natural invocation:
 `python -m research.run_e8c_capital_maintenance --seed 42 --arm d4_p1_e0 --output results/e8c-42.json`.
+
+## R7 verification repair F1
+
+Initial scoped regression 47775623281: 622 passed, one failed because the
+positive-saving negative test also enabled the default emergency withdrawal
+option, triggering the existing v3 validation before the E8c-specific guard.
+Disable emergency withdrawal in that fixture so all pre-existing v3
+conditions hold and the new zero-saving restriction is independently tested.
+No production code, acceptance gate or economic parameters changed.
+The first push showed only the regression workflow, with no E8c sweep run
+visible. Add the E8c regression test path to the dedicated sweep trigger
+and recheck both workflows on this revision. Preserve failed regression.

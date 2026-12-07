@@ -66,7 +66,7 @@ def test_explicit_default_preserves_v3():
         assert x.metrics==y.metrics and x.transactions==y.transactions
     assert a.rng.bit_generator.state==b.rng.bit_generator.state
 
-@pytest.mark.parametrize("change",[dict(credit_enabled=True),dict(household_savings_rate=.1),
+@pytest.mark.parametrize("change",[dict(credit_enabled=True),dict(household_savings_rate=.1,savings_emergency_food_enabled=False),
     dict(capital_maintenance={"version":1,"investment_before_extras":1,"preserve_contributed_capital":True}),
     dict(capital_maintenance={"version":True,"investment_before_extras":True,"preserve_contributed_capital":True})])
 def test_restricted_contract(change):

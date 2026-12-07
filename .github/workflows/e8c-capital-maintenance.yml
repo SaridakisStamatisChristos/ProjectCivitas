@@ -4,6 +4,7 @@ on:
     branches: [experiment/treasury-distribution]
     paths:
       - 'research/run_e8c_capital_maintenance.py'
+      - 'tests/test_e8c_capital_maintenance.py'
       - '.github/workflows/e8c-capital-maintenance.yml'
   workflow_dispatch:
 permissions:
