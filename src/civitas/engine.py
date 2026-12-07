@@ -863,6 +863,95 @@ class Simulation:
                     else:
                         add_at(budget_unmet, k, 1)
             add_at(s.cumulative_consumption, k, exact_sum(sold[sector_ids]))
+        # Keep one investment implementation; only scheduling is experimental.
+        capital_added = 0
+        capital_purchases = 0
+        investment_imputed_value = 0
+        early_investment = (c.capital_maintenance is not None
+                            and c.capital_maintenance["investment_before_extras"])
+
+        def invest():
+            nonlocal capital_added, capital_purchases, investment_imputed_value
+            if c.credit_enabled:
+                from fractions import Fraction
+                limit = Fraction(str(c.credit_lender_savings_share))
+                lending_caps = np.array(
+                    [(int(value) * limit.numerator) // limit.denominator
+                     for value in s.household_savings], dtype=np.int64)
+            else:
+                lending_caps = np.zeros(H, dtype=np.int64)
+            lending_caps[~active_mask]=0
+            if c.capital_enabled and c.capital_investment_budget_share > 0:
+                capital_sec = next(i for i, sector in enumerate(c.sectors)
+                                   if sector.name == c.capital_input_sector)
+                suppliers = [f for f in range(capital_sec * nfirm_sector, (capital_sec + 1) * nfirm_sector)
+                             if bool(s.firm_active[f])]
+                suppliers.sort(key=lambda f: (int(s.prices[f]), f))
+                for offset in range(nf):
+                    f = (s.step + offset) % nf
+                    if not bool(s.firm_active[f]):
+                        continue
+                    target = math.ceil(int(desired_output[f]) * (1 + c.capital_target_buffer)
+                                       / c.capital_output_per_unit)
+                    need = max(0, target - int(s.firm_capital[f]))
+                    budget = floor_fraction(int(s.firm_cash[f]), c.capital_investment_budget_share)
+                    for supplier in suppliers:
+                        from civitas.societies import firm_trade
+                        if not firm_trade(c,supplier,f,s.step):continue
+                        if not need or (budget <= 0 and not c.credit_enabled):
+                            break
+                        price = int(s.prices[supplier])
+                        if c.credit_enabled and supplier != f:
+                            # Only originate debt if a stocked, external supplier has
+                            # capital goods that baseline available cash cannot buy.
+                            headroom = available_credit(s, f, lending_caps,
+                                                        c.credit_max_principal_per_firm_cents,bank_config=bank_config)
+                            desired_units = min(need, int(s.inventory[supplier]),
+                                                (budget + headroom) // price)
+                            shortfall = max(0, desired_units * price - budget)
+                            if shortfall:
+                                originate(s, f, shortfall, lending_caps, credit_flows,rate_bps=c.credit_rate_at(s.step),
+                                          term_periods=c.credit_term_periods if c.credit_interest_bps is not None else None,bank_config=bank_config)
+                                budget += shortfall
+                        units = min(need, int(s.inventory[supplier]), budget // price)
+                        if units <= 0:
+                            continue
+                        value = units * price
+                        if supplier != f:
+                            s.transfer("firm", f, "firm", supplier, value, "capital_purchase")
+                            capital_purchases += value
+                            add_at(capital_purchase_spending, f, value)
+                            add_at(capital_sale_revenues, supplier, value)
+                        # When supplier == f, this is a documented internal inventory
+                        # conversion; its valuation is imputed, not a transfer.
+                        consumed_basis = acquisition_basis = 0
+                        if c.cost_basis_accounting_enabled:
+                            consumed_basis = allocated_basis(stock_units=int(s.inventory[supplier]),
+                                                            stock_cost_cents=int(s.firm_inventory_basis_cents[supplier]),
+                                                            withdrawn_units=int(units))
+                            s.firm_inventory_basis_cents[supplier] -= consumed_basis
+                            if supplier != f:
+                                add_at(firm_capital_goods_cogs, supplier, consumed_basis)
+                            acquisition_basis = value if supplier != f else consumed_basis
+                            s.firm_capital_basis_cents[f] = checked_add_i64(
+                                int(s.firm_capital_basis_cents[f]), int(acquisition_basis))
+                        if s.trace_enabled:
+                            s.physical_events.append({"kind": "convert_capital", "supplier": int(supplier),
+                                                      "buyer": int(f), "units": int(units),
+                                                      "basis_cents": int(consumed_basis),
+                                                      "capital_cost_cents": int(acquisition_basis),
+                                                      "price_cents": int(value)})
+                        s.inventory[supplier] -= units
+                        add_at(s.firm_capital, f, units)
+                        add_at(s.cumulative_capital_goods_converted, capital_sec, units)
+                        s.cumulative_capital_added = checked_i64(s.cumulative_capital_added + units, nonnegative=True, label="cumulative_capital_added")
+                        capital_added += units
+                        investment_imputed_value += value
+                        need -= units
+                        budget -= value
+
+        if early_investment:
+            invest()
         if incremental:
             from civitas.budget_demand import extra_budgets
             # Savings are excluded from spendable opening cash. In this
@@ -924,89 +1013,8 @@ class Simulation:
                         extra_unmet += unmet
                 add_at(s.cumulative_consumption,k,sector_extra)
                 extra_units += sector_extra
-        # Investment is physical conversion of already-produced goods into capital.
-        # Monetary purchases are firm-to-firm transfers; own-firm conversion
-        # requires a goods stock but never fabricates a cash movement.
-        capital_added = 0
-        capital_purchases = 0
-        investment_imputed_value = 0
-        if c.credit_enabled:
-            from fractions import Fraction
-            limit = Fraction(str(c.credit_lender_savings_share))
-            lending_caps = np.array(
-                [(int(value) * limit.numerator) // limit.denominator
-                 for value in s.household_savings], dtype=np.int64)
-        else:
-            lending_caps = np.zeros(H, dtype=np.int64)
-        lending_caps[~active_mask]=0
-        if c.capital_enabled and c.capital_investment_budget_share > 0:
-            capital_sec = next(i for i, sector in enumerate(c.sectors)
-                               if sector.name == c.capital_input_sector)
-            suppliers = [f for f in range(capital_sec * nfirm_sector, (capital_sec + 1) * nfirm_sector)
-                         if bool(s.firm_active[f])]
-            suppliers.sort(key=lambda f: (int(s.prices[f]), f))
-            for offset in range(nf):
-                f = (s.step + offset) % nf
-                if not bool(s.firm_active[f]):
-                    continue
-                target = math.ceil(int(desired_output[f]) * (1 + c.capital_target_buffer)
-                                   / c.capital_output_per_unit)
-                need = max(0, target - int(s.firm_capital[f]))
-                budget = floor_fraction(int(s.firm_cash[f]), c.capital_investment_budget_share)
-                for supplier in suppliers:
-                    from civitas.societies import firm_trade
-                    if not firm_trade(c,supplier,f,s.step):continue
-                    if not need or (budget <= 0 and not c.credit_enabled):
-                        break
-                    price = int(s.prices[supplier])
-                    if c.credit_enabled and supplier != f:
-                        # Only originate debt if a stocked, external supplier has
-                        # capital goods that baseline available cash cannot buy.
-                        headroom = available_credit(s, f, lending_caps,
-                                                    c.credit_max_principal_per_firm_cents,bank_config=bank_config)
-                        desired_units = min(need, int(s.inventory[supplier]),
-                                            (budget + headroom) // price)
-                        shortfall = max(0, desired_units * price - budget)
-                        if shortfall:
-                            originate(s, f, shortfall, lending_caps, credit_flows,rate_bps=c.credit_rate_at(s.step),
-                                      term_periods=c.credit_term_periods if c.credit_interest_bps is not None else None,bank_config=bank_config)
-                            budget += shortfall
-                    units = min(need, int(s.inventory[supplier]), budget // price)
-                    if units <= 0:
-                        continue
-                    value = units * price
-                    if supplier != f:
-                        s.transfer("firm", f, "firm", supplier, value, "capital_purchase")
-                        capital_purchases += value
-                        add_at(capital_purchase_spending, f, value)
-                        add_at(capital_sale_revenues, supplier, value)
-                    # When supplier == f, this is a documented internal inventory
-                    # conversion; its valuation is imputed, not a transfer.
-                    consumed_basis = acquisition_basis = 0
-                    if c.cost_basis_accounting_enabled:
-                        consumed_basis = allocated_basis(stock_units=int(s.inventory[supplier]),
-                                                        stock_cost_cents=int(s.firm_inventory_basis_cents[supplier]),
-                                                        withdrawn_units=int(units))
-                        s.firm_inventory_basis_cents[supplier] -= consumed_basis
-                        if supplier != f:
-                            add_at(firm_capital_goods_cogs, supplier, consumed_basis)
-                        acquisition_basis = value if supplier != f else consumed_basis
-                        s.firm_capital_basis_cents[f] = checked_add_i64(
-                            int(s.firm_capital_basis_cents[f]), int(acquisition_basis))
-                    if s.trace_enabled:
-                        s.physical_events.append({"kind": "convert_capital", "supplier": int(supplier),
-                                                  "buyer": int(f), "units": int(units),
-                                                  "basis_cents": int(consumed_basis),
-                                                  "capital_cost_cents": int(acquisition_basis),
-                                                  "price_cents": int(value)})
-                    s.inventory[supplier] -= units
-                    add_at(s.firm_capital, f, units)
-                    add_at(s.cumulative_capital_goods_converted, capital_sec, units)
-                    s.cumulative_capital_added = checked_i64(s.cumulative_capital_added + units, nonnegative=True, label="cumulative_capital_added")
-                    capital_added += units
-                    investment_imputed_value += value
-                    need -= units
-                    budget -= value
+        if not early_investment:
+            invest()
 
         # Capital receipts are revenues for the supplier; purchases are assets
         # for the buyer, NOT current-period operating expenses. Depreciation is
@@ -1049,7 +1057,9 @@ class Simulation:
                 distributed = capital_treasury_dividend(
                     cash_cents=int(s.firm_cash[f]), principal_cents=int(s.firm_loan_liabilities_cents[f]),
                     contributed_cash_cents=c.initial_firm_cash_cents,
-                    contributed_capital_cents=c.initial_capital_units_per_firm*initial_capital_quote,
+                    contributed_capital_cents=(0 if c.capital_maintenance is not None
+                        and not c.capital_maintenance["preserve_contributed_capital"]
+                        else c.initial_capital_units_per_firm*initial_capital_quote),
                     inventory_basis_cents=int(s.firm_inventory_basis_cents[f]),
                     capital_basis_cents=int(s.firm_capital_basis_cents[f]),
                     operating_cost_cents=int(firm_wages[f])+int(firm_resource_fees[f]),

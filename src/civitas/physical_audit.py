@@ -137,6 +137,13 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
              "input_arrival":0,"input_spoilage":0,"input_disposal":5,"shipment_disposal":5,
              "environment_regenerate":0,"environment_sink":0,"environment_extract":2,"environment_emit":2,
              "salvage_inventory":5,"salvage_capital":5}
+    early_investment = (scenario.capital_maintenance is not None
+                        and scenario.capital_maintenance["investment_before_extras"])
+    if early_investment:
+        # First-unit purchases, one contiguous conversion phase, then
+        # discretionary purchases share the market stage in this policy.
+        stage["convert_capital"] = stage["consumer_sale"]
+    converted = resumed_consumption = False
     for i, event in enumerate(events):
         if type(event) is not dict or type(event.get("kind")) is not str:
             raise PhysicalAuditError(f"physical event {i}: invalid schema")
@@ -164,6 +171,13 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
         if stage[kind] < last_stage:
             raise PhysicalAuditError("physical event sequence violates period stage order")
         last_stage = stage[kind]
+        if early_investment:
+            if kind == "convert_capital":
+                if resumed_consumption:
+                    raise PhysicalAuditError("capital conversion resumed after discretionary sales")
+                converted = True
+            elif kind == "consumer_sale" and converted:
+                resumed_consumption = True
         def firm(key: str) -> int:
             v = _integer(event, key)
             if v >= nf:
