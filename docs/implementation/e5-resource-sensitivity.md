@@ -81,3 +81,33 @@ Source `c5f740405678209c696d6b9a81623c6312eb3bbf`. [Sweep run](https://github.co
 | R7 | VERIFIED | main unchanged at 66a4ae2dddd3be35ffaa5982f44ed7aeffe38171 at closure; scoped branch only |
 
 Execution evidence applies to Ubuntu/Python 3.11. Full cross-platform release qualification not applicable. No economic gate was weakened; failed economic arms are preserved, not repaired. No additional engine modifications or merge. Full per-period trajectories are CI artifacts subject to expiration; durable summaries are under e5-evidence/ and indexed by e5-resource-sensitivity-results.json. Next: E6 spending sensitivity at the 6x candidate (or 100x control for independent isolation); E8 combined sensitivity and E9 fresh-seed qualification. A finer resource sweep may later resolve 5–6x, but is not part of this completed grid.
+
+## Corrected ecological interpretation (post-E5, before E6)
+
+The original predeclared economic pass remains unchanged for reproducibility.
+A separate retrospective necessary ecological gate now requires positive final
+stock and mean late100 extraction <= maximum theoretical regeneration
+(`research/resource_viability.py`). Joint economic/ecological passes:
+1x 0/3, 3x 0/3, 5x 0/3, 6x 3/3, 8x 3/3, 10x 3/3, 20x 3/3, 100x 3/3
+(15/24). 5x is a slow physical failure conditional on continued observed
+extraction: capacity 3M, max growth 18,750, late extraction 19,356, final
+stock 1.298M below the 1.5M logistic peak. Further decline reduces growth.
+Do not infer exact exhaustion time or unconditional inevitable collapse if
+economic demand later changes. 6x stock 2.473M is above the 1.8M peak and
+near the stable high-stock fixed point of the constant-extraction logistic
+model; headroom is (22,500/19,356.35-1) = 16.24%. Shocks or demand growth
+can exceed it. The analytical multiplier 5.1617 is a consistency check,
+not a new independent discovery.
+
+The main empirical model result is exact equality of all logged nonresource
+checkpoints and late economic statistics for 5x through 100x within seed.
+The existing engine rations production when requested extraction exceeds
+available stock (including before zero), but has no stock-dependent cost,
+substitution or anticipatory conservation signal. At zero, logistic
+regrowth is absorbing. This is a structural modeling limitation, not
+evidence that real economies are insensitive to scarcity. Future dedicated
+campaign: stock-dependent extraction cost, price transmission and
+substitution with explicit revenue recycling, independent of E6–E9
+qualification; do not silently introduce it into the frozen reference.
+The retrospective gate is necessary, not sufficient for indefinite
+sustainability; retain observed drift and fresh-seed qualification.

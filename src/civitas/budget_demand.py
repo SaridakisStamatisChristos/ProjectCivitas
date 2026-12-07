@@ -6,10 +6,16 @@ def validate_budget_demand(c):
             or any(type(raw[k]) is not int or not 0 <= raw[k] <= 10000
                    for k in ("income_bps", "wealth_bps"))):
         raise ValueError("invalid budget demand configuration")
-    if (c.treasury_distribution is None or c.household_savings_rate
+    if (c.treasury_distribution is None
             or c.discretionary_cash_reserve_cents or c.restrict_household_sales
             or c.buyer_price_information != "full"):
-        raise ValueError("budget demand v1 requires unrestricted cash-only treasury economy")
+        raise ValueError("budget demand requires unrestricted cash-only treasury economy")
+    # E6 permits only the frozen full-cash incremental rule with the
+    # existing end-period savings transfer, no access to the saved stock.
+    if c.household_savings_rate and (
+            raw["version"] != 2 or raw["income_bps"] != 10000
+            or raw["wealth_bps"] != 10000 or c.savings_emergency_food_enabled):
+        raise ValueError("budget demand savings requires full-cash incremental demand without emergency withdrawal")
 
 
 def allocate_budgets(*, opening_cash, disposable_income, available_cash,

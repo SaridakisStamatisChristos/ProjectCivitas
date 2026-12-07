@@ -1,0 +1,50 @@
+{
+  "source_sha": "65e9aae13a7b0e15a90b5bb48731d5591f84f602",
+  "classification": "retrospective resource gate, original economic results preserved",
+  "rule": "positive final stock and final-100 mean extraction <= floor(K/160)",
+  "economic_passes": 18,
+  "joint_passes": 15,
+  "by_multiplier": [
+    {
+      "multiplier": 1,
+      "economic_passes": 0,
+      "joint_passes": 0
+    },
+    {
+      "multiplier": 3,
+      "economic_passes": 0,
+      "joint_passes": 0
+    },
+    {
+      "multiplier": 5,
+      "economic_passes": 3,
+      "joint_passes": 0
+    },
+    {
+      "multiplier": 6,
+      "economic_passes": 3,
+      "joint_passes": 3
+    },
+    {
+      "multiplier": 8,
+      "economic_passes": 3,
+      "joint_passes": 3
+    },
+    {
+      "multiplier": 10,
+      "economic_passes": 3,
+      "joint_passes": 3
+    },
+    {
+      "multiplier": 20,
+      "economic_passes": 3,
+      "joint_passes": 3
+    },
+    {
+      "multiplier": 100,
+      "economic_passes": 3,
+      "joint_passes": 3
+    }
+  ],
+  "limitations": "Necessary capacity gate not proof of indefinite stability; conditional on observed extraction."
+}

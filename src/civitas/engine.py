@@ -846,7 +846,10 @@ class Simulation:
             add_at(s.cumulative_consumption, k, exact_sum(sold[sector_ids]))
         if incremental:
             from civitas.budget_demand import extra_budgets
-            budgets = extra_budgets(opening_cash=household_opening_assets,
+            # Savings are excluded from spendable opening cash. In this
+            # restricted mode no savings can move before the end-period deposit.
+            budgets = extra_budgets(opening_cash=(household_opening_assets - s.household_savings
+                if c.household_savings_rate else household_opening_assets),
                 prior_dividends=s.prior_dividends_cents,
                 current_income=wages.astype(object)-household_taxes+household_transfers,
                 first_spending=household_purchase_spending,
@@ -1062,6 +1065,11 @@ class Simulation:
                 if amount > 0:
                     s.transfer("household", h, "savings", h, amount, "savings_deposit")
                     savings_deposits += amount
+                    if incremental:
+                        # Attribute the savings transfer to this period's
+                        # dividends first. Persist only the spendable remainder,
+                        # never count protected savings as next-period income.
+                        s.prior_dividends_cents[h] = max(0, int(s.prior_dividends_cents[h]) - amount)
 
         if c.firm_lifecycle_enabled:
             close_insolvent(s, credit=credit_flows, flows=lifecycle_flows,
