@@ -152,13 +152,13 @@ class DepositReplay:
         raw=self.scenario.deposit_prudential
         return raw["sector_risk_weights_bps"][firm//self.scenario.firms_per_sector] if raw else 10000
 
-    def _risk_capacity(self,contracts,firm,equity,reserves,deposits):
+    def _risk_capacity(self,contracts,firm,equity,reserves,deposits,interbank_assets=0):
         if equity<=0:return 0
         raw=self.scenario.deposit_prudential
         capital=self.raw["capital_bps"];ratio=self.raw["reserve_bps"]
         buffer=raw["reserve_buffer_minor"] if raw else 0
         concentration=raw["concentration_equity_bps"] if raw else None
-        exposure=sum(x[2]*self._weight(x[1]) for x in contracts)
+        exposure=sum(x[2]*self._weight(x[1]) for x in contracts)+interbank_assets*10000
         own=sum(x[2] for x in contracts if x[1]==firm)
         bound=2**63-1
         if capital:
@@ -195,7 +195,7 @@ class DepositReplay:
             if prior!=target:expected_events.append(dict(kind="loan_provision",contract_id=ident,previous_minor=prior,target_minor=target))
             targets[ident]=target
         actual=([e for e in period.bank_transactions if e["kind"]=="loan_provision"]
-                if self.raw_cross_savings() or self.scenario.deposit_resolution is not None else period.bank_transactions)
+                if self.raw_cross_savings() or self.scenario.deposit_resolution is not None or self.scenario.deposit_funding is not None else period.bank_transactions)
         require(actual==expected_events,"loan loss provision trace differs")
         self.allowances=targets
         require(self.allowances==closing.deposit_bridge.allowances(),"loan loss allowance differs from independent replay")
@@ -224,10 +224,15 @@ class DepositReplay:
         expected={}
         for b,(loans,reserves,deposits,eq) in banks.items():
             weighted=sum(x[2]*self._weight(x[1]) for x in loans)
+            if getattr(self,"funding",None) is not None:
+                weighted+=sum(x["principal"]*10000 for x in self.funding["contracts"].values() if x["lender"]==b)
             capital=-(-weighted*self.raw["capital_bps"]//100000000)
             liquid=-(-deposits*self.raw["reserve_bps"]//10000)+raw["reserve_buffer_minor"]
             borrower={}
-            for x in loans:borrower[x[1]]=borrower.get(x[1],0)+x[2]
+            for x in loans:borrower[f"f:{x[1]}"]=borrower.get(f"f:{x[1]}",0)+x[2]
+            if getattr(self,"funding",None) is not None:
+                for x in self.funding["contracts"].values():
+                    if x["lender"]==b:borrower[x["borrower"]]=borrower.get(x["borrower"],0)+x["principal"]
             limit=None if raw["concentration_equity_bps"] is None else max(0,eq)*raw["concentration_equity_bps"]//10000
             due=sum(max(0,x[6]*min(max(0,self.opening_book.step-x[3]),x[7])//x[7]-(x[6]-x[2])) for x in loans)
             expected[b]={"weighted_exposure_10000th_minor":weighted,"capital_required_minor":capital,
@@ -252,6 +257,7 @@ class MultiDepositReplay(DepositReplay):
         self.scenario=scenario
         self.opening_book=book
         self.rows=deepcopy(book.deposit_banks)
+        self.funding=deepcopy(book.deposit_funding_book)
         self.reserve={b:r["reserves"] for b,r in self.rows.items()}
         self.local={b:0 for b in self.rows}
         self.accounts={} if scenario.deposit_resolution is not None else None
@@ -295,9 +301,11 @@ class MultiDepositReplay(DepositReplay):
         bank=self.bank_for("firm",firm)
         loans=[x for x in contracts if self.bank_for("firm",x[1])==bank]
         principal=sum(x[2] for x in loans)
-        equity=self.reserve[bank]+principal+sum(x[9] for x in loans)-self.local[bank]-sum(self.allowances.get(x[5],0) for x in loans)
-        if self.scenario.deposit_prudential is not None:
-            return self._risk_capacity(loans,firm,equity,self.reserve[bank],self.local[bank])
+        from civitas.funding_audit import net_value,net_book
+        equity=self.reserve[bank]+principal+sum(x[9] for x in loans)-self.local[bank]-sum(self.allowances.get(x[5],0) for x in loans)+net_value(self.funding,bank)
+        inter=net_book(self.funding,bank)["interbank_assets"]
+        if self.scenario.deposit_prudential is not None or self.funding is not None:
+            return self._risk_capacity(loans,firm,equity,self.reserve[bank],self.local[bank],inter)
         if equity<=0:return 0
         capital=self.raw["capital_bps"];ratio=self.raw["reserve_bps"]
         bound=2**63-1
@@ -308,7 +316,9 @@ class MultiDepositReplay(DepositReplay):
     def raw_cross_savings(self):return self.scenario.deposit_cross_bank_savings
 
     def resolve_closing(self,contracts,period):
+        from civitas.funding_audit import audit_funding
         from civitas.resolution_audit import audit_resolution
+        audit_funding(self,contracts,period)
         audit_resolution(self,contracts,period)
 
     def finish(self,contracts,expect,closing,period):
@@ -316,6 +326,8 @@ class MultiDepositReplay(DepositReplay):
             from civitas.savings_queue_audit import audit_queue
             audit_queue(self.opening_book,self.scenario,closing,period)
         super().finish(contracts,expect,closing,period)
+        from civitas.funding_audit import net_book,net_value,audit_funding_close
+        audit_funding_close(self,closing,period)
         expected={}
         for b,row in self.rows.items():
             loans=[x for x in contracts if self.bank_for("firm",x[1])==b]
@@ -323,8 +335,9 @@ class MultiDepositReplay(DepositReplay):
             loss=sum(self.allowances.get(x[5],0) for x in loans)
             expected[b]={"reserves":self.reserve[b],"deposits":self.local[b],
                          "principal":principal,"interest":interest,"allowance":loss,
-                         "equity":self.reserve[b]+principal+interest-loss-self.local[b],
-                         "owners":row["owners"]}
+                         "equity":self.reserve[b]+principal+interest-loss-self.local[b]+net_value(self.funding,b),
+                         "owners":row["owners"],
+                         **(net_book(self.funding,b) if self.funding is not None else {})}
         require(expected==closing.deposit_bridge.bank_books(),"individual bank books differ from independent replay")
         require(expected==period.metrics.get("commercial_bank_books"),"individual bank observation differs")
         require(sum(r["reserves"] for r in expected.values())==self.data["reserves"],"reserve stock changed")

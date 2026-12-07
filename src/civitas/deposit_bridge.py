@@ -18,6 +18,7 @@ class EngineDepositBridge:
     network: object | None = None
     bank_owners: dict | None = None
     cross_bank_savings: bool = False
+    funding_state: dict | None = None
 
     @property
     def ledger(self):
@@ -39,28 +40,37 @@ class EngineDepositBridge:
         if self.network is None:return self.settlement
         return self.network.banks[self.ledger.position(ident)["creditor"]]
 
+    def funding_book(self):
+        from civitas.engine_funding import book
+        return book(self)
+
     def bank_books(self):
         if self.network is None:return None
+        from civitas.engine_funding import net_book,net_value
+        funding=self.funding_book()
         rows=self.ledger.positions()
         result={}
         for bank,reserves in self.network.reserve_balances().items():
-            loans=[r for r in rows if r["kind"]=="loan" and r["creditor"]==bank]
+            loans=[r for r in rows if r["kind"]=="loan" and r["creditor"]==bank and r["id"].startswith("loan:")]
             deposits=sum(r["principal_minor"] for r in rows if r["kind"]=="deposit" and r["debtor"]==bank)
             principal=sum(r["principal_minor"] for r in loans)
             interest=sum(r["interest_minor"] for r in loans)
             provisions=sum(r["allowance_minor"] for r in loans)
             book=self.ledger.sector_book(bank,CURRENCY)
-            if book!={"assets_minor":reserves+principal+interest-provisions,
-                      "liabilities_minor":deposits,"equity_minor":reserves+principal+interest-provisions-deposits}:
+            inter=net_book(funding["contracts"],bank) if funding is not None else {}
+            assets=reserves+principal+interest-provisions+inter.get("interbank_assets",0)+inter.get("interbank_interest_assets",0)
+            liabilities=deposits+inter.get("interbank_liabilities",0)+inter.get("interbank_interest_liabilities",0)
+            if book!={"assets_minor":assets,"liabilities_minor":liabilities,"equity_minor":assets-liabilities}:
                 raise ValueError("bank institutional book mismatch")
             result[bank]={"reserves":reserves,"deposits":deposits,"principal":principal,
                           "interest":interest,"allowance":provisions,"equity":book["equity_minor"],
-                          "owners":list(self.bank_owners[bank])}
+                          "owners":list(self.bank_owners[bank]),**inter}
         return result
 
     def risk_observations(self,state,step):
         from civitas.interest import due_principal
         policies=self.network.banks if self.network is not None else {"bank":self.settlement}
+        funding=self.funding_book()
         result={}
         for bank,adapter in sorted(policies.items()):
             positions=self.ledger.positions()
@@ -70,7 +80,12 @@ class EngineDepositBridge:
             reserves=sum(r["principal_minor"] for r in positions if r["kind"]=="reserve" and r["creditor"]==bank)
             deposits=sum(r["principal_minor"] for r in positions if r["kind"]=="deposit" and r["debtor"]==bank)
             by_borrower={}
-            for l in loans:by_borrower[l.borrower_legal_id]=by_borrower.get(l.borrower_legal_id,0)+l.outstanding_cents
+            for l in loans:by_borrower[f"f:{l.borrower_legal_id}"]=by_borrower.get(f"f:{l.borrower_legal_id}",0)+l.outstanding_cents
+            if funding is not None:
+                for r in funding["contracts"].values():
+                    if r["lender"]==bank:
+                        weighted+=r["principal"]*10000
+                        by_borrower[r["borrower"]]=by_borrower.get(r["borrower"],0)+r["principal"]
             required=(weighted*adapter.policy.capital_bps+99999999)//100000000
             liquid=(deposits*adapter.policy.reserve_bps+9999)//10000+adapter.policy.reserve_buffer_minor
             exposure_limit=(max(0,eq)*adapter.policy.concentration_equity_bps//10000
@@ -179,7 +194,9 @@ class EngineDepositBridge:
         costs=[q+int(i<r) for i in range(len(owners))]
         for h,cost in zip(owners,costs,strict=True):
             network.banks[banks[h%count]].subscribe_capital(f"household:{h}",cost,step=0,reference="opening_capital")
-        result=cls(network.banks[banks[0]],ids,owners,network,local,scenario.deposit_cross_bank_savings)
+        from civitas.engine_funding import initial_state
+        result=cls(network.banks[banks[0]],ids,owners,network,local,scenario.deposit_cross_bank_savings,
+                   initial_state() if scenario.deposit_funding is not None else None)
         network.audit()
         if result.money()["base_minor"]!=state.initial_total_money:raise ValueError("opening reserve endowment mismatch")
         for h,cost in zip(owners,costs,strict=True):state.household_cash[h]-=cost
@@ -337,8 +354,10 @@ class EngineDepositBridge:
 
     def audit(self,state):
         """Compare every projected deposit, legal borrower, reserve and claim."""
+        from civitas.engine_funding import validate
         report=self.ledger.audit()
         if self.network is not None:self.network.audit()
+        funding_count=validate(self,state)
         if (len(self.firm_ids)!=len(state.firm_cash) or self.firm_ids!=tuple(range(len(state.firm_cash)))
                 or len(state.firm_registry.records)!=len(self.firm_ids)
                 or self.ledger.issuer(CURRENCY)!="issuer"):
@@ -383,7 +402,7 @@ class EngineDepositBridge:
                 pending_households.add(order.source)
         if (sum(r["principal_minor"] for r in reserves)!=state.bank.reserves
                 or any(r["kind"] not in ("deposit","reserve","loan") or r["currency"]!=CURRENCY for r in positions)
-                or len(positions)!=len(expected_deposits)+len(reserves)+state.next_loan_id):
+                or len(positions)!=len(expected_deposits)+len(reserves)+state.next_loan_id+funding_count):
             raise ValueError("unexpected monetary instrument or reserve registry")
         for kind,n in (("household",len(state.household_cash)),("savings",len(state.household_savings)),
                        ("firm",len(state.firm_cash)),("government",1)):
@@ -400,7 +419,7 @@ class EngineDepositBridge:
                 or any(state.bank.deposits) or any(state.bank.requests)):
             raise ValueError("bank reserve or ownership projection disagrees")
         expected={self._loan_id(state,l) for l in state.loans}
-        actual={p["id"] for p in self.ledger.positions() if p["kind"]=="loan" and p["status"]=="open"}
+        actual={p["id"] for p in self.ledger.positions() if p["kind"]=="loan" and p["id"].startswith("loan:") and p["status"]=="open"}
         if actual!=expected:
             raise ValueError("open loan registry projection disagrees")
         if self.money()["broad_minor"]!=sum(map(int,state.household_cash))+sum(map(int,state.household_savings))+sum(map(int,state.firm_cash)):
@@ -409,7 +428,7 @@ class EngineDepositBridge:
 
     def allowances(self):
         return {int(row["id"].split(":")[1]):row["allowance_minor"] for row in self.ledger.positions()
-                if row["kind"]=="loan" and row["status"]=="open"}
+                if row["kind"]=="loan" and row["id"].startswith("loan:") and row["status"]=="open"}
 
     def resolve_period(self,state,policy,flows):
         """End-of-period loss allocation under explicit synthetic policy."""
@@ -428,10 +447,20 @@ class EngineDepositBridge:
             elif kind=="firm":firm[idx]+=delta
             else:government+=delta
         for bank in sorted(self.network.banks):
+            prior=self.funding_book()
             result=resolve_bank(self.network,bank,protected_cap=policy["protected_cap_minor"],step=state.step)
             if result is None:continue
-            if result["junior_debt"]:raise AssertionError("engine interbank debt integration not enabled")
-            state.bank_events.append({"kind":"bank_resolution","bank":bank,**result})
+            extra={}
+            if prior is not None:
+                cuts={}
+                for ident,loss in sorted(result["junior_debt"].items()):
+                    old=prior["contracts"][ident]
+                    interest=min(loss,old["interest"]);principal=loss-interest
+                    cuts[ident]={"principal":principal,"interest":interest}
+                    if self.ledger.position(ident)["status"]=="closed":del self.funding_state["schedule"][ident]
+                extra["funding_writeoffs"]=cuts
+            elif result["junior_debt"]:raise AssertionError("unexpected interbank liability")
+            state.bank_events.append({"kind":"bank_resolution","bank":bank,**result,**extra})
             losses={i:result["unprotected"].get(i,0)+result["protected"].get(i,0)
                     for i in sorted(set(result["unprotected"])|set(result["protected"]))}
             for ident,n in losses.items():adjust(ident,-n)
@@ -461,8 +490,12 @@ class EngineDepositBridge:
 
     def to_dict(self):
         if self.network is not None:
-            return {"schema_version":2,"firm_ids":list(self.firm_ids),"owners":list(self.owners),
-                    "network":self.network.to_dict(),"bank_owners":{b:list(hs) for b,hs in sorted(self.bank_owners.items())}}
+            row={"schema_version":2,"firm_ids":list(self.firm_ids),"owners":list(self.owners),
+                 "network":self.network.to_dict(),"bank_owners":{b:list(hs) for b,hs in sorted(self.bank_owners.items())}}
+            if self.funding_state is not None:
+                from copy import deepcopy
+                row.update(schema_version=3,funding_state=deepcopy(self.funding_state))
+            return row
         return {"schema_version":1,"firm_ids":list(self.firm_ids),"owners":list(self.owners),
                 "ledger":self.ledger.to_dict()}
 
@@ -470,7 +503,10 @@ class EngineDepositBridge:
     def from_dict(cls,raw,scenario):
         if scenario.deposit_bank_count>1:
             from civitas.interbank_clearing import ClearingNetwork
-            if type(raw) is not dict or set(raw)!={"schema_version","firm_ids","owners","network","bank_owners"} or type(raw["schema_version"]) is not int or raw["schema_version"]!=2:
+            keys={"schema_version","firm_ids","owners","network","bank_owners"}
+            version=3 if scenario.deposit_funding is not None else 2
+            if version==3:keys.add("funding_state")
+            if type(raw) is not dict or set(raw)!=keys or type(raw["schema_version"]) is not int or raw["schema_version"]!=version:
                 raise ValueError("invalid multibank bridge checkpoint")
             for values in (raw["firm_ids"],raw["owners"],*raw["bank_owners"].values()):
                 if type(values) is not list or any(type(v) is not int or v<0 for v in values) or len(set(values))!=len(values):
@@ -481,7 +517,7 @@ class EngineDepositBridge:
             if net.currency!=CURRENCY or set(net.banks)!={f"bank:{i}" for i in range(scenario.deposit_bank_count)} or any(p!=policy for p in net.policies.values()):
                 raise ValueError("multibank checkpoint scenario mismatch")
             return cls(net.banks["bank:0"],tuple(raw["firm_ids"]),tuple(raw["owners"]),net,
-                       {b:tuple(hs) for b,hs in raw["bank_owners"].items()},scenario.deposit_cross_bank_savings)
+                       {b:tuple(hs) for b,hs in raw["bank_owners"].items()},scenario.deposit_cross_bank_savings,raw.get("funding_state"))
         if type(raw) is not dict or set(raw)!={"schema_version","firm_ids","owners","ledger"} or type(raw["schema_version"]) is not int or raw["schema_version"]!=1:
             raise ValueError("invalid deposit bridge checkpoint")
         ids,owners=raw["firm_ids"],raw["owners"]

@@ -9,7 +9,7 @@ def require(ok,message):
 
 def audit_queue(book,scenario,closing,period):
     """Derive submissions from actual cash traces, independently replay clearing."""
-    events=[e for e in period.bank_transactions if e["kind"] not in ("loan_provision","bank_resolution","funded_deposit_protection")]
+    events=[e for e in period.bank_transactions if e["kind"] not in ("loan_provision","bank_resolution","funded_deposit_protection","funding_open","funding_accrual","funding_payment")]
     require(events and events[0]["kind"]=="savings_queue_begin","missing savings queue boundary")
     offset=events[0]["transfer_offset"]
     require(type(offset) is int and 0<=offset<=len(period.transactions),"invalid savings queue boundary")

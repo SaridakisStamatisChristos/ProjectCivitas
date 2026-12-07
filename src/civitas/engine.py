@@ -987,6 +987,9 @@ class Simulation:
                             firms_per_sector=nfirm_sector,priority_rule=c.creditor_priority_rule,
                             credit_term=c.credit_term_periods,scenario=c)
         if s.deposit_bridge is not None:s.deposit_bridge.provision_period(s,c.loan_loss_provision_bps)
+        if c.deposit_funding is not None:
+            from civitas.engine_funding import period as funding_period
+            funding_period(s.deposit_bridge,s,c.deposit_funding)
         resolution_firm_delta=[0]*nf
         resolution_government_delta=0
         if c.deposit_resolution is not None:
@@ -1281,6 +1284,9 @@ class Simulation:
             metrics["broad_money_cents"]=s.deposit_bridge.money()["broad_minor"]
             metrics["bank_insolvent"]=int(s.bank.equity(s)<0)
             metrics["bank_loan_loss_allowance_cents"]=sum(s.deposit_bridge.allowances().values())
+            if c.deposit_funding is not None:
+                from civitas.engine_funding import observations as funding_observations
+                metrics.update(funding_observations(s.deposit_bridge,s.step-1,s.bank_events))
             if c.deposit_resolution is not None:
                 metrics["bank_resolutions_count"]=sum(e["kind"]=="bank_resolution" for e in s.bank_events)
                 metrics["bank_protection_paid_cents"]=sum(e["paid"] for e in s.bank_events if e["kind"]=="funded_deposit_protection")

@@ -43,7 +43,8 @@ def audit_resolution(replay,contracts,period):
         return replay.bank_for(k,int(i))
     def bank_equity(b):
         loans=[x for x in contracts if replay.bank_for("firm",x[1])==b]
-        return replay.reserve[b]+sum(x[2]+x[9]-replay.allowances.get(x[5],0) for x in loans)-replay.local[b]
+        from civitas.funding_audit import net_value
+        return replay.reserve[b]+sum(x[2]+x[9]-replay.allowances.get(x[5],0) for x in loans)-replay.local[b]+net_value(replay.funding,b)
     def apply(ident,delta):
         k,i=ident.split(":")
         replay.accounts[ident]+=delta
@@ -69,13 +70,25 @@ def audit_resolution(replay,contracts,period):
             senior=min(n,max(0,cap-used.get(i,0))) if k in ("household","savings") else 0
             if k in ("household","savings"):used[i]=used.get(i,0)+senior
             low[ident]=n-senior;high[ident]=senior
-        first=allocate(min(loss,sum(low.values())),low)
-        second=allocate(loss-sum(first.values()),high)
-        seq=take({"kind":"bank_resolution","bank":b,"deficit":loss,"junior_debt":{},
-                  "unprotected":first,"protected":second})
+        junior={};cuts={}
+        if replay.funding is not None:
+            rows=replay.funding["contracts"]
+            debt={i:x["principal"]+x["interest"] for i,x in rows.items() if x["borrower"]==b}
+            junior=allocate(min(loss,sum(debt.values())),debt)
+            for ident,n in sorted(junior.items()):
+                row=rows[ident];interest=min(n,row["interest"]);principal=n-interest
+                row["interest"]-=interest;row["principal"]-=principal
+                cuts[ident]={"principal":principal,"interest":interest}
+                if not row["principal"] and not row["interest"]:del rows[ident]
+        rest=loss-sum(junior.values())
+        first=allocate(min(rest,sum(low.values())),low)
+        second=allocate(rest-sum(first.values()),high)
+        seq=take({"kind":"bank_resolution","bank":b,"deficit":loss,"junior_debt":junior,
+                  "unprotected":first,"protected":second,
+                  **({"funding_writeoffs":cuts} if replay.funding is not None else {})})
         for ident in sorted(set(first)|set(second)):apply(ident,-first.get(ident,0)-second.get(ident,0))
         require(bank_equity(b)==0,"resolved equity not zero")
-        haircuts+=loss;protected_loss+=sum(second.values())
+        haircuts+=rest;protected_loss+=sum(second.values())
         payer=bank("government:0")
         amount=min(budget,replay.accounts["government:0"],replay.reserve[payer],sum(second.values())) if payer!=b and bank_equity(payer)>0 else 0
         if amount:

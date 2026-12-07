@@ -21,9 +21,13 @@ def audit_monetary_period(opening,book,closing,period,start):
         for idx in range(n):
             deposit_ids[kind,idx]=f"{kind}:{bridge.firm_ids[idx] if kind=='firm' else idx}"
     deposit_accounts={claim(ident,"asset"):key for key,ident in deposit_ids.items()}
-    loan_accounts={}
+    loan_accounts={};funding_accounts={};funding_rows={}
     for row in bridge.ledger.positions():
-        if row["kind"]=="loan":
+        if row["kind"]=="loan" and row["id"].startswith("funding:"):
+            funding_rows[row["id"]]=row
+            for component in ("principal","interest"):
+                funding_accounts[claim(row["id"],"asset",component)]=(row["id"],component)
+        elif row["kind"]=="loan":
             lid=int(row["id"].split(":")[1])
             for component in ("principal","interest"):
                 loan_accounts[claim(row["id"],"asset",component)]=(lid,component)
@@ -55,7 +59,9 @@ def audit_monetary_period(opening,book,closing,period,start):
     actual_pay=[];actual_fin=[];actual_provision=[];broad=0
     resolution_events={e["sequence"]:e for e in period.bank_transactions if e["kind"] in ("bank_resolution","funded_deposit_protection")}
     resolved=set()
-    known={"deposit_payment","rtgs_payment","loan_origination","principal_repayment","interest_payment","interest_accrual","loan_writeoff","loan_provision","bank_resolution","funded_deposit_protection"}
+    funding_events={e["sequence"]:e for e in period.bank_transactions if e["kind"] in ("funding_open","funding_accrual","funding_payment") and e.get("sequence") is not None}
+    funding_seen=set()
+    known={"deposit_payment","rtgs_payment","loan_origination","principal_repayment","interest_payment","interest_accrual","loan_writeoff","loan_provision","bank_resolution","funded_deposit_protection","interbank_funding","interbank_repayment"}
     for i,e in enumerate(events):
         require(e["sequence"]==start+i and e["step"]==book.step and e["kind"] in known,
                 "unexpected monetary event sequence, step or type")
@@ -75,7 +81,25 @@ def audit_monetary_period(opening,book,closing,period,start):
                 reserve=claim("reserve:"+bank,"asset")
                 expected_reserves[reserve]=expected_reserves.get(reserve,0)+v
             expected_reserves={a:v for a,v in expected_reserves.items() if v}
-        require(reserves==expected_reserves,"individual reserve postings disagree with deposit payment")
+        f=funding_events.get(e["sequence"]);expected_funding={}
+        if f is not None:
+            row=funding_rows[f["id"]];n=f["cents"];kind=f["kind"]
+            component="interest" if kind=="funding_accrual" else f.get("component","principal")
+            expected_funding[(f["id"],component)]=-n if kind=="funding_payment" else n
+            require(e["kind"]=={"funding_open":"interbank_funding","funding_accrual":"interest_accrual","funding_payment":"interbank_repayment"}[kind],"funding journal classification differs")
+            if kind!="funding_accrual":
+                sender,receiver=row["creditor"],row["debtor"]
+                if kind=="funding_payment":sender,receiver=receiver,sender
+                expected_reserves={claim("reserve:"+sender,"asset"):-n,claim("reserve:"+receiver,"asset"):n}
+            require(not deposit,"interbank funding changed customer deposits")
+            funding_seen.add(e["sequence"])
+        elif e["kind"]=="bank_resolution":
+            for ident,parts in resolution_events[e["sequence"]].get("funding_writeoffs",{}).items():
+                for component,n in parts.items():
+                    if n:expected_funding[(ident,component)]=-n
+        actual_funding={funding_accounts[a]:v for a,v in delta.items() if a in funding_accounts and v}
+        require(actual_funding==expected_funding,"funding principal/interest postings differ")
+        require(reserves==expected_reserves,"individual reserve postings disagree with payment or funding")
         if e["kind"] in {"deposit_payment","rtgs_payment","loan_origination","principal_repayment","interest_payment"}:
             reference=e["reference"]
             if e["kind"]=="rtgs_payment":
@@ -99,7 +123,7 @@ def audit_monetary_period(opening,book,closing,period,start):
         broad+=d
         changes=[(lid,component,v) for a,v in delta.items() if a in loan_accounts and v
                  for lid,component in (loan_accounts[a],)]
-        if e["kind"] in {"loan_origination","principal_repayment","interest_payment","interest_accrual","loan_writeoff"}:
+        if f is None and e["kind"] in {"loan_origination","principal_repayment","interest_payment","interest_accrual","loan_writeoff"}:
             require(len(changes)==1,"financial event needs one exact principal/interest leg")
             lid,component,v=changes[0];actual_fin.append((e["kind"],lid,component,v))
         else:require(not changes,"non-loan event modified financial claim")
@@ -108,6 +132,7 @@ def audit_monetary_period(opening,book,closing,period,start):
                      if a.endswith("|allowance|contra_asset") and v]
             require(len(changes)==1,"provision requires one exact allowance leg")
             actual_provision.extend(changes)
+    require(funding_seen==set(funding_events),"funding journal event missing")
     require(resolved==set(resolution_events),"resolution journal event missing")
     require(actual_pay==expected_pay,"deposit payment postings disagree with engine transfers")
     require(actual_fin==expected_fin,"loan journal postings disagree with contract events")

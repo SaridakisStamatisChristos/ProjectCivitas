@@ -61,6 +61,7 @@ class BookSnapshot:
     loan_allowances: tuple[tuple[int,int],...] = ()
     deposit_banks: dict | None = None
     deposit_queue: tuple[dict,...] = ()
+    deposit_funding_book: dict | None = None
     cross_bank_savings: bool = False
     fiscal: dict | None = None
     bond_assets: tuple[int,...] = ()
@@ -93,6 +94,7 @@ class BookSnapshot:
                                            "treasury_deposit_assets_cents":self.government_cash,
                                            "bank_loan_loss_allowance_cents":sum(v for _,v in self.loan_allowances)})
         if self.deposit_banks is not None:extra["commercial_bank_books"]=self.deposit_banks
+        if self.deposit_funding_book is not None:extra["interbank_funding_book"]=self.deposit_funding_book
         if self.cross_bank_savings:
             extra.update(bank_pending_payment_count=len(self.deposit_queue),
                          bank_pending_payment_cents=sum(o["amount"] for o in self.deposit_queue))
@@ -229,6 +231,7 @@ def capture_book_snapshot(state: State, scenario: Scenario) -> BookSnapshot:
         loan_allowances=tuple(sorted(state.deposit_bridge.allowances().items())) if state.deposit_bridge is not None else (),
         deposit_banks=state.deposit_bridge.bank_books() if state.deposit_bridge is not None else None,
         deposit_queue=state.deposit_bridge.pending_orders() if state.deposit_bridge is not None else (),
+        deposit_funding_book=state.deposit_bridge.funding_book() if state.deposit_bridge is not None else None,
         cross_bank_savings=state.deposit_bridge.cross_bank_savings if state.deposit_bridge is not None else False,
         fiscal=state.fiscal.to_dict() if state.fiscal is not None else None,
         bond_assets=tuple(state.fiscal.claims(len(hc))) if state.fiscal is not None else (),public_slots=public)
@@ -257,8 +260,12 @@ def check_book_snapshot(snapshot: BookSnapshot) -> None:
         else:
             rows=list(snapshot.deposit_banks.values())
             for row in rows:
-                if row["reserves"]+row["principal"]+row["interest"]-row["allowance"]-row["deposits"]!=row["equity"]:
+                net=row.get("interbank_assets",0)+row.get("interbank_interest_assets",0)-row.get("interbank_liabilities",0)-row.get("interbank_interest_liabilities",0)
+                if row["reserves"]+row["principal"]+row["interest"]-row["allowance"]-row["deposits"]+net!=row["equity"]:
                     raise BalanceSheetError("individual bank balance sheet differs")
+            for a,l in (("interbank_assets","interbank_liabilities"),("interbank_interest_assets","interbank_interest_liabilities")):
+                if sum(row.get(a,0) for row in rows)!=sum(row.get(l,0) for row in rows):
+                    raise BalanceSheetError("interbank gross claims do not cancel")
             for field,expected in (("reserves",snapshot.bank["reserves"]),("principal",snapshot.bank_principal),
                     ("interest",snapshot.bank_interest),("allowance",sum(v for _,v in snapshot.loan_allowances)),
                     ("deposits",t["bank_deposit_liabilities_cents"]),("equity",snapshot.bank_equity)):

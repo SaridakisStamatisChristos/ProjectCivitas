@@ -358,6 +358,16 @@
           "earliest_invalidated_phase": "SPEC",
           "repair": "Preserve signed net worth; explicit undefined conventional Gini only for negative observations; report count and total magnitude, retain strict generic Gini.",
           "reverification": "pending"
+        },
+        {
+          "source": "b015c298dd391400713b712a037406b7a0b5280a",
+          "run": 47816281763,
+          "job": 146619177226,
+          "tests": 608,
+          "artifact": 16059240176,
+          "provider_digest": "sha256:54f7bcf8cf2e9397c4f65c8d9d8d2bf409b7d07dcda95c2fd679492245fe22d3",
+          "expires": "2027-03-07T12:04:19Z",
+          "scope": "Bank-run signed-wealth repair and actual liquidity failure/recovery, all scoped gates green. Actual funded interbank schedule pending."
         }
       ],
       "depends_on": [
