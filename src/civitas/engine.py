@@ -899,9 +899,16 @@ class Simulation:
                         for _ in range(quantity):
                             s.transfer("household",int(h),"firm",f,price,"sale")
                             add_at(household_purchase_spending,h,price)
+                            taken = 0
+                            if c.cost_basis_accounting_enabled:
+                                taken = allocated_basis(stock_units=int(s.inventory[f]),
+                                    stock_cost_cents=int(s.firm_inventory_basis_cents[f]),
+                                    withdrawn_units=1)
+                                s.firm_inventory_basis_cents[f] -= taken
+                                add_at(firm_consumption_cogs,f,taken)
                             if s.trace_enabled:
                                 s.physical_events.append(dict(kind="consumer_sale",firm=f,household=int(h),
-                                    units=1,basis_cents=0,price_cents=price))
+                                    units=1,basis_cents=int(taken),price_cents=price))
                             s.inventory[f]-=1
                             add_at(sold,f,1)
                             add_at(sale_revenues,f,price)

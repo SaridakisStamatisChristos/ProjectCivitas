@@ -51,3 +51,7 @@ and scoped branch. OPEN before execution. Auth/deploy/API/full release N/A,
 local scoped research. Existing capital purchase priority and coarse
 depreciation remain limitations. Run:
 `python -m research.run_e8b_capital_investment --seed 42 --arm adaptive_investment --output results/e8b-42.json`.
+
+## R7 repair F1: incremental sales historical cost
+
+Initial run 47772522467 rejected periods with "zero inventory cannot carry historical cost" in State.validate. The incremental extra-unit sale path recorded zero basis and decremented physical inventory without transferring its proportional historical basis to consumption COGS. Cash-only controls did not exercise this branch. Repair adds the same per-unit allocated_basis and COGS transfer as the first-unit sale, including the actual basis in the independent physical-event stream. No change to prices, quantities, funding, dividend limits or qualification criteria. Earliest invalidated phase: INTEGRATE (consumption and historical-cost accounting). Add a traced incremental-sales regression, rerun the full scoped suite and all 18 cells. Original failed run retained.

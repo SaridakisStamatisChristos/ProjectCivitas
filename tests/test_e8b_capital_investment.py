@@ -78,3 +78,21 @@ def test_checkpoint_and_physical_finance_oracles(tmp_path,credit):
         audit_physical_period(physical,a.state,x,c)
         assert x.metrics==y.metrics and x.transactions==y.transactions
     np.testing.assert_array_equal(a.state.firm_capital_basis_cents,b.state.firm_capital_basis_cents)
+
+
+def test_incremental_sales_remove_historical_basis():
+    c=cfg(credit_enabled=False,household_savings_rate=0,
+        initial_capital_units_per_firm=500,capital_investment_budget_share=0,
+        initial_firm_cash_cents=1000000,initial_household_cash_cents=1000000)
+    sim=Simulation(c)
+    opening=capture_physical_opening(sim.state)
+    q=sim.step()
+    audit_physical_period(opening,sim.state,q,c)
+    sales=[event for event in q.physical_transactions if event["kind"]=="consumer_sale"]
+    from collections import Counter
+    counts=Counter((event["household"],event["firm"]) for event in sales)
+    assert any(n>1 for n in counts.values()), "fixture must exercise incremental sale"
+    assert sum(event["basis_cents"] for event in sales)>0
+    assert q.metrics["firm_book_equity_discrepancy_cents"]==0
+    assert all(int(b)==0 for b,n in zip(sim.state.firm_inventory_basis_cents,
+        sim.state.inventory) if n==0)
