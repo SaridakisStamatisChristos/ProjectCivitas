@@ -22,6 +22,7 @@ def validate(scenario):
     floors=[scenario.central_bank_rate_bps,scenario.credit_interest_bps,scenario.credit_rate_shock_bps]
     for raw in (scenario.central_bank_facility,scenario.deposit_funding):
         if raw is not None:floors.append(raw['rate_bps'])
+    if scenario.portfolio_policy is not None:floors.extend(scenario.portfolio_policy[k] for k in ("demand_rate_bps","savings_rate_bps"))
     if any(x is not None and x>p['cap_bps'] for x in floors):
         raise ValueError('rate cap below funding floor')
 
@@ -31,6 +32,7 @@ def quote_rows(state,scenario):
     from civitas.monetary_rule import effective_rate
     floor=max(effective_rate(scenario,state.step,b.policy_history),scenario.credit_rate_at(state.step),
               *[x['rate_bps'] for x in (scenario.central_bank_facility,scenario.deposit_funding) if x is not None])
+    if scenario.portfolio_policy is not None:floor=max(floor,scenario.portfolio_policy["demand_rate_bps"],scenario.portfolio_policy["savings_rate_bps"])
     rows={};positions=b.ledger.positions();banks=sorted(b.network.banks) if b.network is not None else ['bank']
     for bank in banks:
         r=sum(x['principal_minor'] for x in positions if x['kind']=='reserve' and x['creditor']==bank)
@@ -58,6 +60,7 @@ def audit_rows(book,scenario):
     rates=[base,effective_rate(scenario,book.step,book.policy_history,audit=True)]
     for policy in (scenario.deposit_funding,scenario.central_bank_facility):
         if policy is not None:rates.append(policy['rate_bps'])
+    if scenario.portfolio_policy is not None:rates.extend(scenario.portfolio_policy[k] for k in ("demand_rate_bps","savings_rate_bps"))
     cost=max(rates)
     if book.deposit_banks is not None:books=book.deposit_banks
     else:books={'bank':{'reserves':book.bank['reserves'],'deposits':sum(book.household_cash)+sum(book.household_savings)+sum(book.firm_cash)+book.government_cash,'principal':book.bank_principal,'allowance':sum(v for _,v in book.loan_allowances)}}

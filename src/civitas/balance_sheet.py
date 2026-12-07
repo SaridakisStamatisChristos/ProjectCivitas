@@ -437,7 +437,7 @@ def audit_book_period(opening: BookSnapshot, closing: State,
     for event in period.transactions:
         reason, value = event["reason"], event["cents"]
         if reason in ("wages", "transfer", "dividend",
-                      "firm_liquidation_distribution","bank_distribution","fiscal_transfer"):
+                      "firm_liquidation_distribution","bank_distribution","fiscal_transfer","bank_demand_interest","bank_savings_interest"):
             net_household_flows[event["destination_id"]] += value
         elif reason in ("wage_tax", "sale", "firm_capital_contribution","bank_capital_contribution"):
             net_household_flows[event["source_id"]] -= value

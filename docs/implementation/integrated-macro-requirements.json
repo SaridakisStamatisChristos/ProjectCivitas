@@ -732,8 +732,12 @@
       "implementation": "Household portfolio choices across spendable deposits, currency, precautionary balances and funded instruments; liquidity needs, income/wealth heterogeneity and explicit access rules.",
       "acceptance": "Asset transfers vs saving flow distinction, no double count, household budget and emergency consumption; no forced accumulation.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "Opt-in household income/wealth-targeted savings contributions and liquidity floor; pooled maturity/essential early redemption; funded cash purchases and reserve-aware clearing; actual household asset transfers. Endogenous currency allocation and broad security selection remain open. Native targeted suite 63 passed in 22.39s. Exact source blobs verified; remote CI pending."
+        }
+      ],
       "depends_on": [
         "M4.5"
       ]
@@ -743,8 +747,12 @@
       "implementation": "Bank deposit products, deposit remuneration, maturity/early withdrawal contracts, demand deposits and funding cost; connect to lending model without mechanically equating saving and loans.",
       "acceptance": "Interest/withdrawal settlement, illiquidity and run cases; correct claims and equity.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "Demand/savings deposit interest paid on opening balances through balanced liability and equity postings, no reserve creation; actual interest in household disposable income; maturity/redemption and funding quote floor, independent deposit/queue/cash/book audits. Pooled term, not individual tranches; more live redemption and product stress required. Native targeted suite 63 passed in 22.39s. Exact source blobs verified; remote CI pending."
+        }
+      ],
       "depends_on": [
         "M5.1"
       ]
@@ -754,8 +762,12 @@
       "implementation": "Firm investment demand driven by expected demand, capacity, depreciation, funding costs, realized orders and profitability; real capital-goods procurement and own conversion.",
       "acceptance": "Separate financial financing from physical formation; external sale vs internal conversion; capital stock reconciliation, no phantom funded order.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "Actual replacement and demand-led expansion, observed cash operating surplus proxy, sales threshold, physical capacity and rate cap on new credit; reserve-aware external purchases and internal stock conversion. Independent realized physical quantity and cost audit. Longer stress and complete decision oracle pending. Native targeted suite 63 passed in 22.39s. Exact source blobs verified; remote CI pending."
+        }
+      ],
       "depends_on": [
         "M5.2"
       ]

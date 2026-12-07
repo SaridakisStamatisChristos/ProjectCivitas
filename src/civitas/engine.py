@@ -378,6 +378,11 @@ class Simulation:
                 from civitas.firm_claims_audit import capture_contracts
                 opening_contracts = capture_contracts(s)
         from civitas.nominal_economy import opening_wages,opening_forecast,demand_scenario
+        from civitas.portfolio import redemption_limits, contribution, can_purchase, credit_interest
+        portfolio=c.portfolio_policy
+        redemption=redemption_limits(s,portfolio) if portfolio is not None else None
+        opening_redemption=tuple(redemption) if redemption is not None else None
+        portfolio_liquidity_blocked=0
         nominal_history=s.nominal_history
         demand_config=demand_scenario(c,s.step)
         wage_offers=opening_wages(c,nominal_history)
@@ -772,11 +777,15 @@ class Simulation:
                 emergency_access = (c.household_savings_rate > 0 and
                                     c.savings_emergency_food_enabled and
                                     sector.name == c.savings_essential_sector)
+                accessible_savings=int(s.household_savings[h])
+                if portfolio is not None:
+                    emergency_access=sector.name==c.savings_essential_sector
+                    accessible_savings=min(accessible_savings,redemption[h])
                 purchasing_power = (int(s.household_cash[h]) +
-                                    (int(s.household_savings[h]) if emergency_access else 0))
+                                    (accessible_savings if emergency_access else 0))
                 if c.discretionary_cash_reserve_cents:
                     original_power = purchasing_power
-                    purchasing_power = consumption_budget(int(s.household_cash[h]), int(s.household_savings[h]),
+                    purchasing_power = consumption_budget(int(s.household_cash[h]), accessible_savings,
                         essential=sector.name == c.savings_essential_sector,
                         emergency_access=emergency_access,reserve_cents=c.discretionary_cash_reserve_cents)
                     if all(int(s.prices[f]) > purchasing_power for f in ids) and any(
@@ -799,14 +808,19 @@ class Simulation:
                     candidates = (by_price if prefers_cheapest[h] else
                                   [favorite] + [f for f in by_price if f != favorite])
                 bought = False
+                settlement_blocked=False
                 for f in candidates:
                     price = int(s.prices[f])
                     if s.inventory[f] and purchasing_power >= price:
                         shortfall = max(0, price - int(s.household_cash[h]))
+                        if s.deposit_bridge is not None and s.deposit_bridge.network is not None and not can_purchase(s,int(h),f,price,shortfall):
+                            settlement_blocked=True
+                            continue
                         if shortfall:
                             if not emergency_access:
                                 raise AssertionError("inaccessible saving funded consumer purchase")
                             s.transfer("savings", int(h), "household", int(h), shortfall, "savings_withdrawal")
+                            if redemption is not None:redemption[h]-=shortfall
                             purchasing_power = int(s.household_cash[h])
                         s.transfer("household", int(h), "firm", f, price, "sale")
                         add_at(household_purchase_spending, h, price)
@@ -832,7 +846,11 @@ class Simulation:
                         for f in eligible_ids if f not in ids
                     ):
                         add_at(missed_quote_opportunities, k, 1)
-                    classification_budget = purchasing_power if c.discretionary_cash_reserve_cents else int(s.household_cash[h])
+                    classification_budget = purchasing_power if c.discretionary_cash_reserve_cents or portfolio is not None else int(s.household_cash[h])
+                    if settlement_blocked:
+                        portfolio_liquidity_blocked+=1
+                        add_at(budget_unmet,k,1)
+                        continue
                     if any(int(s.inventory[f]) and int(s.prices[f]) <= classification_budget for f in ids):
                         raise AssertionError("affordable inventory failed to clear")
                     if any(int(s.prices[f]) <= classification_budget for f in ids):
@@ -851,6 +869,7 @@ class Simulation:
         capital_added = 0
         capital_purchases = 0
         investment_imputed_value = 0
+        investment_plans={} if c.investment_policy is not None else None
         if c.credit_enabled:
             from fractions import Fraction
             limit = Fraction(str(c.credit_lender_savings_share))
@@ -874,6 +893,13 @@ class Simulation:
                                    / c.capital_output_per_unit)
                 need = max(0, target - int(s.firm_capital[f]))
                 budget = floor_fraction(int(s.firm_cash[f]), c.capital_investment_budget_share)
+                if investment_plans is not None:
+                    from civitas.investment_policy import need as investment_need,settlement_bound
+                    surplus=int(sale_revenues[f])+int(procurement.revenues[f])-int(firm_wages[f])-int(procurement.input_cost[f])-int(firm_resource_fees[f])-int(credit_flows.interest_paid_firm[f])
+                    realized=int(sold[f])+int(procurement.sold[f])
+                    need=investment_need(c.investment_policy,int(s.firm_capital[f]),target,int(capital_depreciation_losses[f]),int(production[f]),realized,surplus)
+                    rate=c.credit_rate_at(s.step) if market_quotes is None else market_quotes[s.deposit_bridge.credit_bank(f"firm:{s.deposit_bridge.firm_ids[f]}")]["rate_bps"]
+                    investment_plans[str(f)]=dict(target=target,opening_after_depreciation=int(s.firm_capital[f]),depreciated=int(capital_depreciation_losses[f]),produced=int(production[f]),sold=realized,operating_surplus=surplus,rate_bps=rate,requested_units=need,acquired_units=0,acquisition_value=0)
                 for supplier in suppliers:
                     from civitas.societies import firm_trade
                     if not firm_trade(c,supplier,f,s.step):continue
@@ -885,15 +911,19 @@ class Simulation:
                         # capital goods that baseline available cash cannot buy.
                         headroom = available_credit(s, f, lending_caps,
                                                     c.credit_max_principal_per_firm_cents,bank_config=bank_config)
-                        desired_units = min(need, int(s.inventory[supplier]),
-                                            (budget + headroom) // price)
+                        if investment_plans is not None:
+                            if rate>c.investment_policy['max_credit_rate_bps']:headroom=0
+                            affordable=settlement_bound(s,f,supplier,budget,headroom)
+                        else:affordable=budget+headroom
+                        desired_units = min(need, int(s.inventory[supplier]),affordable // price)
                         shortfall = max(0, desired_units * price - budget)
                         if shortfall:
                             rate=c.credit_rate_at(s.step) if market_quotes is None else market_quotes[s.deposit_bridge.credit_bank(f"firm:{s.deposit_bridge.firm_ids[f]}")]["rate_bps"]
                             originate(s, f, shortfall, lending_caps, credit_flows,rate_bps=rate,
                                       term_periods=c.credit_term_periods if c.credit_interest_bps is not None else None,bank_config=bank_config)
                             budget += shortfall
-                    units = min(need, int(s.inventory[supplier]), budget // price)
+                    funded_budget=settlement_bound(s,f,supplier,budget,0) if investment_plans is not None and supplier!=f else budget
+                    units = min(need, int(s.inventory[supplier]), funded_budget // price)
                     if units <= 0:
                         continue
                     value = units * price
@@ -927,6 +957,9 @@ class Simulation:
                     s.cumulative_capital_added = checked_i64(s.cumulative_capital_added + units, nonnegative=True, label="cumulative_capital_added")
                     capital_added += units
                     investment_imputed_value += value
+                    if investment_plans is not None:
+                        investment_plans[str(f)]['acquired_units']+=units
+                        investment_plans[str(f)]['acquisition_value']+=value
                     need -= units
                     budget -= value
 
@@ -995,12 +1028,15 @@ class Simulation:
         # an explicit liquidity floor. Moves are internal balance transfers.
         savings_deposits = 0
         savings_requests={}
-        if c.household_savings_rate:
+        portfolio_savings_offset=len(s.transaction_events) if portfolio is not None else None
+        if c.household_savings_rate or portfolio is not None:
             net_income = wages.astype(object) - household_taxes + household_transfers + household_dividends
             for h in active_ids:
                 h=int(h)
                 amount = min(floor_fraction(max(0, int(net_income[h])), c.household_savings_rate),
                              max(0, int(s.household_cash[h]) - c.household_liquidity_floor_cents))
+                if portfolio is not None:
+                    amount=contribution(int(s.household_cash[h]),int(s.household_savings[h]),int(net_income[h]),c.household_liquidity_floor_cents,portfolio)
                 if amount > 0:
                     if c.deposit_cross_bank_savings:
                         savings_requests[h]=amount
@@ -1018,6 +1054,10 @@ class Simulation:
         if c.deposit_cross_bank_savings:
             savings_deposits=s.deposit_bridge.queue_savings(s,savings_requests,c.household_liquidity_floor_cents)
 
+        deposit_interest=[0]*H
+        if portfolio is not None:
+            deposit_interest=credit_interest(s,c,opening_ledger)
+            for h,n in enumerate(deposit_interest):bank_flows.household_cash_delta[h]+=n
         macro_mark("distributions_and_savings")
         if c.firm_lifecycle_enabled:
             close_insolvent(s, credit=credit_flows, flows=lifecycle_flows,
@@ -1151,11 +1191,11 @@ class Simulation:
             raise AssertionError("physical product identity violated")
 
         from civitas.metrics import gini, household_equity_values, signed_wealth_observation
-        disposable_income = wages.astype(object) - household_taxes + household_transfers + household_dividends
+        disposable_income = wages.astype(object) - household_taxes + household_transfers + household_dividends + np.array(deposit_interest,dtype=object)
         if np.any(disposable_income < 0):
             raise AssertionError("negative household disposable income")
         if exact_sum(disposable_income) != (exact_sum(wages) - tax_revenue +
-                                            transfer_spending + dividends+fiscal_flows.transfer_paid):
+                                            transfer_spending + dividends+fiscal_flows.transfer_paid+sum(deposit_interest)):
             raise AssertionError("household income flow identity violated")
         equity = household_equity_values(s, c)
         modeled_net_worth = (s.household_cash.astype(object) + s.household_savings + equity +
@@ -1327,6 +1367,13 @@ class Simulation:
             metrics.update({"bank_loan_origination_cents":exact_sum(credit_flows.firm_principal_advanced),
                             "bank_loan_repayment_cents":exact_sum(credit_flows.firm_principal_repaid),
                             "bank_interest_paid_cents":sum(credit_flows.interest_paid_firm)})
+        if investment_plans is not None:metrics["investment_plans"]=investment_plans
+        if portfolio is not None or portfolio_liquidity_blocked:
+            metrics["settlement_blocked_consumer_purchases"]=portfolio_liquidity_blocked
+        if portfolio is not None:
+            metrics["portfolio_savings_offset"]=portfolio_savings_offset
+            for k in ("demand","savings"):
+                metrics[f"bank_{k}_interest_cents"]=s.journal.get(f"bank_{k}_interest",{}).get("cents",0)
         if nominal_history is not None:
             if quote_decisions is not None:metrics['firm_quote_decisions']=quote_decisions;metrics['funded_unmet_quotes']=funded_demand
             if wage_offers is not None:
@@ -1451,8 +1498,15 @@ class Simulation:
             if monetary_start is not None:
                 from civitas.deposit_audit import audit_monetary_period
                 audit_monetary_period(opening_ledger,opening_book,s,period,monetary_start)
+                if portfolio is not None:
+                    from civitas.portfolio import audit_interest,audit_access
+                    audit_interest(opening_ledger,period,portfolio)
+                    audit_access(opening_ledger,period,c,opening_redemption)
             from civitas.physical_audit import audit_physical_period
             audit_physical_period(opening_physical, s, period, c)
+            if investment_plans is not None:
+                from civitas.investment_policy import audit as audit_investment
+                audit_investment(period)
             from civitas.balance_sheet import audit_book_period
             period.book_balance_report = audit_book_period(opening_book, s, period, c)
             from civitas.firm_lifecycle_audit import audit_firm_lifecycle

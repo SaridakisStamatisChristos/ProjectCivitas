@@ -4,7 +4,7 @@ The existing cash, legal contract, bank and historical-cost audits independently
 replay those traces. This oracle binds their economics to the actual postings.
 """
 from collections import defaultdict
-from civitas.monetary_ledger import claim, allowance
+from civitas.monetary_ledger import claim, allowance, equity
 
 
 def require(ok,message):
@@ -64,7 +64,7 @@ def audit_monetary_period(opening,book,closing,period,start):
     resolved=set()
     funding_events={e["sequence"]:e for e in period.bank_transactions if e["kind"] in ("funding_open","funding_accrual","funding_payment") and e.get("sequence") is not None}
     funding_seen=set()
-    known={"deposit_payment","rtgs_payment","loan_origination","principal_repayment","interest_payment","interest_accrual","loan_writeoff","loan_provision","bank_resolution","funded_deposit_protection","interbank_funding","interbank_repayment"}
+    known={"deposit_interest_credit","deposit_payment","rtgs_payment","loan_origination","principal_repayment","interest_payment","interest_accrual","loan_writeoff","loan_provision","bank_resolution","funded_deposit_protection","interbank_funding","interbank_repayment"}
     issuer_settled=[r for r in period.metrics.get("central_bank_operations",[]) if r["status"]=="settled"]
     issuer_rows={r["sequence"]:r for r in issuer_settled}
     require(len(issuer_rows)==len(issuer_settled),"duplicate issuer event sequence")
@@ -129,7 +129,13 @@ def audit_monetary_period(opening,book,closing,period,start):
         require({issuer_accounts[a]:v for a,v in delta.items() if a in issuer_accounts and v}==expected_issuer,
                 "issuer resolution claim postings differ")
         require(reserves==expected_reserves,"individual reserve postings disagree with payment or funding")
-        if e["kind"] in {"deposit_payment","rtgs_payment","loan_origination","principal_repayment","interest_payment"}:
+        if e["kind"]=="deposit_interest_credit":
+            require(len(deposit)==1,"deposit interest needs one customer claim")
+            a,n=next(iter(deposit.items()));ident=a.split("|")[1];r=bridge.ledger.position(ident)
+            require(n>0 and deposit_accounts[a][0] in ("household","savings"),"invalid deposit interest recipient")
+            require(dict(delta)=={a:n,claim(ident,"liability"):-n,equity(r["creditor"],"CIV"):-n,equity(r["debtor"],"CIV"):n},"deposit interest equity legs differ")
+            actual_pay.append((e["reference"],deposit))
+        elif e["kind"] in {"deposit_payment","rtgs_payment","loan_origination","principal_repayment","interest_payment"}:
             reference=e["reference"]
             if e["kind"]=="rtgs_payment":
                 require(book.cross_bank_savings and reference.startswith("rtgs:"),"unexpected queued payment")

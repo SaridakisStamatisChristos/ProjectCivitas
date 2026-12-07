@@ -26,7 +26,7 @@ def audit_queue(book,scenario,closing,period):
         elif source=="savings":savings[i]-=n
         if dest=="household":cash[j]+=n
         elif dest=="savings":savings[j]+=n
-        if reason in ("wages","transfer","dividend") and dest=="household":income[j]+=n
+        if (reason in ("wages","transfer","dividend") or scenario.portfolio_policy is not None and reason=="fiscal_transfer") and dest=="household":income[j]+=n
         if reason=="wage_tax" and source=="household":income[i]-=n
         if "bank" not in (source,dest):
             a,b=bank(source,i),bank(dest,j)
@@ -51,6 +51,10 @@ def audit_queue(book,scenario,closing,period):
     for h in range(len(cash)):
         spendable=max(0,cash[h]-floor)
         n=min(int(max(0,income[h])*rate),spendable)
+        if scenario.portfolio_policy is not None:
+            p=scenario.portfolio_policy
+            target=int(Fraction((cash[h]+savings[h])*p["wealth_target_bps"],10000))
+            n=min(max(0,target-savings[h]),int(Fraction(max(0,income[h])*p["income_saving_bps"],10000)),spendable)
         if run is not None and book.step==run["step"] and h%count==run["bank_index"]:
             shock=spendable*run["share_bps"]//10000
             demand+=shock;n=max(n,shock)

@@ -134,6 +134,15 @@ def _plan(state:State,c:Scenario,network:ProductionNetwork,buyer:int,output:int)
     budget=int(state.firm_cash[buyer])-output*resource_intensity(c,buyer,tech)*c.resource_extraction_fee_cents_per_unit
     if budget<0:return None
     plan=[]
+    bridge=state.deposit_bridge
+    reserves=bridge.network.reserve_balances() if bridge is not None and bridge.network is not None else None
+    if reserves is not None:
+        source_bank=bridge.deposit_adapter(bridge._checked_deposit(state,'firm',buyer)).bank
+        treasury_bank=bridge.deposit_adapter(bridge._checked_deposit(state,'government',0)).bank
+        fee=output*resource_intensity(c,buyer,tech)*c.resource_extraction_fee_cents_per_unit
+        if source_bank!=treasury_bank:
+            if reserves[source_bank]<fee or reserves[treasury_bank]>I64_MAX-fee:return None
+            reserves[source_bank]-=fee;reserves[treasury_bank]+=fee
     for inp in recipe.inputs:
         sector=network.catalog.sector_outputs.index(inp.commodity)
         remaining=inp.required(output)
@@ -146,6 +155,11 @@ def _plan(state:State,c:Scenario,network:ProductionNetwork,buyer:int,output:int)
             price=int(state.prices[seller])
             units=min(remaining,int(state.inventory[seller]),budget//price,
                       (I64_MAX-int(state.firm_cash[seller]))//price)
+            if reserves is not None:
+                destination_bank=bridge.deposit_adapter(bridge._checked_deposit(state,'firm',seller)).bank
+                if source_bank!=destination_bank:
+                    units=min(units,reserves[source_bank]//price,(I64_MAX-reserves[destination_bank])//price)
+                    reserves[source_bank]-=units*price;reserves[destination_bank]+=units*price
             if units:
                 plan.append((sector,seller,units,units*price))
                 budget-=units*price;remaining-=units

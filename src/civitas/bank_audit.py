@@ -136,7 +136,7 @@ class DepositReplay:
 
     def apply(self,tx):
         n=tx["cents"];reason=tx["reason"]
-        if reason=="bank_loan_origination":self.deposits+=n
+        if reason in ("bank_loan_origination","bank_demand_interest","bank_savings_interest"):self.deposits+=n
         elif reason in ("bank_loan_repayment","bank_interest_payment"):self.deposits-=n
         else:require("bank" not in (tx["source"],tx["destination"]),"unexpected reserve transfer")
         if tx["source"] in ("household","savings"):self.households-=n
@@ -308,6 +308,8 @@ class MultiDepositReplay(DepositReplay):
             f=tx["destination_id"];bank=self.bank_for("firm",f)
             self.transfer_reserves(self.lender_for(f),bank,n)
             self.local[bank]+=n
+        elif reason in ("bank_demand_interest","bank_savings_interest"):
+            self.local[self.bank_for(tx["destination"],tx["destination_id"])]+=n
         elif reason in ("bank_loan_repayment","bank_interest_payment"):
             f=tx["source_id"];bank=self.bank_for("firm",f)
             self.transfer_reserves(bank,self.lender_for(f),n)
