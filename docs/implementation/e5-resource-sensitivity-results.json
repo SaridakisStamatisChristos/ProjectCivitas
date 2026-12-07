@@ -1,0 +1,336 @@
+{
+  "source_sha": "c5f740405678209c696d6b9a81623c6312eb3bbf",
+  "run": 47757935891,
+  "regression_run": 47757935774,
+  "regression_tests_passed": 564,
+  "periods": 24000,
+  "passes": 18,
+  "failures": 6,
+  "pairing": [
+    {
+      "seed": 42,
+      "opening": 1,
+      "rng": 1,
+      "economic_checkpoints_5up": true
+    },
+    {
+      "seed": 101,
+      "opening": 1,
+      "rng": 1,
+      "economic_checkpoints_5up": true
+    },
+    {
+      "seed": 102,
+      "opening": 1,
+      "rng": 1,
+      "economic_checkpoints_5up": true
+    }
+  ],
+  "summary": [
+    {
+      "multiplier": 1,
+      "n": 3,
+      "pass": 0,
+      "employment": 0,
+      "production": 0,
+      "retention": 0,
+      "stock": 0,
+      "extraction": 0,
+      "regeneration": 0,
+      "net": 0,
+      "prices": 3599.722222222222,
+      "extinction": [
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "multiplier": 3,
+      "n": 3,
+      "pass": 0,
+      "employment": 0,
+      "production": 0,
+      "retention": 0,
+      "stock": 0,
+      "extraction": 0,
+      "regeneration": 0,
+      "net": 0,
+      "prices": 6971.944444444444,
+      "extinction": [
+        224,
+        197,
+        244
+      ]
+    },
+    {
+      "multiplier": 5,
+      "n": 3,
+      "pass": 3,
+      "employment": 0.9914501441235327,
+      "production": 9651.977777777778,
+      "retention": 1.1040714485794572,
+      "stock": 1298006,
+      "extraction": 19356.353333333336,
+      "regeneration": 18514.433333333334,
+      "net": -84192,
+      "prices": 6860.556111111112,
+      "extinction": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "multiplier": 6,
+      "n": 3,
+      "pass": 3,
+      "employment": 0.9914501441235327,
+      "production": 9651.977777777778,
+      "retention": 1.1040714485794572,
+      "stock": 2473266.3333333335,
+      "extraction": 19356.353333333336,
+      "regeneration": 19348.17,
+      "net": -818.3333333333334,
+      "prices": 6860.556111111112,
+      "extinction": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "multiplier": 8,
+      "n": 3,
+      "pass": 3,
+      "employment": 0.9914501441235327,
+      "production": 9651.977777777778,
+      "retention": 1.1040714485794572,
+      "stock": 3829751.3333333335,
+      "extraction": 19356.353333333336,
+      "regeneration": 19348.47333333333,
+      "net": -788,
+      "prices": 6860.556111111112,
+      "extinction": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "multiplier": 10,
+      "n": 3,
+      "pass": 3,
+      "employment": 0.9914501441235327,
+      "production": 9651.977777777778,
+      "retention": 1.1040714485794572,
+      "stock": 5086918.333333333,
+      "extraction": 19356.353333333336,
+      "regeneration": 19347.69,
+      "net": -866.3333333333334,
+      "prices": 6860.556111111112,
+      "extinction": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "multiplier": 20,
+      "n": 3,
+      "pass": 3,
+      "employment": 0.9914501441235327,
+      "production": 9651.977777777778,
+      "retention": 1.1040714485794572,
+      "stock": 11168203,
+      "extraction": 19356.353333333336,
+      "regeneration": 19346.446666666667,
+      "net": -990.6666666666666,
+      "prices": 6860.556111111112,
+      "extinction": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "multiplier": 100,
+      "n": 3,
+      "pass": 3,
+      "employment": 0.9914501441235327,
+      "production": 9651.977777777778,
+      "retention": 1.1040714485794572,
+      "stock": 59215594.333333336,
+      "extraction": 19356.353333333336,
+      "regeneration": 19345.693333333333,
+      "net": -1066,
+      "prices": 6860.556111111112,
+      "extinction": [
+        null,
+        null,
+        null
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 16033590973,
+      "name": "e5-20x-101-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:f156162e9254b1038cd3bef498fde3284f87bc43d871bc3ff46b7a5f1247cbe7",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16033530206,
+      "name": "e5-5x-42-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:13e02b566a79068c2f731f79fbcda35b79564a9770aaba49ddafe1dd6e84acc2",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16033485851,
+      "name": "e5-3x-101-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:a0fb6eea98217f02e8056c37e8b62438e7edb8f147174d63df4fefef90ce7dbd",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16033465568,
+      "name": "e5-20x-42-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:d2637338ec709f0a14c0400ac4525ac987df9b02aa10853b9e884bfdcf6e236d",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16033455995,
+      "name": "e5-100x-102-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:d4fd56951afacb5bf87cacbb09c00050d1d3b567263964af8856b1f8b2bdfb5b",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16033455780,
+      "name": "e5-8x-102-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:8aef11ed098d7ca4f17007b2ca6f1bec0a1d54b854f0cf60b5a9bb9c263f2348",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16033387339,
+      "name": "e5-10x-102-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:d1b54892e2ded94345cdd09b78c5140acdea3a8e386896ef439548edee82309e",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16033336563,
+      "name": "e5-1x-102-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:965bca9245ae314dd13a22e8df7ec85d94430ef3fbf1e2b8f93a086be2c81b57",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16033331585,
+      "name": "e5-10x-42-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:178b0d38994f178dec0c4bf7048be543094c6b1a10171535ad9c444d37850835",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16033222382,
+      "name": "e5-6x-42-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:926e83cc39c4003ebb3e9f7e497c938af2296ae61b931d0d7e03092b31a3340b",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16033117492,
+      "name": "e5-8x-42-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:2dc9ceec8885d70bba1ec417640087d405e41b0eb12989a23d62b16045f19c84",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16032936869,
+      "name": "e5-100x-101-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:dd743068887e858db94ba13b6a1208179a795159d68540c9e2809a019b74ab1b",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16032852951,
+      "name": "e5-20x-102-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:60ddd92a3a467303c2cd174415d6a18beb6c5a9065a4edbc486dfab933a97619",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16032844035,
+      "name": "e5-3x-102-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:8263793230782970e1ab9cc969e90d3cb926bf3800176dcbb153f106a2a72c74",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16032751862,
+      "name": "e5-1x-42-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:b13044e34e495634c6d62d2ab86039fd3bea9c334e8339b05c9437c0d983dda4",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16032684447,
+      "name": "e5-6x-101-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:493d9c39d51995ec839b911d37e029b4f6f90526e9271ea5fb0075297817081c",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16032642747,
+      "name": "e5-1x-101-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:e8a3ac0622c888836abbb2731dfdc4b9946f963baf10d9974ddccd28a466171a",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16032567415,
+      "name": "e5-100x-42-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:00aed8ef1d7ee3847bf4e38b4158cba4dc57b5be377d5ce9e971b00a44415ffc",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16032563700,
+      "name": "e5-5x-102-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:b918199ffc9139afc1171671159d1112c83542c18d0745499f9a7c91b8af6a7f",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16032428427,
+      "name": "e5-6x-102-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:82c9319ead084b183c18be6b8723deb41afbb738c20cd9e532e8330b8f5824e1",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16032394113,
+      "name": "e5-5x-101-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:68d397321c135dcb46954f978e802d861bfc072b4f6af6aa72324cce8d2d48b8",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16032279591,
+      "name": "e5-8x-101-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:fa025bb7afe763a4e5f9eb12ec846d98f9f4601b3a1224831fa65db6ebfad3d2",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16032208310,
+      "name": "e5-3x-42-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:45c1b08950cba5fab0e8e693bec78a9a2d79897d44585ba8c02f6f79a794a174",
+      "expires_at": "2027-03-07T05:39:42Z"
+    },
+    {
+      "id": 16032139977,
+      "name": "e5-10x-101-c5f740405678209c696d6b9a81623c6312eb3bbf",
+      "digest": "sha256:c842c91f08f475bda4077bf39fc51326367e162162833c9e9b73e4b83669bcac",
+      "expires_at": "2027-03-07T05:39:42Z"
+    }
+  ],
+  "cell_files": [
+    "e5-evidence/cells-01.json",
+    "e5-evidence/cells-02.json",
+    "e5-evidence/cells-03.json"
+  ],
+  "r7": {
+    "R1": "VERIFIED",
+    "R2": "VERIFIED",
+    "R3": "VERIFIED",
+    "R4": "VERIFIED",
+    "R5": "VERIFIED",
+    "R6": "VERIFIED",
+    "R7": "VERIFIED"
+  },
+  "limitations": "Finite synthetic screening, three reused seeds, fixed full-cash economy; 5x ecological depletion; 6x candidate, not indefinite sustainability."
+}

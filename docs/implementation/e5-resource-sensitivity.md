@@ -52,3 +52,32 @@ Run from repo root:
 `python -m research.run_resource_sensitivity --seed 42 --multiplier 6 --output results/e5-6x-42.json`.
 Full per-period output and rolling windows stored in CI artifacts. Permanent
 logged summary and gate ledger recorded after execution.
+
+## Executed E5 results and R7 closure
+
+Source `c5f740405678209c696d6b9a81623c6312eb3bbf`. [Sweep run](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47757935891): 24/24 jobs completed, 24,000 periods plus 480 replay-probe periods. [Scoped regression](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47757935774): 564 tests passed in 43.70s. All 24 cells conserved money/resources and passed restart comparison; 3/3 100x reference controls exactly matched prior logged outcomes. Within each seed, all eight arms shared one nonresource opening fingerprint and one end RNG digest. Every reported nonresource checkpoint for 5x through 100x matches the corresponding 100x seed exactly. This is checkpoint/statistic equivalence, not a claim of full trajectory equality.
+
+| Multiplier | Passes | Last30 employment | Production | Final stock | Late100 extraction/period | Late100 regeneration/period | Net stock change over last100 |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1x | 0/3 | 0.00% | 0.0 | 0 | 0.00 | 0.00 | 0 |
+| 3x | 0/3 | 0.00% | 0.0 | 0 | 0.00 | 0.00 | 0 |
+| 5x | 3/3 | 99.15% | 9652.0 | 1298006 | 19356.35 | 18514.43 | -84192 |
+| 6x | 3/3 | 99.15% | 9652.0 | 2473266 | 19356.35 | 19348.17 | -818 |
+| 8x | 3/3 | 99.15% | 9652.0 | 3829751 | 19356.35 | 19348.47 | -788 |
+| 10x | 3/3 | 99.15% | 9652.0 | 5086918 | 19356.35 | 19347.69 | -866 |
+| 20x | 3/3 | 99.15% | 9652.0 | 11168203 | 19356.35 | 19346.45 | -991 |
+| 100x | 3/3 | 99.15% | 9652.0 | 59215594 | 19356.35 | 19345.69 | -1066 |
+
+1x exhausted at period 32 in every seed; 3x exhausted at periods 224, 197, 244 (seeds 42/101/102). 5x passes the finite economic screen but all three stocks decline in the late100 window. Extraction 19,356.35 exceeds its theoretical regeneration ceiling 18,750; sustaining that extraction indefinitely is impossible with unchanged capacity/rate. Minimum tested finite-horizon economic pass is 5x, with the transition bracketed between 3x and 5x (4x untested; no monotonicity assumed). Minimum tested near-balanced candidate is 6x: mean late100 net -818.33 units vs -84,192 at 5x, final stock 2.473M. The late100 mean extraction requires K multiplier >=19,356.35/3,750 = 5.1617 at theoretical optimum. At 6x, logistic high-stock fixed point for constant mean extraction is approximately 2.473M. This is a useful consistency check, not a proof of stochastic stability. 6x reduces initial stock and carrying capacity by 94% versus 100x. No economic benefit observed in the reported statistics above 5x. No claim of empirical realism, exact continuous threshold or indefinite sustainability; all three screening seeds reused, later held-out qualification required.
+
+| Requirement | Evidence state | Evidence |
+|---|---|---|
+| R1 | VERIFIED | source diff no engine/default changes; paired opening fingerprints |
+| R2 | VERIFIED | 24 distinct cells, all present, 18 economic passes and 6 failures |
+| R3 | VERIFIED | all period accounting and independent logistic/stock-flow checks executed |
+| R4 | VERIFIED | preserved screen and regression/falsification tests |
+| R5 | VERIFIED | 24 restart probes; 3 exact 100x summary/checkpoint/RNG matches |
+| R6 | VERIFIED | immutable cell summaries, artifact inventory, source and workflow IDs |
+| R7 | VERIFIED | main unchanged at 66a4ae2dddd3be35ffaa5982f44ed7aeffe38171 at closure; scoped branch only |
+
+Execution evidence applies to Ubuntu/Python 3.11. Full cross-platform release qualification not applicable. No economic gate was weakened; failed economic arms are preserved, not repaired. No additional engine modifications or merge. Full per-period trajectories are CI artifacts subject to expiration; durable summaries are under e5-evidence/ and indexed by e5-resource-sensitivity-results.json. Next: E6 spending sensitivity at the 6x candidate (or 100x control for independent isolation); E8 combined sensitivity and E9 fresh-seed qualification. A finer resource sweep may later resolve 5–6x, but is not part of this completed grid.
