@@ -252,5 +252,6 @@
     "savings_share_bps": 5000,
     "transfer_budget_cents": 20,
     "recipient_fraction_bps": 2500
-  }
+  },
+  "integrated_macro_version": 1
 }

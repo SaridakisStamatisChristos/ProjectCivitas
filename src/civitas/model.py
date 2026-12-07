@@ -94,6 +94,7 @@ class Scenario:
     credit_interest_bps: int | None = None
     credit_rate_shock_step: int | None = None
     credit_rate_shock_bps: int | None = None
+    integrated_macro_version: int | None = None
     banking: dict[str, Any] | None = None
     fiscal: dict[str, Any] | None = None
     demography: dict[str, Any] | None = None
@@ -187,6 +188,8 @@ class Scenario:
             del data["demography"]
         if data["fiscal"] is None:
             del data["fiscal"]
+        if data["integrated_macro_version"] is None:
+            del data["integrated_macro_version"]
         if data["banking"] is None:
             del data["banking"]
         if data["credit_rate_shock_step"] is None:
@@ -293,6 +296,17 @@ class Scenario:
         if self.demography is not None:
             from civitas.demography import validate_config
             validate_config(self.demography, self)
+        if self.integrated_macro_version is not None:
+            if type(self.integrated_macro_version) is not int or self.integrated_macro_version != 1:
+                raise ValueError("unsupported integrated macroeconomic version")
+            if not self.transaction_trace or not self.cost_basis_accounting_enabled:
+                raise ValueError("integrated macro v1 requires transaction tracing and historical-cost accounting")
+            # V1 traces the core economic period. Outer institutions will be
+            # admitted only when their financial boundaries are reconciled.
+            for field_name in ("demography", "life_course", "geography", "public_services",
+                               "governance", "technology", "social", "societies"):
+                if getattr(self, field_name) is not None:
+                    raise ValueError("integrated macro v1 does not yet support outer institution: " + field_name)
         if self.fiscal is not None:
             from civitas.fiscal import FiscalConfig
             FiscalConfig.from_dict(self.fiscal)

@@ -1,0 +1,70 @@
+"""Opt-in version 1 chronology of actual core economic execution.
+
+Phase marks are emitted at the engine's execution boundaries, not inferred
+from final observations. Event offsets are zero-based, half-open per stream;
+they do not imply an ordering between events within different streams.
+Periods use opening step t and closing step t+1, in abstract model time.
+"""
+from civitas.balance_sheet import capture_book_snapshot
+from civitas.orchestration import digest
+
+PHASES = (
+    "fiscal_opening", "firm_entry", "bank_funding", "debt_service",
+    "physical_opening", "depreciation_and_renewal", "labor_and_payroll",
+    "production_and_procurement", "fiscal_redistribution",
+    "household_consumption", "capital_investment", "distributions_and_savings",
+    "resolution", "reprice_and_forecast",
+)
+STREAMS = {
+    "cash": "transaction_events", "noncash": "noncash_events",
+    "physical": "physical_events", "financial": "financial_events",
+    "bank": "bank_events", "fiscal": "fiscal_events",
+    "lifecycle": "lifecycle_events", "identity": "firm_identity_events",
+}
+
+
+def stocks(state, book):
+    return {
+        "book": book.totals(),
+        "firm_quotes_cents": [int(v) for v in state.prices],
+        "firm_legal_ids": list(state.firm_registry.active_ids) if state.firm_registry is not None else None,
+        "firm_inventory_units": [int(v) for v in state.inventory],
+        "firm_capital_units": [int(v) for v in state.firm_capital],
+        "environment_stocks": dict(state.environment.stocks) if state.environment is not None else {},
+    }
+
+
+class MacroChronology:
+    def __init__(self, state, scenario, opening_book):
+        self.state, self.scenario, self.step = state, scenario, state.step
+        self.opening = stocks(state, opening_book)
+        self.offsets = {key: 0 for key in STREAMS}
+        self.phases = []
+        if any(getattr(state, name) for name in STREAMS.values()):
+            raise AssertionError("macro chronology must start with empty event streams")
+
+    def mark(self, phase):
+        if len(self.phases) >= len(PHASES) or PHASES[len(self.phases)] != phase:
+            raise AssertionError("macro phase order violated")
+        ranges = {}
+        for key, name in STREAMS.items():
+            events = getattr(self.state, name)
+            start, stop = self.offsets[key], len(events)
+            if stop < start:
+                raise AssertionError("macro event stream truncated")
+            ranges[key] = {"start": start, "stop": stop, "sha256": digest(events[start:stop])}
+            self.offsets[key] = stop
+        self.phases.append({"phase": phase, "at_step": self.step, "streams": ranges})
+
+    def finish(self):
+        if tuple(p["phase"] for p in self.phases) != PHASES or self.state.step != self.step + 1:
+            raise AssertionError("incomplete macro period")
+        if any(self.offsets[key] != len(getattr(self.state, name)) for key, name in STREAMS.items()):
+            raise AssertionError("unassigned macro events")
+        return {
+            "schema_version": 1, "opening_step": self.step, "closing_step": self.state.step,
+            "new_credit_rate_bps": self.scenario.credit_rate_at(self.step),
+            "opening": self.opening,
+            "closing": stocks(self.state, capture_book_snapshot(self.state, self.scenario)),
+            "phases": self.phases,
+        }

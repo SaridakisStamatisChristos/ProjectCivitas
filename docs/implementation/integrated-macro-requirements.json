@@ -34,10 +34,17 @@
       "implementation": "Compose current legal firms, interest credit, single funded bank, treasury, production network and finite resource modules into a documented scenario. Resolve incompatible validations through explicit contracts, not bypasses.",
       "acceptance": "Run actual integrated scenario with bank deposits, funded loan, interest, tax/bond, material production; independently reconcile each subsystem and demonstrate disabled-mode parity.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
-          "scope": "Scenario and integration test candidate; pending exact-source CI"
+          "source": "9a46f8d09ef8ceb51097fcbaac4ae1adbef4bf79",
+          "run": 47791637076,
+          "job": 146535042569,
+          "tests": 535,
+          "artifact": 16047771309,
+          "provider_digest": "sha256:6444e3b9e3c23592605f7aac9697297806eb9ba7abfdc988384beb88e5755159",
+          "expires": "2027-03-07T09:36:09Z",
+          "scope": "Joint engine activity and accounting assertions, deterministic replay, disabled repeatability, legacy parity, migration, CLI, rendering. Raw activity amounts not yet recorded in durable log."
         }
       ],
       "depends_on": [
@@ -49,8 +56,12 @@
       "implementation": "Freeze versioned period phase schedule, event provenance, stable identities and deterministic shock timing; expose opening/closing stocks and institutional events.",
       "acceptance": "Hand-calculated multi-period chronology; no future information or double settlement; interrupted/restarted execution exact.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "Actual core phase instrumentation and hand-calculated chronology tests committed, execution pending."
+        }
+      ],
       "depends_on": [
         "M1.2"
       ]

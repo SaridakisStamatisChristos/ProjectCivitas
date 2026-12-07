@@ -399,6 +399,13 @@ class Simulation:
         s.financial_events = []
         s.bank_events = []
         s.fiscal_events = []
+        macro = None
+        if c.integrated_macro_version is not None:
+            from civitas.macro_chronology import MacroChronology
+            macro = MacroChronology(s, c, opening_book)
+        def macro_mark(phase):
+            if macro is not None:
+                macro.mark(phase)
         wages = np.zeros(H, dtype=np.int64)
         household_income = np.zeros(H, dtype=np.int64)
         household_taxes = np.zeros(H, dtype=np.int64)
@@ -426,16 +433,20 @@ class Simulation:
         credit_flows = CreditFlows.empty(s)
         lifecycle_flows = LifecycleFlows.empty(s)
         if fiscal_config is not None:fiscal_start(s,fiscal_config,fiscal_flows)
+        macro_mark("fiscal_opening")
         if c.firm_lifecycle_enabled and c.firm_reentry_enabled:
             reenter(s, contribution_cents=c.firm_reentry_contribution_cents,
                     flows=lifecycle_flows,scenario=c)
+        macro_mark("firm_entry")
         if bank_config is not None:start_period(s,bank_config,bank_flows)
+        macro_mark("bank_funding")
         if c.credit_enabled:
             service_loans(s, repayment_fraction=c.credit_repayment_fraction,
                           term=c.credit_term_periods,
                           reserve_cents=c.credit_firm_cash_reserve_cents,
                           flows=credit_flows,priority_rule=c.creditor_priority_rule)
         if bank_config is not None:resolve(s,bank_flows,'service')
+        macro_mark("debt_service")
         if network is not None and network.logistics is not None:
             from civitas.logistics import begin_period
             begin_period(s,network.logistics,procurement)
@@ -443,6 +454,7 @@ class Simulation:
             from civitas.environment import begin_environment
             opening_environment=s.environment.to_dict()
             begin_environment(s,network.environment)
+        macro_mark("physical_opening")
         firm_consumption_cogs = np.zeros(nf, dtype=np.int64)
         firm_capital_goods_cogs = np.zeros(nf, dtype=np.int64)
         firm_uncapitalized_labor_cost = np.zeros(nf, dtype=np.int64)
@@ -495,6 +507,7 @@ class Simulation:
         s.resource += regenerated
         s.cumulative_resource_regenerated = checked_i64(s.cumulative_resource_regenerated + regenerated, nonnegative=True, label="cumulative_resource_regenerated")
 
+        macro_mark("depreciation_and_renewal")
         # Hiring is explicitly sequential, rotating the firm priority each step.
         # No agent can be hired twice.  Firm cash limits wage offers.
         s.last_employment.fill(-1)
@@ -565,6 +578,7 @@ class Simulation:
             # Productivity depends on actual hired workers' heterogeneous skills.
             labor_potential[f] = min(need, math.floor(float(s.skills[selected, sec].sum()) * expected_units_per_worker))
 
+        macro_mark("labor_and_payroll")
         # Resource scarcity: proportional preliminary shares, followed by stable
         # rotating residual allocation. No firm can extract more than exists.
         resource_cost = np.array([resource_intensity(c,f,tech_profiles[f]) for f in range(nf)], dtype=np.int64)
@@ -639,6 +653,7 @@ class Simulation:
         for k in range(ns):
             add_at(s.cumulative_output, k, exact_sum(production[k * nfirm_sector:(k + 1) * nfirm_sector]))
 
+        macro_mark("production_and_procurement")
         # Labor-income taxes follow payroll. Government starts with zero money.
         tax_revenue = 0
         for h in np.flatnonzero(wages):
@@ -663,6 +678,7 @@ class Simulation:
                     add_at(household_transfers, h, amount)
 
         if fiscal_config is not None:fiscal_distribute(s,fiscal_config,fiscal_flows,household_transfers,household_income)
+        macro_mark("fiscal_redistribution")
         reserve_blocked = 0
         # Period draws are fixed-shape for every sector, independent of stock.
         # Unaffordable attempted demands are NOT counted as stock shortages.
@@ -785,6 +801,7 @@ class Simulation:
                     else:
                         add_at(budget_unmet, k, 1)
             add_at(s.cumulative_consumption, k, exact_sum(sold[sector_ids]))
+        macro_mark("household_consumption")
         # Investment is physical conversion of already-produced goods into capital.
         # Monetary purchases are firm-to-firm transfers; own-firm conversion
         # requires a goods stock but never fabricates a cash movement.
@@ -869,6 +886,7 @@ class Simulation:
                     need -= units
                     budget -= value
 
+        macro_mark("capital_investment")
         # Capital receipts are revenues for the supplier; purchases are assets
         # for the buyer, NOT current-period operating expenses. Depreciation is
         # valued at the current posted quote; this is an accrual PROFIT PROXY,
@@ -942,12 +960,14 @@ class Simulation:
                     s.transfer("household", h, "savings", h, amount, "savings_deposit")
                     savings_deposits += amount
 
+        macro_mark("distributions_and_savings")
         if c.firm_lifecycle_enabled:
             close_insolvent(s, credit=credit_flows, flows=lifecycle_flows,
                             cost_basis_enabled=c.cost_basis_accounting_enabled,
                             firms_per_sector=nfirm_sector,priority_rule=c.creditor_priority_rule,
                             credit_term=c.credit_term_periods,scenario=c)
         if bank_config is not None:finish_period(s,bank_config,bank_flows)
+        macro_mark("resolution")
         # Verify each household and each firm's period cash-flow identities,
         # not merely the aggregate stock of money.
         end_h_interest,end_f_interest=s.interest_balances()
@@ -1033,6 +1053,7 @@ class Simulation:
         s.last_sales[:] = sold
         add_nonnegative(s.last_sales,procurement.sold)
         s.last_unmet[:] = stock_unmet
+        macro_mark("reprice_and_forecast")
         s.step = checked_i64(s.step + 1, nonnegative=True, label="step")
         if s.firm_registry is not None:
             s.firm_registry.validate(s,c)
@@ -1302,6 +1323,8 @@ class Simulation:
             if c.creditor_priority_rule == 'seniority_pro_rata_v1':
                 from civitas.firm_claims_audit import audit_claims_period
                 audit_claims_period(opening_book,opening_contracts,s,period,c)
+        if macro is not None:
+            period.metrics["macro_chronology"] = macro.finish()
         return period
 
     def run(self, steps: int | None = None) -> list[Period]:
