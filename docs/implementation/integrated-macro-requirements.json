@@ -543,6 +543,9 @@
         },
         {
           "scope": "Increment C: actual combined issuer facilities, interbank funding, bank resolution and depositor waterfall; separate uncovered issuer loss after junior interbank claims, prior to deposit classes; covered principal protected. Independent bank, deposit, checkpoint journal and loss metrics audit; 31 targeted tests passed in 20.34s. Nine changed source/test blobs byte-matched tree 190d1ebc74395ee5b987422c4e74bccb547e7f4e. Scoped CI pending. Live collateral assignment and creditor-aware firm servicing still open."
+        },
+        {
+          "scope": "Increment D: explicit optional collateral margin maintenance, funded early repayment of principal above haircut-adjusted collateral net value, outstanding uncovered principal reported if settlement cannot be funded, no invented reserves, no implicit legal ownership transfer. 33 targeted tests passed in 24.52s, including actual engine 372-unit early repayment after underlying loan reduced to 28, unfunded 560-unit margin then 100 funded payment, SDK exact replay and policy tamper rejected. Exact three changed source/test blobs byte-matched tree ff95145e72c12c69476c3ffd756fc5b6d4ee762c. Fresh scoped CI pending; legal title assignment remains ledger-only."
         }
       ],
       "depends_on": [

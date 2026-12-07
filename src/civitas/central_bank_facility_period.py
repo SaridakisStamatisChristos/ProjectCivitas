@@ -24,8 +24,11 @@ def validate_config(scenario):
     raw=scenario.central_bank_facility
     if not scenario.central_bank_enabled or scenario.central_bank_rate_bps is None:
         raise ValueError('facility requires an explicit issuer rate')
-    if type(raw) is not dict or set(raw)!=set(FacilityPolicy.__dataclass_fields__)|{'requests','allow_insolvency_loss'}:
+    required=set(FacilityPolicy.__dataclass_fields__)|{'requests','allow_insolvency_loss'}
+    if type(raw) is not dict or not required<=set(raw)<=required|{'maintain_coverage'}:
         raise ValueError('invalid issuer facility configuration')
+    if type(raw.get('maintain_coverage',False)) is not bool:
+        raise ValueError('explicit collateral margin policy required')
     p=policy_from(raw)
     if p.rate_bps<scenario.central_bank_rate_bps or type(raw['allow_insolvency_loss']) is not bool or type(raw['requests']) is not list:
         raise ValueError('invalid policy corridor or facility request list')
@@ -77,7 +80,8 @@ def execute(state,scenario):
         col=ledger.position(r['collateral']); bank=r['bank']
         before=ledger.position(f.cb._reserve(bank))['principal_minor']
         enforce=raw['allow_insolvency_loss'] and state.step>=r['maturity'] and not f._net(col)
-        result=f.service(ident,step=state.step,enforce_collateral=enforce,authorize_loss=enforce)
+        result=f.service(ident,step=state.step,enforce_collateral=enforce,authorize_loss=enforce,
+                         maintain_coverage=raw.get('maintain_coverage',False))
         if result['recovered_collateral']:raise AssertionError('live claim assignment not supported')
         kind='cb_facility_resolution' if enforce else 'cb_facility_service'
         row=dict(kind=kind,id=ident,bank=bank,reserve_before=before,**result,
@@ -112,15 +116,19 @@ def oracle(raw,step,active,reserves,equities,collateral):
         b=r['bank']; before=reserves[b]; p=r['principal']; i=r['interest']
         accrued=p*r['rate']//10000;i+=accrued
         ip=min(i,before);i-=ip
-        mature=step>=r['maturity'];pp=min(p,before-ip) if mature else 0;p-=pp
+        mature=step>=r['maturity']
         col=collateral.get(r['collateral']); net=col['net'] if col else 0
+        coverage=net*(10000-raw['haircut_bps'])//10000
+        margin=max(0,p-coverage) if raw.get('maintain_coverage',False) else 0
+        pp=min(p if mature else margin,before-ip);p-=pp
         enforce=raw['allow_insolvency_loss'] and mature and not net
         loss=min(p+i,max(0,accrued-equities[b])) if enforce and before==ip+pp else 0
         li=min(i,loss);i-=li;p-=loss-li
         status='settled' if accrued or ip or pp or loss else 'zero'
         rows.append(dict(kind='cb_facility_resolution' if enforce else 'cb_facility_service',id=ident,bank=b,
             reserve_before=before,accrued=accrued,paid_interest=ip,paid_principal=pp,recovered_collateral=0,
-            issuer_loss=loss,loss_interest=li,loss_principal=loss-li,principal=p,interest=i,delinquent=bool(mature and p+i),status=status))
+            issuer_loss=loss,loss_interest=li,loss_principal=loss-li,principal=p,interest=i,delinquent=bool(mature and p+i),status=status,
+            **({'margin_call':margin,'uncovered_principal':max(0,p-coverage)} if raw.get('maintain_coverage',False) else {})))
         reserves[b]-=ip+pp;equities[b]+=loss-accrued
         if p+i:r.update(principal=p,interest=i)
         else:del active[ident]

@@ -99,7 +99,7 @@ class SecuredFacility:
             raise ValueError('not an open issuer facility claim')
         return row
 
-    def service(self, ident, *, step, enforce_collateral=False, authorize_loss=False):
+    def service(self, ident, *, step, enforce_collateral=False, authorize_loss=False, maintain_coverage=False):
         """Settle a dated facility atomically; return observed quantities.
 
         Rate is fixed at origination. Floor interest per period on outstanding
@@ -109,8 +109,8 @@ class SecuredFacility:
         """
         r = self._claim(ident); bank = r['debtor']
         bounded(step,'facility servicing step',r['opened_step']+1)
-        if type(enforce_collateral) is not bool or type(authorize_loss) is not bool:
-            raise ValueError('explicit facility resolution authority required')
+        if any(type(x) is not bool for x in (enforce_collateral,authorize_loss,maintain_coverage)):
+            raise ValueError('explicit facility resolution and margin authority required')
         if authorize_loss and not enforce_collateral:
             raise ValueError('loss requires prior collateral enforcement')
         mature = step >= r['maturity_step']
@@ -126,7 +126,14 @@ class SecuredFacility:
         reserve = self.cb._reserve(bank)
         available = self.ledger.position(reserve)['principal_minor']
         paid_interest = min(i,available)
-        paid_principal = min(p,available-paid_interest) if mature else 0
+        margin=0
+        if maintain_coverage:
+            collateral=self._collateral(bank,r['provenance'][len(PLEDGE):],step=step,opening=False)
+            collateral_net=self._net(collateral)
+            coverage=collateral_net*(10000-self.policy.haircut_bps)//10000
+            margin=max(0,p-coverage)
+        due=p if mature else margin
+        paid_principal = min(due,available-paid_interest)
         i -= paid_interest; p -= paid_principal
         pairs = self._pair(ident,accrued,'interest')
         if accrued:
@@ -170,4 +177,5 @@ class SecuredFacility:
                              ident,pairs,tuple(opened),tuple(closed))
         return dict(accrued=accrued,paid_interest=paid_interest,paid_principal=paid_principal,
                     recovered_collateral=recovered,issuer_loss=loss,loss_interest=li,loss_principal=lp,principal=p,interest=i,
-                    delinquent=bool(mature and (p+i)),sequence=event.sequence if event else None)
+                    delinquent=bool(mature and (p+i)),sequence=event.sequence if event else None,
+                    **({'margin_call':margin,'uncovered_principal':max(0,p-(collateral_net-recovered)*(10000-self.policy.haircut_bps)//10000)} if maintain_coverage else {}))

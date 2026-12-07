@@ -218,3 +218,48 @@ def test_covered_issuer_claim_not_written_down_by_resolution():
     l.transact(sequence=l.next_sequence,step=1,kind='bank_resolution',reference='resolution:b:0',postings=tuple(Posting(k,n) for k,n in postings if n),closed=closed)
     assert l.position('cbfacility:0')['principal_minor']==800 and l.sector_book('b',C)['equity_minor']==0
     assert cb.statement()['assets_minor']==800 and l.money()[C]['base_minor']==1000
+
+
+def test_live_margin_call_after_actual_collateral_repayment(tmp_path):
+    from dataclasses import replace
+    from pathlib import Path
+    from civitas.engine import Simulation
+    from civitas.model import Scenario
+    from civitas import sdk
+    old=Scenario.from_file(Path(__file__).resolve().parents[1]/'scenarios'/'integrated_two_bank_cross_credit_v1.json')
+    policy=dict(rate_bps=0,term_periods=2,haircut_bps=0,max_outstanding_minor=5000,
+                allow_insolvency_loss=False,maintain_coverage=True,requests=[dict(step=1,loan_id=0,cents=400)])
+    c=replace(old,credit_repayment_fraction=0.1,central_bank_enabled=True,central_bank_rate_bps=0,central_bank_facility=policy)
+    sim=Simulation(c);base=sim.state.initial_total_money
+    sim.step();p=sim.step();b=sim.state.deposit_bridge
+    assert p.metrics['central_bank_operations'][0]['status']=='settled'
+    assert b.ledger.position('loan:0')['principal_minor']==480
+    p=sim.step();r=p.metrics['central_bank_operations'][0]
+    assert r['kind']=='cb_facility_service' and b.ledger.position('loan:0')['principal_minor']==28
+    assert r['margin_call']==372 and r['paid_principal']==372 and r['principal']==28
+    assert r['uncovered_principal']==0 and not r['delinquent']
+    assert sim.state.total_money()==base+28 and b.facility_debt()==28
+    with pytest.raises((AssertionError,ValueError)):
+        Simulation(replace(c,central_bank_facility={**policy,'maintain_coverage':False}),state=sim.state)
+    p=sim.step();assert p.metrics['central_bank_operations'][0]['paid_principal']==28
+    assert sim.state.total_money()==base and b.facility_debt()==0
+    sdk.run(c,tmp_path/'margin',steps=4);assert sdk.audit_run(tmp_path/'margin')['exact_replay']
+    with pytest.raises(ValueError):replace(c,central_bank_facility={**policy,'maintain_coverage':1}).validate()
+
+
+def test_unfunded_margin_call_retains_explicit_deficiency():
+    l,cb,tx,pairs=fixture();f=SecuredFacility(cb,FacilityPolicy(0,3,2000,800))
+    f.advance('cbfacility:0','b','collateral',800,step=1)
+    tx('clearing',pairs('r',-900)+pairs('r2',900)+pairs('dep',-900)+pairs('newdep',900),
+       (Instrument('newdep','deposit',C,'f','other',2),),step=2)
+    tx('provision',[(allowance('collateral'),-700),(equity('b',C),700)],step=2)
+    a=f.service('cbfacility:0',step=2,maintain_coverage=True)
+    assert a['margin_call']==560 and a['uncovered_principal']==560
+    assert a['paid_principal']==0 and a['principal']==800 and a['issuer_loss']==0
+    # The bank later receives 100 existing reserves; that is the only amount
+    # available to settle the deficiency. No additional issuer grant.
+    tx('return',pairs('r',100)+pairs('r2',-100)+pairs('dep',100)+pairs('newdep',-100),step=3)
+    a=f.service('cbfacility:0',step=3,maintain_coverage=True)
+    assert a['margin_call']==560 and a['paid_principal']==100
+    assert a['principal']==700 and a['uncovered_principal']==460
+    assert l.money()[C]['base_minor']==900
