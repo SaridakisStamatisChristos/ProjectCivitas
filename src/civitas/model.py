@@ -96,6 +96,7 @@ class Scenario:
     credit_rate_shock_bps: int | None = None
     integrated_macro_version: int | None = None
     monetary_regime: str = 'fixed_base'
+    central_bank_enabled: bool = False
     deposit_bank_count: int = 1
     deposit_cross_bank_savings: bool = False
     deposit_cross_bank_credit: bool = False
@@ -197,6 +198,8 @@ class Scenario:
             del data["demography"]
         if data["fiscal"] is None:
             del data["fiscal"]
+        if not data["central_bank_enabled"]:
+            del data["central_bank_enabled"]
         if data["deposit_funding"] is None:
             del data["deposit_funding"]
         if data["deposit_run"] is None:
@@ -372,6 +375,9 @@ class Scenario:
             for key in raw:bounded(raw[key],key)
         if self.deposit_prudential is not None and self.monetary_regime!="endogenous_deposit_v1":
             raise ValueError("prudential policy requires endogenous deposits")
+        if (type(self.central_bank_enabled) is not bool or
+                self.central_bank_enabled and self.monetary_regime != "endogenous_deposit_v1"):
+            raise ValueError("central bank requires explicit endogenous deposit mode")
         if self.monetary_regime not in ("fixed_base","endogenous_deposit_v1"):
             raise ValueError("unknown monetary regime")
         if self.monetary_regime == "endogenous_deposit_v1":

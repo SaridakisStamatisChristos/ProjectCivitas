@@ -20,6 +20,17 @@ class EngineDepositBridge:
     cross_bank_savings: bool = False
     funding_state: dict | None = None
     cross_bank_credit: bool = False
+    central_bank_enabled: bool = False
+
+    def central_bank(self):
+        if not self.central_bank_enabled:
+            raise ValueError("central bank mode disabled")
+        from civitas.central_bank import CentralBank
+        return CentralBank(self.ledger,CURRENCY)
+
+    def open_central_bank(self):
+        if self.central_bank_enabled:
+            self.central_bank().open_treasury("treasury:issuer", "treasury")
 
     @property
     def ledger(self):
@@ -150,7 +161,8 @@ class EngineDepositBridge:
         costs = [q+int(i<r) for i in range(len(owners))]
         for i,cost in zip(owners,costs,strict=True):
             s.subscribe_capital(f"household:{i}",cost,step=0,reference="opening_capital")
-        result = cls(s,ids,owners)
+        result = cls(s,ids,owners,central_bank_enabled=scenario.central_bank_enabled)
+        result.open_central_bank()
         if result.money()["base_minor"] != state.initial_total_money:
             raise AssertionError("opening deposit endowment differs")
         s.ledger.audit()
@@ -197,7 +209,8 @@ class EngineDepositBridge:
             network.banks[banks[h%count]].subscribe_capital(f"household:{h}",cost,step=0,reference="opening_capital")
         from civitas.engine_funding import initial_state
         result=cls(network.banks[banks[0]],ids,owners,network,local,scenario.deposit_cross_bank_savings,
-                   initial_state() if scenario.deposit_funding is not None else None,scenario.deposit_cross_bank_credit)
+                   initial_state() if scenario.deposit_funding is not None else None,scenario.deposit_cross_bank_credit,scenario.central_bank_enabled)
+        result.open_central_bank()
         network.audit()
         if result.money()["base_minor"]!=state.initial_total_money:raise ValueError("opening reserve endowment mismatch")
         for h,cost in zip(owners,costs,strict=True):state.household_cash[h]-=cost
@@ -414,9 +427,22 @@ class EngineDepositBridge:
             for order in self.network.pending():
                 if order.source in pending_households:raise ValueError("duplicate pending household instruction")
                 pending_households.add(order.source)
+        # Until note wallets and issuer treasury spending have their own State
+        # projections, only the explicitly opened zero treasury account is
+        # admitted in a running engine. Raw ledger conversions must not bypass
+        # the engine's independent state and book audits.
+        allowed={"deposit","reserve","loan"}
+        if self.central_bank_enabled:
+            allowed.add("treasury_deposit")
+            treasury=[r for r in positions if r["kind"]=="treasury_deposit"]
+            if (len(treasury)!=1 or treasury[0]["id"]!="treasury:issuer"
+                    or treasury[0]["creditor"]!="treasury" or treasury[0]["debtor"]!="issuer"
+                    or treasury[0]["status"]!="open" or treasury[0]["principal_minor"]!=0):
+                raise ValueError("issuer treasury projection not supported yet")
+            self.central_bank().statement()
         if (sum(r["principal_minor"] for r in reserves)!=state.bank.reserves
-                or any(r["kind"] not in ("deposit","reserve","loan") or r["currency"]!=CURRENCY for r in positions)
-                or len(positions)!=len(expected_deposits)+len(reserves)+state.next_loan_id+funding_count):
+                or any(r["kind"] not in allowed or r["currency"]!=CURRENCY for r in positions)
+                or len(positions)!=len(expected_deposits)+len(reserves)+state.next_loan_id+funding_count+int(self.central_bank_enabled)):
             raise ValueError("unexpected monetary instrument or reserve registry")
         for kind,n in (("household",len(state.household_cash)),("savings",len(state.household_savings)),
                        ("firm",len(state.firm_cash)),("government",1)):
@@ -531,7 +557,7 @@ class EngineDepositBridge:
             if net.currency!=CURRENCY or set(net.banks)!={f"bank:{i}" for i in range(scenario.deposit_bank_count)} or any(p!=policy for p in net.policies.values()):
                 raise ValueError("multibank checkpoint scenario mismatch")
             return cls(net.banks["bank:0"],tuple(raw["firm_ids"]),tuple(raw["owners"]),net,
-                       {b:tuple(hs) for b,hs in raw["bank_owners"].items()},scenario.deposit_cross_bank_savings,raw.get("funding_state"),scenario.deposit_cross_bank_credit)
+                       {b:tuple(hs) for b,hs in raw["bank_owners"].items()},scenario.deposit_cross_bank_savings,raw.get("funding_state"),scenario.deposit_cross_bank_credit,scenario.central_bank_enabled)
         if type(raw) is not dict or set(raw)!={"schema_version","firm_ids","owners","ledger"} or type(raw["schema_version"]) is not int or raw["schema_version"]!=1:
             raise ValueError("invalid deposit bridge checkpoint")
         ids,owners=raw["firm_ids"],raw["owners"]
@@ -541,7 +567,7 @@ class EngineDepositBridge:
         ledger=MonetaryLedger.from_dict(raw["ledger"])
         cfg=BankConfig.from_dict(scenario.banking)
         policy=CreditPolicy.from_scenario(scenario,cfg)
-        return cls(SingleBankSettlement(ledger,"bank",CURRENCY,policy),tuple(ids),tuple(owners))
+        return cls(SingleBankSettlement(ledger,"bank",CURRENCY,policy),tuple(ids),tuple(owners),central_bank_enabled=scenario.central_bank_enabled)
 
     def event_slice(self,start):
         return [asdict(event) for event in self.ledger.events[start:]]

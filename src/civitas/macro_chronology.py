@@ -26,6 +26,8 @@ STREAMS = {
 def stocks(state, book):
     return {
         "book": book.totals(),
+        **({"central_bank":state.deposit_bridge.central_bank().statement()}
+           if state.deposit_bridge is not None and state.deposit_bridge.central_bank_enabled else {}),
         "firm_quotes_cents": [int(v) for v in state.prices],
         "firm_legal_ids": list(state.firm_registry.active_ids) if state.firm_registry is not None else None,
         "firm_inventory_units": [int(v) for v in state.inventory],

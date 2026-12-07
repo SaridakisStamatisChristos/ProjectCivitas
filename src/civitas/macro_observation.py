@@ -143,6 +143,15 @@ def observe_macro(scenario, period, execution_quotes):
     chronology = m["macro_chronology"]
     opening, closing = chronology["opening"], chronology["closing"]
     op, cl = sector_accounts(opening["book"]), sector_accounts(closing["book"])
+    if scenario.central_bank_enabled:
+        for sector, snapshot in ((op,opening),(cl,closing)):
+            issuer=snapshot["central_bank"]
+            if issuer["reserve_liabilities_minor"]!=snapshot["book"]["bank_reserves_cents"] or issuer["base_minor"]!=sector["base_money_cents"]:
+                raise AssertionError("central bank reserve projection differs")
+            sector["central_bank"]=issuer
+            # Existing national measure is the non-issuer book wealth. The
+            # opening issuer deficit cancels the endowed settlement assets.
+            sector["consolidated_including_issuer_cents"]=sector["consolidated_book_net_worth_cents"]+issuer["equity_minor"]
     flows = transaction_flows(period.transactions, period.physical_transactions)
     if (flows["macro_nominal_consumption_cents"] != m["sales_cents"]
             or flows["macro_external_capital_purchase_cents"] != m["capital_interfirm_purchases_cents"]

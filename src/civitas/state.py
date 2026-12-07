@@ -244,6 +244,8 @@ class State:
             self.bank.validate(self,BankConfig.from_dict(scenario.banking))
             if self.deposit_bridge is not None:
                 network=self.deposit_bridge.network
+                if self.deposit_bridge.central_bank_enabled!=scenario.central_bank_enabled:
+                    raise ValueError("central bank mode differs from scenario")
                 if (self.deposit_bridge.funding_state is not None)!=(scenario.deposit_funding is not None):
                     raise ValueError("interbank funding policy mismatch")
                 if self.deposit_bridge.cross_bank_credit!=scenario.deposit_cross_bank_credit:

@@ -485,8 +485,12 @@
       "implementation": "Introduce central bank balance sheet, settlement reserve liabilities and physical currency issuance/redemption, treasury account as explicit liability. Define opening capitalization and conversion from legacy only via documented initialization.",
       "acceptance": "Base money bridge under issue/redemption; no duplicate reserve counting; per-currency accounting and migration oracle.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "Increment A: issuer treasury registration at explicit genesis; exact ledger cash exchange and treasury sweep; issuer book observation and checkpoint replay. 33 targeted local tests passed. Nonzero note/treasury State projections and fresh scoped CI pending; do not close gate."
+        }
+      ],
       "depends_on": [
         "M2.5"
       ]
