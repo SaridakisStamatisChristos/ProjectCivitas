@@ -300,6 +300,27 @@
         },
         {
           "scope": "Interbank reserve-funded loans, priority loss absorption and explicitly funded treasury compensation subsystem; exact hand-worked and adversarial tests. Full engine resolution/funding binding pending."
+        },
+        {
+          "source": "da892f7c4480a205eb1ca05c9b95fe3197107ad6",
+          "run": 47813144398,
+          "job": 146608462593,
+          "tests": 591,
+          "artifact": 16055314805,
+          "provider_digest": "sha256:16b811a5737496e72d6b3aa5a892e59a995c1fb00b0259fba90003dae59e6f44",
+          "scope": "Actual prudential policy and independent risk gate, all scoped stages passed."
+        },
+        {
+          "source": "8d1b7b0641ff6277a8f638ac623f60fbddfb0465",
+          "run": 47813713724,
+          "job": 146610386513,
+          "status": "FAILED",
+          "tests_passed": 599,
+          "failed": 2,
+          "artifact": 16056893858,
+          "cause": "Funded protection passed Posting objects into tuple constructor; fixture expected entire unprotected haircut on household although firm retains created deposit. Repaired adapter conversion and exact pro-rata oracle (80:60 weights, losses 6:4).",
+          "earliest_invalidated_phase": "INTEGRATE",
+          "reverification": "pending"
         }
       ],
       "depends_on": [

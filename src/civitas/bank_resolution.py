@@ -208,7 +208,7 @@ def funded_protection(network,resolution_sequence,treasury_deposit,*,authorized_
         r=network._deposit(ident)
         if r["debtor"]!=bank or ledger.entity_kind(r["creditor"])!="household":
             raise ValueError("invalid protection recipient")
-        pairs.extend(network._payment_postings(treasury_deposit,ident,n))
+        pairs.extend((p.account,p.delta) for p in network._payment_postings(treasury_deposit,ident,n))
     event=_post(ledger,step,"funded_deposit_protection",ref,pairs)
     network._clock=step
     return {"paid":amount,"payouts":payouts,"sequence":event.sequence}

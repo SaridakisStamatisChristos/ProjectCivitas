@@ -66,7 +66,8 @@ def test_interbank_debt_absorbs_losses_before_deposits():
     n.originate("loan","fA",80,step=1,rate_bps=0,maturity_step=4,reference="loan")
     n.banks["A"].write_off("loan",80,0,step=4,reference="default")
     r=resolve_bank(n,"A",protected_cap=30,step=4)
-    assert r["junior_debt"]=={"fund":60} and r["unprotected"]=={"hA":10} and not r["protected"]
+    assert r["junior_debt"]=={"fund":60} and r["unprotected"]=={"fA":6,"hA":4} and not r["protected"]
+    assert amount(n,"fA")==74 and amount(n,"hA")==86
     assert n.ledger.sector_book("A",C)["equity_minor"]==0
     assert n.ledger.sector_book("B",C)["equity_minor"]==-50
     r2=resolve_bank(n,"B",protected_cap=30,step=4)
