@@ -60,6 +60,11 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
         from civitas.bank_audit import Replay, DepositReplay, MultiDepositReplay
         cls=MultiDepositReplay if book.deposit_banks is not None else DepositReplay if book.deposit_mode else Replay
         bank=cls(book,c,closing.active_households())
+    quotes=None
+    if c.market_rate_policy is not None:
+        from civitas.market_rates import audit_rows
+        quotes=audit_rows(book,c)
+        _require(quotes==period.metrics.get("market_lending_quotes"),"opening lending quote differs")
     accrued=interest_paid=interest_lost=discarded=total_due=total_gap=0
 
     def record(x,kind,**extra):
@@ -188,6 +193,8 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
             x=[-1 if tx["reason"]=="bank_loan_origination" else tx["source_id"], f, tx["cents"], book.step,period.firm_period_ids[f]]
             if interest:
                 x.extend([next_id,tx["cents"],c.credit_term_periods,(c.credit_rate_shock_bps if c.credit_rate_shock_step is not None and book.step>=c.credit_rate_shock_step else c.credit_interest_bps),0,0,book.step])
+                if quotes is not None:
+                    x[8]=quotes[bank.lender_for(f) if book.deposit_banks is not None else "bank"]["rate_bps"]
                 next_id+=1;record(x,"originate",cents=x[2],rate_bps=x[8],term_periods=x[7],opened_step=x[3])
             contracts.append(x)
         cursor += 1

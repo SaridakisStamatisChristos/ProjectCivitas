@@ -375,6 +375,10 @@ class Simulation:
             if c.creditor_priority_rule == 'seniority_pro_rata_v1':
                 from civitas.firm_claims_audit import capture_contracts
                 opening_contracts = capture_contracts(s)
+        market_quotes=None
+        if c.market_rate_policy is not None:
+            from civitas.market_rates import quote_rows
+            market_quotes=quote_rows(s,c)
         ns = len(c.sectors)
         nfirm_sector = c.firms_per_sector
         nf = ns * nfirm_sector
@@ -852,7 +856,8 @@ class Simulation:
                                             (budget + headroom) // price)
                         shortfall = max(0, desired_units * price - budget)
                         if shortfall:
-                            originate(s, f, shortfall, lending_caps, credit_flows,rate_bps=c.credit_rate_at(s.step),
+                            rate=c.credit_rate_at(s.step) if market_quotes is None else market_quotes[s.deposit_bridge.credit_bank(f"firm:{s.deposit_bridge.firm_ids[f]}")]["rate_bps"]
+                            originate(s, f, shortfall, lending_caps, credit_flows,rate_bps=rate,
                                       term_periods=c.credit_term_periods if c.credit_interest_bps is not None else None,bank_config=bank_config)
                             budget += shortfall
                     units = min(need, int(s.inventory[supplier]), budget // price)
@@ -1281,6 +1286,8 @@ class Simulation:
             metrics.update({"bank_loan_origination_cents":exact_sum(credit_flows.firm_principal_advanced),
                             "bank_loan_repayment_cents":exact_sum(credit_flows.firm_principal_repaid),
                             "bank_interest_paid_cents":sum(credit_flows.interest_paid_firm)})
+        if market_quotes is not None:
+            metrics["market_lending_quotes"]=market_quotes
         if central_bank_operations is not None:
             metrics["central_bank_operations"]=central_bank_operations
             if c.central_bank_facility is not None:

@@ -515,7 +515,7 @@
       "implementation": "Policy-rate corridor or single policy rate with documented floor/cap; reserves remuneration, secured lending and eligible collateral, explicit repayment/maturity and central bank losses.",
       "acceptance": "Rate and collateral boundary tests; facility changes balance sheets correctly; no automatic unlimited lender-of-last-resort.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "scope": "Increment A: fixed scenario policy rate 0–10000 bps per period, floor rounding, reserve interest authorized issuer expense and commercial bank income. Actual engine closing settlement, money bridge, independent bank/cash and journal history replay, SDK export, restart, zero and invalid rates, duplicate and omitted event rejection. Native targeted regression: 60 passed. Fresh scoped CI pending. Secured lending, collateral valuation/liens and servicing/default loss integration still open."
@@ -551,6 +551,24 @@
           "source": "2811f13bb4c6476ac0e02a905e3504bdbe65ac88",
           "scope": "Additional native six-case/24-period exact base bridge software preflight. All three seeds at zero and 100 bps per period; 400 advances each, 400/404 facility payments; at 100 bps remuneration 10963,10964,10963; final base 280959,280960,280959; no residual facility or discrepancy.",
           "artifact": "docs/implementation/integrated-macro-m32-margin-results.json"
+        },
+        {
+          "source": "95257791689e6f7a38dda99da7c9a0cb61243176",
+          "run": 47862182664,
+          "job": 146778903652,
+          "tests": 641,
+          "artifact": 16078794798,
+          "provider_digest": "sha256:46d4c1c2684f5cf3f7dd029a607b6b21cd12028bd0f2a1df4f2b95f1bd525fb5",
+          "scope": "All scoped stages passed; 227.69 s regression; artifact independently SHA256 matched."
+        },
+        {
+          "source": "2811f13bb4c6476ac0e02a905e3504bdbe65ac88",
+          "run": 47863499793,
+          "job": 146783554134,
+          "tests": 643,
+          "artifact": 16079572635,
+          "provider_digest": "sha256:81cd6906b8d96f3e7e7e04cfdcb9d5c8e11642273adcc89bfee021286f2484d4",
+          "scope": "All scoped stages passed; 196.57 s regression; artifact independently SHA256 matched and embedded source SHA confirmed. Original M3.2 hard gate fulfilled: bounded explicit rates, remuneration, eligible existing loan collateral, finite secured facility, maturity and reserve-funded repayment, real losses and balance sheet reconciliation, no unlimited automatic financing. Combined interbank resolution and optional funded margin maintenance verified. Live outright assignment not required by original acceptance; intentionally excluded as additional extension. Synthetic priority/valuation, not jurisdictional law."
         }
       ],
       "depends_on": [
@@ -562,8 +580,12 @@
       "implementation": "Open-market operations in eligible instruments, bank reserve demand, funding spread and endogenous new lending rates with transparent risk/competition assumptions.",
       "acceptance": "Matched asset/reserve transfers, price/quantity constraints, existing fixed-rate debt not silently repriced; stress liquidity.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "Increment A: actual opening-book bank-specific reserve demand, funding floor/spreads and new lending quotes; loan loss and inverse bank-count markup assumptions explicit; original fixed-rate claims preserved. Independent Fraction opening-book oracle verifies metrics and origination events. Native 4 pricing tests passed in 1.73 s; combined targeted 45 passed in 25.50 s. Five exact source/test blobs byte-matched tree 67d61a6347d125ab23a70eded0172be2d23843bf. Fresh scoped CI pending. Open-market eligible asset trades, price/quantity constraints and combined stress remain open."
+        }
+      ],
       "depends_on": [
         "M3.2"
       ]
