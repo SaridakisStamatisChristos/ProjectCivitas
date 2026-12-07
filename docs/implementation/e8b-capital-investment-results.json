@@ -1,0 +1,272 @@
+{
+  "source_sha": "2ee09a938eb189f5e263b9e8c55539e3c6d0c25c",
+  "run": 47772722284,
+  "regression_run": 47772722253,
+  "regression_tests_passed": 612,
+  "failed_initial_run": 47772522467,
+  "periods": 18000,
+  "summary": [
+    {
+      "arm": "fixed_zero",
+      "n": 3,
+      "pass": 0,
+      "financial": 0,
+      "employment": 0.29158074203258183,
+      "production": 2837.866666666667,
+      "savings": 0,
+      "originations": 0,
+      "repayments": 0,
+      "defaults": 0,
+      "outstanding": 0,
+      "capital_final": 1743.3333333333333,
+      "capital_added": 68963,
+      "capital_depreciated": 82219.66666666667,
+      "last100_added": 66.25666666666667,
+      "last100_depreciated": 66.51333333333334,
+      "investment": 164964166.66666666,
+      "resource": 3345706.6666666665
+    },
+    {
+      "arm": "adaptive_zero",
+      "n": 3,
+      "pass": 0,
+      "financial": 0,
+      "employment": 0.05249696703869458,
+      "production": 508.6666666666666,
+      "savings": 0,
+      "originations": 0,
+      "repayments": 0,
+      "defaults": 0,
+      "outstanding": 0,
+      "capital_final": 499.6666666666667,
+      "capital_added": 24614.666666666668,
+      "capital_depreciated": 39115,
+      "last100_added": 15.796666666666667,
+      "last100_depreciated": 15.546666666666667,
+      "investment": 79499231,
+      "resource": 3559372.6666666665
+    },
+    {
+      "arm": "fixed_locked",
+      "n": 3,
+      "pass": 0,
+      "financial": 0,
+      "employment": 0,
+      "production": 0,
+      "savings": 21944752.666666668,
+      "originations": 0,
+      "repayments": 0,
+      "defaults": 0,
+      "outstanding": 0,
+      "capital_final": 144,
+      "capital_added": 1765.6666666666667,
+      "capital_depreciated": 16621.666666666668,
+      "last100_added": 0,
+      "last100_depreciated": 0,
+      "investment": 4414166.666666667,
+      "resource": 3599960
+    },
+    {
+      "arm": "adaptive_locked",
+      "n": 3,
+      "pass": 0,
+      "financial": 0,
+      "employment": 0,
+      "production": 0,
+      "savings": 48732338.666666664,
+      "originations": 0,
+      "repayments": 0,
+      "defaults": 0,
+      "outstanding": 0,
+      "capital_final": 144,
+      "capital_added": 9881.333333333334,
+      "capital_depreciated": 24737.333333333332,
+      "last100_added": 0,
+      "last100_depreciated": 0,
+      "investment": 17319463.333333332,
+      "resource": 3599828.3333333335
+    },
+    {
+      "arm": "fixed_investment",
+      "n": 3,
+      "pass": 0,
+      "financial": 0,
+      "employment": 0,
+      "production": 0,
+      "savings": 21944752.666666668,
+      "originations": 0,
+      "repayments": 0,
+      "defaults": 0,
+      "outstanding": 0,
+      "capital_final": 144,
+      "capital_added": 1765.6666666666667,
+      "capital_depreciated": 16621.666666666668,
+      "last100_added": 0,
+      "last100_depreciated": 0,
+      "investment": 4414166.666666667,
+      "resource": 3599960
+    },
+    {
+      "arm": "adaptive_investment",
+      "n": 3,
+      "pass": 0,
+      "financial": 0,
+      "employment": 0.03228864581894266,
+      "production": 322.11111111111114,
+      "savings": 44642762.666666664,
+      "originations": 11018250,
+      "repayments": 190250,
+      "defaults": 10675485.333333334,
+      "outstanding": 152514.66666666666,
+      "capital_final": 515.6666666666666,
+      "capital_added": 17800.666666666668,
+      "capital_depreciated": 32285,
+      "last100_added": 16.993333333333336,
+      "last100_depreciated": 16.023333333333333,
+      "investment": 28906613.666666668,
+      "resource": 3574487
+    }
+  ],
+  "pairing": [
+    {
+      "seed": 42,
+      "opening": 1,
+      "rng": 1
+    },
+    {
+      "seed": 101,
+      "opening": 1,
+      "rng": 1
+    },
+    {
+      "seed": 102,
+      "opening": 1,
+      "rng": 1
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 16039810556,
+      "name": "e8b-adaptive_locked-102-2ee09a938eb189f5e263b9e8c55539e3c6d0c25c",
+      "digest": "sha256:48e1c545c5c28ecc9efd5df4f1ceb8842dec22e82cdef7dc72041d9d4c4d27f2",
+      "expires_at": "2027-03-07T07:33:06Z"
+    },
+    {
+      "id": 16039805072,
+      "name": "e8b-fixed_investment-102-2ee09a938eb189f5e263b9e8c55539e3c6d0c25c",
+      "digest": "sha256:a59aa507e836709d20d1912d7f864cc895f4ecd8ad7d145e11f594a2d6499fe5",
+      "expires_at": "2027-03-07T07:33:06Z"
+    },
+    {
+      "id": 16039670378,
+      "name": "e8b-adaptive_locked-42-2ee09a938eb189f5e263b9e8c55539e3c6d0c25c",
+      "digest": "sha256:666889707c920ffc4fa90cb3267c99652ab28dc830f2dc1c4bbf13526e0c740b",
+      "expires_at": "2027-03-07T07:33:06Z"
+    },
+    {
+      "id": 16039351382,
+      "name": "e8b-fixed_investment-101-2ee09a938eb189f5e263b9e8c55539e3c6d0c25c",
+      "digest": "sha256:40d2b26a1353e1c5cca15aeae5792d533555820c49032686f82c8a6e60980e06",
+      "expires_at": "2027-03-07T07:33:06Z"
+    },
+    {
+      "id": 16039347236,
+      "name": "e8b-adaptive_investment-42-2ee09a938eb189f5e263b9e8c55539e3c6d0c25c",
+      "digest": "sha256:9308f74001fe4ca7ea40cee901e50f50a47d7128c1458f878d8d6534ea866bce",
+      "expires_at": "2027-03-07T07:33:06Z"
+    },
+    {
+      "id": 16039312213,
+      "name": "e8b-fixed_investment-42-2ee09a938eb189f5e263b9e8c55539e3c6d0c25c",
+      "digest": "sha256:53c69d3cb3ad95c8ef8ed385ab62103170020988d8766a3b398ce860e30193d7",
+      "expires_at": "2027-03-07T07:33:06Z"
+    },
+    {
+      "id": 16039301494,
+      "name": "e8b-fixed_locked-102-2ee09a938eb189f5e263b9e8c55539e3c6d0c25c",
+      "digest": "sha256:70f539a1a34a282578d98530b39bed47e6436cc5df43ec8cd1df388c9ea67e0c",
+      "expires_at": "2027-03-07T07:33:06Z"
+    },
+    {
+      "id": 16039081526,
+      "name": "e8b-adaptive_investment-102-2ee09a938eb189f5e263b9e8c55539e3c6d0c25c",
+      "digest": "sha256:d2b66ab58733916a609fd9938684dbcf9f307287e4fcf4a6e46f5fd5212f6fe4",
+      "expires_at": "2027-03-07T07:33:06Z"
+    },
+    {
+      "id": 16038946564,
+      "name": "e8b-adaptive_zero-101-2ee09a938eb189f5e263b9e8c55539e3c6d0c25c",
+      "digest": "sha256:0aa8d2660853b829762dc01a4cfa502b2fdcc062a80bec251601e890cecb8a73",
+      "expires_at": "2027-03-07T07:33:06Z"
+    },
+    {
+      "id": 16038672808,
+      "name": "e8b-fixed_locked-101-2ee09a938eb189f5e263b9e8c55539e3c6d0c25c",
+      "digest": "sha256:f9ef482507fb5adaba34c9dddb5233299083759eb0d95bd65cc62a1f07e27c06",
+      "expires_at": "2027-03-07T07:33:06Z"
+    },
+    {
+      "id": 16038662125,
+      "name": "e8b-adaptive_investment-101-2ee09a938eb189f5e263b9e8c55539e3c6d0c25c",
+      "digest": "sha256:74b7a19a257c79e974ce4f97fe62a93cf5224a032074a75e32c43917fe5aab2c",
+      "expires_at": "2027-03-07T07:33:06Z"
+    },
+    {
+      "id": 16038577641,
+      "name": "e8b-fixed_zero-42-2ee09a938eb189f5e263b9e8c55539e3c6d0c25c",
+      "digest": "sha256:cccdff7c8ce5b75e32bee6312473255fa327f94b69d907233759971a392e1c20",
+      "expires_at": "2027-03-07T07:33:06Z"
+    },
+    {
+      "id": 16038507716,
+      "name": "e8b-fixed_zero-102-2ee09a938eb189f5e263b9e8c55539e3c6d0c25c",
+      "digest": "sha256:b4b8ebe78866491c255319d4751847b416ffed9ee512b600f5bf4cc1616d93fa",
+      "expires_at": "2027-03-07T07:33:06Z"
+    },
+    {
+      "id": 16038069899,
+      "name": "e8b-fixed_zero-101-2ee09a938eb189f5e263b9e8c55539e3c6d0c25c",
+      "digest": "sha256:2f24c0a67e051f9b388cb146168e6cb66ca7ee83991768a52c8811cacd84d1b6",
+      "expires_at": "2027-03-07T07:33:06Z"
+    },
+    {
+      "id": 16038019721,
+      "name": "e8b-adaptive_zero-42-2ee09a938eb189f5e263b9e8c55539e3c6d0c25c",
+      "digest": "sha256:ea11a6e5fca989448985da8379707ad3588edf2f90c0389be7fcd9c5408e3019",
+      "expires_at": "2027-03-07T07:33:06Z"
+    },
+    {
+      "id": 16037979924,
+      "name": "e8b-adaptive_zero-102-2ee09a938eb189f5e263b9e8c55539e3c6d0c25c",
+      "digest": "sha256:ca02ecef04200840b7a8a2d8f7b5a4a2ccf0739e07e96103d96bcfaafcf7d8b9",
+      "expires_at": "2027-03-07T07:33:06Z"
+    },
+    {
+      "id": 16037953586,
+      "name": "e8b-adaptive_locked-101-2ee09a938eb189f5e263b9e8c55539e3c6d0c25c",
+      "digest": "sha256:4fe02fc1be624ec96715fc9cb79dca41a5990fd9d07f99769b943d477e45a75f",
+      "expires_at": "2027-03-07T07:33:06Z"
+    },
+    {
+      "id": 16037659316,
+      "name": "e8b-fixed_locked-42-2ee09a938eb189f5e263b9e8c55539e3c6d0c25c",
+      "digest": "sha256:235ab44a9bf33dfcd07330a2deae0b4f2fcfdfc3bf681ef23b6418a9a8889a9a",
+      "expires_at": "2027-03-07T07:33:06Z"
+    }
+  ],
+  "cell_files": [
+    "e8b-evidence/seed-42.json",
+    "e8b-evidence/seed-101.json",
+    "e8b-evidence/seed-102.json"
+  ],
+  "r7": {
+    "R1": "VERIFIED",
+    "R2": "VERIFIED",
+    "R3": "VERIFIED",
+    "R4": "VERIFIED",
+    "R5": "VERIFIED",
+    "R6": "VERIFIED"
+  },
+  "economic_qualification": "FAILED: 0/18",
+  "investment_financial_qualification": "FAILED: 0/6"
+}
