@@ -85,6 +85,8 @@ class Scenario:
     capital_target_buffer: float = 0.10
     capital_input_sector: str = "goods"
     capital_maintenance: dict[str, Any] | None = None
+    # C2: actual fulfilled goods conversions enter the next hiring forecast.
+    capital_demand_feedback: str | None = None
     # Opt-in moving-average historical cost and firm book-equity accounting.
     cost_basis_accounting_enabled: bool = False
     # Optional fee transfers firms -> government for physical extraction.
@@ -168,6 +170,8 @@ class Scenario:
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
+        if data['capital_demand_feedback'] is None:
+            del data['capital_demand_feedback']
         if data['capital_maintenance'] is None:
             del data['capital_maintenance']
         if data['budget_demand'] is None:
@@ -243,6 +247,14 @@ class Scenario:
                     or self.treasury_distribution is None or self.treasury_distribution["version"] != 3
                     or self.credit_enabled or self.household_savings_rate):
                 raise ValueError("capital maintenance requires zero-saving, unlevered v3 treasury economy")
+        if self.capital_demand_feedback is not None:
+            if (type(self.capital_demand_feedback) is not str
+                    or self.capital_demand_feedback != "fulfilled_v1"
+                    or self.capital_maintenance is None
+                    or not self.capital_maintenance["investment_before_extras"]
+                    or self.price_adjustment != 0
+                    or self.hiring_expectation_rule != "adaptive"):
+                raise ValueError("capital demand feedback requires early-investment fixed-price adaptive capital maintenance")
         if not isinstance(self.sectors, (tuple, list)) or not self.sectors or any(not isinstance(q, Sector) for q in self.sectors):
             raise ValueError("nonempty sequence of Sector definitions required")
         if self.commodity_catalog is not None:

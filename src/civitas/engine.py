@@ -452,6 +452,10 @@ class Simulation:
         firm_uncapitalized_labor_cost = np.zeros(nf, dtype=np.int64)
         firm_book_depreciation_cost = np.zeros(nf, dtype=np.int64)
         capital_sale_revenues = np.zeros(nf, dtype=np.int64)
+        # Forecast-only quantities; never add to household sales or cash revenue.
+        feedback = c.capital_demand_feedback == "fulfilled_v1"
+        capital_external_units = np.zeros(nf, dtype=np.int64) if feedback else None
+        capital_internal_units = np.zeros(nf, dtype=np.int64) if feedback else None
         capital_purchase_spending = np.zeros(nf, dtype=np.int64)
         firm_dividend_payments = np.zeros(nf, dtype=np.int64)
         capital_depreciation_losses = np.zeros(nf, dtype=np.int64)
@@ -917,6 +921,9 @@ class Simulation:
                         if units <= 0:
                             continue
                         value = units * price
+                        if feedback:
+                            add_at(capital_external_units if supplier != f else capital_internal_units,
+                                   supplier, units)
                         if supplier != f:
                             s.transfer("firm", f, "firm", supplier, value, "capital_purchase")
                             capital_purchases += value
@@ -1210,6 +1217,12 @@ class Simulation:
             s.prices[f] = checked_i64(prospect, nonnegative=True, label="posted price")
         s.last_sales[:] = sold
         add_nonnegative(s.last_sales,procurement.sold)
+        if feedback:
+            # last_sales is the existing persisted lagged forecast signal. Internal
+            # conversion is inventory depletion, not a financial sale. Unfulfilled
+            # orders are excluded; consumer shortages retain their old meaning.
+            add_nonnegative(s.last_sales,capital_external_units)
+            add_nonnegative(s.last_sales,capital_internal_units)
         s.last_unmet[:] = stock_unmet
         s.step = checked_i64(s.step + 1, nonnegative=True, label="step")
         if s.firm_registry is not None:
@@ -1344,6 +1357,11 @@ class Simulation:
             "resource_discrepancy_units": s.initial_resource + s.cumulative_resource_regenerated - s.cumulative_resource_extracted - s.resource,
             "goods_discrepancy_units": exact_sum(np.abs(expected_stock - observed_stock)),
         }
+        if feedback:
+            metrics.update(capital_external_forecast_units=capital_external_units.tolist(),
+                           capital_internal_forecast_units=capital_internal_units.tolist(),
+                           capital_feedback_household_sales_units=sold.tolist(),
+                           capital_feedback_lagged_units=s.last_sales.tolist())
         if incremental:
             metrics.update(discretionary_extra_units=extra_units, discretionary_extra_spending_cents=extra_cents,
                            discretionary_stock_unmet_units=extra_unmet)
