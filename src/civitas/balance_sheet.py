@@ -160,6 +160,8 @@ def _owner_residual(firm_equity: tuple[int, ...], owners, household_count: int):
 
 def capture_book_snapshot(state: State, scenario: Scenario) -> BookSnapshot:
     """Capture a fully detached, integer-exact sector balance sheet."""
+    if state.deposit_bridge is not None:
+        raise ValueError("legacy book snapshot cannot value experimental deposit projections")
     cash, inventory, capital, debts = (_exact_ints(state.firm_cash),
                                       _exact_ints(state.firm_inventory_basis_cents),
                                       _exact_ints(state.firm_capital_basis_cents),

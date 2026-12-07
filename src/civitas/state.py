@@ -86,6 +86,7 @@ class State:
     governance: object | None = None
     technology: object | None = None
     social: object | None = None
+    deposit_bridge: object | None = field(default=None, repr=False)
 
     def active_households(self):
         if self.demography is None:
@@ -116,6 +117,8 @@ class State:
             self.cumulative_inventory_liquidated = np.zeros(len(self.cumulative_output), dtype=np.int64)
 
     def total_money(self) -> int:
+        if self.deposit_bridge is not None:
+            return self.deposit_bridge.money()["base_minor"]
         return (exact_sum(self.household_cash) + exact_sum(self.household_savings) +
                 exact_sum(self.firm_cash) + int(self.gov_cash)+(self.bank.reserves if self.bank is not None else 0))
 
@@ -127,6 +130,9 @@ class State:
             raise ValueError("transfer amount must be nonnegative integer cents")
         if type(reason) is not str or not reason:
             raise ValueError("transfer reason must be a nonempty string")
+        if self.deposit_bridge is not None:
+            self.deposit_bridge.transfer(self, source, source_id, dest, dest_id, amount, reason)
+            return
         def balance(kind: str, idx: int) -> int:
             if isinstance(idx, (bool, np.bool_)) or not isinstance(idx, (int, np.integer)) or idx < 0:
                 raise IndexError("account id must be a nonnegative integer")
@@ -188,6 +194,8 @@ class State:
 
     def validate_dimensions(self, scenario) -> None:
         """Check every persisted array and all ID domains against the schema."""
+        if self.deposit_bridge is not None:
+            raise ValueError("experimental deposit bridge cannot yet enter full period or checkpoint execution")
         n, ns = scenario.population, len(scenario.sectors)
         h = (n + scenario.household_size - 1) // scenario.household_size
         if (scenario.demography is None) != (self.demography is None):
@@ -355,6 +363,8 @@ class State:
             raise AssertionError("capital goods conversion identity violated")
         if (self.inventory < 0).any() or self.resource < 0:
             raise AssertionError("negative physical stock")
+        if self.deposit_bridge is not None:
+            self.deposit_bridge.audit(self)
         if self.total_money() != self.initial_total_money:
             raise AssertionError("unexplained monetary balance change")
         if expected_resources is not None and self.resource != expected_resources:

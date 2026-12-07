@@ -36,7 +36,10 @@ def settle(state,loans,budget,flows,*,extinguish,stage,scheduled=False):
         interest=min(paid,loan.interest_cents)
         principal=paid-interest
         if interest:
-            state.transfer("firm",f,"bank" if h==-1 else "savings",0 if h==-1 else h,interest,"bank_interest_payment" if h==-1 else "loan_interest_payment")
+            if state.deposit_bridge is not None:
+                state.deposit_bridge.pay_interest(state,loan,interest)
+            else:
+                state.transfer("firm",f,"bank" if h==-1 else "savings",0 if h==-1 else h,interest,"bank_interest_payment" if h==-1 else "loan_interest_payment")
             loan.interest_cents-=interest
             flows.interest_paid_firm[f]+=interest
             if h>=0:flows.interest_paid_household[h]+=interest
@@ -46,6 +49,8 @@ def settle(state,loans,budget,flows,*,extinguish,stage,scheduled=False):
             record(state,loan,"principal_payment",cents=principal,stage=stage)
         if extinguish:
             if loan.interest_cents:
+                if state.deposit_bridge is not None:
+                    state.deposit_bridge.write_off(state,loan,0,loan.interest_cents)
                 flows.interest_defaulted_firm[f]+=loan.interest_cents
                 if h>=0:flows.interest_defaulted_household[h]+=loan.interest_cents
                 record(state,loan,"interest_default",cents=loan.interest_cents,stage=stage)
@@ -66,7 +71,10 @@ def service_interest(state,flows,repayment_fraction,reserve_cents):
         if loan.last_accrual_step!=state.step-1:
             raise ValueError("interest accrual must advance exactly one period")
         cents,remainder=divmod(loan.outstanding_cents*loan.rate_bps+loan.interest_remainder,10000)
-        loan.interest_cents=checked_i64(loan.interest_cents+cents,nonnegative=True)
+        next_interest=checked_i64(loan.interest_cents+cents,nonnegative=True)
+        if state.deposit_bridge is not None and cents:
+            state.deposit_bridge.accrue(state,loan,cents)
+        loan.interest_cents=next_interest
         loan.interest_remainder=remainder;loan.last_accrual_step=state.step
         f,h=loan.borrower_firm,loan.lender_household
         flows.interest_accrued_firm[f]+=cents

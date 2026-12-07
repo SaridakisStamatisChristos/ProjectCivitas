@@ -93,6 +93,12 @@
         {
           "scope": "Adversarial actual insolvency reproduced cash turnover classification failure; fix separates noncash writeoffs, regression pending",
           "status": "REPAIR_PENDING"
+        },
+        {
+          "source": "b422ceb98ae7e513e55186a63647c82e6fc4b997",
+          "run": 47797758215,
+          "status": "REPAIR_VERIFIED",
+          "scope": "3000 principal default/2800 deposit haircut correctly classified; regression and M1 qualification green."
         }
       ],
       "depends_on": [
@@ -176,6 +182,19 @@
           "cause": "missing income/expense equity legs on deposit payment; atomic ledger rejection",
           "repair": "balanced payer/recipient equity legs; exact equity tests",
           "reverification": "pending"
+        },
+        {
+          "source": "b422ceb98ae7e513e55186a63647c82e6fc4b997",
+          "run": 47797758215,
+          "job": 146555710806,
+          "tests": 563,
+          "artifact": 16050066604,
+          "digest": "sha256:5b327316f1dbabf80da35898a48e72bf3eac30e49e1c054a53f3bc75a2dccee8",
+          "scope": "Deposit settlement adapter corrected; actual legacy bank default noncash classification regression green. Artifact archive independently downloaded and byte digest matched."
+        },
+        {
+          "scope": "Experimental actual State.transfer, finance.originate/pay_principal/writeoff_principal, interest.service_interest/settle connected to ledger via checked projections; whole-period and checkpoint interfaces fail closed until new regime audit and persistence are implemented.",
+          "status": "CI_PENDING"
         }
       ],
       "depends_on": [

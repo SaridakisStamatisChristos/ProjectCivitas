@@ -54,7 +54,10 @@ class BankState:
         return cls(**deepcopy(raw))
     def principal(self,state):return sum(l.outstanding_cents for l in state.loans if l.lender_household==-1)
     def interest(self,state):return sum(l.interest_cents for l in state.loans if l.lender_household==-1)
-    def equity(self,state):return self.reserves+self.principal(state)+self.interest(state)-sum(self.deposits)
+    def equity(self,state):
+        if state.deposit_bridge is not None:
+            return state.deposit_bridge.bank_equity()
+        return self.reserves+self.principal(state)+self.interest(state)-sum(self.deposits)
     def validate(self,state,cfg):
         n=len(state.household_cash)
         if type(self.capitalized) is not bool or type(self.closed) is not bool or type(self.owners) is not list:
@@ -73,6 +76,8 @@ class BankState:
         if self.closed and not self.capitalized:raise ValueError("closed bank not previously funded")
         if self.equity(state)<0:raise ValueError("unresolved bank insolvency")
     def capacity(self,state,cfg):
+        if state.deposit_bridge is not None:
+            raise ValueError("deposit bridge credit capacity requires borrower identity")
         if not self.capitalized or self.closed or cfg.wind_down_step is not None and state.step>=cfg.wind_down_step:return 0
         equity=self.equity(state)
         if equity<=0:return 0
@@ -102,6 +107,7 @@ def trace(state,kind,**data):
     if state.trace_enabled:state.bank_events.append(dict(kind=kind,**data))
 
 def start_period(state,cfg,flows):
+    if state.deposit_bridge is not None:raise ValueError("legacy bank operation unavailable in experimental deposit bridge")
     b=state.bank;n=len(b.deposits)
     if b.closed:return
     if not b.capitalized:
@@ -144,6 +150,7 @@ def start_period(state,cfg,flows):
                 trace(state,"deposit",household=h,cents=amount)
 
 def resolve(state,flows,stage):
+    if state.deposit_bridge is not None:raise ValueError("legacy bank operation unavailable in experimental deposit bridge")
     b=state.bank
     deficit=max(0,-b.equity(state))
     if not deficit:return
@@ -159,6 +166,7 @@ def resolve(state,flows,stage):
     if b.equity(state)!=0:raise AssertionError("bank resolution failed")
 
 def finish_period(state,cfg,flows):
+    if state.deposit_bridge is not None:raise ValueError("legacy bank operation unavailable in experimental deposit bridge")
     resolve(state,flows,"closing")
     b=state.bank
     if (cfg.wind_down_step is not None and state.step>=cfg.wind_down_step and not b.closed and
@@ -174,6 +182,7 @@ def finish_period(state,cfg,flows):
         b.closed=True;b.owners=[];trace(state,"close")
 
 def metrics(state,flows,cfg):
+    if state.deposit_bridge is not None:raise ValueError("legacy bank operation unavailable in experimental deposit bridge")
     b=state.bank;principal=b.principal(state);interest=b.interest(state);deposits=sum(b.deposits)
     return dict(bank_reserves_cents=b.reserves,bank_deposit_liabilities_cents=deposits,
         household_deposit_assets_cents=deposits,bank_loan_assets_cents=principal,
