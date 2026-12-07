@@ -167,7 +167,7 @@
       "implementation": "Implement deposit-funded payments and bank-originated loan/deposit creation, principal destruction, interest accrual/settlement, provisioning and write-offs with actual borrower balance sheets.",
       "acceptance": "Exact origination/repayment/default examples; no invented cash or loan asset without liability; zero-rate and insufficient funding boundary tests.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "scope": "Actual ledger-backed single-bank deposit settlement, paid capital, constrained origination, repayment, interest, provisions, writeoffs; tests pending, engine binding and migration remain required."
@@ -221,6 +221,16 @@
         {
           "scope": "Configurable period-end actual loan loss provisioning; independent allowance and journal/event cross-reconciliation, valuation adjustment, chronology, checkpoint/replay and tamper tests; CI pending.",
           "status": "CI_PENDING"
+        },
+        {
+          "source": "0507c515e74b86b2065e61fcb34a70a607cafefb",
+          "run": 47802230539,
+          "job": 146570959918,
+          "tests": 570,
+          "artifact": 16052176067,
+          "provider_digest": "sha256:df1265265a3061834758ab20b60d3b9232f6144835c05c7aaa15a4434af4762d",
+          "expires": "2027-03-07T10:38:56Z",
+          "scope": "Actual full-period loss provisioning, independent contract/journal reconciliation and tamper tests, legacy/migration/CLI/rendering and M1 gates green."
         }
       ],
       "depends_on": [
@@ -232,8 +242,12 @@
       "implementation": "Multiple commercial banks, bank selection, account transfers and reserve clearing; explicit liquidity queues and atomic failed settlement, no pooling by fiat.",
       "acceptance": "Same-bank/cross-bank transfer examples; reserve conservation, failed clearing no mutation, no double credit, replay independent of incidental ordering.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "RTGS ledger operations, deterministic explicit queues, bank selection, cross-bank servicing, queue replay and independent fixtures; CI pending. Actual multi-bank engine binding remains open."
+        }
+      ],
       "depends_on": [
         "M2.2"
       ]
