@@ -1064,6 +1064,10 @@ class Simulation:
                             cost_basis_enabled=c.cost_basis_accounting_enabled,
                             firms_per_sector=nfirm_sector,priority_rule=c.creditor_priority_rule,
                             credit_term=c.credit_term_periods,scenario=c)
+        equity_events=None;equity_household_delta=[0]*H;equity_firm_delta=[0]*nf
+        if c.equity_market_policy is not None:
+            from civitas.equity_market import settle as settle_equity
+            equity_events,equity_household_delta,equity_firm_delta=settle_equity(s,c)
         if s.deposit_bridge is not None:s.deposit_bridge.provision_period(s,c.loan_loss_provision_bps)
         if c.deposit_funding is not None:
             from civitas.engine_funding import period as funding_period
@@ -1087,7 +1091,7 @@ class Simulation:
                               credit_flows.household_principal_advanced +
                               credit_flows.household_principal_repaid + np.array(credit_flows.interest_paid_household,dtype=object) -
                               lifecycle_flows.household_contributions +
-                              lifecycle_flows.household_distributions+np.array(bank_flows.household_cash_delta,dtype=object)+np.array(fiscal_flows.cash_delta,dtype=object))
+                              lifecycle_flows.household_distributions+np.array(bank_flows.household_cash_delta,dtype=object)+np.array(fiscal_flows.cash_delta,dtype=object)+np.array(equity_household_delta,dtype=object))
         household_actual = s.household_cash.astype(object) + s.household_savings
         household_flow_discrepancy = exact_sum(np.abs(household_actual - household_expected))
         if household_flow_discrepancy:
@@ -1098,7 +1102,7 @@ class Simulation:
                          credit_flows.firm_principal_repaid - np.array(credit_flows.interest_paid_firm,dtype=object) +
                          lifecycle_flows.firm_contributions -
                          lifecycle_flows.firm_distributions + lifecycle_flows.salvage_cash_received -
-                         lifecycle_flows.salvage_cash_paid + procurement.revenues - procurement.purchases + np.array(resolution_firm_delta,dtype=object))
+                         lifecycle_flows.salvage_cash_paid + procurement.revenues - procurement.purchases + np.array(resolution_firm_delta,dtype=object)+np.array(equity_firm_delta,dtype=object))
         firm_flow_discrepancy = exact_sum(np.abs(s.firm_cash - firm_expected))
         if firm_flow_discrepancy:
             raise AssertionError("firm cash-flow reconciliation violated")
@@ -1120,7 +1124,7 @@ class Simulation:
                         lifecycle_flows.firm_distributions.astype(object) -
                         lifecycle_flows.firm_asset_writeoffs.astype(object) +
                         lifecycle_flows.salvage_cash_received.astype(object) -
-                        lifecycle_flows.salvage_basis_sold.astype(object) - lifecycle_flows.input_writeoffs.astype(object) + np.array(resolution_firm_delta,dtype=object))
+                        lifecycle_flows.salvage_basis_sold.astype(object) - lifecycle_flows.input_writeoffs.astype(object) + np.array(resolution_firm_delta,dtype=object)+np.array(equity_firm_delta,dtype=object))
             firm_book_equity_discrepancy = sum(abs(int(a-b)) for a,b in zip(closing,expected))
             if firm_book_equity_discrepancy:
                 raise AssertionError("firm book-equity reconciliation violated")
@@ -1367,6 +1371,9 @@ class Simulation:
             metrics.update({"bank_loan_origination_cents":exact_sum(credit_flows.firm_principal_advanced),
                             "bank_loan_repayment_cents":exact_sum(credit_flows.firm_principal_repaid),
                             "bank_interest_paid_cents":sum(credit_flows.interest_paid_firm)})
+        if equity_events is not None:
+            from civitas.equity_market import observations as equity_observations
+            metrics.update(equity_market_events=equity_events,equity_market=equity_observations(s,c),equity_primary_subscription_cents=s.journal.get("equity_primary_subscription",{}).get("cents",0),equity_secondary_trade_cents=s.journal.get("equity_secondary_trade",{}).get("cents",0))
         if investment_plans is not None:metrics["investment_plans"]=investment_plans
         if portfolio is not None or portfolio_liquidity_blocked:
             metrics["settlement_blocked_consumer_purchases"]=portfolio_liquidity_blocked
@@ -1514,6 +1521,9 @@ class Simulation:
             if opening_registry is not None:
                 from civitas.firm_identity_audit import audit_firm_identity
                 audit_firm_identity(opening_registry,s,period,scenario=c,opening_cash=opening_ledger.household)
+                if equity_events is not None:
+                    from civitas.equity_market import audit as audit_equity
+                    audit_equity(opening_registry,s,period,c)
             if c.creditor_priority_rule == 'seniority_pro_rata_v1':
                 from civitas.firm_claims_audit import audit_claims_period
                 audit_claims_period(opening_book,opening_contracts,s,period,c)

@@ -29,7 +29,7 @@ def audit_firm_identity(opening, closing, period, *, scenario=None, opening_cash
             if active[slot] is not None or event["kind"]!="identity_open":
                 raise FirmIdentityAuditError("entry identity does not occupy vacant slot")
             genesis=records[slot]
-            owners=tuple(map(int,closing.firm_owner_households[slot]))
+            owners=tuple(event["record"]["owners"]) if scenario is not None and scenario.equity_market_policy is not None else tuple(map(int,closing.firm_owner_households[slot]))
             cents=life["contribution_cents"]
             origin=event["record"].get("origin")
             subscriptions=None

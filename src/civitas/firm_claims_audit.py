@@ -177,7 +177,7 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
     contracts = [x for x in contracts if x[2]]
     if bank is not None:bank.resolve(contracts,'service')
     liquidation_reasons = {"loan_repayment","loan_interest_payment","bank_loan_repayment","bank_interest_payment","bank_distribution", "firm_salvage_inventory", "firm_salvage_capital",
-                           "firm_liquidation_distribution", "firm_liquidation_escheat"}
+                           "firm_liquidation_distribution", "firm_liquidation_escheat","equity_primary_subscription","equity_secondary_trade"}
     while cursor < len(transfers) and transfers[cursor]["reason"] not in liquidation_reasons:
         tx = transfers[cursor]
         if tx["reason"]=="bank_loan_origination":
@@ -301,6 +301,8 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
             expect("firm", f, "government", 0, residue, "firm_liquidation_escheat")
         active[f] = False
 
+    while cursor < len(transfers) and transfers[cursor]["reason"] in ("equity_primary_subscription","equity_secondary_trade"):
+        apply(transfers[cursor]);cursor+=1
     if bank is not None:
         bank.finish(contracts,expect,closing,period)
         if c.deposit_resolution is not None:

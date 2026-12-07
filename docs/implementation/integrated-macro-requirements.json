@@ -610,10 +610,19 @@
       "implementation": "Policy rule options (fixed, scheduled shocks, inflation/output-gap feedback with lags), explicit period units, limits and expectations. Endogenous response through decisions, not direct forcing of GDP or CPI.",
       "acceptance": "Prior-information-only tests, rate shocks with held controls, no guarantee of expected aggregate effect; document instrument/regime assumptions.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "scope": "Fixed/scheduled/lagged bounded feedback policy with checkpointed prior posted-quote and reference-output observations, adaptive expectation, exact remuneration and new-loan quote integration; 22 targeted tests passed in 21.93s, additional 21 market/facility regression passed in 26.79s. Remote campaign qualification pending."
+        },
+        {
+          "source": "67670d58d29bc73b6309ba24202f8db92114bb0a",
+          "run": 47904204768,
+          "job": 146924569209,
+          "tests": 666,
+          "artifact": 16097754889,
+          "provider_digest": "sha256:5bb56e04907750feb66eaa691e88e76dd24976ac206612c0c8c6aac3d3fa1ba6",
+          "scope": "Successful exact M4 source and descendant regression of M3; full scoped steps green, 348.49s; independently verified archive SHA256."
         }
       ],
       "depends_on": [
@@ -625,12 +634,21 @@
       "implementation": "Monetary transmission experiments: tightening, easing, reserve shock, liquidity crisis, no-policy comparator.",
       "acceptance": "Actual rates, lending, money, inflation proxy, investment and output responses; accounting exact; held-out seeds and report ambiguous/contrary outcomes.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "scope": "18 matched cells across seeds 7,13,29 (13,29 held out), 6 periods each, exact monetary and environmental accounting in all 108 periods. Pre-shock equality, actual policy rates/quotes, loans, money, inflation proxy, investment, output and queue observations. Finite interbank funding selected on development seed before holdout. Unfunded severe liquidity stress fails RTGS reserve feasibility during procurement; retained negative result, not a valid collapse. Full M3 scoped CI pending.",
           "artifact": "docs/implementation/integrated-macro-m35-results.json.gz",
           "sha256": "f3953b00f6b12ce980360c085c4cc2616dbf6d3724e93d0ca8c832ccf56a3fc3"
+        },
+        {
+          "source": "67670d58d29bc73b6309ba24202f8db92114bb0a",
+          "run": 47904204768,
+          "job": 146924569209,
+          "tests": 666,
+          "artifact": 16097754889,
+          "provider_digest": "sha256:5bb56e04907750feb66eaa691e88e76dd24976ac206612c0c8c6aac3d3fa1ba6",
+          "scope": "Successful exact M4 source and descendant regression of M3; full scoped steps green, 348.49s; independently verified archive SHA256."
         }
       ],
       "depends_on": [
@@ -642,13 +660,22 @@
       "implementation": "Extend existing quote rules with bounded inventory, unmet funded demand, costs and markups; allow heterogeneous firms, price stickiness and competitive responses. No direct inflation setting.",
       "acceptance": "Controlled local sign tests, floor/bounds, zero stock, monopoly and competition cases; fixed-price legacy parity.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "scope": "Opt-in bounded per-firm quote update from executed inventory/sales, funded unfilled consumer demand, historical manufacturing cost, heterogeneous markup and stickiness, competitive peer quotes. Rational audit; controlled sign, cap/floor and fixed-price tests. Local 45-test combined regression passed in 17.59s. Scoped M4 campaign qualification pending.",
           "artifact": "tools/qualification/nominal_transmission.py",
           "observations": "docs/implementation/integrated-macro-m45-results.json.gz",
           "sha256": "0284ba7babeb7ab84446b54151b28f75033950a812be70b46643e3886316b917"
+        },
+        {
+          "source": "67670d58d29bc73b6309ba24202f8db92114bb0a",
+          "run": 47904204768,
+          "job": 146924569209,
+          "tests": 666,
+          "artifact": 16097754889,
+          "provider_digest": "sha256:5bb56e04907750feb66eaa691e88e76dd24976ac206612c0c8c6aac3d3fa1ba6",
+          "scope": "Successful exact M4 source and descendant regression of M3; full scoped steps green, 348.49s; independently verified archive SHA256."
         }
       ],
       "depends_on": [
@@ -660,13 +687,22 @@
       "implementation": "Wage offers and worker matching with skill, reservation wage, unemployment, vacancies, wage rigidity and optional indexed contracts. Preserve labor feasibility.",
       "acceptance": "No double hiring, correct payroll and wage obligations; shortage/unemployment can emerge; real-wage calculation.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "scope": "Funded integer wage offers, skill ranking and reservation wage; vacancy and unemployment feedback, downward rigidity and lagged CPI indexing; actual payroll and single employment audit. Wage shock and no-match tests. Local 45-test combined regression passed in 17.59s. Scoped M4 campaign qualification pending.",
           "artifact": "tools/qualification/nominal_transmission.py",
           "observations": "docs/implementation/integrated-macro-m45-results.json.gz",
           "sha256": "0284ba7babeb7ab84446b54151b28f75033950a812be70b46643e3886316b917"
+        },
+        {
+          "source": "67670d58d29bc73b6309ba24202f8db92114bb0a",
+          "run": 47904204768,
+          "job": 146924569209,
+          "tests": 666,
+          "artifact": 16097754889,
+          "provider_digest": "sha256:5bb56e04907750feb66eaa691e88e76dd24976ac206612c0c8c6aac3d3fa1ba6",
+          "scope": "Successful exact M4 source and descendant regression of M3; full scoped steps green, 348.49s; independently verified archive SHA256."
         }
       ],
       "depends_on": [
@@ -685,6 +721,15 @@
           "artifact": "tools/qualification/nominal_transmission.py",
           "observations": "docs/implementation/integrated-macro-m45-results.json.gz",
           "sha256": "0284ba7babeb7ab84446b54151b28f75033950a812be70b46643e3886316b917"
+        },
+        {
+          "scope": "Successful exact M4 source and descendant regression of M3; full scoped steps green, 348.49s; independently verified archive SHA256.",
+          "source": "67670d58d29bc73b6309ba24202f8db92114bb0a",
+          "run": 47904204768,
+          "job": 146924569209,
+          "tests": 666,
+          "artifact": 16097754889,
+          "provider_digest": "sha256:5bb56e04907750feb66eaa691e88e76dd24976ac206612c0c8c6aac3d3fa1ba6"
         }
       ],
       "depends_on": [
@@ -703,6 +748,15 @@
           "artifact": "tools/qualification/nominal_transmission.py",
           "observations": "docs/implementation/integrated-macro-m45-results.json.gz",
           "sha256": "0284ba7babeb7ab84446b54151b28f75033950a812be70b46643e3886316b917"
+        },
+        {
+          "scope": "Successful exact M4 source and descendant regression of M3; full scoped steps green, 348.49s; independently verified archive SHA256.",
+          "source": "67670d58d29bc73b6309ba24202f8db92114bb0a",
+          "run": 47904204768,
+          "job": 146924569209,
+          "tests": 666,
+          "artifact": 16097754889,
+          "provider_digest": "sha256:5bb56e04907750feb66eaa691e88e76dd24976ac206612c0c8c6aac3d3fa1ba6"
         }
       ],
       "depends_on": [
@@ -714,13 +768,22 @@
       "implementation": "Qualify demand, supply, monetary and wage shocks in matched scenarios.",
       "acceptance": "Distinguish price level, inflation, output, unemployment, real income; stagflation/deflation allowed, not forced; inspect complete trajectories.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "scope": "Matched dated demand, wage, automation/productivity supply and monetary shocks. 15 actual cells, 105 periods, seeds 7,13,29; exact pre-shock observed trajectory equality, all monetary/environmental discrepancy metrics zero, full output/inflation/wage/unemployment/real income/credit observations. No required sign. Local 45-test combined regression passed in 17.59s. Scoped M4 campaign qualification pending.",
           "artifact": "tools/qualification/nominal_transmission.py",
           "observations": "docs/implementation/integrated-macro-m45-results.json.gz",
           "sha256": "0284ba7babeb7ab84446b54151b28f75033950a812be70b46643e3886316b917"
+        },
+        {
+          "source": "67670d58d29bc73b6309ba24202f8db92114bb0a",
+          "run": 47904204768,
+          "job": 146924569209,
+          "tests": 666,
+          "artifact": 16097754889,
+          "provider_digest": "sha256:5bb56e04907750feb66eaa691e88e76dd24976ac206612c0c8c6aac3d3fa1ba6",
+          "scope": "Successful exact M4 source and descendant regression of M3; full scoped steps green, 348.49s; independently verified archive SHA256."
         }
       ],
       "depends_on": [
@@ -736,6 +799,11 @@
       "evidence": [
         {
           "scope": "Opt-in household income/wealth-targeted savings contributions and liquidity floor; pooled maturity/essential early redemption; funded cash purchases and reserve-aware clearing; actual household asset transfers. Endogenous currency allocation and broad security selection remain open. Native targeted suite 63 passed in 22.39s. Exact source blobs verified; remote CI pending."
+        },
+        {
+          "scope": "Actual matured emergency savings withdrawal in single-bank fixture; broader currency and security allocation remains open. Final native targeted suite 58 passed in 13.67s; exact blobs verified; final scoped CI pending.",
+          "artifact": "docs/implementation/integrated-macro-m55-results.json.gz",
+          "sha256": "86b638aa0302f70b4351d476ed0973158bb7c55067d8b3d6010ad90b59c1b6f3"
         }
       ],
       "depends_on": [
@@ -751,6 +819,11 @@
       "evidence": [
         {
           "scope": "Demand/savings deposit interest paid on opening balances through balanced liability and equity postings, no reserve creation; actual interest in household disposable income; maturity/redemption and funding quote floor, independent deposit/queue/cash/book audits. Pooled term, not individual tranches; more live redemption and product stress required. Native targeted suite 63 passed in 22.39s. Exact source blobs verified; remote CI pending."
+        },
+        {
+          "scope": "Pooled term maturity, early emergency access, opening-balance interest and exact deposit settlement. Full reserve-starved redemption stress and individual term tranches remain unqualified. Final native targeted suite 58 passed in 13.67s; exact blobs verified; final scoped CI pending.",
+          "artifact": "docs/implementation/integrated-macro-m55-results.json.gz",
+          "sha256": "86b638aa0302f70b4351d476ed0973158bb7c55067d8b3d6010ad90b59c1b6f3"
         }
       ],
       "depends_on": [
@@ -766,6 +839,11 @@
       "evidence": [
         {
           "scope": "Actual replacement and demand-led expansion, observed cash operating surplus proxy, sales threshold, physical capacity and rate cap on new credit; reserve-aware external purchases and internal stock conversion. Independent realized physical quantity and cost audit. Longer stress and complete decision oracle pending. Native targeted suite 63 passed in 22.39s. Exact source blobs verified; remote CI pending."
+        },
+        {
+          "scope": "Physical replacement and expansion, financing rate cap, actual funding and physical purchases. Full independent decision and longer stress oracle remain open. Final native targeted suite 58 passed in 13.67s; exact blobs verified; final scoped CI pending.",
+          "artifact": "docs/implementation/integrated-macro-m55-results.json.gz",
+          "sha256": "86b638aa0302f70b4351d476ed0973158bb7c55067d8b3d6010ad90b59c1b6f3"
         }
       ],
       "depends_on": [
@@ -777,8 +855,14 @@
       "implementation": "Primary and secondary market for explicit bonds/equity with ownership registry, clearing, valuation and realized/unrealized returns; no fictitious capitalization cash flow.",
       "acceptance": "Matched buyer/seller, issuance proceeds, price changes with no cash flow, dividend, default and dilution examples.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "Integrated dated primary dilution, matched secondary title transfer, noncash valuation, acquisition-basis realized/unrealized gains and dividend observations; exact legal title and ledger settlement replay. One equal unit per owner; no auction, full household secondary bonds, general share quantities or dedicated equity default qualification. Final native targeted suite 58 passed in 13.67s; exact blobs verified; final scoped CI pending.",
+          "artifact": "docs/implementation/integrated-macro-m55-results.json.gz",
+          "sha256": "86b638aa0302f70b4351d476ed0973158bb7c55067d8b3d6010ad90b59c1b6f3"
+        }
+      ],
       "depends_on": [
         "M5.3"
       ]
@@ -788,8 +872,14 @@
       "implementation": "Compare saving and investment regimes, liquidity shocks, capital formation and debt burdens; bounded historical controls may be referenced as diagnostics.",
       "acceptance": "Actual gross/net saving, turnover, investment, credit, consumption, ownership and capital outcomes; no fixed reserve optimum prerequisite.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "18 matched synthetic cells over seeds 7,13,29, 126 periods with zero money/environment discrepancy; observed household saving flows, balances, turnover, investments, loans, consumption, ownership, capital and valuation. Six arms including precautionary, term remuneration, tight credit, liquidity drain and equity funding; no preferred sign. Gross/net national saving and severe crisis qualification broader than this evidence. Final native targeted suite 58 passed in 13.67s; exact blobs verified; final scoped CI pending.",
+          "artifact": "docs/implementation/integrated-macro-m55-results.json.gz",
+          "sha256": "86b638aa0302f70b4351d476ed0973158bb7c55067d8b3d6010ad90b59c1b6f3"
+        }
+      ],
       "depends_on": [
         "M5.4"
       ]

@@ -338,6 +338,8 @@ def audit_book_period(opening: BookSnapshot, closing: State,
         if event["kind"]=="identity_open" and event["record"]["origin"]=="incorporation"}
     for f,(old,new) in enumerate(zip(opening.owners,end_owners,strict=True)):
         if old!=new:
+            traded=any(e["status"]=="settled" and e["order"]["kind"]!="mark" and closing.firm_registry.records[e["order"]["firm_id"]].slot==f for e in period.metrics.get("equity_market_events",[]))
+            if traded:continue
             if (scenario.firm_entry_mode!="incorporation_v1" or f not in new_titles or
                     tuple(new_titles[f]["owners"])!=new or
                     any(v[f] for v in (opening.firm_cash,opening.firm_inventory_basis,
@@ -406,7 +408,7 @@ def audit_book_period(opening: BookSnapshot, closing: State,
         elif reason in ("dividend", "firm_public_dividend", "firm_liquidation_distribution",
                         "firm_liquidation_escheat"):
             dividend[event["source_id"]] += cents
-        elif reason == "firm_capital_contribution":
+        elif reason in ("firm_capital_contribution","equity_primary_subscription"):
             earnings[event["destination_id"]] += cents
     for event in period.noncash_transactions:
         defaults[event["borrower_firm"]] += event["cents"]
@@ -439,7 +441,10 @@ def audit_book_period(opening: BookSnapshot, closing: State,
         if reason in ("wages", "transfer", "dividend",
                       "firm_liquidation_distribution","bank_distribution","fiscal_transfer","bank_demand_interest","bank_savings_interest"):
             net_household_flows[event["destination_id"]] += value
-        elif reason in ("wage_tax", "sale", "firm_capital_contribution","bank_capital_contribution"):
+        elif reason=="equity_secondary_trade":
+            net_household_flows[event["source_id"]]-=value
+            net_household_flows[event["destination_id"]]+=value
+        elif reason in ("wage_tax", "sale", "firm_capital_contribution","bank_capital_contribution","equity_primary_subscription"):
             net_household_flows[event["source_id"]] -= value
     losses: Counter[int] = Counter()
     for event in period.noncash_transactions:

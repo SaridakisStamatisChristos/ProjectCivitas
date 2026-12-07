@@ -73,3 +73,14 @@ def test_unfunded_crisis_can_clear_without_rescue():
         blocked+=p.metrics.get('settlement_blocked_consumer_purchases',0)
         assert p.metrics.get('bank_interbank_funding_cents',0)==0
     assert blocked>0 and p.metrics['bank_pending_payment_cents']>0
+
+
+def test_actual_matured_emergency_redemption_single_bank():
+    c=replace(config(),deposit_bank_count=1,deposit_cross_bank_savings=False,deposit_cross_bank_credit=False,
+              portfolio_policy={**POLICY,'income_saving_bps':0,'term_periods':0,'demand_rate_bps':0,'savings_rate_bps':0})
+    s=Simulation(c)
+    for h in range(len(s.state.household_cash)):
+        n=int(s.state.household_cash[h]);s.state.transfer('household',h,'savings',h,n,'savings_deposit')
+    s.step();s.step();p=s.step()
+    assert p.metrics['household_savings_withdrawn_cents']>0 and p.metrics['money_discrepancy_cents']==0
+    assert any(t['reason']=='savings_withdrawal' for t in p.transactions)
