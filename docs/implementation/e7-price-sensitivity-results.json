@@ -1,0 +1,244 @@
+{
+  "source_sha": "70d9286c2bb966739e984bf4693aa597c4e44fd3",
+  "run": 47765418628,
+  "regression_run": 47765418361,
+  "regression_tests_passed": 585,
+  "periods": 9000,
+  "passes": 9,
+  "pairing": [
+    {
+      "seed": 42,
+      "opening": 1,
+      "end_rng": 1
+    },
+    {
+      "seed": 101,
+      "opening": 1,
+      "end_rng": 1
+    },
+    {
+      "seed": 102,
+      "opening": 1,
+      "end_rng": 1
+    }
+  ],
+  "summary": [
+    {
+      "arm": "fixed",
+      "passes": 3,
+      "employment": 0.9814847003539627,
+      "production": 9530.488888888887,
+      "retention": 1.006449839895949,
+      "worst_rolling": 0.970516911295469,
+      "price_index": 1,
+      "real_wages": 12508334,
+      "real_income": 16703810.333333334,
+      "budget_unmet": 188.39666666666668,
+      "stock_unmet": 4322.073333333334,
+      "extraction": 19233.423333333332,
+      "regeneration": 19211.843333333334,
+      "net": -2158,
+      "firm_share": 0.7195260808080809,
+      "stock": 2486680,
+      "checkpoints": {
+        "1": {
+          "employment": 0.4991088726876057,
+          "price_index": 1,
+          "real_income": 8003200
+        },
+        "30": {
+          "employment": 1,
+          "price_index": 1,
+          "real_income": 13358466.666666666
+        },
+        "120": {
+          "employment": 1,
+          "price_index": 1,
+          "real_income": 13311800
+        },
+        "240": {
+          "employment": 1,
+          "price_index": 1,
+          "real_income": 13217600
+        },
+        "500": {
+          "employment": 1,
+          "price_index": 1,
+          "real_income": 22388733.333333332
+        },
+        "1000": {
+          "employment": 1,
+          "price_index": 1,
+          "real_income": 15203300
+        }
+      }
+    },
+    {
+      "arm": "adaptive",
+      "passes": 3,
+      "employment": 0.9914501441235327,
+      "production": 9651.977777777778,
+      "retention": 1.1040714485794572,
+      "worst_rolling": 0.659926202428455,
+      "price_index": 2.912765071574642,
+      "real_wages": 3803896.265180353,
+      "real_income": 5888259.054973476,
+      "budget_unmet": 1899.8666666666668,
+      "stock_unmet": 83.91333333333334,
+      "extraction": 19356.353333333333,
+      "regeneration": 19348.17,
+      "net": -818.3333333333334,
+      "firm_share": 0.8348141150841751,
+      "stock": 2473266.3333333335,
+      "checkpoints": {
+        "1": {
+          "employment": 0.4991088726876056,
+          "price_index": 1.02,
+          "real_income": 7846274.509803921
+        },
+        "30": {
+          "employment": 0.9148324537692538,
+          "price_index": 1.345613496932515,
+          "real_income": 12186563.050031334
+        },
+        "120": {
+          "employment": 0.7173395498084542,
+          "price_index": 2.041126789366053,
+          "real_income": 11765206.070484346
+        },
+        "240": {
+          "employment": 1,
+          "price_index": 2.87540899795501,
+          "real_income": 5645941.666904
+        },
+        "500": {
+          "employment": 0.9985412107950401,
+          "price_index": 2.887955010224949,
+          "real_income": 6011448.554870333
+        },
+        "1000": {
+          "employment": 1,
+          "price_index": 2.919235173824131,
+          "real_income": 5568825.199325507
+        }
+      }
+    },
+    {
+      "arm": "guarded",
+      "passes": 3,
+      "employment": 0.903302782742981,
+      "production": 8765.822222222223,
+      "retention": 1.0026984329487196,
+      "worst_rolling": 0.6726015741331631,
+      "price_index": 2.479244744376278,
+      "real_wages": 4328169.885522139,
+      "real_income": 7629278.526451104,
+      "budget_unmet": 1208.49,
+      "stock_unmet": 964.1033333333334,
+      "extraction": 17875.21,
+      "regeneration": 17684.606666666667,
+      "net": -19060.333333333332,
+      "firm_share": 0.7543681607407408,
+      "stock": 2628963,
+      "checkpoints": {
+        "1": {
+          "employment": 0.4991088726876056,
+          "price_index": 1.02,
+          "real_income": 7846274.509803921
+        },
+        "30": {
+          "employment": 0.9148324537692538,
+          "price_index": 1.3443128834355829,
+          "real_income": 12197380.187022835
+        },
+        "120": {
+          "employment": 0.6724497032104383,
+          "price_index": 2.0101963190184047,
+          "real_income": 9849866.463381113
+        },
+        "240": {
+          "employment": 0.7946219804798025,
+          "price_index": 2.415807770961145,
+          "real_income": 8926095.316939097
+        },
+        "500": {
+          "employment": 0.7151466457068624,
+          "price_index": 2.539507157464213,
+          "real_income": 9239891.967945777
+        },
+        "1000": {
+          "employment": 0.8964149228709862,
+          "price_index": 2.5217341513292433,
+          "real_income": 6884995.090582333
+        }
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 16036775564,
+      "name": "e7-adaptive-42-70d9286c2bb966739e984bf4693aa597c4e44fd3",
+      "digest": "sha256:440255e526db553fc2973842309b22e706a9f804b2e9b3d43747db15a9b01d03",
+      "expires_at": "2027-03-07T06:38:54Z"
+    },
+    {
+      "id": 16036627260,
+      "name": "e7-guarded-102-70d9286c2bb966739e984bf4693aa597c4e44fd3",
+      "digest": "sha256:c568b5a20c1f4da866906fcbcd577a6553e285ce9903c8b7afd0ff3b26135e98",
+      "expires_at": "2027-03-07T06:38:54Z"
+    },
+    {
+      "id": 16036626954,
+      "name": "e7-fixed-101-70d9286c2bb966739e984bf4693aa597c4e44fd3",
+      "digest": "sha256:62192911b9ba8a3dd9e25226d0258816321985e4529d196a024d9bef607be9f6",
+      "expires_at": "2027-03-07T06:38:54Z"
+    },
+    {
+      "id": 16035959569,
+      "name": "e7-guarded-42-70d9286c2bb966739e984bf4693aa597c4e44fd3",
+      "digest": "sha256:228a16c0ea9b964a0c08f52b5fb2007916598ddcfeb8a9e4f4d9a9b67816657d",
+      "expires_at": "2027-03-07T06:38:54Z"
+    },
+    {
+      "id": 16035837501,
+      "name": "e7-adaptive-102-70d9286c2bb966739e984bf4693aa597c4e44fd3",
+      "digest": "sha256:d1a731aba6fb42382c980cd8419136a003a9425a98eb167779eceb1d6a5eee77",
+      "expires_at": "2027-03-07T06:38:54Z"
+    },
+    {
+      "id": 16035179415,
+      "name": "e7-fixed-102-70d9286c2bb966739e984bf4693aa597c4e44fd3",
+      "digest": "sha256:9f238d0581ea80c8971bfb9be01c561b482d93b612d63dbcb8afbe3abe8b435f",
+      "expires_at": "2027-03-07T06:38:54Z"
+    },
+    {
+      "id": 16035079038,
+      "name": "e7-guarded-101-70d9286c2bb966739e984bf4693aa597c4e44fd3",
+      "digest": "sha256:e8b27b5748857c4574f9a56da35345e91d3f99f3c852266f67d21373cb58b58d",
+      "expires_at": "2027-03-07T06:38:54Z"
+    },
+    {
+      "id": 16035044419,
+      "name": "e7-fixed-42-70d9286c2bb966739e984bf4693aa597c4e44fd3",
+      "digest": "sha256:206b374859c46bf3815f11abd3d1be0abfc0223782eca49ebb9bf2c49b45e674",
+      "expires_at": "2027-03-07T06:38:54Z"
+    },
+    {
+      "id": 16034959596,
+      "name": "e7-adaptive-101-70d9286c2bb966739e984bf4693aa597c4e44fd3",
+      "digest": "sha256:04a384b264372e1745cf81de1b5613a1c1086b98447cde9a66d4ffe87f8d9f80",
+      "expires_at": "2027-03-07T06:38:54Z"
+    }
+  ],
+  "cell_file": "e7-evidence/cells.json",
+  "r7": {
+    "R1": "VERIFIED",
+    "R2": "VERIFIED",
+    "R3": "VERIFIED",
+    "R4": "VERIFIED",
+    "R5": "VERIFIED",
+    "R6": "VERIFIED",
+    "R7": "VERIFIED"
+  },
+  "limitations": "Zero saving, three reused seeds, fixed-basket quote proxy not realized welfare; rationing under fixed prices; finite horizon."
+}
