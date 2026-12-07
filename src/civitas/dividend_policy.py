@@ -39,14 +39,14 @@ def validate_treasury_distribution(scenario) -> None:
     raw = scenario.treasury_distribution
     if (type(raw) is not dict or set(raw) != {
             "version", "reserve_periods_bps", "surplus_payout_bps"}
-            or type(raw["version"]) is not int or raw["version"] != 1
+            or type(raw["version"]) is not int or raw["version"] not in (1, 2)
             or type(raw["reserve_periods_bps"]) is not int
             or not 0 <= raw["reserve_periods_bps"] <= 120000
             or type(raw["surplus_payout_bps"]) is not int
             or not 0 <= raw["surplus_payout_bps"] <= 10000):
         raise ValueError("invalid treasury distribution configuration")
     if (scenario.capital_enabled or scenario.cost_basis_accounting_enabled
-            or scenario.credit_enabled or scenario.firm_lifecycle_enabled
+            or (scenario.credit_enabled and raw['version'] == 1) or scenario.firm_lifecycle_enabled
             or scenario.firm_reentry_enabled or scenario.firm_salvage_enabled
             or scenario.firm_identity_mode != "fixed_slot"
             or scenario.firm_entry_mode != "existing_owner"
@@ -54,7 +54,14 @@ def validate_treasury_distribution(scenario) -> None:
                 "banking", "fiscal", "world_genesis", "production_network",
                 "commodity_catalog", "demography", "life_course", "geography",
                 "public_services", "governance", "technology", "social", "societies"))):
-        raise ValueError("treasury distribution v1 requires the cash-only fixed-firm economy")
+        raise ValueError("treasury distribution requires the fixed-firm cash economy")
+    if raw["version"] == 2 and (scenario.credit_enabled is not True
+            or scenario.credit_interest_bps is not None
+            or scenario.creditor_priority_rule != "legacy_fifo"
+            or not scenario.household_savings_rate or scenario.savings_emergency_food_enabled
+            or scenario.budget_demand != dict(version=2,income_bps=10000,wealth_bps=10000)
+            or scenario.resource_extraction_fee_cents_per_unit):
+        raise ValueError("treasury distribution v2 requires restricted funded payroll credit")
 
 
 def treasury_dividend(*, cash_cents: int, contributed_cash_cents: int,
@@ -77,3 +84,20 @@ def treasury_dividend(*, cash_cents: int, contributed_cash_cents: int,
     reserve = (operating_cost_cents * reserve_periods_bps + 9999) // 10000
     eligible = max(0, cash_cents - max(contributed_cash_cents, reserve))
     return eligible * surplus_payout_bps // 10000
+
+
+def payroll_credit_enabled(scenario) -> bool:
+    return scenario.treasury_distribution is not None and scenario.treasury_distribution["version"] == 2
+
+
+def debt_protected_treasury_dividend(*, cash_cents: int, principal_cents: int,
+                                     contributed_cash_cents: int, operating_cost_cents: int,
+                                     reserve_periods_bps: int, surplus_payout_bps: int) -> int:
+    """Reserve principal in addition to original treasury floor; no borrowed cash payout."""
+    if type(principal_cents) is not int or principal_cents < 0:
+        raise ValueError("principal must be nonnegative integer cents")
+    if type(cash_cents) is not int or cash_cents < 0:
+        raise ValueError("cash must be nonnegative integer cents")
+    return treasury_dividend(cash_cents=max(0,cash_cents-principal_cents),
+        contributed_cash_cents=contributed_cash_cents,operating_cost_cents=operating_cost_cents,
+        reserve_periods_bps=reserve_periods_bps,surplus_payout_bps=surplus_payout_bps)

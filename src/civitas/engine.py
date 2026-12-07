@@ -19,7 +19,8 @@ from civitas.numeric import (add_at, add_nonnegative, checked_i64, exact_sum,
 from civitas.economy_costs import allocated_basis, checked_add_i64
 from civitas.finance import CreditFlows, service_loans, available_credit, originate
 from civitas.market_rules import expected_sales, updated_price, consumption_budget
-from civitas.dividend_policy import creditor_protected_dividend, treasury_dividend
+from civitas.dividend_policy import (creditor_protected_dividend, treasury_dividend,
+    payroll_credit_enabled, debt_protected_treasury_dividend)
 from civitas.firm_lifecycle import LifecycleFlows, close_insolvent, reenter
 
 
@@ -498,6 +499,14 @@ class Simulation:
         s.resource += regenerated
         s.cumulative_resource_regenerated = checked_i64(s.cumulative_resource_regenerated + regenerated, nonnegative=True, label="cumulative_resource_regenerated")
 
+        payroll_credit = payroll_credit_enabled(c)
+        if payroll_credit:
+            # One conserved lending budget per household for the entire period,
+            # after servicing existing contracts. No capital purchase path here.
+            from fractions import Fraction
+            share = Fraction(str(c.credit_lender_savings_share))
+            payroll_caps = np.array([int(v)*share.numerator//share.denominator
+                                     for v in s.household_savings],dtype=np.int64)
         # Hiring is explicitly sequential, rotating the firm priority each step.
         # No agent can be hired twice.  Firm cash limits wage offers.
         s.last_employment.fill(-1)
@@ -544,9 +553,13 @@ class Simulation:
             if not need:
                 continue
             expected_units_per_worker = labor_multiplier(c,f,tech,automation)
+            payroll_cash = int(s.firm_cash[f])
+            if payroll_credit and sector.wage_cents:
+                payroll_cash += available_credit(s, f, payroll_caps,
+                                                  c.credit_max_principal_per_firm_cents)
             worker_count = min(exact_sum(candidate),
                                math.ceil(need / expected_units_per_worker),
-                               int(s.firm_cash[f]) // sector.wage_cents if sector.wage_cents else exact_sum(candidate))
+                               payroll_cash // sector.wage_cents if sector.wage_cents else exact_sum(candidate))
             if worker_count <= 0:
                 continue
             available = np.flatnonzero(candidate)
@@ -555,6 +568,12 @@ class Simulation:
             if tech is not None:available=available[s.skills[available,sec]*10000>=tech["skill_floor_bps"]]
             ranked = available[np.argsort(-s.skills[available, sec], kind="stable")]
             selected = ranked[:worker_count]
+            if payroll_credit:
+                # Fund only actual selected workers, never speculative cash
+                # balances or dividends. All borrowed cents fund this payroll.
+                shortfall = max(0,len(selected)*sector.wage_cents-int(s.firm_cash[f]))
+                if shortfall:
+                    originate(s, f, shortfall, payroll_caps, credit_flows)
             candidate[selected] = False
             s.last_employment[selected] = f
             if sector.wage_cents:
@@ -1019,8 +1038,10 @@ class Simulation:
             if c.treasury_distribution is None:
                 distributed = min(int(s.firm_cash[f]), floor_fraction(max(0, profit), c.dividend_share))
             else:
-                distributed = treasury_dividend(
-                    cash_cents=int(s.firm_cash[f]),
+                payout = debt_protected_treasury_dividend if payroll_credit else treasury_dividend
+                debt = {"principal_cents":int(s.firm_loan_liabilities_cents[f])} if payroll_credit else {}
+                distributed = payout(
+                    **debt, cash_cents=int(s.firm_cash[f]),
                     contributed_cash_cents=c.initial_firm_cash_cents,
                     operating_cost_cents=int(firm_wages[f]) + int(firm_resource_fees[f]),
                     reserve_periods_bps=c.treasury_distribution["reserve_periods_bps"],

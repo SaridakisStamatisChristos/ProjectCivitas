@@ -242,7 +242,9 @@ def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
         if incremental != incremental_enabled(scenario) or incremental != ('prior_dividends_cents' in z.files):
             raise ValueError('incremental demand checkpoint mode mismatch')
         if incremental:
-            version = 3  # cash-only core plus explicit prior dividend history
+            # Version 18 includes loan arrays already written by the saver.
+            # Restricted payroll-credit configuration requires their restoration.
+            version = 5 if scenario.credit_enabled else 3
         social_mode=version==17
         if social_mode!=(scenario.social is not None) or social_mode!=('social_json' in z.files) or social_mode!=('social_base_version' in z.files):raise ValueError('social checkpoint mode mismatch')
         if social_mode:

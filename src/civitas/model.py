@@ -325,7 +325,8 @@ class Scenario:
                 raise ValueError("interest mode requires enabled credit and legal creditor priority")
         if type(self.credit_enabled) is not bool:
             raise ValueError("credit_enabled must be boolean")
-        if self.credit_enabled and not (self.cost_basis_accounting_enabled and self.capital_enabled):
+        from civitas.dividend_policy import payroll_credit_enabled
+        if self.credit_enabled and not payroll_credit_enabled(self) and not (self.cost_basis_accounting_enabled and self.capital_enabled):
             raise ValueError("credit requires both capital and historical-cost accounting")
         if self.credit_enabled and self.credit_max_principal_per_firm_cents <= 0:
             raise ValueError("credit requires a positive principal limit")
