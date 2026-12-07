@@ -24,3 +24,18 @@ cash partition and full employment periods. Full cash is a diagnostic
 upper-bound behavioral assumption, not calibrated policy.
 
 Run: python -m research.qualify_incremental_1000 --seed 201 --output results/qualification-201.json
+
+## Executed qualification
+
+[Qualification run 47713472801](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47713472801); [scoped regression 47713472715](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47713472715): 554 passed in 54.77s. Source `31cd8db38ab2a845fff42c88748c90a47c259443`. Six of six trajectories pass every predeclared gate (three of three held-out seeds); 6,000 periods plus six exact 20-period restart probes, exact serialized state comparison at 520, and all three original 240-period prefixes reproduce at shared logged checkpoints, summaries and RNG. Zero reported accounting residuals.
+
+| Seed | Last 30 employment | Production retention | Minimum rolling employment | Pass |
+|---|---:|---:|---:|---|
+| 42 | 98.42% | 108.84% | 67.74% | yes |
+| 101 | 99.43% | 110.74% | 75.70% | yes |
+| 102 | 99.58% | 111.64% | 65.99% | yes |
+| 201 | 99.04% | 109.98% | 69.75% | yes |
+| 202 | 99.04% | 110.98% | 52.56% | yes |
+| 203 | 99.89% | 111.65% | 71.48% | yes |
+
+Mean late employment 99.23%, production 9661.2 units; output retention 110.64%, consumption retention 110.58%. At t1000 mean resource stock 59216180.8, extraction 19286.7, regeneration 19340.5. Price mean at t1000 6843.94 cents. Corporate cash 41581333.5 cents, household cash 7918666.5 cents. Observed late resource balance near equilibrium, not proof of indefinite sustainability. Seed 202 exhibits longer transient and substantial post-240 volatility. High corporate cash share and full-cash spending remain limitations. The reference is qualified only under the frozen synthetic assumptions; no empirical validation, no guarantee under shocks or finite baseline resources. Preserve original collapsing default. Next proposed experiment: savings propensity and physical endowment sensitivity with held-out validation; no automatic merge. Full trajectories in CI artifacts subject to retention, all logged summaries/checkpoints retained in incremental-1000-results.json.
