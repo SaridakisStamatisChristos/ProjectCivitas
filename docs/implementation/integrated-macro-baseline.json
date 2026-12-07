@@ -1,0 +1,1008 @@
+{
+  "origin": "66a4ae2dddd3be35ffaa5982f44ed7aeffe38171",
+  "tree": "8bdda20848f09b9c19032ca5571c32546dabc5c3",
+  "prior_ci": {
+    "run": 47689638844,
+    "job": 146208929796,
+    "source": "50427b8e87fd7703ee48002cecf3324634aff1e3",
+    "source_tree": "8bdda20848f09b9c19032ca5571c32546dabc5c3",
+    "same_tree": true,
+    "tests_passed": 532,
+    "conclusion": "success",
+    "note": "Historical only, fresh branch qualification required."
+  },
+  "historical_refs": {
+    "main": "66a4ae2dddd3be35ffaa5982f44ed7aeffe38171",
+    "reference/capital-economy-v1": "72bbb7f4b0a69ece9ab2527d1a432c0442f7ff41",
+    "experiment/capital-reference-next": "7838928b06ad14e605688469e49b1ad23818cd03",
+    "experiment/treasury-distribution": "72bbb7f4b0a69ece9ab2527d1a432c0442f7ff41"
+  },
+  "inventory": [
+    {
+      "path": ".github/workflows/behavior-research.yml",
+      "git_blob_sha": "4ed9eae838754d0e1b99f3b5171fb74b4e0de0ab",
+      "bytes": 837
+    },
+    {
+      "path": ".github/workflows/calibration-research.yml",
+      "git_blob_sha": "678d8de06584d2655b42d6076a0a8c667c2fd74b",
+      "bytes": 851
+    },
+    {
+      "path": ".github/workflows/contraction-replication.yml",
+      "git_blob_sha": "c073281c3eb6b71f55a5c148226a5b01696d4153",
+      "bytes": 841
+    },
+    {
+      "path": ".github/workflows/demography-research.yml",
+      "git_blob_sha": "b8bbafae78129c48388e6ee0e52fc64b760edabe",
+      "bytes": 843
+    },
+    {
+      "path": ".github/workflows/experiment-research.yml",
+      "git_blob_sha": "8fa69de5d8ed65ac2e548e9532c25d01738ae9bd",
+      "bytes": 890
+    },
+    {
+      "path": ".github/workflows/financial-research.yml",
+      "git_blob_sha": "ee2febf86ae9884d1fdbe5e5cee435d416f64e85",
+      "bytes": 909
+    },
+    {
+      "path": ".github/workflows/governance-research.yml",
+      "git_blob_sha": "9d510c30cdabe496186623c67c90e352a928c31d",
+      "bytes": 841
+    },
+    {
+      "path": ".github/workflows/lifecycle-research.yml",
+      "git_blob_sha": "12eed125f6a2397636d1dd69de81eb041ac732f7",
+      "bytes": 858
+    },
+    {
+      "path": ".github/workflows/network-research.yml",
+      "git_blob_sha": "c2c224f33518fa041e276cf2e6aa09bdc32bb488",
+      "bytes": 886
+    },
+    {
+      "path": ".github/workflows/portable.yml",
+      "git_blob_sha": "3e646fc270afc3580d0ebf2917d802a8f1fab28e",
+      "bytes": 1364
+    },
+    {
+      "path": ".github/workflows/publish-v0.3.0rc1.yml",
+      "git_blob_sha": "fd3f2c55b1f3c5ca9733d519319b22e7339a8286",
+      "bytes": 2804
+    },
+    {
+      "path": ".github/workflows/release-qualification.yml",
+      "git_blob_sha": "94a3321a658320b833889604edd713dbf24105e1",
+      "bytes": 3716
+    },
+    {
+      "path": ".github/workflows/research-baseline.yml",
+      "git_blob_sha": "7ce8c5f53fc793646682c6e9bf378d4c69386558",
+      "bytes": 807
+    },
+    {
+      "path": ".github/workflows/scale-research.yml",
+      "git_blob_sha": "61ae55d6bae50f3ed7fd6fe77d181c3f00359e3f",
+      "bytes": 834
+    },
+    {
+      "path": ".github/workflows/scoped.yml",
+      "git_blob_sha": "6b7547322d0dc7d2cd83b042a89730ecb49123ff",
+      "bytes": 2823
+    },
+    {
+      "path": ".github/workflows/society-research.yml",
+      "git_blob_sha": "93be463ffd97f6c75e28e6b8a13bee06e4e5cb17",
+      "bytes": 823
+    },
+    {
+      "path": ".github/workflows/technology-research.yml",
+      "git_blob_sha": "78c2eec27bb8eea0ed4ff363f7242e62f125780b",
+      "bytes": 841
+    },
+    {
+      "path": "CHECKPOINT.md",
+      "git_blob_sha": "9e743fa9a943133afd856f2dfd51aed8e0fceb93",
+      "bytes": 81103
+    },
+    {
+      "path": "pyproject.toml",
+      "git_blob_sha": "a81fbee3b0a005fc4dcc3faaafe917da658ab650",
+      "bytes": 678
+    },
+    {
+      "path": "scenarios/automation_shock.json",
+      "git_blob_sha": "7b6d50e56241e86cf6df9a15b813d86b67bef4e6",
+      "bytes": 1311
+    },
+    {
+      "path": "scenarios/capital_concentrated_ownership.json",
+      "git_blob_sha": "37cb068c5fcf37568a37fe44f27a8e61b6513017",
+      "bytes": 1572
+    },
+    {
+      "path": "scenarios/capital_depreciation_only.json",
+      "git_blob_sha": "1ed3b330bd82d1fe6b92e2794bacdc13670bdba1",
+      "bytes": 1567
+    },
+    {
+      "path": "scenarios/capital_reinvestment.json",
+      "git_blob_sha": "240b2a8c95e0520c306eab83711b26e3d855aa39",
+      "bytes": 1562
+    },
+    {
+      "path": "scenarios/cost_basis_reinvestment.json",
+      "git_blob_sha": "b11dfc126f0b1bbd9a8e79144c1db05224e8ce40",
+      "bytes": 1619
+    },
+    {
+      "path": "scenarios/credit_0_resourcefee_0.json",
+      "git_blob_sha": "2e18b819330e06592525af27abb829b00fccaf39",
+      "bytes": 602
+    },
+    {
+      "path": "scenarios/credit_0_resourcefee_20.json",
+      "git_blob_sha": "d299a77432f8d4bef97bb3921ce92b1d545576a0",
+      "bytes": 604
+    },
+    {
+      "path": "scenarios/credit_1_resourcefee_0.json",
+      "git_blob_sha": "3427e1d4a6bc121ccdec112333d377178dedbb6a",
+      "bytes": 601
+    },
+    {
+      "path": "scenarios/credit_1_resourcefee_20.json",
+      "git_blob_sha": "9408580f040aaa4a081a7648e8a179f442636f61",
+      "bytes": 603
+    },
+    {
+      "path": "scenarios/credit_research_base.json",
+      "git_blob_sha": "bd62f904cc9a135aa23e6f9cfb17a32e11bc8741",
+      "bytes": 526
+    },
+    {
+      "path": "scenarios/experiments/behavior_grid.json",
+      "git_blob_sha": "945e7bd83999d5b9962dd55ee9b1745b382b029c",
+      "bytes": 750
+    },
+    {
+      "path": "scenarios/market.json",
+      "git_blob_sha": "33b92e736b8ca568fd8d220af85eaef97134d409",
+      "bytes": 1302
+    },
+    {
+      "path": "scenarios/mixed_redistributive.json",
+      "git_blob_sha": "f7af8bcf52e9216c2de3fff01f7333a1f429e756",
+      "bytes": 1317
+    },
+    {
+      "path": "scenarios/population_normalized/o03_s00_n1000.json",
+      "git_blob_sha": "e5ed786bdb7b21faec17c361aae041776a3a4a4b",
+      "bytes": 1719
+    },
+    {
+      "path": "scenarios/population_normalized/o03_s00_n10000.json",
+      "git_blob_sha": "98e1dec5fb398f862f95d590d8e265e602be6939",
+      "bytes": 1724
+    },
+    {
+      "path": "scenarios/population_normalized/o03_s15_n1000.json",
+      "git_blob_sha": "d6dc7a34fb517f124eecb6ca473e8354840df3d0",
+      "bytes": 1720
+    },
+    {
+      "path": "scenarios/population_normalized/o03_s15_n10000.json",
+      "git_blob_sha": "5860d4024769ff86581eafed423abdb4bc8d8c4f",
+      "bytes": 1725
+    },
+    {
+      "path": "scenarios/population_normalized/o03_s30_n1000.json",
+      "git_blob_sha": "2683d9c093f8958efc67205b39cc16f745195710",
+      "bytes": 1719
+    },
+    {
+      "path": "scenarios/population_normalized/o03_s30_n10000.json",
+      "git_blob_sha": "bd75dc90e52db6c32f5ea7003fb0db9ced45834c",
+      "bytes": 1724
+    },
+    {
+      "path": "scenarios/population_normalized/o08_s00_n1000.json",
+      "git_blob_sha": "d4308ddd16c5824e15164f8c6e2c1edb0670a31e",
+      "bytes": 1719
+    },
+    {
+      "path": "scenarios/population_normalized/o08_s00_n10000.json",
+      "git_blob_sha": "c22d8bffd6ede98a7e73f1721d8821d5851b87ce",
+      "bytes": 1724
+    },
+    {
+      "path": "scenarios/population_normalized/o08_s15_n1000.json",
+      "git_blob_sha": "d6c47064db53b74ed969a6bc5762a4eaafa1c266",
+      "bytes": 1720
+    },
+    {
+      "path": "scenarios/population_normalized/o08_s15_n10000.json",
+      "git_blob_sha": "55abbe217fde226643773eb0582deffebd2da923",
+      "bytes": 1725
+    },
+    {
+      "path": "scenarios/population_normalized/o08_s30_n1000.json",
+      "git_blob_sha": "9ce154157fa4ab58d471f71ac92095b6a62fbdc4",
+      "bytes": 1719
+    },
+    {
+      "path": "scenarios/population_normalized/o08_s30_n10000.json",
+      "git_blob_sha": "c30389f57713f77fa3d32f8a691a92d57ba8a944",
+      "bytes": 1724
+    },
+    {
+      "path": "scenarios/production_network.json",
+      "git_blob_sha": "be0cafab3f628a17fdf18ff633254f1ae7151ddd",
+      "bytes": 5184
+    },
+    {
+      "path": "scenarios/region_information_local_shuffled_2quotes.json",
+      "git_blob_sha": "d01e48936d21171382ded228c0699b4a30b3ae36",
+      "bytes": 2070
+    },
+    {
+      "path": "scenarios/region_information_open_full.json",
+      "git_blob_sha": "4de23b05726f65200cb2db78aaab61f8a5fc2486",
+      "bytes": 2041
+    },
+    {
+      "path": "scenarios/resource_scarcity.json",
+      "git_blob_sha": "f8cbbcf255d36df9ca31f350b9461968edd03bf1",
+      "bytes": 1312
+    },
+    {
+      "path": "scenarios/savings_ownership/savings_o03_s00.json",
+      "git_blob_sha": "7851820719941ae160fd19ceeef3c0875b1a6bff",
+      "bytes": 1713
+    },
+    {
+      "path": "scenarios/savings_ownership/savings_o03_s15.json",
+      "git_blob_sha": "3e62cd142298b35db42ae1209e95ebe543f427cb",
+      "bytes": 1714
+    },
+    {
+      "path": "scenarios/savings_ownership/savings_o03_s30.json",
+      "git_blob_sha": "08c666a5779e2749bd0d699510c52ebf6ba2c556",
+      "bytes": 1713
+    },
+    {
+      "path": "scenarios/savings_ownership/savings_o08_s00.json",
+      "git_blob_sha": "2bc822fa74e779865fb4deb3b9e2bcaf92fcb693",
+      "bytes": 1713
+    },
+    {
+      "path": "scenarios/savings_ownership/savings_o08_s15.json",
+      "git_blob_sha": "24d416db02159d3c18e38b9526b4b1b07c0329b1",
+      "bytes": 1714
+    },
+    {
+      "path": "scenarios/savings_ownership/savings_o08_s30.json",
+      "git_blob_sha": "c6d8b986641f46c344cca845b5eedb62b93e163d",
+      "bytes": 1713
+    },
+    {
+      "path": "scenarios/v02_firm_lifecycle.json",
+      "git_blob_sha": "61fad49a8dba9c46be69d2928500d871de5f008a",
+      "bytes": 2151
+    },
+    {
+      "path": "scenarios/world_genesis/configured.json",
+      "git_blob_sha": "4f3221a6ad647d36b18052f2b60a950c57e4ff0b",
+      "bytes": 559
+    },
+    {
+      "path": "scenarios/world_genesis/hybrid.json",
+      "git_blob_sha": "4dc14c065946347c96c64290919077a99f5a9f3d",
+      "bytes": 757
+    },
+    {
+      "path": "scenarios/world_genesis/randomized.json",
+      "git_blob_sha": "38530052d19873dfdce846e82a30421bbea2bb63",
+      "bytes": 1301
+    },
+    {
+      "path": "src/civitas/__init__.py",
+      "git_blob_sha": "8999928f547628591b4e68b72c2042c1a4213f64",
+      "bytes": 67
+    },
+    {
+      "path": "src/civitas/__main__.py",
+      "git_blob_sha": "3a875eb96722d838708af128c8620534a27417d4",
+      "bytes": 54
+    },
+    {
+      "path": "src/civitas/adoption.py",
+      "git_blob_sha": "93bcaeb1530fdbc49b4f3d8432f577e510481906",
+      "bytes": 15140
+    },
+    {
+      "path": "src/civitas/balance_sheet.py",
+      "git_blob_sha": "31872ee785650b02fa31e6fb46f384f287b8b8ac",
+      "bytes": 24609
+    },
+    {
+      "path": "src/civitas/bank_audit.py",
+      "git_blob_sha": "bfeae5eacba9b7395aae1734b754abbef5b7bb38",
+      "bytes": 6732
+    },
+    {
+      "path": "src/civitas/banking.py",
+      "git_blob_sha": "8e33c1f91bc5b91fb42e755278eb0d8be5b740f7",
+      "bytes": 9954
+    },
+    {
+      "path": "src/civitas/calibration.py",
+      "git_blob_sha": "678312e24d82fc656fbfef383f5f81b66c581f4e",
+      "bytes": 12364
+    },
+    {
+      "path": "src/civitas/claims.py",
+      "git_blob_sha": "6b1892abea97f4a37de2cf81ea9e384cbd79b934",
+      "bytes": 3675
+    },
+    {
+      "path": "src/civitas/cli.py",
+      "git_blob_sha": "5c985f5f8683256ed99bd0a1a55fc914be94c770",
+      "bytes": 12208
+    },
+    {
+      "path": "src/civitas/commodities.py",
+      "git_blob_sha": "a13ec82ca6401485b8a4bfd4ec5cf1dbe4f08972",
+      "bytes": 9361
+    },
+    {
+      "path": "src/civitas/commodity_audit.py",
+      "git_blob_sha": "efb30be45f540e65d001adf6f9217c441a9ef297",
+      "bytes": 3251
+    },
+    {
+      "path": "src/civitas/demography.py",
+      "git_blob_sha": "62f3a934ae67856386a491b661cc63cac477c5cb",
+      "bytes": 8417
+    },
+    {
+      "path": "src/civitas/demography_audit.py",
+      "git_blob_sha": "e01be96e1f84f5f26a1ffa2626173ea5ddd741a5",
+      "bytes": 4874
+    },
+    {
+      "path": "src/civitas/deployment.py",
+      "git_blob_sha": "dc7a752b612ab4b86d8247748e46d2db70f4f661",
+      "bytes": 5780
+    },
+    {
+      "path": "src/civitas/dividend_policy.py",
+      "git_blob_sha": "40f5c4ec90fcea898a47b9798d040fecba35c594",
+      "bytes": 1496
+    },
+    {
+      "path": "src/civitas/economy_costs.py",
+      "git_blob_sha": "89e883606a0b5a9c6e05a350f8f509e7765d8b51",
+      "bytes": 1658
+    },
+    {
+      "path": "src/civitas/elections.py",
+      "git_blob_sha": "f3b558dd82fa4586f70b92cdc05272b04f045d2a",
+      "bytes": 5324
+    },
+    {
+      "path": "src/civitas/engine.py",
+      "git_blob_sha": "893896000c7b34ac9a44013936494a81cfc4df6a",
+      "bytes": 91469
+    },
+    {
+      "path": "src/civitas/environment.py",
+      "git_blob_sha": "cdb2833c7fb101d8d6acae88c3519410980fd6ea",
+      "bytes": 9386
+    },
+    {
+      "path": "src/civitas/environment_audit.py",
+      "git_blob_sha": "f16848e18c65af708350d2c6d0d243c86bd53d66",
+      "bytes": 3548
+    },
+    {
+      "path": "src/civitas/experiments.py",
+      "git_blob_sha": "71a373ecd3366fee4d58635853d96637b3340033",
+      "bytes": 15432
+    },
+    {
+      "path": "src/civitas/finance.py",
+      "git_blob_sha": "08163f13d444d55fed87ea20999c50270886f6e2",
+      "bytes": 12579
+    },
+    {
+      "path": "src/civitas/financial_contract.py",
+      "git_blob_sha": "f86d129e576cf6734bad61a265a0f63a4560573e",
+      "bytes": 9776
+    },
+    {
+      "path": "src/civitas/firm_claims_audit.py",
+      "git_blob_sha": "9ed30c9afbe05c750a9d789275d7273f51162f5c",
+      "bytes": 16971
+    },
+    {
+      "path": "src/civitas/firm_identity_audit.py",
+      "git_blob_sha": "8b2810d6fd559238c286e137a7a6043f4c705801",
+      "bytes": 5764
+    },
+    {
+      "path": "src/civitas/firm_lifecycle.py",
+      "git_blob_sha": "d1e2e739f54ea48b224c93037f68c97fa0870223",
+      "bytes": 10474
+    },
+    {
+      "path": "src/civitas/firm_lifecycle_audit.py",
+      "git_blob_sha": "c4d8c36b52bf201bb8b2f4f5c59e363b3a5f0584",
+      "bytes": 5181
+    },
+    {
+      "path": "src/civitas/firm_registry.py",
+      "git_blob_sha": "667311d31333c432501b0d61bf1427a8dd1cbba9",
+      "bytes": 11395
+    },
+    {
+      "path": "src/civitas/fiscal.py",
+      "git_blob_sha": "1efa8e0f051fb033c3d37f67b78be3af2514e7f6",
+      "bytes": 9607
+    },
+    {
+      "path": "src/civitas/fiscal_audit.py",
+      "git_blob_sha": "005358e0c93dd3d1701dfa82f091c952675597e3",
+      "bytes": 6956
+    },
+    {
+      "path": "src/civitas/geography.py",
+      "git_blob_sha": "5c656555c3add938151cc24ad08b3c943e98088f",
+      "bytes": 7003
+    },
+    {
+      "path": "src/civitas/governance.py",
+      "git_blob_sha": "364928d39579810a1dcef93f71e4576f20f5d47a",
+      "bytes": 13667
+    },
+    {
+      "path": "src/civitas/incorporation.py",
+      "git_blob_sha": "5618c9d9f869c108ec7289c8382936e1f54adb05",
+      "bytes": 1185
+    },
+    {
+      "path": "src/civitas/interest.py",
+      "git_blob_sha": "bb9ab74e793123d7c8f03ae0fc7d3aa95569f3c2",
+      "bytes": 5332
+    },
+    {
+      "path": "src/civitas/ledger_audit.py",
+      "git_blob_sha": "4a37579976f87516f06e9360cf87c93a09fddb1d",
+      "bytes": 14505
+    },
+    {
+      "path": "src/civitas/life_course.py",
+      "git_blob_sha": "e3ea6fd9e47ec67ca2c8e5a29a2036751e0f7304",
+      "bytes": 6479
+    },
+    {
+      "path": "src/civitas/logistics.py",
+      "git_blob_sha": "fbc01463bd17e27a6b0c465609579d281e1bb900",
+      "bytes": 11227
+    },
+    {
+      "path": "src/civitas/logistics_audit.py",
+      "git_blob_sha": "064fdcfe3f6baea40ec7e208c5485327c3395a03",
+      "bytes": 5820
+    },
+    {
+      "path": "src/civitas/market_rules.py",
+      "git_blob_sha": "7ee6042fe825e1a5ca8eab928f3548d29302327d",
+      "bytes": 2929
+    },
+    {
+      "path": "src/civitas/metrics.py",
+      "git_blob_sha": "f46861cbd6bcf384a05a7a846590ff2ff6022c7d",
+      "bytes": 2034
+    },
+    {
+      "path": "src/civitas/model.py",
+      "git_blob_sha": "272a63fd71472354c492000866ab07e68222fcc7",
+      "bytes": 27846
+    },
+    {
+      "path": "src/civitas/normalization.py",
+      "git_blob_sha": "9439825578cfb36da63fb4bb7e3fbfd36572d9ba",
+      "bytes": 4406
+    },
+    {
+      "path": "src/civitas/numeric.py",
+      "git_blob_sha": "84c9088076face374e101b72dc1f2b8051866e6f",
+      "bytes": 3554
+    },
+    {
+      "path": "src/civitas/observatory.py",
+      "git_blob_sha": "8925f2425a6ba713d9c01358be47542d04fd8589",
+      "bytes": 6801
+    },
+    {
+      "path": "src/civitas/orchestration.py",
+      "git_blob_sha": "1cd7a533d71f52e292d75882ef5f6d467274e3c1",
+      "bytes": 3503
+    },
+    {
+      "path": "src/civitas/organizations.py",
+      "git_blob_sha": "f7498ea6ef234743570a29c9cbb5d367f39ab497",
+      "bytes": 11535
+    },
+    {
+      "path": "src/civitas/persistence.py",
+      "git_blob_sha": "a3321297d562369d08b7ca5f8dbbe596f3a51c4b",
+      "bytes": 33542
+    },
+    {
+      "path": "src/civitas/physical_audit.py",
+      "git_blob_sha": "5ea52f904aef51464d45d173840e95cb577d1dd6",
+      "bytes": 27446
+    },
+    {
+      "path": "src/civitas/policy.py",
+      "git_blob_sha": "5e6a57536cf1606a0196b105ecb3d6130a59ffd4",
+      "bytes": 9512
+    },
+    {
+      "path": "src/civitas/production_network.py",
+      "git_blob_sha": "eb6dcae70404c88edcadf3bb5feb47808dfc9bf2",
+      "bytes": 9888
+    },
+    {
+      "path": "src/civitas/public_services.py",
+      "git_blob_sha": "dd0259fc934f1d3a095a92e23445532655b8c5ef",
+      "bytes": 7290
+    },
+    {
+      "path": "src/civitas/research_projects.py",
+      "git_blob_sha": "06f32002f97b54c0fbff63694ff08138f308078a",
+      "bytes": 11800
+    },
+    {
+      "path": "src/civitas/salvage.py",
+      "git_blob_sha": "48ae27351536a714c9dbfae2279cd52d44a6e9ac",
+      "bytes": 4064
+    },
+    {
+      "path": "src/civitas/sdk.py",
+      "git_blob_sha": "e4e69d9ac77244d7d5f93d868029a37615cebdc3",
+      "bytes": 15957
+    },
+    {
+      "path": "src/civitas/social.py",
+      "git_blob_sha": "a0e02707b86b83688c9baedb5b74c0984bd56678",
+      "bytes": 13325
+    },
+    {
+      "path": "src/civitas/societies.py",
+      "git_blob_sha": "c37abf0b3f4e75188a2a7f2fc04b05bbf26716bf",
+      "bytes": 7471
+    },
+    {
+      "path": "src/civitas/society_genesis.py",
+      "git_blob_sha": "ee998c2fb58f47c6e2b5b6b50a9d8b6b6edf584d",
+      "bytes": 8164
+    },
+    {
+      "path": "src/civitas/state.py",
+      "git_blob_sha": "3607939a1c7937ece25bff63821675e8992b9150",
+      "bytes": 21545
+    },
+    {
+      "path": "src/civitas/technology.py",
+      "git_blob_sha": "4e584c773bc19a96a2b4348b319c900f9bf00b11",
+      "bytes": 11615
+    },
+    {
+      "path": "src/civitas/visualization.py",
+      "git_blob_sha": "c4a6f0e78dc64b50679c0639d0582c3b88711c9d",
+      "bytes": 15648
+    },
+    {
+      "path": "src/civitas/workstation.html",
+      "git_blob_sha": "16d14eae69a3693032ff8161bf930dfb14f6d5a8",
+      "bytes": 9746
+    },
+    {
+      "path": "src/civitas/workstation.py",
+      "git_blob_sha": "f4d6ab43313026b0de1c1c7ab1bc871d82569123",
+      "bytes": 17922
+    },
+    {
+      "path": "src/civitas/world_genesis.py",
+      "git_blob_sha": "99b823d1fdbcef87214797a2d6f6dd91bd65cd3a",
+      "bytes": 25351
+    },
+    {
+      "path": "tests/test_adoption.py",
+      "git_blob_sha": "b6725c9785c0f1bfc0049bdf8e71b00aceafd1fd",
+      "bytes": 4031
+    },
+    {
+      "path": "tests/test_balance_sheet.py",
+      "git_blob_sha": "a92dbf7d1c2c2a190c8831431a310c94650fbca5",
+      "bytes": 11867
+    },
+    {
+      "path": "tests/test_banking.py",
+      "git_blob_sha": "8928283025f4eba70b2107305e8c26d5599269b3",
+      "bytes": 3829
+    },
+    {
+      "path": "tests/test_book_research.py",
+      "git_blob_sha": "cfcb1fa26cba5ba0fd7748d6e98018252cedc9f1",
+      "bytes": 1413
+    },
+    {
+      "path": "tests/test_calibration.py",
+      "git_blob_sha": "ae195dbea7cc2565a4b56531bd79627445968396",
+      "bytes": 3668
+    },
+    {
+      "path": "tests/test_capital.py",
+      "git_blob_sha": "d7b68dbf9c2de3fcd51a1d894e3f257fe3e8061f",
+      "bytes": 9656
+    },
+    {
+      "path": "tests/test_checkpoint_safety.py",
+      "git_blob_sha": "ff61ffa85a309a2d5bbff9be66c7b52a8fd22c7c",
+      "bytes": 3438
+    },
+    {
+      "path": "tests/test_commodities.py",
+      "git_blob_sha": "80c6088da9ad17962156a06284560e44849b1a92",
+      "bytes": 3218
+    },
+    {
+      "path": "tests/test_cost_basis_accounting.py",
+      "git_blob_sha": "5638bd4ab950a7f4bbf3b75216ffef389f37845f",
+      "bytes": 5997
+    },
+    {
+      "path": "tests/test_credit_pathways.py",
+      "git_blob_sha": "e3a5ddd0de59ac889482906c1ae8519bb6830e6a",
+      "bytes": 6457
+    },
+    {
+      "path": "tests/test_credit_sensitivity.py",
+      "git_blob_sha": "e845aa3159bb2534462c366785bf48c051661b6d",
+      "bytes": 3828
+    },
+    {
+      "path": "tests/test_creditor_priority.py",
+      "git_blob_sha": "5e0e698972d004bfe7a9223379f4b0d8ed083d3a",
+      "bytes": 3115
+    },
+    {
+      "path": "tests/test_demand_diagnostics.py",
+      "git_blob_sha": "79eb6728c13a46a63bb04e9524e360c6a4737156",
+      "bytes": 5141
+    },
+    {
+      "path": "tests/test_demography.py",
+      "git_blob_sha": "11763ae6d2d11f4d285d85b363ef0a577c709b3f",
+      "bytes": 5746
+    },
+    {
+      "path": "tests/test_deployment.py",
+      "git_blob_sha": "ab5dff3bf60a2b57e53f9d4b6a666bd702645e86",
+      "bytes": 5827
+    },
+    {
+      "path": "tests/test_discretionary_reserve.py",
+      "git_blob_sha": "89a2b26a29d2fe5606455ff7715732f117e9cbe8",
+      "bytes": 2129
+    },
+    {
+      "path": "tests/test_dividend_policy.py",
+      "git_blob_sha": "8a8f8f866eb87d6c017e9e6b7b6dec6a06ccd09c",
+      "bytes": 3038
+    },
+    {
+      "path": "tests/test_elections.py",
+      "git_blob_sha": "bbc2497208a5db2bafc9fbc30dd33afc85b3603a",
+      "bytes": 3905
+    },
+    {
+      "path": "tests/test_environment.py",
+      "git_blob_sha": "14386f73b400a2899376791ec64d0439f74e9a51",
+      "bytes": 3829
+    },
+    {
+      "path": "tests/test_experiments.py",
+      "git_blob_sha": "73e3bb4e79eaadf35d3029dd9f89884262c27834",
+      "bytes": 2813
+    },
+    {
+      "path": "tests/test_financial_contract.py",
+      "git_blob_sha": "0d852e2df62e533be5ffa9d07890186e3f1c0a13",
+      "bytes": 3408
+    },
+    {
+      "path": "tests/test_financial_intermediation.py",
+      "git_blob_sha": "c9e3af7759d3613d1930bcad3e205db7748285a2",
+      "bytes": 9820
+    },
+    {
+      "path": "tests/test_financial_systems.py",
+      "git_blob_sha": "0372168df1f4baa8f65361af1154da4a34aa046c",
+      "bytes": 1567
+    },
+    {
+      "path": "tests/test_firm_claims_audit.py",
+      "git_blob_sha": "9b499bc82529c6979c82a2927626121b6b7fb382",
+      "bytes": 1754
+    },
+    {
+      "path": "tests/test_firm_lifecycle.py",
+      "git_blob_sha": "3f7a78450e3bf913aca6674b430fb71c47b6c093",
+      "bytes": 9923
+    },
+    {
+      "path": "tests/test_fiscal.py",
+      "git_blob_sha": "9b25ba0019f19ac18621960cf7ed8c163befae4e",
+      "bytes": 2739
+    },
+    {
+      "path": "tests/test_geography.py",
+      "git_blob_sha": "a9d865d2c0d641e17dbb2d196b584c84481fac05",
+      "bytes": 2342
+    },
+    {
+      "path": "tests/test_governance.py",
+      "git_blob_sha": "1f12383a82333cedf0e087125214f294c4651774",
+      "bytes": 3197
+    },
+    {
+      "path": "tests/test_incorporation.py",
+      "git_blob_sha": "eb34a1a006cc23ceb1e51ddde48b3163400c3b58",
+      "bytes": 3566
+    },
+    {
+      "path": "tests/test_interest_credit.py",
+      "git_blob_sha": "8bd0a63e5c5f21a018066ad8c082f35ec9a9e246",
+      "bytes": 3404
+    },
+    {
+      "path": "tests/test_large_rate_boundaries.py",
+      "git_blob_sha": "6fc20ec9ea2dcbb5d4ba4970ef6c8a195bd4231b",
+      "bytes": 1747
+    },
+    {
+      "path": "tests/test_ledger_audit.py",
+      "git_blob_sha": "491ffacc3dfb6373e3f54d7d36136468ffc4f5e2",
+      "bytes": 10793
+    },
+    {
+      "path": "tests/test_legal_firm_identity.py",
+      "git_blob_sha": "a875901c89afbe32e325e8246f17fd4a6720ea9b",
+      "bytes": 3512
+    },
+    {
+      "path": "tests/test_life_course.py",
+      "git_blob_sha": "2217cb82e2352a42e50f3317d7d6711424732b23",
+      "bytes": 2194
+    },
+    {
+      "path": "tests/test_lifecycle_reproduction.py",
+      "git_blob_sha": "599ba82c0941f26e3f309f56ca786a5820300b0a",
+      "bytes": 541
+    },
+    {
+      "path": "tests/test_market_factorial.py",
+      "git_blob_sha": "482b1bb62508c0fff61f497d923292314b79aa81",
+      "bytes": 2730
+    },
+    {
+      "path": "tests/test_market_mechanisms.py",
+      "git_blob_sha": "048114870eb336ccd02311a1e3731301d001ff40",
+      "bytes": 4575
+    },
+    {
+      "path": "tests/test_matched_market_access.py",
+      "git_blob_sha": "dde2c0d61d98c35ce185c4d7d4191add91d9553b",
+      "bytes": 7902
+    },
+    {
+      "path": "tests/test_network_logistics.py",
+      "git_blob_sha": "ce3f9af8909dac0e0ec34dfefe05d2af39ebbadd",
+      "bytes": 2718
+    },
+    {
+      "path": "tests/test_network_research.py",
+      "git_blob_sha": "daa626ff06084e31ae8e6460b492c218d1872ca5",
+      "bytes": 1529
+    },
+    {
+      "path": "tests/test_normalization.py",
+      "git_blob_sha": "81b1229f167707b7bdb8b69efcbafcabfe9c893b",
+      "bytes": 4361
+    },
+    {
+      "path": "tests/test_numeric_transaction_safety.py",
+      "git_blob_sha": "15d456b7c2362e5e406718c018f4eb6ef5ffa780",
+      "bytes": 3953
+    },
+    {
+      "path": "tests/test_observatory.py",
+      "git_blob_sha": "058bfb12b51a9ddedc0c2599dbd6cd4a50935008",
+      "bytes": 1405
+    },
+    {
+      "path": "tests/test_organizations.py",
+      "git_blob_sha": "c90f06ec662bd94a1bdafe609e656da42bbe3688",
+      "bytes": 4417
+    },
+    {
+      "path": "tests/test_physical_audit.py",
+      "git_blob_sha": "14758a9eb26556292f80dec4698c9234c3dca892",
+      "bytes": 12043
+    },
+    {
+      "path": "tests/test_policy.py",
+      "git_blob_sha": "57a799793662538a77e671085cd6a18aca60319b",
+      "bytes": 5832
+    },
+    {
+      "path": "tests/test_price_hiring_stability.py",
+      "git_blob_sha": "64dc7ab3b8ecaef348142f09dd0ec09d3f8e29c9",
+      "bytes": 10145
+    },
+    {
+      "path": "tests/test_production_network.py",
+      "git_blob_sha": "95433dc953f5b87a42e283e1b2664848987abc60",
+      "bytes": 4087
+    },
+    {
+      "path": "tests/test_public_services.py",
+      "git_blob_sha": "122fe03d0122baf731476ea751f19840218267d3",
+      "bytes": 2253
+    },
+    {
+      "path": "tests/test_randomized_invariants.py",
+      "git_blob_sha": "d7b7a66b258bf82dc78d28ed53eb1adc3a728077",
+      "bytes": 2870
+    },
+    {
+      "path": "tests/test_region_density.py",
+      "git_blob_sha": "c99f6f7feb5777e4d5e497920bf191e0bca75a8b",
+      "bytes": 2018
+    },
+    {
+      "path": "tests/test_region_information.py",
+      "git_blob_sha": "6dc2280574d60c99dd6bb153c3ab947a669e7194",
+      "bytes": 7702
+    },
+    {
+      "path": "tests/test_research_projects.py",
+      "git_blob_sha": "efbc7fd7e235f4fb1b2906d2a145afb0e4f96b67",
+      "bytes": 3343
+    },
+    {
+      "path": "tests/test_salvage_market.py",
+      "git_blob_sha": "19dee28dd642f9be13214dc64035d679a3ab0235",
+      "bytes": 3238
+    },
+    {
+      "path": "tests/test_savings_profit.py",
+      "git_blob_sha": "a58ba477274679b897112cea0b03245e7d8ffe7b",
+      "bytes": 7969
+    },
+    {
+      "path": "tests/test_scale_qualification.py",
+      "git_blob_sha": "4798c59bae6bfa0c80fd276f80b8b96bbe3be05b",
+      "bytes": 997
+    },
+    {
+      "path": "tests/test_sdk.py",
+      "git_blob_sha": "96856faabfcaaedc3ab80a092dc1603ad5ab3057",
+      "bytes": 7076
+    },
+    {
+      "path": "tests/test_simulation.py",
+      "git_blob_sha": "c2caf70ff7b4460f01ab45f5dd81e99f6890c977",
+      "bytes": 7431
+    },
+    {
+      "path": "tests/test_social.py",
+      "git_blob_sha": "a2c0afe7f4831707a0f3db1ef95f1ed3841fa226",
+      "bytes": 4303
+    },
+    {
+      "path": "tests/test_societies.py",
+      "git_blob_sha": "ed967c1d99f5b680954280070540e6907d9d3dad",
+      "bytes": 2515
+    },
+    {
+      "path": "tests/test_society_genesis.py",
+      "git_blob_sha": "a6adcf2fae527a115da155fe882b32867ffd9d3e",
+      "bytes": 2564
+    },
+    {
+      "path": "tests/test_technology.py",
+      "git_blob_sha": "6ffa8fe5878b985cc79a2cb4643c5f61d379a4d9",
+      "bytes": 3388
+    },
+    {
+      "path": "tests/test_visualization.py",
+      "git_blob_sha": "68a07440e7b088506ba274ea25b5afe390e909d6",
+      "bytes": 3821
+    },
+    {
+      "path": "tests/test_workstation.py",
+      "git_blob_sha": "bd9c3fd83b25993a3bf8a31c7d1ed6eb802e440e",
+      "bytes": 4344
+    },
+    {
+      "path": "tests/test_world_genesis.py",
+      "git_blob_sha": "cb707463206a898af041654ab28a81a75ed16983",
+      "bytes": 9726
+    },
+    {
+      "path": "tools/qualification/browser_smoke.py",
+      "git_blob_sha": "08e24b4c3d41d6feeeff38c9904231cb925feb15",
+      "bytes": 5083
+    },
+    {
+      "path": "tools/qualification/checkpoint_migration.py",
+      "git_blob_sha": "8b8ab03515dd0f3d32cbfd3a9abc74d7ddc8fc99",
+      "bytes": 4071
+    },
+    {
+      "path": "tools/qualification/demography_research.py",
+      "git_blob_sha": "d4953ac6e1476e1b4195a8005bc26ab64f8f6286",
+      "bytes": 2736
+    },
+    {
+      "path": "tools/qualification/governance_research.py",
+      "git_blob_sha": "866fbeb560358172075114380493342b6d4bf376",
+      "bytes": 4330
+    },
+    {
+      "path": "tools/qualification/integrated_release.py",
+      "git_blob_sha": "c2c3da13896d7dd5b67a608d734db4107f2ea7c4",
+      "bytes": 2099
+    },
+    {
+      "path": "tools/qualification/legacy_parity.py",
+      "git_blob_sha": "849066476589cb729d34a33be9db4e8b3a1ef783",
+      "bytes": 4024
+    },
+    {
+      "path": "tools/qualification/research_baseline.py",
+      "git_blob_sha": "e4d3dc4a84e61d567cd84b4960f6e34bd7c64c41",
+      "bytes": 6290
+    },
+    {
+      "path": "tools/qualification/scale_matrix.py",
+      "git_blob_sha": "6caeb076ca43a73ba5f0b3d3651f2aa842450b43",
+      "bytes": 9328
+    },
+    {
+      "path": "tools/qualification/society_migration.py",
+      "git_blob_sha": "d2da8d0d8c42befc4171606356050faedcaa8d1c",
+      "bytes": 2898
+    },
+    {
+      "path": "tools/qualification/society_research.py",
+      "git_blob_sha": "b1a3bbc210bb70af0895869e366e988d55c9db1a",
+      "bytes": 4268
+    },
+    {
+      "path": "tools/qualification/technology_research.py",
+      "git_blob_sha": "63c8dff19f17df99c924d7612f117fc45263e914",
+      "bytes": 7916
+    }
+  ],
+  "tree_complete": true
+}

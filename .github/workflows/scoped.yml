@@ -4,6 +4,7 @@ on:
     branches:
       - feature/civitas-master-a-j
       - fix/k1-audit-replay
+      - feature/integrated-macroeconomy
     paths:
       - 'src/**'
       - 'tests/**'
