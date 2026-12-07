@@ -126,7 +126,7 @@ class DepositReplay:
         self.bills=deepcopy(book.market_bills or {})
 
     def bill_assets(self,bank=None):
-        return sum(r["face"] for r in self.bills.values() if r["holder"]!="issuer" and (bank is None or r["holder"]==bank))
+        return sum(r["face"] for r in self.bills.values() if r["holder"].startswith("bank") and (bank is None or r["holder"]==bank))
 
     def facility_debt(self,bank=None):
         return sum(r["principal"]+r["interest"] for r in self.facilities.values() if bank is None or r["bank"]==bank)

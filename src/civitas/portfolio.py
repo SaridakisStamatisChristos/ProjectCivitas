@@ -15,8 +15,11 @@ INTEREST_REASONS={'household':'bank_demand_interest','savings':'bank_savings_int
 def validate(c):
     p=c.portfolio_policy
     if p is None:return
-    if c.monetary_regime!='endogenous_deposit_v1' or type(p) is not dict or set(p)!=FIELDS:
+    if c.monetary_regime!='endogenous_deposit_v1' or type(p) is not dict or not FIELDS<=set(p)<=FIELDS|{'currency_target_bps','currency_trade_cap_cents'}:
         raise ValueError('portfolio requires endogenous deposit settlement and complete policy')
+    if set(p)-FIELDS:
+        if set(p)-FIELDS!={'currency_target_bps','currency_trade_cap_cents'} or not c.central_bank_enabled:raise ValueError('currency allocation requires issuer and complete policy')
+        bounded(p['currency_target_bps'],'currency target',0,10000);bounded(p['currency_trade_cap_cents'],'currency trade cap',1)
     for k in FIELDS:bounded(p[k],k,0,10000 if k!='term_periods' else I64_MAX)
     if c.household_savings_rate or c.savings_emergency_food_enabled:
         raise ValueError('portfolio replaces legacy savings and emergency rules')
@@ -120,3 +123,71 @@ def audit_access(opening,period,c,limits):
         if n:expected.append((h,n))
     if expected!=[(tx['source_id'],tx['cents']) for tx in txs if tx['reason']=='savings_deposit']:
         raise AssertionError('portfolio contribution differs from boundary income and wealth')
+
+
+def note_orders(c,step,cash,notes,reserves):
+    """Target redeemable currency from funded liquid balances at closing.
+
+    This is a conservative liquidity allocation, not retail note tender.
+    Redemption restores demand-deposit liquidity for subsequent periods.
+    Stable household ordering makes limited-reserve allocation explicit.
+    """
+    from civitas.household_bills import bank
+    p=c.portfolio_policy or {};target=p.get('currency_target_bps')
+    if target is None:return []
+    cap=p['currency_trade_cap_cents'];floor=c.household_liquidity_floor_cents
+    rows=[];reserve=dict(reserves)
+    for h,(a,w) in enumerate(zip(cash,notes,strict=True)):
+        total=a+w;desired=min(total*target//10000,max(0,total-floor));b=bank(h,reserve)
+        gap=desired-w;r=reserve[b]
+        if gap>0:n=min(gap,cap,a,r,I64_MAX-w)
+        else:n=-min(-gap,cap,w,I64_MAX-a,I64_MAX-r)
+        if n:
+            rows.append(dict(step=step,kind='currency_issue' if n>0 else 'currency_redemption',household=h,cents=abs(n)))
+            reserve[b]-=n
+    return rows
+
+
+def audit_note_history(bridge,c,closing_step):
+    """Reconstruct authorized endogenous closing conversions from journal stocks.
+
+    The rule is evaluated after scheduled conversions and before any OMO,
+    facility or remuneration. Missing, extra or reordered events fail.
+    """
+    from collections import defaultdict
+    from civitas.central_bank_period import audit_postings,require
+    from civitas.central_bank_policy import reserve_id
+    from types import SimpleNamespace
+    if (c.portfolio_policy or {}).get('currency_target_bps') is None:return
+    schedule=c.central_bank_operations or [];offset=len(schedule)
+    banks=sorted(bridge.network.banks) if bridge.network is not None else ['bank'];count=(c.population+c.household_size-1)//c.household_size
+    balances=defaultdict(int);step=0;expected=None;cursor=0
+    def begin():
+        nonlocal expected,cursor
+        if expected is not None:return
+        cash=[balances[claim(f'household:{h}','asset')] for h in range(count)];notes=[balances[claim(f'notes:{h}','asset')] for h in range(count)]
+        reserves={b:balances[claim(reserve_id(b),'asset')] for b in banks}
+        expected=note_orders(c,step,cash,notes,reserves);cursor=0
+    def finish():
+        begin();require(cursor==len(expected),'missing endogenous currency allocation')
+    def advance(t):
+        nonlocal step,expected
+        if t<=step:return
+        finish()
+        # If there were no postings in skipped periods, the same balances
+        # imply the same desired action; verify one representative gap step.
+        if t>step+1:
+            step+=1;expected=None;finish()
+        step=t;expected=None
+    for e in bridge.event_slice(0):
+        t=e['step'];require(t<=closing_step,'future portfolio allocation');advance(t)
+        k=e['kind'];ref=e['reference'].split(':')
+        generated=k in ('currency_issue','currency_redemption') and len(ref)==3 and ref[0]=='cb' and ref[2].isdecimal() and int(ref[2])>=offset
+        if generated:
+            require(t<closing_step,'uncompleted portfolio allocation');begin();require(cursor<len(expected),'extra portfolio allocation')
+            row=expected[cursor];i=offset+cursor;cursor+=1
+            audit_postings(e,{**row,'index':i},SimpleNamespace(step=t,deposit_banks=bridge.network.banks if bridge.network is not None else None))
+        elif k.startswith(('omo_','cb_facility_')) or k=='reserve_remuneration':finish()
+        else:require(expected is None,'ordinary event after endogenous currency allocation')
+        for p in e['postings']:balances[p['account']]+=p['delta']
+    advance(closing_step)

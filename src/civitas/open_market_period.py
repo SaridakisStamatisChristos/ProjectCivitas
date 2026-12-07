@@ -9,6 +9,7 @@ from dataclasses import asdict
 from civitas.open_market import OpenMarket, MarketPolicy, PREFIX, SERIES, KINDS
 from civitas.monetary_ledger import Instrument, bounded, claim, equity
 from civitas.central_bank_policy import reserve_id
+from civitas import household_bills as hb
 
 
 def policy_from(raw):return MarketPolicy(**{k:raw[k] for k in MarketPolicy.__dataclass_fields__})
@@ -21,8 +22,21 @@ def validate(scenario):
     p=policy_from(raw)
     if type(raw['requests']) is not list:raise ValueError('dated market requests required')
     for i,r in enumerate(raw['requests']):
-        if type(r) is not dict or r.get('kind') not in KINDS[:3]:raise ValueError('invalid market request')
-        issue=r['kind']=='omo_issue'
+        if type(r) is not dict or r.get('kind') not in KINDS[:3]+hb.KINDS[:2]:raise ValueError('invalid market request')
+        if r['kind'] in hb.KINDS:
+            issue=r['kind']==hb.ISSUE
+            if set(r)!={'step','kind','buyer','face'}|({'maturity'} if issue else {'seller','source','price_bps'}):raise ValueError('invalid household bill order fields')
+            step=bounded(r['step'],'market step');count=(scenario.population+scenario.household_size-1)//scenario.household_size
+            bounded(r['buyer'],'bill buyer',0,count-1);n=bounded(r['face'],'market face',1,p.max_face_minor)
+            if issue:bounded(r['maturity'],'bill maturity',step+1)
+            else:
+                bounded(r['seller'],'bill seller',0,count-1)
+                if r['buyer']==r['seller']:raise ValueError('same household bill counterparties')
+                j=bounded(r['source'],'source request index',0,i-1)
+                if raw['requests'][j]['step']>step:raise ValueError('bill source from future')
+                bps=bounded(r['price_bps'],'market price',p.min_price_bps,p.max_price_bps);bounded(n*bps//10000,'settlement price',1)
+            continue
+        issue=r['kind']=='omo_issue' 
         if set(r)!={'step','kind','bank_index','face'}|({'maturity'} if issue else {'source','price_bps'}):
             raise ValueError('invalid market request fields')
         step=bounded(r['step'],'market step');bounded(r['bank_index'],'bank index',0,scenario.deposit_bank_count-1)
@@ -44,7 +58,7 @@ def validate_registry(bridge):
     rows=[r for r in bridge.ledger.positions() if r['id'].startswith(PREFIX)]
     banks=set(bridge.network.banks) if bridge.network is not None else {'bank'}
     for r in rows:
-        if (r['kind']!='bond' or r['currency']!='CIV' or r['debtor']!='treasury' or r['creditor'] not in banks|{'issuer'}
+        if (r['kind']!='bond' or r['currency']!='CIV' or r['debtor']!='treasury' or r['creditor'] not in banks|{'issuer'} and not (r['creditor'].startswith('h:') and bridge.ledger.entity_kind(r['creditor'])=='household')
                 or r['rate_bps'] or r['interest_minor'] or not r['provenance'].startswith(SERIES)
                 or r['priority']!=0):raise ValueError('invalid market security registry')
     return len(rows)
@@ -55,12 +69,14 @@ def bank_name(index,banks):return 'bank' if len(banks)==1 else f'bank:{index}'
 
 def reserve_change(row):
     if row['status']!='settled':return 0
+    if row['kind'] in hb.KINDS:return sum(hb.changes(row)[1].values())
     return {'omo_issue':-row['cash'],'omo_buy':row['cash'],'omo_sell':-row['cash'],
             'omo_redeem':row['cash'] if row['bank']!='issuer' else 0}[row['kind']]
 
 
 def treasury_change(row):
     if row['status']!='settled':return 0
+    if row['kind'] in hb.KINDS:return hb.treasury_change(row)
     return row['cash'] if row['kind']=='omo_issue' else -row['cash'] if row['kind']=='omo_redeem' else 0
 
 
@@ -73,14 +89,25 @@ def execute(state,scenario):
     def record(row,event):
         row.update(status='settled' if event is not None else 'rejected',sequence=event.sequence if event is not None else None)
         state.bank.reserves+=reserve_change(row);rows.append(row)
+    def household_inputs():
+        reserves=bridge.network.reserve_balances() if bridge.network is not None else {'bank':state.bank.reserves}
+        return book(bridge),reserves,list(map(int,state.household_cash))
+    def record_household(row):
+        event=hb.settle(m,row,step)
+        for h in hb.changes(row)[0]:bridge._sync(state,'household',h,f'household:{h}')
+        record(row,event)
     for ident,r in sorted(book(bridge).items()):
         if r['maturity']<=step:
+            if r['holder'].startswith('h:'):
+                bills,reserves,cash=household_inputs();row,_=hb.plan_redemption(ident,bills[ident],bills,reserves,cash,bridge.treasury_balance());record_household(row);continue
             cash=min(r['face'],bridge.treasury_balance())
             record(dict(kind='omo_redeem',id=ident,bank=r['holder'],face=r['face'],cash=cash,
                         remaining=r['face']-cash),m.redeem(ident,step=step))
     banks=bridge.network.banks if bridge.network is not None else {'bank':None}
     for i,r in enumerate(raw['requests']):
         if r['step']!=step:continue
+        if r['kind'] in hb.KINDS:
+            bills,reserves,cash=household_inputs();row=hb.plan_order(raw,i,r,bills,reserves,cash,scenario.household_liquidity_floor_cents,bridge.treasury_balance());record_household(row);continue
         ident=PREFIX+str(i);bank=bank_name(r['bank_index'],banks);n=r['face'];kind=r['kind']
         balances=book(bridge);reserve=bridge.ledger.position(m.cb._reserve(bank))['principal_minor'];event=None
         if kind=='omo_issue':
@@ -98,7 +125,7 @@ def execute(state,scenario):
     return rows
 
 
-def oracle(raw,step,bills,reserves,treasury):
+def oracle(raw,step,bills,reserves,treasury,households=None,liquidity_floor=0):
     """Independent nominal book oracle; mutate detached stocks only."""
     from fractions import Fraction
     from math import floor
@@ -106,6 +133,8 @@ def oracle(raw,step,bills,reserves,treasury):
     result=[]
     for ident,b in sorted(list(bills.items())):
         if step<b['maturity']:continue
+        if b['holder'].startswith('h:'):
+            row,treasury=hb.plan_redemption(ident,b,bills,reserves,households,treasury);result.append(row);continue
         payment=min(treasury,b['face']);rest=b['face']-payment
         result.append(dict(kind='omo_redeem',id=ident,bank=b['holder'],face=b['face'],cash=payment,remaining=rest,
                            status='settled' if payment else 'rejected'))
@@ -115,6 +144,8 @@ def oracle(raw,step,bills,reserves,treasury):
         else:del bills[ident]
     for i,request in enumerate(raw['requests']):
         if request['step']!=step:continue
+        if request['kind'] in hb.KINDS:
+            row=hb.plan_order(raw,i,request,bills,reserves,households,liquidity_floor,treasury);result.append(row);treasury+=hb.treasury_change(row);continue
         ident=PREFIX+str(i);bank=bank_name(request['bank_index'],reserves);face=request['face'];kind=request['kind']
         if kind=='omo_issue':
             ok=face<=min(reserves[bank],raw['max_face_minor']-sum(b['face'] for b in bills.values()))
@@ -140,18 +171,25 @@ def require(ok,message):
     if not ok:raise AssertionError(message)
 
 
-def audit_rows(replay,rows,treasury):
+def audit_rows(replay,rows,treasury,households=None):
     multi=hasattr(replay,'reserve');reserves=dict(replay.reserve) if multi else {'bank':replay.data['reserves']}
-    expected,_=oracle(replay.scenario.open_market_policy,replay.opening_book.step,replay.bills,reserves,treasury)
+    expected,_=oracle(replay.scenario.open_market_policy,replay.opening_book.step,replay.bills,reserves,treasury,households,replay.scenario.household_liquidity_floor_cents)
     require(len(rows)==len(expected),'missing or extra market instruction')
     for actual,wanted in zip(rows,expected,strict=True):
         seq=actual.get('sequence');require(type(seq) is int if wanted['status']=='settled' else seq is None,'invalid market sequence')
         require(actual=={**wanted,'sequence':seq},'market decision differs from opening-stock oracle')
+        if actual['kind'] in hb.KINDS:
+            for h,n in hb.changes(actual)[0].items():
+                replay.deposits+=n;replay.households+=n
+                if multi:
+                    replay.local[replay.bank_for('household',h)]+=n
+                    if replay.accounts is not None:replay.accounts[f'household:{h}']+=n
     replay.data['reserves']=sum(reserves.values())
     if multi:replay.reserve=reserves
 
 
 def audit_postings(event,row,step):
+    if row['kind'] in hb.KINDS:return hb.audit_postings(event,row,step)
     kind=row['kind'];ident=row['id'];bank=row['bank'];face=row['face'];cash=row['cash'];expected=[];opened=[];closed=[]
     def pair(i,n):
         if n:expected.extend([(claim(i,'asset'),n),(claim(i,'liability'),-n)])
@@ -185,7 +223,8 @@ def audit_history(bridge,scenario,closing_step):
         if expected is not None:return
         reserve={b:balances[claim(reserve_id(b),'asset')] for b in banks}
         bills={i:dict(holder=r['creditor'],face=balances[claim(i,'asset')],maturity=r['maturity_step'],series=r['provenance']) for i,r in registry.items() if i not in closed}
-        rows,_=oracle(raw,step,bills,reserve,balances[claim('treasury:issuer','asset')]);expected=[r for r in rows if r['status']=='settled'];cursor=0
+        hh=[balances[claim(f'household:{h}','asset')] for h in range((scenario.population+scenario.household_size-1)//scenario.household_size)]
+        rows,_=oracle(raw,step,bills,reserve,balances[claim('treasury:issuer','asset')],hh,scenario.household_liquidity_floor_cents);expected=[r for r in rows if r['status']=='settled'];cursor=0
     def finish():
         begin();require(cursor==len(expected),'missing market journal event')
     def advance(t):

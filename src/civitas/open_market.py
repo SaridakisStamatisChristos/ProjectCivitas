@@ -13,7 +13,8 @@ from civitas.monetary_ledger import Instrument, Posting, bounded, claim, equity,
 
 PREFIX='ombill:'
 SERIES='omseries:'
-KINDS=('omo_issue','omo_buy','omo_sell','omo_redeem')
+from civitas.household_bills import KINDS as HOUSEHOLD_KINDS
+KINDS=('omo_issue','omo_buy','omo_sell','omo_redeem')+HOUSEHOLD_KINDS
 
 
 @dataclass(frozen=True)

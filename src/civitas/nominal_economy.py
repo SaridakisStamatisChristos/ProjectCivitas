@@ -224,6 +224,9 @@ def validate_history(state,c):
         elif any(r[k] is not None for k in ('wages','vacancies','hires')):raise ValueError('unexpected wage history')
         if r['forecast']!=opening_forecast(c,h[max(0,t-1):t]):raise ValueError('nominal expectation history mismatch')
         if (r['indices'] is not None)!=(c.price_indices is not None):raise ValueError('price index history mode mismatch')
+        if c.price_indices is not None:
+            from civitas.nominal_index_audit import validate_record
+            validate_record(c,r['indices'],h[t-1]['indices'] if t else None)
     if h and h[-1]['closing_prices']!=[int(x) for x in state.prices]:raise ValueError('closing nominal quote history mismatch')
 
 
@@ -271,6 +274,8 @@ def audit_period(c,state,period,old_prices,history):
         require(+cash==paid and market['offers']==offers and market['hires']==[hires[f] for f in range(len(offers))],'payroll or wage offer differs')
         require(all(a>=b and v==a-b for a,b,v in zip(market['funded_slots'],market['hires'],market['vacancies'],strict=True)),'vacancy reconciliation differs')
     if c.price_indices is not None:
+        from civitas.nominal_index_audit import audit as audit_indices
+        audit_indices(c,period,old_prices,history)
         i=m['price_indices']
         require(sum(i['consumer_cash'])==m['macro_nominal_consumption_cents'] and sum(i['producer_quote_value'])==m['macro_nominal_gross_output_quote_cents'],'price index transaction weights differ')
     if c.expectation_policy is not None:

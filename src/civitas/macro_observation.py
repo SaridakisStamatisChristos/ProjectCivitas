@@ -56,7 +56,7 @@ def sector_accounts(book):
     h = value("household_cash_cents") + value("household_savings_cents") + value("household_currency_cents")
     h += value("household_loan_assets_cents") + value("household_interest_assets_cents")
     h += (0 if book.get("deposit_mode") else value("household_deposit_assets_cents")) + value("household_bond_assets_cents")
-    h += value("household_book_equity_cents")
+    h += value("household_book_equity_cents")+value("market_household_bill_assets_cents")
     f = value("firm_cash_cents") + value("firm_inventory_basis_cents") + value("firm_capital_basis_cents")
     fd = value("firm_loan_liabilities_cents") + value("firm_interest_liabilities_cents")
     bank = value("bank_reserves_cents") + value("bank_loan_assets_cents") + value("bank_interest_assets_cents") - value("bank_loan_loss_allowance_cents")
@@ -70,7 +70,7 @@ def sector_accounts(book):
                         + value("bank_loan_assets_cents") + value("bank_interest_assets_cents"))
     if book.get("deposit_mode"):
         financial_assets += value("firm_deposit_assets_cents")+value("treasury_deposit_assets_cents")
-    financial_assets += value("market_bank_bill_assets_cents") + value("market_issuer_bill_assets_cents")
+    financial_assets += value("market_bank_bill_assets_cents") + value("market_issuer_bill_assets_cents")+value("market_household_bill_assets_cents")
     financial_liabilities = fd + deposits + treasury_debt
     if financial_assets != financial_liabilities:
         raise AssertionError("consolidated financial claims do not cancel")
@@ -179,6 +179,18 @@ def observe_macro(scenario, period, execution_quotes):
         if paid!=m["bank_protection_paid_cents"]:raise AssertionError("protection flow differs")
         flows["macro_gross_cash_transfer_cents"]+=paid
     refs, real = reference_quantities(scenario, m, opening, closing)
+    if scenario.portfolio_policy is not None or scenario.investment_policy is not None:
+        # Fixed-reference production-account saving proxy. No government final
+        # consumption or foreign sector is represented in this regime. Losses
+        # of goods are a separate volume adjustment, not consumption.
+        gross=real['macro_reference_net_output_cents']-real['macro_reference_consumption_cents']
+        expected=real['macro_reference_capital_formation_cents']+real['macro_reference_inventory_change_cents']+real['macro_reference_goods_losses_cents']
+        if gross!=expected:raise AssertionError('gross reference saving allocation differs')
+        ref=next(s.price_cents for s in scenario.sectors if s.name==scenario.capital_input_sector) if scenario.capital_enabled else 0
+        depreciation=ref*m['capital_depreciated_units'];scrap=ref*m.get('firm_liquidation_capital_units',0)
+        real.update(macro_reference_gross_saving_cents=gross,macro_reference_net_saving_cents=gross-depreciation,
+                    macro_reference_capital_consumption_cents=depreciation,macro_reference_capital_scrap_cents=scrap,
+                    macro_reference_net_capital_formation_cents=real['macro_reference_capital_formation_cents']-depreciation)
     denom = op["broad_money_cents"] + cl["broad_money_cents"]
     # Purchases only: excludes wages, taxes, asset resale, financial and internal transfers.
     turnover = 2*flows["macro_market_purchase_cash_cents"]/denom if denom else None

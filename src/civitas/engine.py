@@ -899,7 +899,7 @@ class Simulation:
                     realized=int(sold[f])+int(procurement.sold[f])
                     need=investment_need(c.investment_policy,int(s.firm_capital[f]),target,int(capital_depreciation_losses[f]),int(production[f]),realized,surplus)
                     rate=c.credit_rate_at(s.step) if market_quotes is None else market_quotes[s.deposit_bridge.credit_bank(f"firm:{s.deposit_bridge.firm_ids[f]}")]["rate_bps"]
-                    investment_plans[str(f)]=dict(target=target,opening_after_depreciation=int(s.firm_capital[f]),depreciated=int(capital_depreciation_losses[f]),produced=int(production[f]),sold=realized,operating_surplus=surplus,rate_bps=rate,requested_units=need,acquired_units=0,acquisition_value=0)
+                    investment_plans[str(f)]=dict(expected_output=int(desired_output[f]),target=target,opening_after_depreciation=int(s.firm_capital[f]),depreciated=int(capital_depreciation_losses[f]),produced=int(production[f]),sold=realized,operating_surplus=surplus,rate_bps=rate,requested_units=need,acquired_units=0,acquisition_value=0)
                 for supplier in suppliers:
                     from civitas.societies import firm_trade
                     if not firm_trade(c,supplier,f,s.step):continue
@@ -1205,7 +1205,10 @@ class Simulation:
         modeled_net_worth = (s.household_cash.astype(object) + s.household_savings + equity +
                              s.household_loan_assets_cents+np.array(end_h_interest,dtype=object))
         if s.bank is not None:modeled_net_worth+=np.array(s.bank.deposits,dtype=object)+np.array(s.bank.owner_equity(s),dtype=object)
-        if c.central_bank_enabled:modeled_net_worth+=np.array(s.deposit_bridge.household_notes(H),dtype=object)
+        if c.central_bank_enabled:
+            modeled_net_worth+=np.array(s.deposit_bridge.household_notes(H),dtype=object)
+            for bill in s.deposit_bridge.market_book().values():
+                if bill["holder"].startswith("h:"):modeled_net_worth[int(bill["holder"].split(":")[1])]+=bill["face"]
         if s.fiscal is not None:modeled_net_worth+=np.array(s.fiscal.claims(H),dtype=object)
         signed_wealth=signed_wealth_observation(modeled_net_worth[active_ids]) if s.deposit_bridge is not None else None
         expected_claims = (household_opening_claims.astype(object) +
@@ -1394,6 +1397,10 @@ class Simulation:
             metrics["market_lending_quotes"]=market_quotes
         if central_bank_operations is not None:
             metrics["central_bank_operations"]=central_bank_operations
+            if c.open_market_policy is not None:
+                from civitas.household_bills import KINDS as hh_bill_kinds,observations as bill_observations
+                if any(r['kind'] in hh_bill_kinds for r in c.open_market_policy['requests']):
+                    metrics['household_bill_market']=bill_observations(s.deposit_bridge,len(s.household_cash),s.step-1)
             if c.central_bank_facility is not None:
                 metrics["central_bank_facility_loss_cents"]=sum(r.get("issuer_loss",0) for r in central_bank_operations)+sum(sum(r.get("issuer_debt",{}).values()) for r in s.bank_events if r["kind"]=="bank_resolution")
                 metrics["central_bank_facility_outstanding_cents"]=s.deposit_bridge.facility_debt()
@@ -1513,7 +1520,7 @@ class Simulation:
             audit_physical_period(opening_physical, s, period, c)
             if investment_plans is not None:
                 from civitas.investment_policy import audit as audit_investment
-                audit_investment(period)
+                audit_investment(period,c,opening_physical,opening_book)
             from civitas.balance_sheet import audit_book_period
             period.book_balance_report = audit_book_period(opening_book, s, period, c)
             from civitas.firm_lifecycle_audit import audit_firm_lifecycle
@@ -1539,7 +1546,10 @@ class Simulation:
         if nominal_history is not None:
             from civitas.nominal_economy import indices,audit_period as audit_nominal
             observed_indices=indices(c,period,old_prices,nominal_history)
-            if observed_indices is not None:period.metrics['price_indices']=observed_indices
+            if observed_indices is not None:
+                period.metrics['price_indices']=observed_indices
+                from civitas.nominal_index_audit import real_contracts
+                period.metrics['real_debt_observation']=real_contracts(c,period,nominal_history)
             audit_nominal(c,s,period,old_prices,nominal_history)
             nominal_history.append(deepcopy(dict(step=s.step-1,wages=wage_offers,vacancies=vacancies if wage_offers is not None else None,
                 hires=hires if wage_offers is not None else None,workforce=workforce_count,employed=employee_count,forecast=forecast,

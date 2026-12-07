@@ -77,3 +77,62 @@ def test_config_rejections():
     c=config()
     for bad in [replace(c,price_indices=dict(c.price_indices,consumer_basket_units=[0,0,0])),replace(c,nominal_shocks=[dict(step=0,kind='demand',sector=0,value=100)]),replace(c,wage_policy=dict(c.wage_policy,max_change_bps=True)),replace(c,quote_policy=dict(c.quote_policy,cap_cents=1))]:
         with pytest.raises(ValueError):bad.validate()
+
+
+def test_index_quantity_and_substitution_invariance():
+    c=config();c=replace(c,price_indices=dict(consumer_basket_units=[0,1,1],producer_basket_units=[1,1,1]))
+    prices=[30,30,80,80,160,160]
+    def measure(a,b,prices,history):
+        events=[dict(kind='consumer_sale',firm=f,units=n,price_cents=n*prices[f]) for f,n in [(2,a),(4,b)] if n]
+        events += [dict(kind='manufacture',firm=f,units=n) for f,n in [(0,2),(2,a),(4,b)] if n]
+        p=SimpleNamespace(physical_transactions=events,metrics=dict(employed=2,wages_cents=80,disposable_income_total_cents=100))
+        return indices(c,p,prices,history)
+    a=measure(1,9,prices,[]);b=measure(9,1,prices,[dict(indices=a)])
+    for key in ('cpi','ppi','gross_output_deflator'):
+        assert a[key+'_ratio']==b[key+'_ratio']==[1,1]
+        assert b[key+'_inflation_bps']==0
+    d=measure(9,1,[60,60,160,160,320,320],[dict(indices=b)])
+    assert d['cpi_ratio']==[2,1] and d['cpi_inflation_bps']==10000
+    assert d['real_wage_per_worker_cents']==20
+    e=measure(9,0,prices,[dict(indices=d)])
+    assert e['cpi_missing_sectors']==[2] and e['cpi_inflation_bps'] is None
+
+
+def test_live_substitution_and_historical_index_tamper(tmp_path):
+    from copy import deepcopy
+    c=config();c=replace(c,price_indices=dict(c.price_indices,consumer_basket_units=[0,1,1]),expectation_policy=dict(c.expectation_policy,substitution_pairs=[dict(source=2,destination=1,discount_bps=1000)]))
+    s=Simulation(c);s.step();p=s.step()
+    assert p.metrics['nominal_expectations']['substitutions']
+    assert p.metrics['consumption_by_sector']['part']>0
+    assert p.metrics['price_indices']['cpi_ratio'] is None
+    assert 2 in p.metrics['price_indices']['cpi_missing_sectors']
+    path=tmp_path/'substitute.npz';checkpoint_save(path,c,s.state,s.rng.bit_generator.state)
+    cfg,state,rng=checkpoint_load(path);other=Simulation(cfg,state=state,rng_state=rng)
+    p,q=s.step(),other.step();assert p.metrics==q.metrics and p.monetary_transactions==q.monetary_transactions
+    corrupt=deepcopy(s.state);corrupt.nominal_history[1]['indices']['cpi_ratio']=[1,1]
+    with pytest.raises(ValueError,match='historical index'):corrupt.validate_dimensions(c)
+
+
+def test_nominal_contract_real_valuation_is_not_payment():
+    from civitas.nominal_index_audit import real_contracts
+    p=SimpleNamespace(metrics=dict(firm_loan_liabilities_cents=1200,firm_interest_liabilities_cents=60,price_indices=dict(cpi_ratio=[1,1])))
+    a=real_contracts(config(),p,[]);p.metrics['price_indices']['cpi_ratio']=[3,2];b=real_contracts(config(),p,[])
+    assert a['nominal_loan_claims_cents']==b['nominal_loan_claims_cents']==1260
+    assert a['reference_purchasing_power_cents']==1260 and b['reference_purchasing_power_cents']==840
+    assert p.metrics['firm_loan_liabilities_cents']==1200
+
+
+def test_live_fixed_debt_and_real_purchasing_power():
+    c=replace(config(),credit_repayment_fraction=0,credit_term_periods=12,credit_interest_bps=100)
+    s=Simulation(c);observations=[];contracts={}
+    for _ in range(6):
+        p=s.step();m=p.metrics
+        for row in s.state.deposit_bridge.ledger.positions():
+            if row['id'].startswith('loan:'):
+                assert contracts.setdefault(row['id'],row['rate_bps'])==row['rate_bps']==100
+        if m['price_indices']['cpi_ratio']:
+            r=m['real_debt_observation'];assert r['nominal_loan_claims_cents']>0
+            assert r['reference_purchasing_power_cents']==int(Fraction(r['nominal_loan_claims_cents'])/Fraction(*r['cpi_ratio']))
+            observations.append(r)
+    assert observations[-1]['nominal_loan_claims_cents']>observations[0]['nominal_loan_claims_cents']
+    assert observations[-1]['reference_purchasing_power_cents']<observations[0]['reference_purchasing_power_cents']

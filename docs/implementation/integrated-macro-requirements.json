@@ -730,6 +730,13 @@
           "tests": 666,
           "artifact": 16097754889,
           "provider_digest": "sha256:5bb56e04907750feb66eaa691e88e76dd24976ac206612c0c8c6aac3d3fa1ba6"
+        },
+        {
+          "scope": "Independent rational sector-flow audit of CPI/PPI/gross deflator and real income; hand-worked unchanged prices/quantity shifts/substitution/price shock/missing items; historical ratio tamper rejected and exact restart.",
+          "source_tree": "1c046f80a8ee36f8de28fb68ffd80318d11378b4",
+          "local_tests": 686,
+          "experiment_artifact": "docs/implementation/integrated-macro-m45-closure-results.json",
+          "status": "LOCAL_ACCEPTANCE_EVIDENCE_COMPLETE_REMOTE_SCOPED_PENDING"
         }
       ],
       "depends_on": [
@@ -757,6 +764,13 @@
           "tests": 666,
           "artifact": 16097754889,
           "provider_digest": "sha256:5bb56e04907750feb66eaa691e88e76dd24976ac206612c0c8c6aac3d3fa1ba6"
+        },
+        {
+          "scope": "Live substitute demand under available stock and cheaper quotes, missing basket reported rather than imputed, lagged expectations retained, nominal debt vs purchasing power independently calculated. Fixed-rate live loans retain contractual 100 bps while purchasing-power value falls; exact restart.",
+          "source_tree": "1c046f80a8ee36f8de28fb68ffd80318d11378b4",
+          "local_tests": 686,
+          "experiment_artifact": "docs/implementation/integrated-macro-m45-closure-results.json",
+          "status": "LOCAL_ACCEPTANCE_EVIDENCE_COMPLETE_REMOTE_SCOPED_PENDING"
         }
       ],
       "depends_on": [
@@ -804,6 +818,13 @@
           "scope": "Actual matured emergency savings withdrawal in single-bank fixture; broader currency and security allocation remains open. Final native targeted suite 58 passed in 13.67s; exact blobs verified; final scoped CI pending.",
           "artifact": "docs/implementation/integrated-macro-m55-results.json.gz",
           "sha256": "86b638aa0302f70b4351d476ed0973158bb7c55067d8b3d6010ad90b59c1b6f3"
+        },
+        {
+          "scope": "Actual funded endogenous note allocation respecting liquidity floor, reserves and finite trade cap, household primary/secondary Treasury securities and existing precautionary and equity holdings. Notes redeem to deposits, not retail tender. Dated securities orders, not utility-maximizing portfolio optimization. Actual emergency purchase and distinct saving flow verified.",
+          "source_tree": "1c046f80a8ee36f8de28fb68ffd80318d11378b4",
+          "local_tests": 686,
+          "experiment_artifact": "docs/implementation/integrated-macro-m45-closure-results.json",
+          "status": "LOCAL_ACCEPTANCE_EVIDENCE_COMPLETE_REMOTE_SCOPED_PENDING"
         }
       ],
       "depends_on": [
@@ -824,6 +845,13 @@
           "scope": "Pooled term maturity, early emergency access, opening-balance interest and exact deposit settlement. Full reserve-starved redemption stress and individual term tranches remain unqualified. Final native targeted suite 58 passed in 13.67s; exact blobs verified; final scoped CI pending.",
           "artifact": "docs/implementation/integrated-macro-m55-results.json.gz",
           "sha256": "86b638aa0302f70b4351d476ed0973158bb7c55067d8b3d6010ad90b59c1b6f3"
+        },
+        {
+          "scope": "Actual opening deposit interest and claim/equity posting, pooled maturity and emergency withdrawal, severe unfunded run with 68210 pending payments, actual savings redemption and interest, no interbank funding or fabricated reserves. Pooled deposit maturity is the declared contract rather than per-tranche maturity.",
+          "source_tree": "1c046f80a8ee36f8de28fb68ffd80318d11378b4",
+          "local_tests": 686,
+          "experiment_artifact": "docs/implementation/integrated-macro-m45-closure-results.json",
+          "status": "LOCAL_ACCEPTANCE_EVIDENCE_COMPLETE_REMOTE_SCOPED_PENDING"
         }
       ],
       "depends_on": [
@@ -844,6 +872,13 @@
           "scope": "Physical replacement and expansion, financing rate cap, actual funding and physical purchases. Full independent decision and longer stress oracle remain open. Final native targeted suite 58 passed in 13.67s; exact blobs verified; final scoped CI pending.",
           "artifact": "docs/implementation/integrated-macro-m55-results.json.gz",
           "sha256": "86b638aa0302f70b4351d476ed0973158bb7c55067d8b3d6010ad90b59c1b6f3"
+        },
+        {
+          "scope": "Independent integer demand/realized sale/operating surplus/physical depreciation and acquisition oracle, expected output target and rate-limited origination, external cash purchase vs own conversion, live nonzero depreciation and acquisition, capital stock reconciliation.",
+          "source_tree": "1c046f80a8ee36f8de28fb68ffd80318d11378b4",
+          "local_tests": 686,
+          "experiment_artifact": "docs/implementation/integrated-macro-m45-closure-results.json",
+          "status": "LOCAL_ACCEPTANCE_EVIDENCE_COMPLETE_REMOTE_SCOPED_PENDING"
         }
       ],
       "depends_on": [
@@ -861,6 +896,13 @@
           "scope": "Integrated dated primary dilution, matched secondary title transfer, noncash valuation, acquisition-basis realized/unrealized gains and dividend observations; exact legal title and ledger settlement replay. One equal unit per owner; no auction, full household secondary bonds, general share quantities or dedicated equity default qualification. Final native targeted suite 58 passed in 13.67s; exact blobs verified; final scoped CI pending.",
           "artifact": "docs/implementation/integrated-macro-m55-results.json.gz",
           "sha256": "86b638aa0302f70b4351d476ed0973158bb7c55067d8b3d6010ad90b59c1b6f3"
+        },
+        {
+          "scope": "Actual funded household Treasury issue 1000, partial secondary face 500 at 450, overselling rejected, funded redemption and unfunded 900 overdue retained, realized/unrealized and ledger ownership replay. Equity paid subscription/dilution/secondary/mark and real dividend/default; controlled funded adverse default 40000, paid owner loss 100. Dated prices and equal equity units, no auction or sovereign forgiveness.",
+          "source_tree": "1c046f80a8ee36f8de28fb68ffd80318d11378b4",
+          "local_tests": 686,
+          "experiment_artifact": "docs/implementation/integrated-macro-m45-closure-results.json",
+          "status": "LOCAL_ACCEPTANCE_EVIDENCE_COMPLETE_REMOTE_SCOPED_PENDING"
         }
       ],
       "depends_on": [
@@ -878,6 +920,13 @@
           "scope": "18 matched synthetic cells over seeds 7,13,29, 126 periods with zero money/environment discrepancy; observed household saving flows, balances, turnover, investments, loans, consumption, ownership, capital and valuation. Six arms including precautionary, term remuneration, tight credit, liquidity drain and equity funding; no preferred sign. Gross/net national saving and severe crisis qualification broader than this evidence. Final native targeted suite 58 passed in 13.67s; exact blobs verified; final scoped CI pending.",
           "artifact": "docs/implementation/integrated-macro-m55-results.json.gz",
           "sha256": "86b638aa0302f70b4351d476ed0973158bb7c55067d8b3d6010ad90b59c1b6f3"
+        },
+        {
+          "scope": "21 matched synthetic cases, 147 periods, zero monetary/environmental discrepancy, all three seeds with seven arms, gross/net reference saving, household saving flow, turnover, credit, consumption, ownership, capital, notes and bills. Separate live nonzero depreciation and severe run evidence. No sign or reserve optimum gate.",
+          "source_tree": "1c046f80a8ee36f8de28fb68ffd80318d11378b4",
+          "local_tests": 686,
+          "experiment_artifact": "docs/implementation/integrated-macro-m45-closure-results.json",
+          "status": "LOCAL_ACCEPTANCE_EVIDENCE_COMPLETE_REMOTE_SCOPED_PENDING"
         }
       ],
       "depends_on": [

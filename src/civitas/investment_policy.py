@@ -43,11 +43,42 @@ def settlement_bound(state,buyer,seller,budget,headroom):
     return min(total,budget+headroom,limit)
 
 
-def audit(period):
-    plans=period.metrics['investment_plans'];units={int(f):0 for f in plans};spent={int(f):0 for f in plans}
+def audit(period,c,opening_physical,opening_book):
+    """Independent executed-flow and decision oracle, in integer units."""
+    from collections import Counter
+    import math
+    plans=period.metrics['investment_plans'];units=Counter();spent=Counter();dep=Counter();produced=Counter();sold=Counter();cost=Counter();wages=Counter();revenue=Counter();interest=Counter();cash_purchases=Counter()
     for e in period.physical_transactions:
-        if e['kind']=='convert_capital':
+        k=e['kind']
+        if k=='convert_capital':
             f=e['buyer'];units[f]+=e['units'];spent[f]+=e['price_cents']
+            if e['supplier']!=f:cash_purchases[f,e['supplier']]+=e['price_cents']
+        elif k=='depreciate':dep[e['firm']]+=e['units']
+        elif k=='manufacture':produced[e['firm']]+=e['units'];cost[e['firm']]+=e['basis_cents']
+        elif k=='consumer_sale':sold[e['firm']]+=e['units']
+        elif k in ('intermediate_use','input_dispatch'):sold[e['supplier']]+=e['units']
+    actual=Counter()
+    for e in period.transactions:
+        k=e['reason'];n=e['cents']
+        if k in ('sale','intermediate_purchase'):revenue[e['destination_id']]+=n
+        if k in ('wages','resource_fee'):wages[e['source_id']]+=n
+        if k=='bank_interest_payment':interest[e['source_id']]+=n
+        if k=='capital_purchase':actual[e['source_id'],e['destination_id']]+=n
+    if actual!=cash_purchases:raise AssertionError('investment settlement differs from physical capital purchase')
+    policy=c.investment_policy
     for f,row in plans.items():
-        if units[int(f)]!=row['acquired_units'] or spent[int(f)]!=row['acquisition_value'] or units[int(f)]>row['requested_units']:
+        f=int(f);n=row['expected_output'];target=math.ceil(n*(1+c.capital_target_buffer)/c.capital_output_per_unit)
+        current=opening_physical.capital[f]-dep[f]
+        # Endogenous deposit mode forbids reentry, so opening stock is authoritative.
+        surplus=revenue[f]-(cost[f] if produced[f] else wages[f])-interest[f]
+        expansion=(sold[f]*10000>=policy['min_sales_bps']*max(1,produced[f]) and (not policy['require_operating_surplus'] or surplus>=0))
+        gap=max(0,target-current);wanted=gap if expansion else min(gap,dep[f])
+        if (row['target'],row['opening_after_depreciation'],row['depreciated'],row['produced'],row['sold'],row['operating_surplus'],row['requested_units'])!=(target,current,dep[f],produced[f],sold[f],surplus,wanted):
+            raise AssertionError('investment demand differs from independent executed-flow oracle')
+        if (units[f],spent[f])!=(row['acquired_units'],row['acquisition_value']) or units[f]>wanted:
             raise AssertionError('investment plan exceeds funded physical acquisition')
+    for e in period.financial_transactions:
+        if e['kind']=='originate':
+            f=str(e['borrower_firm'])
+            if f not in plans or e['rate_bps']!=plans[f]['rate_bps'] or e['rate_bps']>policy['max_credit_rate_bps']:
+                raise AssertionError('investment borrowing exceeds rate authorization')

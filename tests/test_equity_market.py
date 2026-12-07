@@ -40,3 +40,29 @@ def test_quote_mark_no_cash_or_book_creation():
     a,b=s.step(),q.step();assert a.transactions==b.transactions and a.monetary_transactions==b.monetary_transactions
     assert a.metrics['equity_market']['quoted_equity_total']-b.metrics['equity_market']['quoted_equity_total']==400*len(s.state.firm_owner_households[0])
     assert a.book_balance_report==b.book_balance_report
+
+
+def test_subscribed_equity_default_loses_paid_basis():
+    import numpy as np
+    from test_engine_interbank_funding import config as stress
+    from civitas.finance import originate,CreditFlows
+    from civitas.banking import BankConfig
+    c=stress(True);s=Simulation(c);owners=set(map(int,s.state.firm_owner_households[0]));a=next(i for i in range(len(s.state.household_cash)) if i not in owners)
+    c=replace(c,equity_market_policy=dict(initial_quote_cents=100,max_quote_cents=1000,orders=[dict(step=0,kind='primary',firm_id=0,buyer=a,price_cents=100)]));s=Simulation(c)
+    p=s.step();assert p.metrics['equity_primary_subscription_cents']==100
+    st=s.state;originate(st,0,40000,np.zeros_like(st.household_savings),CreditFlows.empty(st),rate_bps=0,term_periods=4,bank_config=BankConfig.from_dict(c.banking))
+    st.transfer('firm',0,'household',0,int(st.firm_cash[0]),'wages')
+    p=s.step();assert p.metrics['firm_liquidations']==1 and p.metrics['loan_defaults_cents']==40000
+    assert p.metrics['equity_market']['cumulative_realized_gain_by_household'][a]==-100
+    assert '0' not in p.metrics['equity_market']['quotes'] and p.metrics['money_discrepancy_cents']==0
+
+
+def test_dividend_is_cash_not_mark():
+    c=replace(base(),dividend_share=.5,equity_market_policy=dict(initial_quote_cents=100,max_quote_cents=1000,orders=[dict(step=0,kind='mark',firm_id=0,price_cents=500)]))
+    s=Simulation(c);actual=[0]*len(s.state.household_cash)
+    for _ in range(5):
+        p=s.step()
+        for t in p.transactions:
+            if t['reason']=='dividend':actual[t['destination_id']]+=t['cents']
+        assert p.metrics['equity_market']['cumulative_dividend_income_by_household']==actual
+    assert sum(actual)>0

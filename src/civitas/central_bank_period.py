@@ -34,9 +34,7 @@ def execute(state, scenario):
     cb = bridge.central_bank()
     ledger = bridge.ledger
     trace = []
-    for i, request in enumerate(scenario.central_bank_operations or []):
-        if request['step'] != state.step:
-            continue
+    def convert(i,request):
         kind, n = request['kind'], request['cents']
         household = kind in NOTE_KINDS
         h = request.get('household', 0)
@@ -61,6 +59,13 @@ def execute(state, scenario):
         trace.append({**request, 'index':i, 'deposit_before':a, 'reserve_before':r,
                       'wallet_before':w, 'status':'settled' if eligible else 'rejected',
                       'sequence':event.sequence if event is not None else None})
+    schedule=scenario.central_bank_operations or []
+    for i,request in enumerate(schedule):
+        if request['step']==state.step:convert(i,request)
+    from civitas.portfolio import note_orders
+    reserves=bridge.network.reserve_balances() if bridge.network is not None else {'bank':state.bank.reserves}
+    for i,request in enumerate(note_orders(scenario,state.step,list(map(int,state.household_cash)),bridge.household_notes(len(state.household_cash)),reserves),len(schedule)):
+        convert(i,request)
     if scenario.open_market_policy is not None:
         from civitas.open_market_period import execute as execute_market
         trace.extend(execute_market(state,scenario))
@@ -85,6 +90,11 @@ def audit_cash(accounts, notes, treasury, period):
     for row in period.metrics['central_bank_operations']:
         if row["kind"].startswith("omo_"):
             from civitas.open_market_period import reserve_change,treasury_change
+            from civitas.household_bills import KINDS as hh_kinds,changes
+            if row['kind'] in hh_kinds:
+                for h,n in changes(row)[0].items():
+                    accounts['household'][h]+=n
+                    require(0<=accounts['household'][h]<=I64_MAX,'household market settlement out of bounds')
             accounts["bank"][0]+=reserve_change(row);treasury+=treasury_change(row)
             continue
         if row["kind"].startswith("cb_facility_"):
@@ -130,9 +140,18 @@ def audit_banks(replay, period, contracts):
     require(all_rows == trace + market_rows + facility_rows + policy_rows, 'issuer policy chronology differs')
     expected = [(i, request) for i, request in enumerate(replay.scenario.central_bank_operations or [])
                 if request['step'] == replay.opening_book.step]
-    require(len(trace) == len(expected), 'issuer request missing or duplicated')
+    require(len(trace)>=len(expected),'scheduled issuer request missing')
     treasury=replay.opening_book.issuer_treasury
-    for row,(i,request) in zip(trace,expected,strict=True):
+    households=list(replay.opening_book.household_cash)
+    for tx in period.transactions:
+        if tx['source']=='household':households[tx['source_id']]-=tx['cents']
+        if tx['destination']=='household':households[tx['destination_id']]+=tx['cents']
+    from civitas.resolution_audit import deltas
+    for ident,n in deltas(period.bank_transactions):
+        if ident.startswith('household:'):households[int(ident.split(':')[1])]+=n
+    notes=list(replay.opening_book.household_notes)
+    def apply(row,i,request):
+        nonlocal treasury
         require(row['index']==i and all(row[k]==v for k,v in request.items()), 'unauthorized issuer request')
         household = request['kind'] in NOTE_KINDS
         h = request.get('household',0)
@@ -143,7 +162,8 @@ def audit_banks(replay, period, contracts):
         if row['status'] == 'settled':
             n = request['cents'] if request['kind'] in ('currency_issue','treasury_sweep_in') else -request['cents']
             replay.data['reserves']-=n; replay.deposits-=n
-            if household:replay.households-=n
+            if household:
+                replay.households-=n;households[h]-=n;notes[h]+=n
             else:treasury+=n
             if multi:
                 replay.reserve[bank]-=n;replay.local[bank]-=n
@@ -151,8 +171,15 @@ def audit_banks(replay, period, contracts):
                     replay.accounts[f"{'household' if household else 'government'}:{h}"]-=n
             require(replay.data['reserves']>=0 and replay.deposits>=0 and replay.households>=0,'negative issuer-converted bank stock')
 
+    for row,(i,request) in zip(trace[:len(expected)],expected,strict=True):apply(row,i,request)
+    from civitas.portfolio import note_orders
+    reserves=replay.reserve if hasattr(replay,'reserve') else {'bank':replay.data['reserves']}
+    generated=note_orders(replay.scenario,replay.opening_book.step,households,notes,reserves)
+    require(len(trace)==len(expected)+len(generated),'endogenous currency allocation missing or extra')
+    for i,(row,request) in enumerate(zip(trace[len(expected):],generated,strict=True),len(replay.scenario.central_bank_operations or [])):
+        require(row['status']=='settled','unfunded endogenous currency allocation');apply(row,i,request)
     from civitas.open_market_period import audit_rows as audit_market_rows
-    audit_market_rows(replay,market_rows,treasury)
+    audit_market_rows(replay,market_rows,treasury,households)
     from civitas.central_bank_facility_period import audit_rows
     audit_rows(replay,facility_rows,contracts)
     if replay.scenario.central_bank_facility is not None:
@@ -199,6 +226,7 @@ def audit_history(state,scenario):
     """Reject non-scheduled issuer movements in restored checkpoints."""
     from types import SimpleNamespace
     b=state.deposit_bridge
+    from civitas.open_market import KINDS as market_kinds
     genesis=0;seen=set();previous=(-1,-1)
     from civitas.central_bank_policy import audit_policy_history
     audit_policy_history(b,scenario,state.step)
@@ -206,6 +234,8 @@ def audit_history(state,scenario):
     audit_facility_history(b,scenario,state.step)
     from civitas.open_market_period import audit_history as audit_market_history
     audit_market_history(b,scenario,state.step)
+    from civitas.portfolio import audit_note_history
+    audit_note_history(b,scenario,state.step)
     for event in b.event_slice(0):
         kind=event['kind']
         special=any(p['account'].startswith(('i|notes:','i|treasury:issuer|')) for p in event['postings']) or any(
@@ -215,7 +245,7 @@ def audit_history(state,scenario):
             require(genesis==1 and event['step']==0 and event['reference']=='central_bank_genesis' and not event['postings']
                     and not event['closed'] and len(event['opened'])==1 and event['opened'][0]['id']=='treasury:issuer',
                     'invalid issuer genesis history')
-        elif kind in ('omo_issue','omo_buy','omo_sell','omo_redeem'):
+        elif kind in market_kinds:
             pass  # independent market history verified above
         elif kind in ('cb_facility_advance','cb_facility_service','cb_facility_resolution'):
             pass  # facility authorization/history verified separately
@@ -225,6 +255,8 @@ def audit_history(state,scenario):
             parts=event['reference'].split(':')
             require(len(parts)==3 and parts[0]=='cb' and parts[1]==str(event['step']) and parts[2].isdecimal(), 'invalid issuer operation reference')
             i=int(parts[2]);schedule=scenario.central_bank_operations or []
+            if i>=len(schedule) and (scenario.portfolio_policy or {}).get('currency_target_bps') is not None:
+                require(kind in NOTE_KINDS,'unexpected generated issuer operation');continue  # independent portfolio history above
             require(i<len(schedule) and i not in seen and event['step']<state.step and (event['step'],i)>previous,'duplicate, out-of-order or future issuer history')
             previous=(event['step'],i)
             row=schedule[i]

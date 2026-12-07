@@ -84,3 +84,28 @@ def test_actual_matured_emergency_redemption_single_bank():
     s.step();s.step();p=s.step()
     assert p.metrics['household_savings_withdrawn_cents']>0 and p.metrics['money_discrepancy_cents']==0
     assert any(t['reason']=='savings_withdrawal' for t in p.transactions)
+
+
+def test_depreciation_saving_and_actual_physical_acquisition():
+    c=replace(config(),capital_depreciation_rate=.2,capital_investment_budget_share=.1)
+    s=Simulation(c);added=depreciated=0
+    for _ in range(4):
+        opening=int(sum(s.state.firm_capital));p=s.step();m=p.metrics
+        assert m['macro_reference_gross_saving_cents']==m['macro_reference_net_output_cents']-m['macro_reference_consumption_cents']
+        assert m['macro_reference_net_saving_cents']==m['macro_reference_gross_saving_cents']-m['macro_reference_capital_consumption_cents']
+        assert m['macro_reference_capital_consumption_cents']==80*m['capital_depreciated_units']
+        assert m['capital_stock_units']==opening+m['capital_added_units']-m['capital_depreciated_units']-m.get('firm_liquidation_capital_units',0)
+        added+=m['capital_added_units'];depreciated+=m['capital_depreciated_units']
+    assert added and depreciated
+
+
+def test_term_interest_and_actual_redemption_during_unfunded_run():
+    from tools.qualification.monetary_transmission import cases
+    c=next(c for name,c in cases(7) if name=='liquidity-crisis')
+    c=replace(c,deposit_funding=None,household_savings_rate=0,savings_essential_sector='final',portfolio_policy={**POLICY,'term_periods':3,'early_release_bps':2500,'income_saving_bps':10000,'wealth_target_bps':6000})
+    s=Simulation(c);withdrawn=interest=0
+    for _ in range(6):
+        p=s.step();m=p.metrics
+        assert m['money_discrepancy_cents']==0 and m.get('bank_interbank_funding_cents',0)==0
+        withdrawn+=m['household_savings_withdrawn_cents'];interest+=m['bank_savings_interest_cents']
+    assert m['bank_pending_payment_cents']>0 and withdrawn>0 and interest>0

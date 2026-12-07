@@ -1,0 +1,307 @@
+{
+  "parent": "0dc7b3381ab36ad187dda2fd4bb008d12e468bc2",
+  "tested_tree": "1c046f80a8ee36f8de28fb68ffd80318d11378b4",
+  "baseline_ci": {
+    "run": 47910008492,
+    "tests": 674,
+    "artifact": 16100707129,
+    "sha256": "5fbf77965d1d4bc49bcb708050ca72df85624ca0b863b8ac2a9ccd90d2e7f4ee"
+  },
+  "local_regression": {
+    "passed": 686,
+    "seconds": 169.03,
+    "targeted_passed": 26,
+    "targeted_seconds": 26.75
+  },
+  "experiment": {
+    "invocation": "PYTHONPATH=src:. python tools/qualification/portfolio_transmission.py --output /tmp/portfolio.json --seeds 7 13 29",
+    "executed_as": "three separate single-seed invocations after combined invocation exceeded tool timeout; all completed",
+    "seeds": [
+      7,
+      13,
+      29
+    ],
+    "cases_per_seed": 7,
+    "periods_per_case": 7,
+    "completed_periods": 147,
+    "full_combined_sha256": "3c3f93b40c9122f198e604282e818fb71b33f16a47fbd674ed49f9312835824c",
+    "per_seed_sha256": {
+      "7": "eb9aec5e8e5fc090c66c3fa6caf5998bd7409777445b136b906306620dd2fe6b",
+      "13": "8527e3edf2272171f8f10d15d462d2901f3cd6e0104821aff08c087e99099df0",
+      "29": "31910348d4afa2560f78b5b8826596b950c0d9425ed5637c3e60e8a284991ffa"
+    },
+    "columns": [
+      "case",
+      "household_saving_flow_total",
+      "gross_reference_saving_total",
+      "net_reference_saving_total",
+      "final_capital_stock",
+      "credit_total",
+      "final_notes",
+      "step2_bill_face",
+      "step3_realized_bill_gain",
+      "final_bill_face"
+    ],
+    "observations": {
+      "7": [
+        [
+          "control",
+          -12923,
+          3320,
+          3320,
+          46,
+          1108,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "diversified",
+          -12923,
+          3320,
+          3320,
+          46,
+          1108,
+          10575,
+          1000,
+          -50,
+          0
+        ],
+        [
+          "equity-funding",
+          -12923,
+          3320,
+          3320,
+          46,
+          1108,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "liquidity-drain",
+          -12923,
+          3320,
+          3320,
+          46,
+          1108,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "precautionary",
+          -12923,
+          3320,
+          3320,
+          46,
+          1108,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "term-remuneration",
+          3444,
+          3320,
+          3320,
+          46,
+          1108,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "tight-credit",
+          -13296,
+          2040,
+          2040,
+          30,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "13": [
+        [
+          "control",
+          -12694,
+          3320,
+          3320,
+          46,
+          1108,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "diversified",
+          -12694,
+          3320,
+          3320,
+          46,
+          1108,
+          10587,
+          1000,
+          -50,
+          0
+        ],
+        [
+          "equity-funding",
+          -12694,
+          3320,
+          3320,
+          46,
+          1108,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "liquidity-drain",
+          -12694,
+          3320,
+          3320,
+          46,
+          1108,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "precautionary",
+          -12694,
+          3320,
+          3320,
+          46,
+          1108,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "term-remuneration",
+          3659,
+          3320,
+          3320,
+          46,
+          1108,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "tight-credit",
+          -13303,
+          2040,
+          2040,
+          30,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "29": [
+        [
+          "control",
+          -13280,
+          3320,
+          3320,
+          46,
+          1108,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "diversified",
+          -13280,
+          3320,
+          3320,
+          46,
+          1108,
+          10558,
+          1000,
+          -50,
+          0
+        ],
+        [
+          "equity-funding",
+          -13280,
+          3320,
+          3320,
+          46,
+          1108,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "liquidity-drain",
+          -13280,
+          3320,
+          3320,
+          46,
+          1108,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "precautionary",
+          -13280,
+          3320,
+          3320,
+          46,
+          1108,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "term-remuneration",
+          3080,
+          3320,
+          3320,
+          46,
+          1108,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "tight-credit",
+          -13813,
+          2040,
+          2040,
+          30,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "limitations": "Synthetic fixed-reference production saving excludes government final consumption and foreign sector; gross=net in these matched runs because depreciation zero. Dedicated live depreciation fixture tests nonzero distinction. Full trajectory files generated in local environment; compact observed totals persisted here."
+  }
+}
