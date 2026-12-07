@@ -96,6 +96,7 @@ class Scenario:
     credit_rate_shock_bps: int | None = None
     integrated_macro_version: int | None = None
     monetary_regime: str = 'fixed_base'
+    deposit_bank_count: int = 1
     loan_loss_provision_bps: int = 0
     banking: dict[str, Any] | None = None
     fiscal: dict[str, Any] | None = None
@@ -190,6 +191,8 @@ class Scenario:
             del data["demography"]
         if data["fiscal"] is None:
             del data["fiscal"]
+        if data["deposit_bank_count"] == 1:
+            del data["deposit_bank_count"]
         if data["loan_loss_provision_bps"] == 0:
             del data["loan_loss_provision_bps"]
         if data["monetary_regime"] == "fixed_base":
@@ -316,15 +319,20 @@ class Scenario:
         if (type(self.loan_loss_provision_bps) is not int or not 0<=self.loan_loss_provision_bps<=10000
                 or self.loan_loss_provision_bps and self.monetary_regime!="endogenous_deposit_v1"):
             raise ValueError("invalid deposit loan loss provision policy")
+        if (type(self.deposit_bank_count) is not int or not 1<=self.deposit_bank_count<=64
+                or self.deposit_bank_count!=1 and self.monetary_regime!="endogenous_deposit_v1"):
+            raise ValueError("invalid deposit bank count")
         if self.monetary_regime not in ("fixed_base","endogenous_deposit_v1"):
             raise ValueError("unknown monetary regime")
         if self.monetary_regime == "endogenous_deposit_v1":
             if (self.integrated_macro_version != 1 or self.banking is None
                     or self.fiscal is not None or self.world_genesis is not None
                     or self.firm_reentry_enabled or self.firm_identity_mode != "legal_entity_v1"):
-                raise ValueError("deposit v1 requires traced single-bank legal firms without fiscal bonds, world genesis or reentry")
+                raise ValueError("deposit v1 requires traced deposit-funded legal firms without fiscal bonds, world genesis or reentry")
             from civitas.banking import BankConfig
             deposit_cfg=BankConfig.from_dict(self.banking)
+            if self.deposit_bank_count>deposit_cfg.owner_count:
+                raise ValueError('each deposit bank needs funded owners')
             if (deposit_cfg.deposit_share_bps or deposit_cfg.withdrawal_share_bps
                     or deposit_cfg.withdrawal_shock_step is not None or deposit_cfg.wind_down_step is not None):
                 raise ValueError("cash-bank deposit and withdrawal policies are not deposit v1 policies")

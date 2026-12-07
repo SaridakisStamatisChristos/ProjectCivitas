@@ -1258,6 +1258,9 @@ class Simulation:
             metrics["broad_money_cents"]=s.deposit_bridge.money()["broad_minor"]
             metrics["bank_insolvent"]=int(s.bank.equity(s)<0)
             metrics["bank_loan_loss_allowance_cents"]=sum(s.deposit_bridge.allowances().values())
+            if s.deposit_bridge.network is not None:
+                metrics["commercial_bank_books"]=s.deposit_bridge.bank_books()
+                metrics["bank_insolvent_count"]=sum(r["equity"]<0 for r in metrics["commercial_bank_books"].values())
         if org_enabled(c):
             forms=[organization_contracts.get(i,{"form":"investor"})["form"] for i in s.firm_registry.active_ids if i is not None]
             metrics.update(organization_investor_firms=forms.count("investor"),organization_cooperative_firms=forms.count("cooperative"),organization_public_firms=forms.count("public"),organization_worker_surplus_cents=sum(x["cents"] for x in organization_distributions if x["form"]=="cooperative"),firm_public_dividends_cents=sum(x["cents"] for x in organization_distributions if x["form"]=="public"),organization_votes=sum(x["votes"] for x in organization_distributions))

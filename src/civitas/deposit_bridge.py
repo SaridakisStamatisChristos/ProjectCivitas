@@ -1,7 +1,4 @@
-"""Experimental engine-path binding for endogenous deposit settlement.
-
-This is not yet a Scenario regime: the full period executor, legacy book
-auditors and checkpoint loader must not consume this experimental state.
+"""Engine-path binding for endogenous deposit settlement.
 Existing monetary arrays are checked projections, not extra currency.
 """
 from dataclasses import dataclass, replace, asdict
@@ -18,6 +15,8 @@ class EngineDepositBridge:
     settlement: SingleBankSettlement
     firm_ids: tuple[int, ...]
     owners: tuple[int, ...]
+    network: object | None = None
+    bank_owners: dict | None = None
 
     @property
     def ledger(self):
@@ -27,7 +26,43 @@ class EngineDepositBridge:
         return self.ledger.money()[CURRENCY]
 
     def bank_equity(self):
+        if self.network is not None:
+            return sum(self.ledger.sector_book(b,CURRENCY)["equity_minor"] for b in self.network.banks)
         return self.ledger.sector_book("bank", CURRENCY)["equity_minor"]
+
+    def deposit_adapter(self,ident):
+        if self.network is None:return self.settlement
+        return self.network.banks[self.ledger.position(ident)["debtor"]]
+
+    def loan_adapter(self,ident):
+        if self.network is None:return self.settlement
+        return self.network.banks[self.ledger.position(ident)["creditor"]]
+
+    def bank_books(self):
+        if self.network is None:return None
+        rows=self.ledger.positions()
+        result={}
+        for bank,reserves in self.network.reserve_balances().items():
+            loans=[r for r in rows if r["kind"]=="loan" and r["creditor"]==bank]
+            deposits=sum(r["principal_minor"] for r in rows if r["kind"]=="deposit" and r["debtor"]==bank)
+            principal=sum(r["principal_minor"] for r in loans)
+            interest=sum(r["interest_minor"] for r in loans)
+            provisions=sum(r["allowance_minor"] for r in loans)
+            book=self.ledger.sector_book(bank,CURRENCY)
+            if book!={"assets_minor":reserves+principal+interest-provisions,
+                      "liabilities_minor":deposits,"equity_minor":reserves+principal+interest-provisions-deposits}:
+                raise ValueError("bank institutional book mismatch")
+            result[bank]={"reserves":reserves,"deposits":deposits,"principal":principal,
+                          "interest":interest,"allowance":provisions,"equity":book["equity_minor"],
+                          "owners":list(self.bank_owners[bank])}
+        return result
+
+    def owner_equity(self,state):
+        result=[0]*len(state.household_cash)
+        for book in self.bank_books().values():
+            q,r=divmod(book["equity"],len(book["owners"]))
+            for i,h in enumerate(book["owners"]):result[h]+=q+int(i<r)
+        return result
 
     @classmethod
     def attach(cls, state, scenario):
@@ -47,6 +82,8 @@ class EngineDepositBridge:
         if scenario.fiscal is not None or any(getattr(state, name) is not None
                 for name in ("demography","technology","governance","social")):
             raise ValueError("experimental bridge does not yet support outer institutions or fiscal debt")
+        if scenario.deposit_bank_count>1:
+            return cls._attach_multiple(state,scenario)
         cfg = BankConfig.from_dict(scenario.banking)
         ids = tuple(state.firm_registry.active_id(i) for i in range(len(state.firm_cash)))
         h = len(state.household_cash)
@@ -81,6 +118,45 @@ class EngineDepositBridge:
         state.bank.owners = list(owners)
         state.bank.capitalized = True
         state.deposit_bridge = result
+        return result
+
+    @classmethod
+    def _attach_multiple(cls,state,scenario):
+        from civitas.interbank_clearing import ClearingNetwork
+        cfg=BankConfig.from_dict(scenario.banking)
+        count=scenario.deposit_bank_count
+        banks=[f"bank:{i}" for i in range(count)]
+        ids=tuple(state.firm_registry.active_id(i) for i in range(len(state.firm_cash)))
+        entities={"issuer":"central_bank","treasury":"treasury",**{b:"bank" for b in banks}}
+        deposits=[("government:0","treasury",banks[0],int(state.gov_cash))]
+        for h in range(len(state.household_cash)):
+            owner=f"h:{h}";entities[owner]="household"
+            deposits.extend([(f"household:{h}",owner,banks[h%count],int(state.household_cash[h])),
+                             (f"savings:{h}",owner,banks[h%count],int(state.household_savings[h]))])
+        for f,legal in enumerate(ids):
+            owner=f"f:{legal}";entities[owner]="firm"
+            deposits.append((f"firm:{legal}",owner,banks[legal%count],int(state.firm_cash[f])))
+        policy=CreditPolicy(cfg.capital_bps,cfg.reserve_bps,scenario.credit_max_principal_per_firm_cents)
+        network=ClearingNetwork.opening_book(entities=entities,issuer="issuer",currency=CURRENCY,
+                     precision=2,deposits=deposits,policies={b:policy for b in banks})
+        q,r=divmod(cfg.owner_count,count)
+        local={}
+        for i,b in enumerate(banks):
+            eligible=sorted(range(i,len(state.household_cash),count),key=lambda h:(-int(state.household_cash[h]),h))
+            n=q+int(i<r)
+            if len(eligible)<n:raise ValueError("not enough local bank investors")
+            local[b]=tuple(sorted(eligible[:n]))
+        owners=tuple(sorted(h for group in local.values() for h in group))
+        q,r=divmod(cfg.initial_capital_cents,len(owners))
+        costs=[q+int(i<r) for i in range(len(owners))]
+        for h,cost in zip(owners,costs,strict=True):
+            network.banks[banks[h%count]].subscribe_capital(f"household:{h}",cost,step=0,reference="opening_capital")
+        result=cls(network.banks[banks[0]],ids,owners,network,local)
+        network.audit()
+        if result.money()["base_minor"]!=state.initial_total_money:raise ValueError("opening reserve endowment mismatch")
+        for h,cost in zip(owners,costs,strict=True):state.household_cash[h]-=cost
+        state.bank.reserves=state.initial_total_money;state.bank.owners=list(owners)
+        state.bank.capitalized=True;state.deposit_bridge=result
         return result
 
     def _deposit_id(self,state,kind,idx):
@@ -142,18 +218,19 @@ class EngineDepositBridge:
         bounded(amount,"deposit transfer")
         if not amount or src==dst:
             return
-        self.settlement.pay(src,dst,amount,step=state.step,reference=reason)
+        if self.network is None:self.settlement.pay(src,dst,amount,step=state.step,reference=reason)
+        else:self.network.pay_now(src,dst,amount,step=state.step,reference=reason)
         self._sync(state,source,sid,src);self._sync(state,dest,did,dst)
         self._trace(state,source,sid,dest,did,amount,reason)
 
     def headroom(self,state,firm):
         ident=self._checked_deposit(state,"firm",firm)
         owner=self.ledger.position(ident)["creditor"]
-        return self.settlement.credit_headroom(owner)
+        return self.deposit_adapter(ident).credit_headroom(owner)
 
     def originate(self,state,firm,amount,rate_bps,term):
         ident=self._checked_deposit(state,"firm",firm)
-        self.settlement.originate(f"loan:{state.next_loan_id}",ident,amount,
+        self.deposit_adapter(ident).originate(f"loan:{state.next_loan_id}",ident,amount,
             rate_bps=rate_bps,maturity_step=state.step+term,step=state.step,reference="bank_loan_origination")
         self._sync(state,"firm",firm,ident)
         self._trace(state,"bank",0,"firm",firm,amount,"bank_loan_origination")
@@ -164,7 +241,8 @@ class EngineDepositBridge:
         self._deposit_id(state,"firm",loan.borrower_firm)
         ident=f"loan:{loan.instrument_id}"
         row=self.ledger.position(ident)
-        if (row["creditor"]!="bank" or row["debtor"]!=f"f:{loan.borrower_legal_id}"
+        lender=self.deposit_adapter(f"firm:{loan.borrower_legal_id}").bank
+        if (row["creditor"]!=lender or row["debtor"]!=f"f:{loan.borrower_legal_id}"
                 or row["principal_minor"]!=loan.outstanding_cents or row["interest_minor"]!=loan.interest_cents
                 or row["rate_bps"]!=loan.rate_bps or row["opened_step"]!=loan.opened_step
                 or row["maturity_step"]!=loan.opened_step+loan.term_periods or row["status"]!="open"):
@@ -174,28 +252,29 @@ class EngineDepositBridge:
     def repay(self,state,loan,amount):
         ident=self._loan_id(state,loan);firm=loan.borrower_firm
         deposit=self._checked_deposit(state,"firm",firm)
-        self.settlement.repay(ident,deposit,amount,step=state.step,reference="bank_loan_repayment")
+        self.loan_adapter(ident).repay(ident,deposit,amount,step=state.step,reference="bank_loan_repayment")
         self._sync(state,"firm",firm,deposit)
         self._trace(state,"firm",firm,"bank",0,amount,"bank_loan_repayment")
 
     def accrue(self,state,loan,amount):
         ident=self._loan_id(state,loan)
-        self.settlement.accrue_interest(ident,amount,step=state.step,reference="interest_accrual")
+        self.loan_adapter(ident).accrue_interest(ident,amount,step=state.step,reference="interest_accrual")
 
     def pay_interest(self,state,loan,amount):
         ident=self._loan_id(state,loan);firm=loan.borrower_firm
         deposit=self._checked_deposit(state,"firm",firm)
-        self.settlement.pay_interest(ident,deposit,amount,step=state.step,reference="bank_interest_payment")
+        self.loan_adapter(ident).pay_interest(ident,deposit,amount,step=state.step,reference="bank_interest_payment")
         self._sync(state,"firm",firm,deposit)
         self._trace(state,"firm",firm,"bank",0,amount,"bank_interest_payment")
 
     def write_off(self,state,loan,principal,interest):
         ident=self._loan_id(state,loan)
-        self.settlement.write_off(ident,principal,interest,step=state.step,reference="loan_default")
+        self.loan_adapter(ident).write_off(ident,principal,interest,step=state.step,reference="loan_default")
 
     def audit(self,state):
         """Compare every projected deposit, legal borrower, reserve and claim."""
         report=self.ledger.audit()
+        if self.network is not None:self.network.audit()
         if (len(self.firm_ids)!=len(state.firm_cash) or self.firm_ids!=tuple(range(len(state.firm_cash)))
                 or len(state.firm_registry.records)!=len(self.firm_ids)
                 or self.ledger.issuer(CURRENCY)!="issuer"):
@@ -206,15 +285,29 @@ class EngineDepositBridge:
         expected_deposits.update({f"firm:{i}":f"f:{i}" for i in self.firm_ids})
         positions=self.ledger.positions()
         actual_deposits={r["id"]:r["creditor"] for r in positions if r["kind"]=="deposit"
-                         and r["debtor"]=="bank" and r["currency"]==CURRENCY and r["status"]=="open"}
+                         and r["debtor"] in (self.network.banks if self.network is not None else ("bank",)) and r["currency"]==CURRENCY and r["status"]=="open"}
         if actual_deposits!=expected_deposits:
             raise ValueError("deposit account registry mismatch")
         reserves=[r for r in positions if r["kind"]=="reserve"]
-        if (len(reserves)!=1 or reserves[0]["id"]!="opening-reserve"
-                or reserves[0]["creditor"]!="bank" or reserves[0]["debtor"]!="issuer"
-                or reserves[0]["principal_minor"]!=state.bank.reserves
+        if self.network is None:
+            if len(reserves)!=1 or reserves[0]["id"]!="opening-reserve" or reserves[0]["creditor"]!="bank" or reserves[0]["debtor"]!="issuer":
+                raise ValueError("unexpected single-bank reserve registry")
+        else:
+            count=len(self.network.banks)
+            if set(self.network.banks)!={f"bank:{i}" for i in range(count)} or set(self.bank_owners)!=set(self.network.banks):
+                raise ValueError("invalid multibank registry")
+            if sorted(h for hs in self.bank_owners.values() for h in hs)!=list(self.owners):
+                raise ValueError("multibank owner registry mismatch")
+            for bank,hs in self.bank_owners.items():
+                if not hs or list(hs)!=sorted(set(hs)) or any(h%count!=int(bank.split(":")[1]) for h in hs):
+                    raise ValueError("invalid local bank owners")
+            for ident in expected_deposits:
+                k,i=ident.split(":");expected=f"bank:{int(i)%count}" if k!="government" else "bank:0"
+                if self.ledger.position(ident)["debtor"]!=expected:raise ValueError("deposit bank assignment mismatch")
+            self.bank_books()
+        if (sum(r["principal_minor"] for r in reserves)!=state.bank.reserves
                 or any(r["kind"] not in ("deposit","reserve","loan") or r["currency"]!=CURRENCY for r in positions)
-                or len(positions)!=len(expected_deposits)+1+state.next_loan_id):
+                or len(positions)!=len(expected_deposits)+len(reserves)+state.next_loan_id):
             raise ValueError("unexpected monetary instrument or reserve registry")
         for kind,n in (("household",len(state.household_cash)),("savings",len(state.household_savings)),
                        ("firm",len(state.firm_cash)),("government",1)):
@@ -249,16 +342,33 @@ class EngineDepositBridge:
             before=self.ledger.position(ident)["allowance_minor"]
             target=loan.outstanding_cents*bps//10000
             if target!=before:
-                self.settlement.provision(ident,target,step=state.step,reference="period_loss_provision")
+                self.loan_adapter(ident).provision(ident,target,step=state.step,reference="period_loss_provision")
                 state.bank_events.append(dict(kind="loan_provision",contract_id=loan.instrument_id,
                                               previous_minor=before,target_minor=target))
 
     def to_dict(self):
+        if self.network is not None:
+            return {"schema_version":2,"firm_ids":list(self.firm_ids),"owners":list(self.owners),
+                    "network":self.network.to_dict(),"bank_owners":{b:list(hs) for b,hs in sorted(self.bank_owners.items())}}
         return {"schema_version":1,"firm_ids":list(self.firm_ids),"owners":list(self.owners),
                 "ledger":self.ledger.to_dict()}
 
     @classmethod
     def from_dict(cls,raw,scenario):
+        if scenario.deposit_bank_count>1:
+            from civitas.interbank_clearing import ClearingNetwork
+            if type(raw) is not dict or set(raw)!={"schema_version","firm_ids","owners","network","bank_owners"} or type(raw["schema_version"]) is not int or raw["schema_version"]!=2:
+                raise ValueError("invalid multibank bridge checkpoint")
+            for values in (raw["firm_ids"],raw["owners"],*raw["bank_owners"].values()):
+                if type(values) is not list or any(type(v) is not int or v<0 for v in values) or len(set(values))!=len(values):
+                    raise ValueError("invalid multibank identity registry")
+            net=ClearingNetwork.from_dict(raw["network"])
+            cfg=BankConfig.from_dict(scenario.banking)
+            policy=CreditPolicy(cfg.capital_bps,cfg.reserve_bps,scenario.credit_max_principal_per_firm_cents)
+            if net.currency!=CURRENCY or set(net.banks)!={f"bank:{i}" for i in range(scenario.deposit_bank_count)} or any(p!=policy for p in net.policies.values()):
+                raise ValueError("multibank checkpoint scenario mismatch")
+            return cls(net.banks["bank:0"],tuple(raw["firm_ids"]),tuple(raw["owners"]),net,
+                       {b:tuple(hs) for b,hs in raw["bank_owners"].items()})
         if type(raw) is not dict or set(raw)!={"schema_version","firm_ids","owners","ledger"} or type(raw["schema_version"]) is not int or raw["schema_version"]!=1:
             raise ValueError("invalid deposit bridge checkpoint")
         ids,owners=raw["firm_ids"],raw["owners"]

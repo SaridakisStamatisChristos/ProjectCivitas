@@ -27,6 +27,9 @@ def audit_monetary_period(opening,book,closing,period,start):
             lid=int(row["id"].split(":")[1])
             for component in ("principal","interest"):
                 loan_accounts[claim(row["id"],"asset",component)]=(lid,component)
+    reserve_accounts={}
+    if book.deposit_banks is not None:
+        reserve_accounts={claim('reserve:'+b,'asset'):b for b in book.deposit_banks}
     expected_pay=[]
     for tx in period.transactions:
         reason=tx["reason"];cents=tx["cents"];delta={}
@@ -57,9 +60,20 @@ def audit_monetary_period(opening,book,closing,period,start):
         delta=defaultdict(int)
         for posting in e["postings"]:
             a=posting["account"];v=posting["delta"]
-            require(not (a.endswith("|nonfinancial") or "opening-reserve" in a),"unexpected nonfinancial or reserve leg")
+            require(not (a.endswith("|nonfinancial") or "opening-reserve" in a),"unexpected nonfinancial or single-bank reserve leg")
             delta[a]+=v
         deposit={a:v for a,v in delta.items() if a in deposit_accounts and v}
+        reserves={a:v for a,v in delta.items() if a in reserve_accounts and v}
+        expected_reserves={}
+        if book.deposit_banks is not None and e["kind"]=="deposit_payment":
+            count=len(book.deposit_banks)
+            for a,v in deposit.items():
+                k,idx=deposit_accounts[a]
+                bank=f"bank:{0 if k=='government' else idx%count}"
+                reserve=claim("reserve:"+bank,"asset")
+                expected_reserves[reserve]=expected_reserves.get(reserve,0)+v
+            expected_reserves={a:v for a,v in expected_reserves.items() if v}
+        require(reserves==expected_reserves,"individual reserve postings disagree with deposit payment")
         if e["kind"] in {"deposit_payment","loan_origination","principal_repayment","interest_payment"}:
             actual_pay.append((e["reference"],deposit))
         else:require(not deposit,"noncash monetary event changed deposit")

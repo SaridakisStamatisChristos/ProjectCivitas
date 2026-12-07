@@ -59,6 +59,7 @@ class BookSnapshot:
     bank_equity: int = 0
     deposit_mode: bool = False
     loan_allowances: tuple[tuple[int,int],...] = ()
+    deposit_banks: dict | None = None
     fiscal: dict | None = None
     bond_assets: tuple[int,...] = ()
     public_slots: tuple[int,...] | None = None
@@ -89,6 +90,7 @@ class BookSnapshot:
         if self.deposit_mode:extra.update({"deposit_mode":True,"firm_deposit_assets_cents":firm_money,
                                            "treasury_deposit_assets_cents":self.government_cash,
                                            "bank_loan_loss_allowance_cents":sum(v for _,v in self.loan_allowances)})
+        if self.deposit_banks is not None:extra["commercial_bank_books"]=self.deposit_banks
         bond_claims=sum(self.bond_assets)
         if self.fiscal is not None:extra.update({'household_bond_assets_cents':bond_claims,
             'government_bond_principal_cents':sum(b['principal'] for b in self.fiscal['bonds']),
@@ -220,6 +222,7 @@ def capture_book_snapshot(state: State, scenario: Scenario) -> BookSnapshot:
         firm_interest=tuple(fi) if state.next_loan_id is not None else (),next_loan_id=state.next_loan_id,
         bank=state.bank.to_dict() if state.bank is not None else None,bank_principal=bank_principal,bank_interest=bank_interest,bank_equity=bank_equity,deposit_mode=state.deposit_bridge is not None,
         loan_allowances=tuple(sorted(state.deposit_bridge.allowances().items())) if state.deposit_bridge is not None else (),
+        deposit_banks=state.deposit_bridge.bank_books() if state.deposit_bridge is not None else None,
         fiscal=state.fiscal.to_dict() if state.fiscal is not None else None,
         bond_assets=tuple(state.fiscal.claims(len(hc))) if state.fiscal is not None else (),public_slots=public)
     check_book_snapshot(snapshot)
@@ -242,7 +245,20 @@ def check_book_snapshot(snapshot: BookSnapshot) -> None:
     if snapshot.bank is not None:
         if snapshot.bank_equity!=snapshot.bank['reserves']+snapshot.bank_principal+snapshot.bank_interest-t['bank_deposit_liabilities_cents']-sum(v for _,v in snapshot.loan_allowances):
             raise BalanceSheetError("bank balance sheet differs")
-        be,_=_owner_residual((snapshot.bank_equity,),(snapshot.bank['owners'],),len(owned))
+        if snapshot.deposit_banks is None:
+            be,_=_owner_residual((snapshot.bank_equity,),(snapshot.bank['owners'],),len(owned))
+        else:
+            rows=list(snapshot.deposit_banks.values())
+            for row in rows:
+                if row["reserves"]+row["principal"]+row["interest"]-row["allowance"]-row["deposits"]!=row["equity"]:
+                    raise BalanceSheetError("individual bank balance sheet differs")
+            for field,expected in (("reserves",snapshot.bank["reserves"]),("principal",snapshot.bank_principal),
+                    ("interest",snapshot.bank_interest),("allowance",sum(v for _,v in snapshot.loan_allowances)),
+                    ("deposits",t["bank_deposit_liabilities_cents"]),("equity",snapshot.bank_equity)):
+                if sum(row[field] for row in rows)!=expected:raise BalanceSheetError("bank sector aggregate mismatch")
+            if sorted(h for row in rows for h in row["owners"])!=snapshot.bank["owners"]:
+                raise BalanceSheetError("individual bank owner allocation mismatch")
+            be,_=_owner_residual(tuple(row["equity"] for row in rows),tuple(row["owners"] for row in rows),len(owned))
         owned=tuple(a+b for a,b in zip(owned,be,strict=True))
     public_equity=0
     if snapshot.public_slots is not None:

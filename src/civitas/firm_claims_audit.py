@@ -57,8 +57,9 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
     financial=[]
     bank=None
     if book.bank is not None:
-        from civitas.bank_audit import Replay, DepositReplay
-        bank=(DepositReplay if book.deposit_mode else Replay)(book,c,closing.active_households())
+        from civitas.bank_audit import Replay, DepositReplay, MultiDepositReplay
+        cls=MultiDepositReplay if book.deposit_banks is not None else DepositReplay if book.deposit_mode else Replay
+        bank=cls(book,c,closing.active_households())
     accrued=interest_paid=interest_lost=discarded=total_due=total_gap=0
 
     def record(x,kind,**extra):
@@ -175,7 +176,9 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
     while cursor < len(transfers) and transfers[cursor]["reason"] not in liquidation_reasons:
         tx = transfers[cursor]
         if tx["reason"]=="bank_loan_origination":
-            _require(bank is not None and tx["cents"]<=bank.capacity(contracts),"bank loan exceeds reserve/capital limit")
+            _require(bank is not None,"bank missing")
+            capacity=bank.capacity(contracts,tx["destination_id"]) if book.deposit_banks is not None else bank.capacity(contracts)
+            _require(tx["cents"]<=capacity,"bank loan exceeds reserve/capital limit")
             if book.deposit_mode:
                 existing=sum(x[2] for x in contracts if x[1]==tx["destination_id"])
                 _require(existing+tx["cents"]<=c.credit_max_principal_per_firm_cents,"deposit borrower limit exceeded")

@@ -85,6 +85,8 @@ class BankState:
         if cfg.capital_bps:free=min(free,max(0,equity*10000//cfg.capital_bps-self.principal(state)))
         return free
     def owner_equity(self,state):
+        if state.deposit_bridge is not None and state.deposit_bridge.network is not None:
+            return state.deposit_bridge.owner_equity(state)
         values=[0]*len(self.deposits)
         if self.owners:
             q,r=divmod(self.equity(state),len(self.owners))

@@ -246,6 +246,19 @@
       "evidence": [
         {
           "scope": "RTGS ledger operations, deterministic explicit queues, bank selection, cross-bank servicing, queue replay and independent fixtures; CI pending. Actual multi-bank engine binding remains open."
+        },
+        {
+          "source": "cd4e4d340d63b62d1ef204bd504566bb653ac62b",
+          "run": 47809501833,
+          "job": 146595954634,
+          "tests": 576,
+          "artifact": 16055113347,
+          "provider_digest": "sha256:4da2d595b1bb5ab8cede71a36922dcfe37d5449159d0b37ad3eed2eda1480283",
+          "scope": "RTGS/queue/per-bank loan service, six independent examples and replay verified. Full simulator still single-bank at this exact source."
+        },
+        {
+          "scope": "Opt-in multi-bank engine: separate paid ownership, actual payments and loans, independent local books/reserve replay, checkpoint and SDK. Synchronous physical payments fail closed on reserve shortage; clearing queue is not yet connected to period obligations.",
+          "status": "CI_PENDING"
         }
       ],
       "depends_on": [

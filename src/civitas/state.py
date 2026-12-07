@@ -242,6 +242,10 @@ class State:
         if self.bank is not None:
             from civitas.banking import BankConfig
             self.bank.validate(self,BankConfig.from_dict(scenario.banking))
+            if self.deposit_bridge is not None:
+                network=self.deposit_bridge.network
+                if (1 if network is None else len(network.banks))!=scenario.deposit_bank_count:
+                    raise ValueError("deposit bank count differs from scenario")
         if (self.next_loan_id is not None)!=(scenario.credit_interest_bps is not None):
             raise ValueError("interest mode differs from scenario")
         if np.any(self.household_of_agent < 0) or np.any(self.household_of_agent >= h):

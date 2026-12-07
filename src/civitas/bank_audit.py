@@ -181,3 +181,71 @@ class DepositReplay:
         require(all(period.metrics.get(k)==v for k,v in expected.items()),"deposit bank metrics differ")
         require(dep==sum(map(int,closing.household_cash))+sum(map(int,closing.household_savings))+sum(map(int,closing.firm_cash))+closing.gov_cash,
                 "deposit stock differs from independent bank replay")
+
+
+class MultiDepositReplay(DepositReplay):
+    """Independent per-bank reserve, deposit and credit replay.
+
+    No production settlement calls or pooled capacity. Accounts are assigned by
+    stable IDs, and current firm loans stay with the firm's assigned bank.
+    """
+    def __init__(self,book,scenario,active=None):
+        super().__init__(book,scenario,active)
+        self.count=scenario.deposit_bank_count
+        self.rows=deepcopy(book.deposit_banks)
+        self.reserve={b:r["reserves"] for b,r in self.rows.items()}
+        self.local={b:0 for b in self.rows}
+        for kind,values in (("household",book.household_cash),("savings",book.household_savings),
+                            ("firm",book.firm_cash),("government",(book.government_cash,))):
+            for i,v in enumerate(values):self.local[self.bank_for(kind,i)]+=v
+        require(all(self.local[b]==r["deposits"] for b,r in self.rows.items()),"opening local deposits differ")
+        require(sum(self.reserve.values())==self.data["reserves"],"opening reserve aggregate differs")
+        self.contract_bank={}
+
+    def bank_for(self,kind,idx):
+        require(kind in ("household","savings","firm","government"),"unknown account type")
+        return f"bank:{0 if kind=='government' else idx%self.count}"
+
+    def apply(self,tx):
+        n=tx["cents"];reason=tx["reason"]
+        if reason=="bank_loan_origination":
+            self.local[self.bank_for("firm",tx["destination_id"])]+=n
+        elif reason in ("bank_loan_repayment","bank_interest_payment"):
+            self.local[self.bank_for("firm",tx["source_id"]) ]-=n
+        else:
+            a=self.bank_for(tx["source"],tx["source_id"])
+            b=self.bank_for(tx["destination"],tx["destination_id"])
+            if a!=b:
+                require(self.reserve[a]>=n,"cross-bank payment exceeds payer reserves")
+                self.reserve[a]-=n;self.reserve[b]+=n
+                self.local[a]-=n;self.local[b]+=n
+        require(min(self.local.values())>=0,"negative bank deposit stock")
+        super().apply(tx)
+
+    def capacity(self,contracts,firm):
+        bank=self.bank_for("firm",firm)
+        loans=[x for x in contracts if self.bank_for("firm",x[1])==bank]
+        principal=sum(x[2] for x in loans)
+        equity=self.reserve[bank]+principal+sum(x[9] for x in loans)-self.local[bank]-sum(self.allowances.get(x[5],0) for x in loans)
+        if equity<=0:return 0
+        capital=self.raw["capital_bps"];ratio=self.raw["reserve_bps"]
+        bound=2**63-1
+        if capital:bound=min(bound,equity*10000//capital-principal)
+        if ratio:bound=min(bound,self.reserve[bank]*10000//ratio-self.local[bank])
+        return max(0,bound)
+
+    def finish(self,contracts,expect,closing,period):
+        super().finish(contracts,expect,closing,period)
+        expected={}
+        for b,row in self.rows.items():
+            loans=[x for x in contracts if self.bank_for("firm",x[1])==b]
+            principal=sum(x[2] for x in loans);interest=sum(x[9] for x in loans)
+            loss=sum(self.allowances.get(x[5],0) for x in loans)
+            expected[b]={"reserves":self.reserve[b],"deposits":self.local[b],
+                         "principal":principal,"interest":interest,"allowance":loss,
+                         "equity":self.reserve[b]+principal+interest-loss-self.local[b],
+                         "owners":row["owners"]}
+        require(expected==closing.deposit_bridge.bank_books(),"individual bank books differ from independent replay")
+        require(expected==period.metrics.get("commercial_bank_books"),"individual bank observation differs")
+        require(sum(r["reserves"] for r in expected.values())==self.data["reserves"],"reserve stock changed")
+        require(period.metrics.get("bank_insolvent_count")==sum(r["equity"]<0 for r in expected.values()),"individual insolvency count differs")

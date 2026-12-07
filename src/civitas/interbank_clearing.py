@@ -137,6 +137,18 @@ class ClearingNetwork:
             if reserves[d["debtor"]]>I64_MAX-amount:return "reserve_overflow"
         return None
 
+    def pay_now(self,source,destination,amount,*,step,reference):
+        """Synchronous final settlement, used by delivery-versus-payment engine paths."""
+        self._time(step)
+        bounded(amount,"payment",1)
+        if source==destination:raise ValueError("self payment has no settlement")
+        blocker=self._blocker(source,destination,amount)
+        if blocker:raise ValueError("RTGS rejected: "+blocker)
+        event=self.ledger.transact(sequence=self.ledger.next_sequence,step=step,kind="deposit_payment",
+                 reference=reference,postings=self._payment_postings(source,destination,amount))
+        self._clock=step
+        return event
+
     def submit(self,order):
         self._validate_order(order)
         self._time(order.submitted_step)
