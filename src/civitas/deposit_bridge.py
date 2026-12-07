@@ -521,6 +521,7 @@ class EngineDepositBridge:
             else:government+=delta
         for bank in sorted(self.network.banks):
             prior=self.funding_book()
+            facilities=self.facility_book()
             result=resolve_bank(self.network,bank,protected_cap=policy["protected_cap_minor"],step=state.step)
             if result is None:continue
             extra={}
@@ -533,6 +534,11 @@ class EngineDepositBridge:
                     if self.ledger.position(ident)["status"]=="closed":del self.funding_state["schedule"][ident]
                 extra["funding_writeoffs"]=cuts
             elif result["junior_debt"]:raise AssertionError("unexpected interbank liability")
+            if "issuer_debt" in result:
+                extra["issuer_writeoffs"]={}
+                for ident,loss in sorted(result["issuer_debt"].items()):
+                    old=facilities[ident];interest=min(loss,old["interest"])
+                    extra["issuer_writeoffs"][ident]={"principal":loss-interest,"interest":interest}
             state.bank_events.append({"kind":"bank_resolution","bank":bank,**result,**extra})
             losses={i:result["unprotected"].get(i,0)+result["protected"].get(i,0)
                     for i in sorted(set(result["unprotected"])|set(result["protected"]))}

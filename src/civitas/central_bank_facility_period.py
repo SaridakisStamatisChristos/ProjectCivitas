@@ -3,8 +3,8 @@
 Dated requests are deliberately finite; a request is all-or-nothing. The
 first integrated regime supports bank-owned firm-loan pledges, reserve
 servicing, arrears and explicitly authorized losses on exhausted collateral.
-Live collateral assignment and coexistence with interbank resolution/funding
-require additional creditor and waterfall integration; neither is simulated.
+Live collateral assignment is not enabled. Interbank funding and the
+explicit insolvency waterfall may coexist with secured issuer facilities.
 """
 from collections import defaultdict, Counter
 from dataclasses import asdict
@@ -22,14 +22,15 @@ def policy_from(raw):
 
 def validate_config(scenario):
     raw=scenario.central_bank_facility
-    if (not scenario.central_bank_enabled or scenario.central_bank_rate_bps is None
-            or scenario.deposit_resolution is not None or scenario.deposit_funding is not None):
-        raise ValueError('facility requires issuer rate and currently excludes interbank funding/resolution')
+    if not scenario.central_bank_enabled or scenario.central_bank_rate_bps is None:
+        raise ValueError('facility requires an explicit issuer rate')
     if type(raw) is not dict or set(raw)!=set(FacilityPolicy.__dataclass_fields__)|{'requests','allow_insolvency_loss'}:
         raise ValueError('invalid issuer facility configuration')
     p=policy_from(raw)
     if p.rate_bps<scenario.central_bank_rate_bps or type(raw['allow_insolvency_loss']) is not bool or type(raw['requests']) is not list:
         raise ValueError('invalid policy corridor or facility request list')
+    if scenario.deposit_resolution is not None and not raw['allow_insolvency_loss']:
+        raise ValueError('combined resolution requires explicit issuer loss authority')
     for r in raw['requests']:
         if type(r) is not dict or set(r)!={'step','loan_id','cents'}:
             raise ValueError('invalid facility request')
@@ -149,7 +150,8 @@ def audit_rows(replay,rows,contracts):
     collateral={f'loan:{x[5]}':dict(bank=replay.lender_for(x[1]) if multi else 'bank',
                 net=x[2]-replay.allowances.get(x[5],0),maturity=x[3]+x[7]) for x in contracts}
     if multi:
-        equities={b:reserves[b]-replay.local[b]-replay.facility_debt(b)+sum(x[2]+x[9]-replay.allowances.get(x[5],0)
+        from civitas.funding_audit import net_value
+        equities={b:reserves[b]-replay.local[b]-replay.facility_debt(b)+net_value(replay.funding,b)+sum(x[2]+x[9]-replay.allowances.get(x[5],0)
                    for x in contracts if replay.lender_for(x[1])==b) for b in reserves}
     else:equities={'bank':replay.equity(contracts)}
     expected=oracle(raw,replay.opening_book.step,replay.facilities,reserves,equities,collateral)
@@ -230,8 +232,32 @@ def audit_history(bridge,scenario,closing_step):
         elif kind=='reserve_remuneration':finish()
         else:
             require(expected is None,'ordinary transaction after facility settlement')
-            require(not any(i['id'].startswith(PREFIX) for i in event['opened']) and
-                    not any(p['account'].startswith('i|'+PREFIX) for p in event['postings']), 'unauthorized facility claim change')
+            require(not any(i['id'].startswith(PREFIX) for i in event['opened']), 'unauthorized facility opening')
+            facility_changes=[p for p in event['postings'] if p['account'].startswith('i|'+PREFIX)]
+            if kind=='bank_resolution':
+                from civitas.resolution_audit import allocate
+                policy=scenario.deposit_resolution
+                require(policy is not None and raw['allow_insolvency_loss'] and event['reference'].startswith('resolution:'), 'unauthorized issuer resolution')
+                b,cap=event['reference'][len('resolution:'):].rsplit(':',1)
+                require(b in banks and cap==str(policy['protected_cap_minor']), 'invalid resolution provenance')
+                deficit=max(0,balances[equity(b,'CIV')])
+                junior=sum(balances[claim(i,'asset')]+balances[claim(i,'asset','interest')] for i,r in registry.items()
+                           if i.startswith('funding:') and i not in closed and r['debtor']==b)
+                uncovered={}
+                for i,r in registry.items():
+                    if i.startswith(PREFIX) and i not in closed and r['debtor']==b:
+                        col=r['provenance'][len(PLEDGE):]
+                        net=0 if col in closed else balances[claim(col,'asset')]+balances[allowance(col)]
+                        uncovered[i]=max(0,balances[claim(i,'asset')]+balances[claim(i,'asset','interest')]-net)
+                cuts=allocate(min(max(0,deficit-junior),sum(uncovered.values())),uncovered)
+                wanted=[]
+                for i,n in sorted(cuts.items()):
+                    ip=min(n,balances[claim(i,'asset','interest')]);pp=n-ip
+                    for component,v in [('interest',ip),('principal',pp)]:
+                        if v:wanted.extend([(claim(i,'asset',component),-v),(claim(i,'liability',component),v)])
+                require(Counter((p['account'],p['delta']) for p in facility_changes)==Counter(wanted), 'issuer resolution cuts differ from checkpoint oracle')
+            else:
+                require(not facility_changes, 'unauthorized facility claim change')
         for i in event['opened']:registry[i['id']]=i
         for p in event['postings']:balances[p['account']]+=p['delta']
         closed.update(event['closed'])

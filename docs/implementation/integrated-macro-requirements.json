@@ -531,6 +531,18 @@
         },
         {
           "scope": "Increment B local: exact 12 source/test blobs in verified tree 9fc174edfc5a2567cb672b61f3e529b37cb2ce6c; 22 final targeted central-bank/facility tests passed in 17.81 s. Earlier separate 19 banking tests passed in 16.15 s before final chronology fix. B scoped CI pending. Actual secured issuance and service, default/loss and arrears; ledger-level assignment only, live creditor assignment and combined interbank funding/resolution outstanding."
+        },
+        {
+          "source": "c57491ee96d03b819640ea81c49c496e5cf8a1a9",
+          "run": 47858591639,
+          "job": 146766195367,
+          "tests": 639,
+          "artifact": 16076952458,
+          "provider_digest": "sha256:0bbf76db73cbec7ba548be496cbb279622cc567c2abbc63502d9214b2b913c5b",
+          "scope": "Increment B exact source scoped regression 639 passed in 134.52s, all qualification stages green; ZIP independently matched digest."
+        },
+        {
+          "scope": "Increment C: actual combined issuer facilities, interbank funding, bank resolution and depositor waterfall; separate uncovered issuer loss after junior interbank claims, prior to deposit classes; covered principal protected. Independent bank, deposit, checkpoint journal and loss metrics audit; 31 targeted tests passed in 20.34s. Nine changed source/test blobs byte-matched tree 190d1ebc74395ee5b987422c4e74bccb547e7f4e. Scoped CI pending. Live collateral assignment and creditor-aware firm servicing still open."
         }
       ],
       "depends_on": [

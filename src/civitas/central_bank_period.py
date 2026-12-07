@@ -142,6 +142,9 @@ def audit_banks(replay, period, contracts):
 
     from civitas.central_bank_facility_period import audit_rows
     audit_rows(replay,facility_rows,contracts)
+    if replay.scenario.central_bank_facility is not None:
+        loss=sum(r.get('issuer_loss',0) for r in facility_rows)+sum(sum(r.get('issuer_debt',{}).values()) for r in period.bank_transactions if r['kind']=='bank_resolution')
+        require(period.metrics['central_bank_facility_loss_cents']==loss and period.metrics['central_bank_facility_outstanding_cents']==replay.facility_debt(), 'issuer facility observations differ')
     from civitas.central_bank_policy import audit_bank_rows
     audit_bank_rows(replay,policy_rows)
 

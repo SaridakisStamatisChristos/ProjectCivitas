@@ -163,3 +163,58 @@ def test_haircut_maturity_and_policy_restrictions():
     raw=dict(rate_bps=50,term_periods=1,haircut_bps=1000,max_outstanding_minor=100,allow_insolvency_loss=False,requests=[])
     with pytest.raises(ValueError):replace(c,central_bank_enabled=True,central_bank_rate_bps=100,central_bank_facility=raw).validate()
     with pytest.raises(ValueError):replace(c,central_bank_facility=raw).validate()
+
+
+def test_combined_interbank_issuer_resolution_and_restart(tmp_path):
+    from dataclasses import replace
+    from test_engine_interbank_funding import config
+    from civitas.engine import Simulation
+    from civitas.finance import originate,CreditFlows
+    from civitas.banking import BankConfig
+    from civitas.persistence import checkpoint_save,checkpoint_load
+    import numpy as np
+    base_config=config(True)
+    policy=dict(rate_bps=0,term_periods=1,haircut_bps=0,max_outstanding_minor=15000,
+                allow_insolvency_loss=True,requests=[dict(step=1,loan_id=0,cents=15000)])
+    c=replace(base_config,central_bank_enabled=True,central_bank_rate_bps=0,central_bank_facility=policy)
+    sim=Simulation(c);p=sim.step();st=sim.state;b=st.deposit_bridge;base=st.initial_total_money
+    assert p.metrics['bank_interbank_funding_cents']==22500
+    originate(st,0,40000,np.zeros_like(st.household_savings),CreditFlows.empty(st),
+              rate_bps=0,term_periods=4,bank_config=BankConfig.from_dict(c.banking))
+    p=sim.step();assert p.metrics['central_bank_operations'][0]['status']=='settled'
+    assert b.bank_books()['bank:0']['central_bank_debt']==15000
+    assert b.bank_books()['bank:0']['interbank_liabilities']==22500
+    st.transfer('firm',0,'household',0,int(st.firm_cash[0]),'wages')
+    path=tmp_path/'combined.npz';checkpoint_save(path,c,st,sim.rng.bit_generator.state)
+    cfg,state,rng=checkpoint_load(path);resumed=Simulation(cfg,state=state,rng_state=rng)
+    p,q=sim.step(),resumed.step();assert p.metrics==q.metrics and p.monetary_transactions==q.monetary_transactions
+    row=next(e for e in p.bank_transactions if e['kind']=='bank_resolution' and e['bank']=='bank:0')
+    assert row['deficit']==35000 and row['junior_debt']=={'funding:0':22500}
+    assert row['issuer_debt']=={'cbfacility:0':12500} and row['issuer_writeoffs']=={'cbfacility:0':{'principal':12500,'interest':0}}
+    assert not row['unprotected'] and not row['protected']
+    assert p.metrics['bank_interbank_writeoffs_cents']==22500
+    assert p.metrics['central_bank_facility_loss_cents']==12500 and p.metrics['central_bank_facility_outstanding_cents']==0
+    assert p.metrics['bank_deposit_haircuts_cents']==17500 and p.metrics['bank_resolutions_count']==2
+    assert p.metrics['central_bank_operations'][0]['paid_principal']==2500
+    assert b.facility_debt()==0 and st.total_money()==base+12500
+    assert b.central_bank().statement()['equity_minor']==-base-12500
+    assert p.metrics['money_discrepancy_cents']==0
+    assert all(r['equity']==0 for r in b.bank_books().values())
+    path=tmp_path/'after.npz';checkpoint_save(path,c,st,sim.rng.bit_generator.state)
+    cfg,state,rng=checkpoint_load(path);resumed=Simulation(cfg,state=state,rng_state=rng)
+    p,q=sim.step(),resumed.step();assert p.metrics==q.metrics and p.monetary_transactions==q.monetary_transactions
+    with pytest.raises(ValueError):replace(c,central_bank_facility={**policy,'allow_insolvency_loss':False}).validate()
+
+
+def test_covered_issuer_claim_not_written_down_by_resolution():
+    from civitas.bank_resolution import _loss_plan,_resolution_postings
+    l,cb,tx,pairs=fixture();f=SecuredFacility(cb,FacilityPolicy(0,2,0,800))
+    f.advance('cbfacility:0','b','collateral',800,step=1)
+    # Provision reduces net pledge to 800, exactly covering the issuer debt.
+    tx('provision',[(allowance('collateral'),-200),(equity('b',C),200)],step=1)
+    plan=_loss_plan(l,'b',C,0)
+    assert plan['deficit']==100 and plan['issuer_debt']=={} and plan['unprotected']=={'dep':100}
+    postings,closed=_resolution_postings(l,'b',C,plan)
+    l.transact(sequence=l.next_sequence,step=1,kind='bank_resolution',reference='resolution:b:0',postings=tuple(Posting(k,n) for k,n in postings if n),closed=closed)
+    assert l.position('cbfacility:0')['principal_minor']==800 and l.sector_book('b',C)['equity_minor']==0
+    assert cb.statement()['assets_minor']==800 and l.money()[C]['base_minor']==1000

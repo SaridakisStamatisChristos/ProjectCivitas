@@ -21,12 +21,15 @@ def audit_monetary_period(opening,book,closing,period,start):
         for idx in range(n):
             deposit_ids[kind,idx]=f"{kind}:{bridge.firm_ids[idx] if kind=='firm' else idx}"
     deposit_accounts={claim(ident,"asset"):key for key,ident in deposit_ids.items()}
-    loan_accounts={};funding_accounts={};funding_rows={}
+    loan_accounts={};funding_accounts={};funding_rows={};issuer_accounts={}
     for row in bridge.ledger.positions():
         if row["kind"]=="loan" and row["id"].startswith("funding:"):
             funding_rows[row["id"]]=row
             for component in ("principal","interest"):
                 funding_accounts[claim(row["id"],"asset",component)]=(row["id"],component)
+        elif row["kind"]=="loan" and row["id"].startswith("cbfacility:"):
+            for component in ("principal","interest"):
+                issuer_accounts[claim(row["id"],"asset",component)]=(row["id"],component)
         elif row["kind"]=="loan":
             lid=int(row["id"].split(":")[1])
             for component in ("principal","interest"):
@@ -118,6 +121,13 @@ def audit_monetary_period(opening,book,closing,period,start):
                     if n:expected_funding[(ident,component)]=-n
         actual_funding={funding_accounts[a]:v for a,v in delta.items() if a in funding_accounts and v}
         require(actual_funding==expected_funding,"funding principal/interest postings differ")
+        expected_issuer={}
+        if e["kind"]=="bank_resolution":
+            for ident,parts in resolution_events[e["sequence"]].get("issuer_writeoffs",{}).items():
+                for component,n in parts.items():
+                    if n:expected_issuer[ident,component]=-n
+        require({issuer_accounts[a]:v for a,v in delta.items() if a in issuer_accounts and v}==expected_issuer,
+                "issuer resolution claim postings differ")
         require(reserves==expected_reserves,"individual reserve postings disagree with payment or funding")
         if e["kind"] in {"deposit_payment","rtgs_payment","loan_origination","principal_repayment","interest_payment"}:
             reference=e["reference"]

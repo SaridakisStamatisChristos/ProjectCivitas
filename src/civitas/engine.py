@@ -1283,6 +1283,9 @@ class Simulation:
                             "bank_interest_paid_cents":sum(credit_flows.interest_paid_firm)})
         if central_bank_operations is not None:
             metrics["central_bank_operations"]=central_bank_operations
+            if c.central_bank_facility is not None:
+                metrics["central_bank_facility_loss_cents"]=sum(r.get("issuer_loss",0) for r in central_bank_operations)+sum(sum(r.get("issuer_debt",{}).values()) for r in s.bank_events if r["kind"]=="bank_resolution")
+                metrics["central_bank_facility_outstanding_cents"]=s.deposit_bridge.facility_debt()
         if s.deposit_bridge is not None:
             if signed_wealth["negative_count"]:
                 metrics["modeled_net_worth_gini_undefined_reason"]=signed_wealth["undefined_reason"]

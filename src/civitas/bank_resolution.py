@@ -107,17 +107,33 @@ def repay_funding(network,ident,amount,*,component,step):
 
 
 def _loss_plan(ledger,bank,currency,protected_cap):
-    """Equity first, then junior interbank debt, unprotected deposits,
-    then protected household deposits. Per-household cap spans accounts.
+    """Equity, junior interbank debt, uncovered issuer debt, then deposits.
+
+    This synthetic waterfall protects the pledge up to its live net book
+    principal. Issuer deficiency ranks below both deposit classes; junior
+    commercial funding ranks below that deficiency. No reserve creation.
+    Per-household deposit cap spans accounts.
     """
     bounded(protected_cap,"household priority cap")
     deficit=max(0,-ledger.sector_book(bank,currency)["equity_minor"])
     rows=[r for r in ledger.positions() if r["debtor"]==bank and r["currency"]==currency and r["status"]=="open"]
-    if any(r["kind"] not in ("loan","deposit") or r["kind"]=="loan" and ledger.entity_kind(r["creditor"])!="bank" for r in rows):
-        raise ValueError("unsupported resolution creditor class")
-    junior={r["id"]:r["principal_minor"]+r["interest_minor"] for r in rows if r["kind"]=="loan"}
+    issuer=ledger.issuer(currency);junior={};deficiency={};pledged=set()
+    for r in rows:
+        if r["kind"]=="deposit":continue
+        n=r["principal_minor"]+r["interest_minor"]
+        if r["kind"]=="loan" and ledger.entity_kind(r["creditor"])=="bank":junior[r["id"]]=n
+        elif (r["kind"]=="loan" and r["creditor"]==issuer and r["id"].startswith("cbfacility:")
+              and r["provenance"].startswith("pledge:") and not r["allowance_minor"]):
+            c=ledger.position(r["provenance"][len("pledge:"):])
+            if c["id"] in pledged or c["kind"]!="loan" or c["creditor"]!=bank or c["currency"]!=currency:
+                raise ValueError("invalid resolution collateral")
+            pledged.add(c["id"])
+            coverage=c["principal_minor"]-c["allowance_minor"] if c["status"]=="open" else 0
+            deficiency[r["id"]]=max(0,n-coverage)
+        else:raise ValueError("unsupported resolution creditor class")
     remaining=deficit
     debt=_allocate(min(remaining,sum(junior.values())),junior);remaining-=sum(debt.values())
+    issuer_loss=_allocate(min(remaining,sum(deficiency.values())),deficiency);remaining-=sum(issuer_loss.values())
     protected={};unprotected={};used=defaultdict(int)
     for r in sorted(rows,key=lambda r:r["id"]):
         if r["kind"]!="deposit":continue
@@ -127,12 +143,13 @@ def _loss_plan(ledger,bank,currency,protected_cap):
     low=_allocate(min(remaining,sum(unprotected.values())),unprotected);remaining-=sum(low.values())
     high=_allocate(min(remaining,sum(protected.values())),protected);remaining-=sum(high.values())
     if remaining:raise ValueError("resolution deficit exceeds eligible creditor claims")
-    return {"deficit":deficit,"junior_debt":debt,"unprotected":low,"protected":high}
+    return {"deficit":deficit,"junior_debt":debt,"unprotected":low,"protected":high,
+            **({"issuer_debt":issuer_loss} if deficiency else {})}
 
 
 def _resolution_postings(ledger,bank,currency,plan):
     pairs=[];closed=[]
-    for ident,loss in sorted(plan["junior_debt"].items()):
+    for ident,loss in sorted({**plan["junior_debt"],**plan.get("issuer_debt",{})}.items()):
         r=ledger.position(ident);creditor=r["creditor"]
         interest=min(loss,r["interest_minor"]);principal=loss-interest
         used=min(principal,r["allowance_minor"])
