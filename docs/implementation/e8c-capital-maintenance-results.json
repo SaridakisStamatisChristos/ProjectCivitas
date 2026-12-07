@@ -1,0 +1,365 @@
+{
+  "source_sha": "32548e99c23604f575996d860cc618045e3530fb",
+  "run": 47775929031,
+  "regression_run": 47775928977,
+  "regression_tests_passed": 623,
+  "failed_initial_regression": 47775623281,
+  "periods": 24000,
+  "summary": [
+    {
+      "arm": "d0_p0_e0",
+      "n": 3,
+      "pass": 3,
+      "economic": 3,
+      "ecological": 3,
+      "maintenance": 3,
+      "employment": 1,
+      "production": 9584.633333333333,
+      "capital_final": 16627.666666666668,
+      "capital_900": 16627.666666666668,
+      "last100_added": 0,
+      "last100_depreciated": 0,
+      "last100_extraction": 19860.24,
+      "last100_regeneration": 19827.02666666667,
+      "end_resource": 2418534,
+      "firm_share": 0.6718524848484849,
+      "dividends": 4281984,
+      "consumption": 9587.78,
+      "unmet": 5172.7,
+      "worst_rolling": 1
+    },
+    {
+      "arm": "d0_p0_e1",
+      "n": 3,
+      "pass": 3,
+      "economic": 3,
+      "ecological": 3,
+      "maintenance": 3,
+      "employment": 1,
+      "production": 9584.633333333333,
+      "capital_final": 16627.666666666668,
+      "capital_900": 16627.666666666668,
+      "last100_added": 0,
+      "last100_depreciated": 0,
+      "last100_extraction": 19860.24,
+      "last100_regeneration": 19827.02666666667,
+      "end_resource": 2418534,
+      "firm_share": 0.6718524848484849,
+      "dividends": 4281984,
+      "consumption": 9587.78,
+      "unmet": 5172.7,
+      "worst_rolling": 1
+    },
+    {
+      "arm": "d0_p1_e0",
+      "n": 3,
+      "pass": 3,
+      "economic": 3,
+      "ecological": 3,
+      "maintenance": 3,
+      "employment": 0.9811482843064413,
+      "production": 9524.9,
+      "capital_final": 22887.666666666668,
+      "capital_900": 22816,
+      "last100_added": 0.7166666666666667,
+      "last100_depreciated": 0,
+      "last100_extraction": 19222.796666666665,
+      "last100_regeneration": 19212.92,
+      "end_resource": 2486830.6666666665,
+      "firm_share": 0.7200896363636363,
+      "dividends": 4209785,
+      "consumption": 9501.449999999999,
+      "unmet": 4296.263333333333,
+      "worst_rolling": 0.9717336736864497
+    },
+    {
+      "arm": "d0_p1_e1",
+      "n": 3,
+      "pass": 3,
+      "economic": 3,
+      "ecological": 3,
+      "maintenance": 3,
+      "employment": 0.9811482843064413,
+      "production": 9524.9,
+      "capital_final": 22887.666666666668,
+      "capital_900": 22816,
+      "last100_added": 0.7166666666666667,
+      "last100_depreciated": 0,
+      "last100_extraction": 19222.796666666665,
+      "last100_regeneration": 19212.92,
+      "end_resource": 2486830.6666666665,
+      "firm_share": 0.7200896363636363,
+      "dividends": 4209785,
+      "consumption": 9501.449999999999,
+      "unmet": 4296.263333333333,
+      "worst_rolling": 0.9717336736864497
+    },
+    {
+      "arm": "d4_p0_e0",
+      "n": 3,
+      "pass": 0,
+      "economic": 0,
+      "ecological": 3,
+      "maintenance": 3,
+      "employment": 0.030023515734935658,
+      "production": 288,
+      "capital_final": 144,
+      "capital_900": 144,
+      "last100_added": 0,
+      "last100_depreciated": 0,
+      "last100_extraction": 576,
+      "last100_regeneration": 576,
+      "end_resource": 3576771,
+      "firm_share": 0.24242424242424243,
+      "dividends": 183000,
+      "consumption": 288,
+      "unmet": 8142.286666666667,
+      "worst_rolling": 0.02986598596043395
+    },
+    {
+      "arm": "d4_p0_e1",
+      "n": 3,
+      "pass": 0,
+      "economic": 0,
+      "ecological": 3,
+      "maintenance": 1,
+      "employment": 0.29158074203258183,
+      "production": 2837.866666666667,
+      "capital_final": 1743.3333333333333,
+      "capital_900": 1769,
+      "last100_added": 66.25666666666667,
+      "last100_depreciated": 66.51333333333334,
+      "last100_extraction": 5888.25,
+      "last100_regeneration": 5886.150000000001,
+      "end_resource": 3345706.6666666665,
+      "firm_share": 0.9350768681481482,
+      "dividends": 992358.9333333332,
+      "consumption": 2744.193333333334,
+      "unmet": 191.99,
+      "worst_rolling": 0.2804254413954478
+    },
+    {
+      "arm": "d4_p1_e0",
+      "n": 3,
+      "pass": 3,
+      "economic": 3,
+      "ecological": 3,
+      "maintenance": 3,
+      "employment": 0.9999427925801977,
+      "production": 9620.244444444443,
+      "capital_final": 6721,
+      "capital_900": 6483.666666666667,
+      "last100_added": 263.25,
+      "last100_depreciated": 260.87666666666667,
+      "last100_extraction": 19984.89,
+      "last100_regeneration": 19942.703333333335,
+      "end_resource": 2406166.6666666665,
+      "firm_share": 0.752570734006734,
+      "dividends": 3452123.6666666665,
+      "consumption": 9375.696666666665,
+      "unmet": 3515.3633333333332,
+      "worst_rolling": 0.999828377740593
+    },
+    {
+      "arm": "d4_p1_e1",
+      "n": 3,
+      "pass": 0,
+      "economic": 0,
+      "ecological": 3,
+      "maintenance": 1,
+      "employment": 0.2913320381334611,
+      "production": 2835.4555555555557,
+      "capital_final": 1765,
+      "capital_900": 1833.3333333333333,
+      "last100_added": 68.05,
+      "last100_depreciated": 68.73333333333333,
+      "last100_extraction": 5952.766666666666,
+      "last100_regeneration": 5976.693333333333,
+      "end_resource": 3343172,
+      "firm_share": 0.9335697845117844,
+      "dividends": 1004647.8633333333,
+      "consumption": 2774.463333333333,
+      "unmet": 221.76999999999998,
+      "worst_rolling": 0.2823356732610083
+    }
+  ],
+  "pairing": [
+    {
+      "seed": 42,
+      "opening": 1,
+      "rng": 1
+    },
+    {
+      "seed": 101,
+      "opening": 1,
+      "rng": 1
+    },
+    {
+      "seed": 102,
+      "opening": 1,
+      "rng": 1
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 16041420250,
+      "name": "e8c-d0_p0_e0-102-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:422cf658d266576596c193dc5ac7a80fc503bcfb25beb1300aee2585b1fa758d",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16041210357,
+      "name": "e8c-d0_p1_e0-102-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:b806a153f40d30e6d74e0535e5edea25d7d27744e5ec079a31faf2e976d20168",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16041140460,
+      "name": "e8c-d0_p1_e1-101-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:a9a26220f9baec2e8182431c9159a57ea9de044b7b2de5c7830f6ca384173de9",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16041070381,
+      "name": "e8c-d4_p0_e1-102-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:f861d5419e1d7647eee1f6779d9941cbd7138317476db204a1f36de159f69910",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16041050448,
+      "name": "e8c-d4_p1_e0-42-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:d4b56d66f400648f0835d506955d4ee317efbe8858d68b850507c898178bf11e",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16041031580,
+      "name": "e8c-d4_p0_e0-101-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:067db8c316dc1eef684a78a9801ec654fc2e4468213490e5508939cf8dd427c9",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16040990783,
+      "name": "e8c-d0_p1_e1-102-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:54708238b4ac5e44c64de482a2b0b9a99ea6ef193d878cdbfd5e8d8a7b081549",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16040970459,
+      "name": "e8c-d0_p1_e0-42-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:ff71e9caa7eed53d6bc31f8467bd155875cab7ae83441d032c4181ad2c22cd9e",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16040915943,
+      "name": "e8c-d0_p0_e1-101-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:80fffac5a90e97d1e2a40147e3da2db667d83ab9355b90506d9d25026d9afb7c",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16040881323,
+      "name": "e8c-d4_p1_e1-101-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:0834961558fcd9629e67dce4bb5339a7e076fad4128df849d6f24a017c757b59",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16040825598,
+      "name": "e8c-d4_p0_e0-42-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:92b59891d628770e000ff92c9d695689773a148738e334b7fa44f306529bb890",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16040811160,
+      "name": "e8c-d4_p1_e1-102-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:2014e90be1a9512666981eb5271313fd6c6f15136fa95011e85eac94abb35d0a",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16040637799,
+      "name": "e8c-d4_p1_e0-101-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:bb099f18f0db30c43e727757cbd3f3581fb25f94bfa67989f4e7547a7dcbd6b4",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16040557411,
+      "name": "e8c-d0_p1_e1-42-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:1509451cca92e5ac20bedb2c87e8a91c58f8762c5f9ea2a327c10687c83be1ab",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16040431708,
+      "name": "e8c-d4_p0_e1-42-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:9a59c76845a376d6a1a19995940ff24d61e0110afb352175cd4158f93d1f5921",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16040229414,
+      "name": "e8c-d4_p0_e1-101-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:c5979141002d04349c5d84ba9cc7b1037e96512d527bed637684cc247c34ad6d",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16040216666,
+      "name": "e8c-d0_p0_e0-101-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:b63fe9042b5670c13c8fbb3e6329cb6f396b0757797fdb64bbfdd93aa0bac6a3",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16040197965,
+      "name": "e8c-d0_p0_e1-102-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:fbc79efc51ca171b4bff9381d4234e267c7a24af06d1590a0437bb08b0500b61",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16039998215,
+      "name": "e8c-d0_p0_e1-42-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:df813753fc091715a13ec0571c95f31b2a573766e2c10f417935a2eda7bd21f4",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16039868989,
+      "name": "e8c-d4_p0_e0-102-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:e17cf95f794975e562088b0c45032799663a302f4de2348533d0e7e94d03de2e",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16039818775,
+      "name": "e8c-d4_p1_e1-42-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:c506e163947a604deb67b12bcff71755ba6d5191cef61edf6d12a026d0c736ec",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16039713582,
+      "name": "e8c-d4_p1_e0-102-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:af94fceefba670cdbd6b482441fc8487a73b9546ba871d84791b17900c70ad65",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16039518881,
+      "name": "e8c-d0_p0_e0-42-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:a03feecd36a2b1064d34c0f7e53586f59be24b460599afb8206c11226b60b89a",
+      "expires_at": "2027-03-07T07:56:23Z"
+    },
+    {
+      "id": 16039019728,
+      "name": "e8c-d0_p1_e0-101-32548e99c23604f575996d860cc618045e3530fb",
+      "digest": "sha256:5eb5c0ffee06a44f548915aacc4de2df31479626023d3c131ee807a1b862b55e",
+      "expires_at": "2027-03-07T07:56:23Z"
+    }
+  ],
+  "cell_files": [
+    "e8c-evidence/seed-42.json",
+    "e8c-evidence/seed-101.json",
+    "e8c-evidence/seed-102.json"
+  ],
+  "r7": {
+    "R1": "VERIFIED",
+    "R2": "VERIFIED",
+    "R3": "VERIFIED",
+    "R4": "VERIFIED",
+    "R5": "VERIFIED",
+    "R6": "VERIFIED"
+  },
+  "joint_passes": 15,
+  "positive_depreciation_passes": 3,
+  "limitations": "Three reused seeds, fixed prices, zero saving and debt, finite 1,000-period horizon; late-window maintenance gate; initial capital contraction; no capital-goods hiring feedback."
+}

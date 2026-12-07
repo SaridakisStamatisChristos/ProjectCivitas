@@ -61,3 +61,20 @@ No production code, acceptance gate or economic parameters changed.
 The first push showed only the regression workflow, with no E8c sweep run
 visible. Add the E8c regression test path to the dedicated sweep trigger
 and recheck both workflows on this revision. Preserve failed regression.
+
+## Executed results and closure
+
+Repaired source `32548e99c23604f575996d860cc618045e3530fb`. [Sweep](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47775929031): 24/24 jobs, 24,000 periods and 480 exact restart-probe periods. [Scoped regression](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47775928977): 623 tests passed. All reported accounting discrepancies zero, all 24 restart probes passed; matched initial fingerprints and final RNG digests within seeds. All three baseline cells exactly reproduce E8b fixed_zero logged summaries/checkpoints and RNG. Main unchanged. Historical initial failed regression preserved.
+
+| Arm | Joint passes | Late employment | Output | Final capital | Late100 additions/period | Late100 depreciation/period | Worst rolling employment |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| d0_p0_e0 | 3/3 | 100.00% | 9584.6 | 16627.7 | 0.00 | 0.00 | 100.00% |
+| d0_p0_e1 | 3/3 | 100.00% | 9584.6 | 16627.7 | 0.00 | 0.00 | 100.00% |
+| d0_p1_e0 | 3/3 | 98.11% | 9524.9 | 22887.7 | 0.72 | 0.00 | 97.17% |
+| d0_p1_e1 | 3/3 | 98.11% | 9524.9 | 22887.7 | 0.72 | 0.00 | 97.17% |
+| d4_p0_e0 | 0/3 | 3.00% | 288.0 | 144.0 | 0.00 | 0.00 | 2.99% |
+| d4_p0_e1 | 0/3 | 29.16% | 2837.9 | 1743.3 | 66.26 | 66.51 | 28.04% |
+| d4_p1_e0 | 3/3 | 99.99% | 9620.2 | 6721.0 | 263.25 | 260.88 | 99.98% |
+| d4_p1_e1 | 0/3 | 29.13% | 2835.5 | 1765.0 | 68.05 | 68.73 | 28.23% |
+
+15/24 cells pass the combined gates; 12 of these are zero-depreciation ablations and are not realistic maintenance candidates. The only positive-depreciation survivor is d4_p1_e0 (3/3): investment before discretionary consumption and the relaxed contributed-physical-capital equity floor jointly restore near-full employment. Neither intervention alone passes at 4% depreciation. This identifies a strong interaction within the tested design, not a general causal law. The relaxed floor still protects opening cash equity and cash liquidity; it does not preserve the historical value of the original physical contribution. The capital stock settles far below its initial endowment, so the late-window gate indicates maintenance at a smaller stock, not preservation of all initial capital. No saving or debt is present. Fixed quotes and the deliberately unrestricted consumption rule remain limitations; resource capacity and late-stock gates do not establish indefinite sustainability. Capital-goods sales still do not influence hiring forecasts. Early investment changes both available goods and cash timing. Next: freeze d4_p1_e0 as a positive-depreciation screening candidate; fresh-seed and longer-horizon qualification before claiming robustness. E8d capital-demand forecasting is a separate ablation, not a prerequisite to preserving this result. Any savings/credit extension must be explicitly tested; no claim that E6/E8a collapse has been resolved. R1–R6 VERIFIED for the scoped executable experiment. Full trajectories in expiring CI artifacts; durable logged evidence in e8c-evidence. No merge or release.
