@@ -39,13 +39,13 @@ def validate_treasury_distribution(scenario) -> None:
     raw = scenario.treasury_distribution
     if (type(raw) is not dict or set(raw) != {
             "version", "reserve_periods_bps", "surplus_payout_bps"}
-            or type(raw["version"]) is not int or raw["version"] not in (1, 2)
+            or type(raw["version"]) is not int or raw["version"] not in (1, 2, 3)
             or type(raw["reserve_periods_bps"]) is not int
             or not 0 <= raw["reserve_periods_bps"] <= 120000
             or type(raw["surplus_payout_bps"]) is not int
             or not 0 <= raw["surplus_payout_bps"] <= 10000):
         raise ValueError("invalid treasury distribution configuration")
-    if (scenario.capital_enabled or scenario.cost_basis_accounting_enabled
+    if ((raw['version'] != 3 and (scenario.capital_enabled or scenario.cost_basis_accounting_enabled))
             or (scenario.credit_enabled and raw['version'] == 1) or scenario.firm_lifecycle_enabled
             or scenario.firm_reentry_enabled or scenario.firm_salvage_enabled
             or scenario.firm_identity_mode != "fixed_slot"
@@ -62,6 +62,14 @@ def validate_treasury_distribution(scenario) -> None:
             or scenario.budget_demand != dict(version=2,income_bps=10000,wealth_bps=10000)
             or scenario.resource_extraction_fee_cents_per_unit):
         raise ValueError("treasury distribution v2 requires restricted funded payroll credit")
+    if raw["version"] == 3 and (scenario.capital_enabled is not True
+            or scenario.cost_basis_accounting_enabled is not True
+            or scenario.credit_interest_bps is not None
+            or scenario.creditor_priority_rule != "legacy_fifo"
+            or scenario.budget_demand != dict(version=2,income_bps=10000,wealth_bps=10000)
+            or (scenario.household_savings_rate and scenario.savings_emergency_food_enabled)
+            or scenario.resource_extraction_fee_cents_per_unit):
+        raise ValueError("treasury distribution v3 requires restricted historical-cost capital economy")
 
 
 def treasury_dividend(*, cash_cents: int, contributed_cash_cents: int,
@@ -101,3 +109,30 @@ def debt_protected_treasury_dividend(*, cash_cents: int, principal_cents: int,
     return treasury_dividend(cash_cents=max(0,cash_cents-principal_cents),
         contributed_cash_cents=contributed_cash_cents,operating_cost_cents=operating_cost_cents,
         reserve_periods_bps=reserve_periods_bps,surplus_payout_bps=surplus_payout_bps)
+
+
+def capital_treasury_dividend(*, cash_cents: int, principal_cents: int,
+                              contributed_cash_cents: int, contributed_capital_cents: int,
+                              inventory_basis_cents: int, capital_basis_cents: int,
+                              operating_cost_cents: int, reserve_periods_bps: int,
+                              surplus_payout_bps: int) -> int:
+    """Conservative payout: reserve operating liquidity, principal and opening equity.
+
+    Capital purchases exchange cash for historical-cost assets, not expenses.
+    Depreciation and writeoffs affect the book-equity bound. This is a
+    synthetic capital-maintenance rule, not a legal dividend opinion.
+    """
+    values = (cash_cents, principal_cents, contributed_cash_cents,
+              contributed_capital_cents, inventory_basis_cents, capital_basis_cents,
+              operating_cost_cents, reserve_periods_bps, surplus_payout_bps)
+    if any(type(x) is not int or x < 0 for x in values):
+        raise ValueError("capital treasury requires nonnegative integer cents")
+    liquidity_surplus = debt_protected_treasury_dividend(
+        cash_cents=cash_cents, principal_cents=principal_cents,
+        contributed_cash_cents=contributed_cash_cents, operating_cost_cents=operating_cost_cents,
+        reserve_periods_bps=reserve_periods_bps, surplus_payout_bps=10000)
+    equity_surplus = max(0,cash_cents+inventory_basis_cents+capital_basis_cents-principal_cents
+                         -contributed_cash_cents-contributed_capital_cents)
+    if surplus_payout_bps > 10000:
+        raise ValueError("invalid surplus payout")
+    return min(liquidity_surplus,equity_surplus)*surplus_payout_bps//10000

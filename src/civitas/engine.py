@@ -20,7 +20,7 @@ from civitas.economy_costs import allocated_basis, checked_add_i64
 from civitas.finance import CreditFlows, service_loans, available_credit, originate
 from civitas.market_rules import expected_sales, updated_price, consumption_budget
 from civitas.dividend_policy import (creditor_protected_dividend, treasury_dividend,
-    payroll_credit_enabled, debt_protected_treasury_dividend)
+    payroll_credit_enabled, debt_protected_treasury_dividend, capital_treasury_dividend)
 from civitas.firm_lifecycle import LifecycleFlows, close_insolvent, reenter
 
 
@@ -1037,6 +1037,17 @@ class Simulation:
                 continue
             if c.treasury_distribution is None:
                 distributed = min(int(s.firm_cash[f]), floor_fraction(max(0, profit), c.dividend_share))
+            elif c.treasury_distribution["version"] == 3:
+                initial_capital_quote = next(q.price_cents for q in c.sectors if q.name == c.capital_input_sector)
+                distributed = capital_treasury_dividend(
+                    cash_cents=int(s.firm_cash[f]), principal_cents=int(s.firm_loan_liabilities_cents[f]),
+                    contributed_cash_cents=c.initial_firm_cash_cents,
+                    contributed_capital_cents=c.initial_capital_units_per_firm*initial_capital_quote,
+                    inventory_basis_cents=int(s.firm_inventory_basis_cents[f]),
+                    capital_basis_cents=int(s.firm_capital_basis_cents[f]),
+                    operating_cost_cents=int(firm_wages[f])+int(firm_resource_fees[f]),
+                    reserve_periods_bps=c.treasury_distribution["reserve_periods_bps"],
+                    surplus_payout_bps=c.treasury_distribution["surplus_payout_bps"])
             else:
                 payout = debt_protected_treasury_dividend if payroll_credit else treasury_dividend
                 debt = {"principal_cents":int(s.firm_loan_liabilities_cents[f])} if payroll_credit else {}
