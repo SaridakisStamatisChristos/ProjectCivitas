@@ -26,10 +26,10 @@ PERIODS = 1000
 CHECKPOINTS = (1, 12, 30, 60, 120, 180, 240, 300, 400, 500, 600, 700, 800, 900, 1000)
 
 
-def build(seed, arm):
+def build(seed, arm, *, allow_new_seed=False):
     if type(arm) is not str or arm not in ARMS:
         raise ValueError("unknown E8b arm")
-    ref, fingerprint = build_resource(seed, 6)
+    ref, fingerprint = build_resource(seed, 6, allow_new_seed=allow_new_seed)
     price,mode = ARMS[arm]
     c = replace(ref.scenario, price_adjustment=0.0 if price=="fixed" else .02,
         treasury_distribution=dict(POLICY,version=3),

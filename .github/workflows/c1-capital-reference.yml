@@ -1,0 +1,36 @@
+name: CIVITAS C1 capital reference
+on:
+  push:
+    branches: [experiment/capital-reference-next]
+    paths:
+      - 'research/run_c1_capital_reference.py'
+      - 'tests/test_c1_capital_reference.py'
+      - '.github/workflows/c1-capital-reference.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.ref == 'refs/heads/experiment/capital-reference-next'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        seed: [42, 101, 102, 301, 302, 303]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e .
+      - run: python -m research.run_c1_capital_reference --seed ${{ matrix.seed }} --output results/c1-${{ matrix.seed }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c1-${{ matrix.seed }}-${{ github.sha }}
+          path: results/
+          if-no-files-found: warn

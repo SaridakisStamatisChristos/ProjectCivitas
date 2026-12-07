@@ -57,10 +57,10 @@ def screen(rows):
         min_rolling30_after_warmup=min_roll), windows
 
 
-def build(seed, multiplier):
+def build(seed, multiplier, *, allow_new_seed=False):
     if type(multiplier) is not int or multiplier not in MULTIPLIERS:
         raise ValueError("unknown resource multiplier")
-    if type(seed) is not int or seed not in SEEDS:
+    if type(seed) is not int or seed < 0 or (seed not in SEEDS and not allow_new_seed):
         raise ValueError("unknown E5 seed")
     base = replace(Scenario.from_file("scenarios/market.json"), seed=seed,
                    steps=PERIODS, treasury_distribution=POLICY)

@@ -23,10 +23,10 @@ CHECKPOINTS=(1,12,30,60,120,180,240,300,400,500,600,700,800,900,1000)
 BASELINE="d4_p0_e1"
 
 
-def build(seed,arm):
+def build(seed,arm,*,allow_new_seed=False):
     if type(arm) is not str or arm not in ARMS:
         raise ValueError("unknown E8c arm")
-    ref,fingerprint=capital_reference(seed,"fixed_zero")
+    ref,fingerprint=capital_reference(seed,"fixed_zero",allow_new_seed=allow_new_seed)
     d,p,e=ARMS[arm]
     c=replace(ref.scenario,capital_depreciation_rate=d/100,
         capital_maintenance=None if arm==BASELINE else dict(

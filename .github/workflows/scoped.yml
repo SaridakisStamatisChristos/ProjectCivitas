@@ -5,6 +5,7 @@ on:
       - feature/civitas-master-a-j
       - fix/k1-audit-replay
       - experiment/treasury-distribution
+      - experiment/capital-reference-next
     paths:
       - 'src/**'
       - 'tests/**'
