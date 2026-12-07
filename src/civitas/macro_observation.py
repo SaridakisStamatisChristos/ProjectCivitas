@@ -55,7 +55,7 @@ def sector_accounts(book):
         return {"assets_cents": assets, "liabilities_cents": liabilities, "equity_cents": equity}
     h = value("household_cash_cents") + value("household_savings_cents")
     h += value("household_loan_assets_cents") + value("household_interest_assets_cents")
-    h += value("household_deposit_assets_cents") + value("household_bond_assets_cents")
+    h += (0 if book.get("deposit_mode") else value("household_deposit_assets_cents")) + value("household_bond_assets_cents")
     h += value("household_book_equity_cents")
     f = value("firm_cash_cents") + value("firm_inventory_basis_cents") + value("firm_capital_basis_cents")
     fd = value("firm_loan_liabilities_cents") + value("firm_interest_liabilities_cents")
@@ -66,6 +66,8 @@ def sector_accounts(book):
     financial_assets = (value("household_loan_assets_cents") + value("household_interest_assets_cents")
                         + value("household_deposit_assets_cents") + value("household_bond_assets_cents")
                         + value("bank_loan_assets_cents") + value("bank_interest_assets_cents"))
+    if book.get("deposit_mode"):
+        financial_assets += value("firm_deposit_assets_cents")+value("treasury_deposit_assets_cents")
     financial_liabilities = fd + deposits + treasury_debt
     if financial_assets != financial_liabilities:
         raise AssertionError("consolidated financial claims do not cancel")
@@ -82,7 +84,8 @@ def sector_accounts(book):
         "unassigned_ownership_residual_cents": unowned,
         "consolidated_book_net_worth_cents": consolidated,
         "base_money_cents": value("total_money_cents"),
-        "broad_money_cents": value("total_money_cents") - government - value("bank_reserves_cents") + deposits,
+        "broad_money_cents": (deposits-government if book.get("deposit_mode") else
+            value("total_money_cents") - government - value("bank_reserves_cents") + deposits),
     }
 
 
@@ -170,6 +173,7 @@ def observe_macro(scenario, period, execution_quotes):
             "schema_version": 1, "opening": op, "closing": cl,
             "reference_quantities": refs,
             "turnover_undefined_reason": "zero mean broad money" if not denom else None,
-            "measurement_boundary": "fixed-base model; synthetic reference quotes; no currency issuer account",
+            "measurement_boundary": ("endogenous deposit model; issuer reserves; synthetic reference quotes"
+                if opening["book"].get("deposit_mode") else "fixed-base model; synthetic reference quotes; no currency issuer account"),
         },
     }

@@ -4,10 +4,10 @@ This is not yet a Scenario regime: the full period executor, legacy book
 auditors and checkpoint loader must not consume this experimental state.
 Existing monetary arrays are checked projections, not extra currency.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace, asdict
 from civitas.banking import BankConfig
 from civitas.deposit_settlement import CreditPolicy, SingleBankSettlement
-from civitas.monetary_ledger import bounded
+from civitas.monetary_ledger import bounded, MonetaryLedger
 from civitas.numeric import integer, I64_MAX
 
 CURRENCY = "CIV"
@@ -38,7 +38,7 @@ class EngineDepositBridge:
         operations on the candidate ledger succeed before attaching it.
         """
         scenario.validate()
-        state.validate_dimensions(scenario)
+        state.validate_dimensions(replace(scenario,monetary_regime='fixed_base'))
         state.validate()
         if (state.step != 0 or state.loans or state.next_loan_id != 0
                 or state.bank is None or state.bank.capitalized or state.bank.closed
@@ -199,7 +199,13 @@ class EngineDepositBridge:
         for kind,n in (("household",len(state.household_cash)),("savings",len(state.household_savings)),
                        ("firm",len(state.firm_cash)),("government",1)):
             for idx in range(n):
-                self._checked_deposit(state,kind,idx)
+                if kind=="firm" and not state.firm_active[idx]:
+                    ident=f"firm:{self.firm_ids[idx]}"
+                    if (state.firm_registry.active_ids[idx] is not None or state.firm_cash[idx]
+                            or self.ledger.position(ident)["principal_minor"]):
+                        raise ValueError("closed firm retains deposit projection")
+                else:
+                    self._checked_deposit(state,kind,idx)
         if (state.bank.reserves!=self.money()["base_minor"] or not state.bank.capitalized
                 or state.bank.closed or tuple(state.bank.owners)!=self.owners
                 or any(state.bank.deposits) or any(state.bank.requests)):
@@ -211,3 +217,23 @@ class EngineDepositBridge:
         if self.money()["broad_minor"]!=sum(map(int,state.household_cash))+sum(map(int,state.household_savings))+sum(map(int,state.firm_cash)):
             raise ValueError("broad deposit stock differs from domestic accounts")
         return report
+
+    def to_dict(self):
+        return {"schema_version":1,"firm_ids":list(self.firm_ids),"owners":list(self.owners),
+                "ledger":self.ledger.to_dict()}
+
+    @classmethod
+    def from_dict(cls,raw,scenario):
+        if type(raw) is not dict or set(raw)!={"schema_version","firm_ids","owners","ledger"} or type(raw["schema_version"]) is not int or raw["schema_version"]!=1:
+            raise ValueError("invalid deposit bridge checkpoint")
+        ids,owners=raw["firm_ids"],raw["owners"]
+        for values in (ids,owners):
+            if type(values) is not list or any(type(v) is not int or v<0 for v in values) or len(set(values))!=len(values):
+                raise ValueError("invalid deposit identity registry")
+        ledger=MonetaryLedger.from_dict(raw["ledger"])
+        cfg=BankConfig.from_dict(scenario.banking)
+        policy=CreditPolicy(cfg.capital_bps,cfg.reserve_bps,scenario.credit_max_principal_per_firm_cents)
+        return cls(SingleBankSettlement(ledger,"bank",CURRENCY,policy),tuple(ids),tuple(owners))
+
+    def event_slice(self,start):
+        return [asdict(event) for event in self.ledger.events[start:]]

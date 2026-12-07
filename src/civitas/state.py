@@ -194,8 +194,8 @@ class State:
 
     def validate_dimensions(self, scenario) -> None:
         """Check every persisted array and all ID domains against the schema."""
-        if self.deposit_bridge is not None:
-            raise ValueError("experimental deposit bridge cannot yet enter full period or checkpoint execution")
+        if (self.deposit_bridge is not None)!=(scenario.monetary_regime=="endogenous_deposit_v1"):
+            raise ValueError("deposit bridge regime mismatch: experimental attachment requires explicit scenario regime")
         n, ns = scenario.population, len(scenario.sectors)
         h = (n + scenario.household_size - 1) // scenario.household_size
         if (scenario.demography is None) != (self.demography is None):

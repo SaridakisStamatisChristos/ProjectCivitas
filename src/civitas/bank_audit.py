@@ -108,3 +108,59 @@ class Replay:
             bank_closed=int(d["closed"]),bank_reserve_shortfall_cents=max(0,(dep*c["reserve_bps"]+9999)//10000-d["reserves"]),
             bank_capital_shortfall_cents=max(0,(principal*c["capital_bps"]+9999)//10000-equity),bank_discrepancy_cents=0)
         require(all(period.metrics.get(k)==v for k,v in expected.items()),"bank metrics differ")
+
+
+class DepositReplay:
+    """Independent single-bank deposit stock, capital and liquidity oracle."""
+    def __init__(self,book,scenario,active=None):
+        self.data=deepcopy(book.bank)
+        self.raw=scenario.banking
+        self.deposits=sum(book.household_cash)+sum(book.household_savings)+sum(book.firm_cash)+book.government_cash
+        self.households=sum(book.household_cash)+sum(book.household_savings)
+
+    def start(self,expect):
+        require(self.data["capitalized"] and not self.data["closed"],"invalid opening deposit bank")
+
+    def apply(self,tx):
+        n=tx["cents"];reason=tx["reason"]
+        if reason=="bank_loan_origination":self.deposits+=n
+        elif reason in ("bank_loan_repayment","bank_interest_payment"):self.deposits-=n
+        else:require("bank" not in (tx["source"],tx["destination"]),"unexpected reserve transfer")
+        if tx["source"] in ("household","savings"):self.households-=n
+        if tx["destination"] in ("household","savings"):self.households+=n
+        require(self.deposits>=0 and self.households>=0,"negative deposit aggregate")
+
+    def principal(self,contracts):return sum(x[2] for x in contracts if x[0]==-1)
+    def interest(self,contracts):return sum(x[9] for x in contracts if x[0]==-1)
+    def equity(self,contracts):return self.data["reserves"]+self.principal(contracts)+self.interest(contracts)-self.deposits
+
+    def capacity(self,contracts):
+        eq=self.equity(contracts)
+        if eq<=0:return 0
+        capital=self.raw["capital_bps"];reserve=self.raw["reserve_bps"]
+        bound=2**63-1
+        if capital:bound=min(bound,int(Fraction(eq*10000,capital))-self.principal(contracts))
+        if reserve:bound=min(bound,int(Fraction(self.data["reserves"]*10000,reserve))-self.deposits)
+        return max(0,bound)
+
+    def resolve(self,contracts,stage):
+        # Resolution is deferred; genuine negative equity is retained.
+        pass
+
+    def finish(self,contracts,expect,closing,period):
+        require(self.data==closing.bank.to_dict(),"deposit bank reserve/owner state changed")
+        require(not period.bank_transactions,"unexpected cash-bank policy events")
+        eq=self.equity(contracts);principal=self.principal(contracts);interest=self.interest(contracts)
+        dep=self.deposits;c=self.raw
+        expected=dict(bank_reserves_cents=self.data["reserves"],bank_deposit_liabilities_cents=dep,
+            household_deposit_assets_cents=self.households,bank_loan_assets_cents=principal,
+            bank_interest_assets_cents=interest,bank_book_equity_cents=eq,
+            bank_capital_contributions_cents=0,bank_deposits_cents=0,bank_withdrawals_cents=0,
+            bank_withdrawal_requests_cents=0,bank_pending_withdrawals_cents=0,
+            bank_deposit_haircuts_cents=0,bank_distributions_cents=0,bank_closed=0,
+            bank_reserve_shortfall_cents=max(0,(dep*c["reserve_bps"]+9999)//10000-self.data["reserves"]),
+            bank_capital_shortfall_cents=max(0,(principal*c["capital_bps"]+9999)//10000-eq),
+            bank_discrepancy_cents=0,bank_insolvent=int(eq<0))
+        require(all(period.metrics.get(k)==v for k,v in expected.items()),"deposit bank metrics differ")
+        require(dep==sum(map(int,closing.household_cash))+sum(map(int,closing.household_savings))+sum(map(int,closing.firm_cash))+closing.gov_cash,
+                "deposit stock differs from independent bank replay")

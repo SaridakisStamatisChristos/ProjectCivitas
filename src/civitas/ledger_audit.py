@@ -108,6 +108,7 @@ class OpeningLedger:
     firm_debts: tuple[int, ...]
     bank_reserves: int | None = None
     bank_principal: int = 0
+    deposit_mode: bool = False
 
 
 @dataclass(frozen=True)
@@ -131,6 +132,7 @@ def capture_opening(state: State) -> OpeningLedger:
         firm_debts=tuple(int(v) for v in state.firm_loan_liabilities_cents),
         bank_reserves=state.bank.reserves if state.bank is not None else None,
         bank_principal=state.bank.principal(state) if state.bank is not None else 0,
+        deposit_mode=state.deposit_bridge is not None,
     )
 
 
@@ -184,12 +186,16 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
         if reason in ("savings_deposit", "savings_withdrawal") and sid != did:
             raise LedgerAuditError(f"transaction {number}: savings moved to a different household")
         cents = _checked_amount(tx["cents"])
-        if accounts[src][sid] < cents:
+        creation=opening.deposit_mode and reason=="bank_loan_origination"
+        destruction=opening.deposit_mode and reason in ("bank_loan_repayment","bank_interest_payment")
+        if opening.deposit_mode and (src=="bank" or dst=="bank") and not (creation or destruction):
+            raise LedgerAuditError("unexpected legacy reserve transfer in deposit regime")
+        if not creation and accounts[src][sid] < cents:
             raise LedgerAuditError(f"transaction {number}: source cannot fund transfer")
-        if accounts[dst][did] > I64_MAX - cents:
+        if not destruction and accounts[dst][did] > I64_MAX - cents:
             raise LedgerAuditError(f"transaction {number}: recipient would overflow")
-        accounts[src][sid] -= cents
-        accounts[dst][did] += cents
+        if not creation:accounts[src][sid] -= cents
+        if not destruction:accounts[dst][did] += cents
         if reason == "loan_origination":
             if claims[sid] > I64_MAX - cents or debts[did] > I64_MAX - cents:
                 raise LedgerAuditError("credit principal would exceed signed-int64 storage")
@@ -276,7 +282,11 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
             continue
         if type(period.metrics.get(field)) is not int or period.metrics[field] != measured:
             raise LedgerAuditError(f"metric {field} differs from underlying transactions")
-    total_money = sum(sum(values) for values in accounts.values())
+    total_money = accounts["bank"][0] if opening.deposit_mode else sum(sum(values) for values in accounts.values())
+    if opening.deposit_mode:
+        broad=sum(sum(accounts[k]) for k in ("household","savings","firm"))
+        if period.metrics.get("broad_money_cents")!=broad or period.metrics.get("base_money_cents")!=total_money:
+            raise LedgerAuditError("deposit monetary aggregates differ from independent replay")
     if period.metrics.get("total_money_cents") != total_money:
         raise LedgerAuditError("reported monetary stock differs from replay")
     if period.metrics.get("household_loan_assets_cents") != sum(claims):

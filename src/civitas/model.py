@@ -95,6 +95,7 @@ class Scenario:
     credit_rate_shock_step: int | None = None
     credit_rate_shock_bps: int | None = None
     integrated_macro_version: int | None = None
+    monetary_regime: str = 'fixed_base'
     banking: dict[str, Any] | None = None
     fiscal: dict[str, Any] | None = None
     demography: dict[str, Any] | None = None
@@ -188,6 +189,8 @@ class Scenario:
             del data["demography"]
         if data["fiscal"] is None:
             del data["fiscal"]
+        if data["monetary_regime"] == "fixed_base":
+            del data["monetary_regime"]
         if data["integrated_macro_version"] is None:
             del data["integrated_macro_version"]
         if data["banking"] is None:
@@ -307,6 +310,18 @@ class Scenario:
                                "governance", "technology", "social", "societies"):
                 if getattr(self, field_name) is not None:
                     raise ValueError("integrated macro v1 does not yet support outer institution: " + field_name)
+        if self.monetary_regime not in ("fixed_base","endogenous_deposit_v1"):
+            raise ValueError("unknown monetary regime")
+        if self.monetary_regime == "endogenous_deposit_v1":
+            if (self.integrated_macro_version != 1 or self.banking is None
+                    or self.fiscal is not None or self.world_genesis is not None
+                    or self.firm_reentry_enabled or self.firm_identity_mode != "legal_entity_v1"):
+                raise ValueError("deposit v1 requires traced single-bank legal firms without fiscal bonds, world genesis or reentry")
+            from civitas.banking import BankConfig
+            deposit_cfg=BankConfig.from_dict(self.banking)
+            if (deposit_cfg.deposit_share_bps or deposit_cfg.withdrawal_share_bps
+                    or deposit_cfg.withdrawal_shock_step is not None or deposit_cfg.wind_down_step is not None):
+                raise ValueError("cash-bank deposit and withdrawal policies are not deposit v1 policies")
         if self.fiscal is not None:
             from civitas.fiscal import FiscalConfig
             FiscalConfig.from_dict(self.fiscal)

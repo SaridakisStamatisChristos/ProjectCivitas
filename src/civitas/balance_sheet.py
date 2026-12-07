@@ -57,6 +57,7 @@ class BookSnapshot:
     bank_principal: int = 0
     bank_interest: int = 0
     bank_equity: int = 0
+    deposit_mode: bool = False
     fiscal: dict | None = None
     bond_assets: tuple[int,...] = ()
     public_slots: tuple[int,...] | None = None
@@ -73,9 +74,19 @@ class BookSnapshot:
         reserve=self.bank['reserves'] if self.bank is not None else 0
         deposits=sum(self.bank['deposits']) if self.bank is not None else 0
         national = household_money + firm_money + self.government_cash + inventory + capital+reserve
+        deposit_liability=deposits
+        household_deposits=deposits
+        total_money=household_money+firm_money+self.government_cash+reserve
+        if self.deposit_mode:
+            deposit_liability=household_money+firm_money+self.government_cash
+            household_deposits=household_money
+            total_money=reserve
+            national=reserve+inventory+capital
         extra=({"household_interest_assets_cents":sum(self.household_interest),
                 "firm_interest_liabilities_cents":sum(self.firm_interest)} if self.next_loan_id is not None else {})
-        if self.bank is not None:extra.update({'bank_reserves_cents':reserve,'bank_loan_assets_cents':self.bank_principal,'bank_interest_assets_cents':self.bank_interest,'bank_deposit_liabilities_cents':deposits,'bank_book_equity_cents':self.bank_equity,'household_deposit_assets_cents':deposits})
+        if self.bank is not None:extra.update({'bank_reserves_cents':reserve,'bank_loan_assets_cents':self.bank_principal,'bank_interest_assets_cents':self.bank_interest,'bank_deposit_liabilities_cents':deposit_liability,'bank_book_equity_cents':self.bank_equity,'household_deposit_assets_cents':household_deposits})
+        if self.deposit_mode:extra.update({"deposit_mode":True,"firm_deposit_assets_cents":firm_money,
+                                           "treasury_deposit_assets_cents":self.government_cash})
         bond_claims=sum(self.bond_assets)
         if self.fiscal is not None:extra.update({'household_bond_assets_cents':bond_claims,
             'government_bond_principal_cents':sum(b['principal'] for b in self.fiscal['bonds']),
@@ -99,7 +110,7 @@ class BookSnapshot:
             "firm_total_book_equity_cents": equity,
             "government_cash_cents": self.government_cash,
             "unowned_firm_equity_cents": self.unowned_equity,
-            "total_money_cents": household_money + firm_money + self.government_cash+reserve,
+            "total_money_cents": total_money,
             "national_book_net_worth_cents": national,
             "natural_resource_units_unvalued": self.resource,
         }
@@ -160,7 +171,7 @@ def _owner_residual(firm_equity: tuple[int, ...], owners, household_count: int):
 
 def capture_book_snapshot(state: State, scenario: Scenario) -> BookSnapshot:
     """Capture a fully detached, integer-exact sector balance sheet."""
-    if state.deposit_bridge is not None:
+    if state.deposit_bridge is not None and scenario.monetary_regime!="endogenous_deposit_v1":
         raise ValueError("legacy book snapshot cannot value experimental deposit projections")
     cash, inventory, capital, debts = (_exact_ints(state.firm_cash),
                                       _exact_ints(state.firm_inventory_basis_cents),
@@ -205,7 +216,7 @@ def capture_book_snapshot(state: State, scenario: Scenario) -> BookSnapshot:
         environment=state.environment.to_dict() if state.environment is not None else None,
         household_interest=tuple(hi) if state.next_loan_id is not None else (),
         firm_interest=tuple(fi) if state.next_loan_id is not None else (),next_loan_id=state.next_loan_id,
-        bank=state.bank.to_dict() if state.bank is not None else None,bank_principal=bank_principal,bank_interest=bank_interest,bank_equity=bank_equity,
+        bank=state.bank.to_dict() if state.bank is not None else None,bank_principal=bank_principal,bank_interest=bank_interest,bank_equity=bank_equity,deposit_mode=state.deposit_bridge is not None,
         fiscal=state.fiscal.to_dict() if state.fiscal is not None else None,
         bond_assets=tuple(state.fiscal.claims(len(hc))) if state.fiscal is not None else (),public_slots=public)
     check_book_snapshot(snapshot)
@@ -226,7 +237,7 @@ def check_book_snapshot(snapshot: BookSnapshot) -> None:
     owned, unowned = _owner_residual(snapshot.firm_equity, snapshot.owners,
                                     len(snapshot.household_cash))
     if snapshot.bank is not None:
-        if snapshot.bank_equity!=snapshot.bank['reserves']+snapshot.bank_principal+snapshot.bank_interest-sum(snapshot.bank['deposits']):
+        if snapshot.bank_equity!=snapshot.bank['reserves']+snapshot.bank_principal+snapshot.bank_interest-t['bank_deposit_liabilities_cents']:
             raise BalanceSheetError("bank balance sheet differs")
         be,_=_owner_residual((snapshot.bank_equity,),(snapshot.bank['owners'],),len(owned))
         owned=tuple(a+b for a,b in zip(owned,be,strict=True))
@@ -279,7 +290,7 @@ def audit_book_period(opening: BookSnapshot, closing: State,
     audit_period(OpeningLedger(opening.household_cash, opening.household_savings,
                  opening.firm_cash, (opening.government_cash,),
                  opening.household_loan_assets, opening.firm_debt,
-                 opening.bank['reserves'] if opening.bank is not None else None,opening.bank_principal), closing, period)
+                 opening.bank['reserves'] if opening.bank is not None else None,opening.bank_principal,opening.deposit_mode), closing, period)
     audit_physical_period(PhysicalOpening(opening.inventory_units,
                  opening.firm_inventory_basis, opening.capital_units,
                  opening.firm_capital_basis, opening.prices, opening.resource,opening.logistics,opening.environment),

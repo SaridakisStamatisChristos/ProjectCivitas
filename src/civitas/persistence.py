@@ -171,7 +171,8 @@ def _write_checkpoint(path: str | Path, scenario: Scenario, state: State, rng_st
     base_version=15 if state.governance is not None else 14 if state.demography is not None else economic_version
     technology_version=16 if state.technology is not None else base_version
     np.savez_compressed(
-        target, checkpoint_version=np.array(17 if state.social is not None else technology_version,dtype=np.int64),
+        target, checkpoint_version=np.array(18 if state.deposit_bridge is not None else 17 if state.social is not None else technology_version,dtype=np.int64),
+        **({"deposit_bridge_json":np.array(canonical_json(state.deposit_bridge.to_dict()))} if state.deposit_bridge is not None else {}),
         **({"social_base_version":np.array(technology_version,dtype=np.int64),"social_json":np.array(canonical_json(state.social.to_dict()))} if state.social is not None else {}),
         **({'technology_base_version':np.array(base_version,dtype=np.int64),'technology_json':np.array(canonical_json(state.technology.to_dict()))} if state.technology is not None else {}),
         **({'economic_version':np.array(economic_version,dtype=np.int64),'demography_json':np.array(canonical_json(state.demography.to_dict()))} if state.demography is not None else {}),
@@ -227,15 +228,23 @@ def _write_checkpoint(path: str | Path, scenario: Scenario, state: State, rng_st
 def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
     with _validated_npz(Path(path)) as z:
         version = _scalar_int(z, "checkpoint_version")
-        if version not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17):
+        if version not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18):
             raise ValueError("unsupported checkpoint format")
         software_version = _scalar_string(z, "software_version")
-        expected_version = {1: "0.1.0", 2: "0.2.0.dev0", 3: __version__, 4: __version__, 5: __version__, 6: __version__, 7: __version__, 8: __version__, 9: __version__, 10: __version__, 11: __version__, 12: __version__, 13: __version__, 14: __version__, 15: __version__, 16: __version__, 17: __version__}[version]
+        expected_version = {1: "0.1.0", 2: "0.2.0.dev0", 3: __version__, 4: __version__, 5: __version__, 6: __version__, 7: __version__, 8: __version__, 9: __version__, 10: __version__, 11: __version__, 12: __version__, 13: __version__, 14: __version__, 15: __version__, 16: __version__, 17: __version__, 18: __version__}[version]
         historical_economic=3<=version<=13 and software_version in ("0.2.0.dev0","0.2.0rc1") and __version__ in ("0.3.0.dev0","0.3.0rc1")
         historical_society=3<=version<=17 and software_version=="0.3.0.dev0" and __version__=="0.3.0rc1"
         if software_version != expected_version and not (historical_economic or historical_society):
             raise ValueError("checkpoint software version differs; migration required")
         scenario = Scenario.from_dict(_strict_json(_scalar_string(z, "config_json")))
+        deposit_mode=version==18
+        if deposit_mode!=(scenario.monetary_regime=="endogenous_deposit_v1") or deposit_mode!=("deposit_bridge_json" in z.files):
+            raise ValueError("deposit checkpoint regime mismatch")
+        if deposit_mode:
+            from civitas.deposit_bridge import EngineDepositBridge
+            deposit_bridge=EngineDepositBridge.from_dict(_strict_json(_scalar_string(z,"deposit_bridge_json")),scenario)
+            version=12
+        else:deposit_bridge=None
         social_mode=version==17
         if social_mode!=(scenario.social is not None) or social_mode!=('social_json' in z.files) or social_mode!=('social_base_version' in z.files):raise ValueError('social checkpoint mode mismatch')
         if social_mode:
@@ -380,7 +389,7 @@ def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
             from civitas.fiscal import FiscalState
             lifecycle['fiscal']=FiscalState.from_dict(_strict_json(_scalar_string(z,'fiscal_json')))
         state = State(
-            loans=loans, demography=demography, governance=governance, technology=technology, social=social, **lifecycle,
+            loans=loans, demography=demography, governance=governance, technology=technology, social=social, deposit_bridge=deposit_bridge, **lifecycle,
             step=_scalar_int(z, "step"), gov_cash=_scalar_int(z, "gov_cash"), resource=_scalar_int(z, "resource"),
             initial_total_money=_scalar_int(z, "initial_total_money"),
             initial_resource=_scalar_int(z, "initial_resource"),
@@ -416,6 +425,10 @@ def save_run(directory: str | Path, scenario: Scenario, periods: list,
         with (target/'orchestration.jsonl').open('w',encoding='utf-8') as f:
             for period in periods:
                 for event in period.orchestration_events:f.write(canonical_json({'step':period.metrics['step'],**event})+'\n')
+    if scenario.monetary_regime=="endogenous_deposit_v1":
+        with (target/"monetary_transactions.jsonl").open("w",encoding="utf-8") as f:
+            for period in periods:
+                for event in period.monetary_transactions:f.write(canonical_json({"period":period.metrics["step"],**event})+"\n")
     if scenario.societies is not None:
         with (target/'society_transactions.jsonl').open('w',encoding='utf-8') as f:
             for period in periods:

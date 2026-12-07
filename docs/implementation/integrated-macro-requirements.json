@@ -195,6 +195,19 @@
         {
           "scope": "Experimental actual State.transfer, finance.originate/pay_principal/writeoff_principal, interest.service_interest/settle connected to ledger via checked projections; whole-period and checkpoint interfaces fail closed until new regime audit and persistence are implemented.",
           "status": "CI_PENDING"
+        },
+        {
+          "source": "a99ffc9a6c42a82d659d72158814023b41b8eff9",
+          "run": 47800623519,
+          "job": 146565451201,
+          "tests": 566,
+          "artifact": 16051162849,
+          "provider_digest": "sha256:2b8071f5fa37beead4b2fe9e35395951d81a407db7f4a6b9e89b685330f65d49",
+          "scope": "Experimental actual engine State/LoanContract bridge tests green, all legacy and M1 scoped stages passed."
+        },
+        {
+          "scope": "Opt-in endogenous scenario, deposit-aware independent cash/book/priority/bank replay, version 18 checkpoint, monetary event artifact and actual integrated scenario tests; pending CI",
+          "status": "CI_PENDING"
         }
       ],
       "depends_on": [

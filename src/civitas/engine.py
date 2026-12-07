@@ -47,6 +47,7 @@ class Period:
     social_transactions: list[dict] = field(default_factory=list)
     orchestration_events: list[dict] = field(default_factory=list)
     society_transactions: list[dict] = field(default_factory=list)
+    monetary_transactions: list[dict] = field(default_factory=list)
 
 
 class Simulation:
@@ -56,6 +57,10 @@ class Simulation:
         self.scenario = scenario
         self.rng = np.random.default_rng(scenario.seed)
         self.state = state if state is not None else self._initialize()
+        if state is None and scenario.monetary_regime=="endogenous_deposit_v1":
+            from civitas.deposit_bridge import EngineDepositBridge
+            self.state.trace_enabled=scenario.transaction_trace
+            EngineDepositBridge.attach(self.state,scenario)
         if rng_state is not None:
             self.rng.bit_generator.state = rng_state
         self.state.validate_dimensions(scenario)
@@ -357,6 +362,7 @@ class Simulation:
             opening_conversion=s.cumulative_capital_goods_converted.copy()
             opening_input_waste=list(s.logistics.wasted) if s.logistics is not None else [0]*len(c.sectors)
         # Capture only in opt-in trace mode; no hot-path array copies otherwise.
+        monetary_start=s.deposit_bridge.ledger.next_sequence if s.deposit_bridge is not None else None
         if s.trace_enabled:
             opening_active = tuple(bool(v) for v in s.firm_active)
             opening_registry = deepcopy(s.firm_registry)
@@ -1246,6 +1252,10 @@ class Simulation:
             metrics.update({"bank_loan_origination_cents":exact_sum(credit_flows.firm_principal_advanced),
                             "bank_loan_repayment_cents":exact_sum(credit_flows.firm_principal_repaid),
                             "bank_interest_paid_cents":sum(credit_flows.interest_paid_firm)})
+        if s.deposit_bridge is not None:
+            metrics["base_money_cents"]=s.deposit_bridge.money()["base_minor"]
+            metrics["broad_money_cents"]=s.deposit_bridge.money()["broad_minor"]
+            metrics["bank_insolvent"]=int(s.bank.equity(s)<0)
         if org_enabled(c):
             forms=[organization_contracts.get(i,{"form":"investor"})["form"] for i in s.firm_registry.active_ids if i is not None]
             metrics.update(organization_investor_firms=forms.count("investor"),organization_cooperative_firms=forms.count("cooperative"),organization_public_firms=forms.count("public"),organization_worker_surplus_cents=sum(x["cents"] for x in organization_distributions if x["form"]=="cooperative"),firm_public_dividends_cents=sum(x["cents"] for x in organization_distributions if x["form"]=="public"),organization_votes=sum(x["votes"] for x in organization_distributions))
@@ -1308,6 +1318,8 @@ class Simulation:
                         lifecycle_transactions=list(s.lifecycle_events),
                         firm_identity_transactions=list(s.firm_identity_events),
                         firm_period_ids=([s.firm_registry.id_at_period(f,s.step) for f in range(nf)] if s.firm_registry is not None else None),governance_transactions=organization_distributions,social_transactions=peer_events)
+        if monetary_start is not None:
+            period.monetary_transactions=s.deposit_bridge.event_slice(monetary_start)
         if s.trace_enabled:
             from civitas.ledger_audit import audit_period
             audit_period(opening_ledger, s, period)

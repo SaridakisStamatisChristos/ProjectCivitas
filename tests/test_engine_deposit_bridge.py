@@ -77,8 +77,8 @@ def test_rejections_do_not_mutate_and_legacy_interfaces_fail_closed(tmp_path):
     with pytest.raises(ValueError):s.transfer("firm",0,"household",0,int(cash[0])+1,"wages")
     with pytest.raises(ValueError):s.transfer("bank",0,"firm",0,1,"bank_loan_origination")
     assert b.ledger.to_dict()==before and np.array_equal(cash,s.firm_cash)
-    with pytest.raises(ValueError,match="experimental deposit bridge"):sim.step()
-    with pytest.raises(ValueError,match="experimental deposit bridge"):
+    with pytest.raises(ValueError,match="deposit bridge regime mismatch"):sim.step()
+    with pytest.raises(ValueError,match="deposit bridge regime mismatch"):
         checkpoint_save(tmp_path/"unsupported.npz",sim.scenario,s,sim.rng.bit_generator.state)
     assert not (tmp_path/"unsupported.npz").exists()
     with pytest.raises(ValueError,match="legacy book"):capture_book_snapshot(s,sim.scenario)
