@@ -7,8 +7,26 @@
       "implementation": "Recover exact branch ancestry; inventory code and tests, schemas, active feature combinations, actual checkpoints and historical evidence. Create requirement traceability ledger, dependency DAG, mode matrix, baseline manifest; add scoped CI trigger.",
       "acceptance": "Verify three historical refs untouched; replay baseline and current regression; cite actual source/test coverage, distinguish missing capability from restriction.",
       "criticality": "HARD",
-      "status": "PARTIAL",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "source": "7ac38b95ace70ea0bb0bf62dfa15ba71a0956306",
+          "run": 47791110902,
+          "job": 146533281450,
+          "tests": 532,
+          "artifact": 16045654778,
+          "provider_digest": "sha256:b13445bf9df2c74693fcaf9386b7c950ae0a724b010eb9989a40b197176c0a06",
+          "expires": "2027-03-07T09:33:05Z",
+          "verified_steps": [
+            "regression",
+            "legacy parity",
+            "checkpoint migration",
+            "CLI smoke",
+            "rendering"
+          ],
+          "scope": "Ubuntu Python 3.11; historical refs rechecked; artifact bytes not independently archived"
+        }
+      ],
       "depends_on": []
     },
     {
@@ -16,8 +34,12 @@
       "implementation": "Compose current legal firms, interest credit, single funded bank, treasury, production network and finite resource modules into a documented scenario. Resolve incompatible validations through explicit contracts, not bypasses.",
       "acceptance": "Run actual integrated scenario with bank deposits, funded loan, interest, tax/bond, material production; independently reconcile each subsystem and demonstrate disabled-mode parity.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "Scenario and integration test candidate; pending exact-source CI"
+        }
+      ],
       "depends_on": [
         "M1.1"
       ]
