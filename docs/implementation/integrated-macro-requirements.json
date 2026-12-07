@@ -89,6 +89,10 @@
           "provider_digest": "sha256:f1689914a33ffbde9caf8cf909fa5e02b863e68964a45f0ba538ed025b9f0955",
           "expires": "2027-03-07T09:49:53Z",
           "scope": "Four sector books, independent transaction table, fixed-reference production/input-output bridge, zero money, SDK/CLI/observatory audit, parity/migration/regression. Artifact bytes SHA256 independently matched in native container."
+        },
+        {
+          "scope": "Adversarial actual insolvency reproduced cash turnover classification failure; fix separates noncash writeoffs, regression pending",
+          "status": "REPAIR_PENDING"
         }
       ],
       "depends_on": [
@@ -161,6 +165,17 @@
       "evidence": [
         {
           "scope": "Actual ledger-backed single-bank deposit settlement, paid capital, constrained origination, repayment, interest, provisions, writeoffs; tests pending, engine binding and migration remain required."
+        },
+        {
+          "source": "fea59259a9fb76ff08420c9257456fc6c8cc3eb0",
+          "run": 47797144805,
+          "job": 146553644336,
+          "status": "FAILED",
+          "tests_passed": 561,
+          "failed": 1,
+          "cause": "missing income/expense equity legs on deposit payment; atomic ledger rejection",
+          "repair": "balanced payer/recipient equity legs; exact equity tests",
+          "reverification": "pending"
         }
       ],
       "depends_on": [

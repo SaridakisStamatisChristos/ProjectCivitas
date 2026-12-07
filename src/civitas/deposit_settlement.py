@@ -102,14 +102,16 @@ class SingleBankSettlement:
             Instrument(ident, "deposit", self.currency, owner, self.bank, step, provenance=reference),))
 
     def pay(self, source, destination, amount, *, step, reference):
-        self._deposit(source)
-        self._deposit(destination)
+        payer = self._deposit(source)["creditor"]
+        recipient = self._deposit(destination)["creditor"]
         bounded(amount, "payment", 1)
         if source == destination:
             raise ValueError("self payment has no settlement")
         return self._tx(step, "deposit_payment", reference, [
             (asset(source), -amount), (liability(source), amount),
-            (asset(destination), amount), (liability(destination), -amount)])
+            (asset(destination), amount), (liability(destination), -amount),
+            (equity(payer, self.currency), amount),
+            (equity(recipient, self.currency), -amount)])
 
     def subscribe_capital(self, deposit, amount, *, step, reference):
         p = self._deposit(deposit)

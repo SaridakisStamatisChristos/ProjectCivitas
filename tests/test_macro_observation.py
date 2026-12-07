@@ -86,3 +86,20 @@ def test_reference_price_comparisons_reject_incompatible_baskets(tmp_path):
     with pytest.raises(ValueError,match="fixed-reference"):
         from_runs([left,right],metric)
     assert len(sdk.compare_runs(left,left,metric)["periods"])==2
+
+
+def test_macro_observation_allows_bank_insolvency_and_noncash_default():
+    from test_banking import bank_world, advance
+    c = replace(bank_world(reserve_bps=0, capital_bps=0,
+                           withdrawal_shock_step=1).scenario, integrated_macro_version=1)
+    s = Simulation(c)
+    s.step()
+    advance(s, 3000)
+    s.state.transfer("firm", 0, "household", 1, int(s.state.firm_cash[0]), "opening_stress")
+    p = s.step()
+    assert p.metrics["loan_defaults_cents"] == 3000
+    assert p.metrics["bank_deposit_haircuts_cents"] == 2800
+    assert p.journal["loan_default_noncash"]["cents"] == 3000
+    assert p.metrics["macro_gross_cash_transfer_cents"] == sum(e["cents"] for e in p.transactions)
+    assert p.metrics["macro_base_money_cents"] == s.state.initial_total_money
+    assert p.metrics["loan_discrepancy_cents"] == 0

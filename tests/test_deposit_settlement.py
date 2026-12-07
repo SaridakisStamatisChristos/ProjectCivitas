@@ -24,7 +24,11 @@ def test_single_bank_real_journal_lifecycle():
     s.originate("loan","f",300,rate_bps=1000,maturity_step=5,step=1,reference="capital_goods")
     assert m.money()[C]=={"base_minor":1100,"broad_minor":1200}
     assert m.position("f")["principal_minor"]==400
+    before_f=m.sector_book("f",C)["equity_minor"]
+    before_h=m.sector_book("h",C)["equity_minor"]
     s.pay("f","h",80,step=1,reference="wages")
+    assert m.sector_book("f",C)["equity_minor"]==before_f-80
+    assert m.sector_book("h",C)["equity_minor"]==before_h+80
     assert m.money()[C]["broad_minor"]==1200
     s.pay("h","g",10,step=1,reference="tax")
     assert m.money()[C]["broad_minor"]==1190

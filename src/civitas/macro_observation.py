@@ -6,6 +6,9 @@ integers; only the explicitly labeled turnover ratio is floating point.
 """
 
 
+from civitas.ledger_audit import NONCASH_WRITE_OFF
+
+
 def transaction_flows(cash_events, physical_events):
     reasons = {}
     gross = 0
@@ -142,7 +145,12 @@ def observe_macro(scenario, period, execution_quotes):
             or flows["macro_external_capital_purchase_cents"] + flows["macro_own_capital_conversion_quote_cents"] != m["capital_investment_goods_value_cents"]
             or flows["macro_intermediate_purchase_cents"] != m.get("intermediate_purchases_cents", 0)):
         raise AssertionError("macro flows disagree with engine cash or conversion totals")
-    if flows["macro_gross_cash_transfer_cents"] != sum(v["cents"] for v in period.journal.values()):
+    cash_total = sum(v["cents"] for reason, v in period.journal.items()
+                     if reason != NONCASH_WRITE_OFF)
+    noncash_total = sum(e["cents"] for e in period.noncash_transactions)
+    if noncash_total != period.journal.get(NONCASH_WRITE_OFF, {}).get("cents", 0):
+        raise AssertionError("macro noncash writeoff disagrees with journal")
+    if flows["macro_gross_cash_transfer_cents"] != cash_total:
         raise AssertionError("macro transfer volume disagrees with journal")
     refs, real = reference_quantities(scenario, m, opening, closing)
     denom = op["broad_money_cents"] + cl["broad_money_cents"]
