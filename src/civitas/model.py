@@ -98,6 +98,7 @@ class Scenario:
     monetary_regime: str = 'fixed_base'
     deposit_bank_count: int = 1
     deposit_cross_bank_savings: bool = False
+    deposit_prudential: dict[str, Any] | None = None
     loan_loss_provision_bps: int = 0
     banking: dict[str, Any] | None = None
     fiscal: dict[str, Any] | None = None
@@ -192,6 +193,8 @@ class Scenario:
             del data["demography"]
         if data["fiscal"] is None:
             del data["fiscal"]
+        if data["deposit_prudential"] is None:
+            del data["deposit_prudential"]
         if not data["deposit_cross_bank_savings"]:
             del data["deposit_cross_bank_savings"]
         if data["deposit_bank_count"] == 1:
@@ -328,6 +331,8 @@ class Scenario:
         if (type(self.deposit_cross_bank_savings) is not bool
                 or self.deposit_cross_bank_savings and (self.deposit_bank_count<2 or self.savings_emergency_food_enabled)):
             raise ValueError("cross-bank savings queue requires multiple banks without immediate emergency withdrawal")
+        if self.deposit_prudential is not None and self.monetary_regime!="endogenous_deposit_v1":
+            raise ValueError("prudential policy requires endogenous deposits")
         if self.monetary_regime not in ("fixed_base","endogenous_deposit_v1"):
             raise ValueError("unknown monetary regime")
         if self.monetary_regime == "endogenous_deposit_v1":
@@ -337,6 +342,8 @@ class Scenario:
                 raise ValueError("deposit v1 requires traced deposit-funded legal firms without fiscal bonds, world genesis or reentry")
             from civitas.banking import BankConfig
             deposit_cfg=BankConfig.from_dict(self.banking)
+            from civitas.deposit_settlement import CreditPolicy
+            CreditPolicy.from_scenario(self,deposit_cfg)
             if self.deposit_bank_count>deposit_cfg.owner_count:
                 raise ValueError('each deposit bank needs funded owners')
             if (deposit_cfg.deposit_share_bps or deposit_cfg.withdrawal_share_bps

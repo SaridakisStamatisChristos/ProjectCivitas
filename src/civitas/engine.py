@@ -1264,6 +1264,8 @@ class Simulation:
             metrics["broad_money_cents"]=s.deposit_bridge.money()["broad_minor"]
             metrics["bank_insolvent"]=int(s.bank.equity(s)<0)
             metrics["bank_loan_loss_allowance_cents"]=sum(s.deposit_bridge.allowances().values())
+            if c.deposit_prudential is not None:
+                metrics["bank_prudential_books"]=s.deposit_bridge.risk_observations(s,s.step-1)
             if s.deposit_bridge.network is not None:
                 metrics["commercial_bank_books"]=s.deposit_bridge.bank_books()
                 metrics["bank_insolvent_count"]=sum(r["equity"]<0 for r in metrics["commercial_bank_books"].values())

@@ -177,7 +177,7 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
         tx = transfers[cursor]
         if tx["reason"]=="bank_loan_origination":
             _require(bank is not None,"bank missing")
-            capacity=bank.capacity(contracts,tx["destination_id"]) if book.deposit_banks is not None else bank.capacity(contracts)
+            capacity=bank.capacity(contracts,tx["destination_id"]) if book.deposit_mode else bank.capacity(contracts)
             _require(tx["cents"]<=capacity,"bank loan exceeds reserve/capital limit")
             if book.deposit_mode:
                 existing=sum(x[2] for x in contracts if x[1]==tx["destination_id"])

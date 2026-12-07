@@ -286,7 +286,7 @@ class ClearingNetwork:
 
     def to_dict(self):
         self.audit()
-        return {"schema_version":1,"currency":self.currency,"policies":{b:asdict(p) for b,p in sorted(self.policies.items())},
+        return {"schema_version":1,"currency":self.currency,"policies":{b:p.to_dict() for b,p in sorted(self.policies.items())},
                 "ledger":self.ledger.to_dict(),"clock":self._clock,
                 "orders":[asdict(self._orders[i]) for i in sorted(self._orders)],
                 "settled":dict(sorted(self._settled.items())),"cancelled":dict(sorted(self._cancelled.items()))}

@@ -119,6 +119,8 @@ class DepositReplay:
         self.households=sum(book.household_cash)+sum(book.household_savings)
         self.allowances=dict(book.loan_allowances)
         self.provision_bps=scenario.loan_loss_provision_bps
+        self.scenario=scenario
+        self.opening_book=book
 
     def start(self,expect):
         require(self.data["capitalized"] and not self.data["closed"],"invalid opening deposit bank")
@@ -145,8 +147,33 @@ class DepositReplay:
         self.allowances[ident]=prior-min(prior,paid) if default else min(prior,contract[2])
         if not contract[2]:self.allowances.pop(ident,None)
 
-    def capacity(self,contracts):
+    def _weight(self,firm):
+        raw=self.scenario.deposit_prudential
+        return raw["sector_risk_weights_bps"][firm//self.scenario.firms_per_sector] if raw else 10000
+
+    def _risk_capacity(self,contracts,firm,equity,reserves,deposits):
+        if equity<=0:return 0
+        raw=self.scenario.deposit_prudential
+        capital=self.raw["capital_bps"];ratio=self.raw["reserve_bps"]
+        buffer=raw["reserve_buffer_minor"] if raw else 0
+        concentration=raw["concentration_equity_bps"] if raw else None
+        exposure=sum(x[2]*self._weight(x[1]) for x in contracts)
+        own=sum(x[2] for x in contracts if x[1]==firm)
+        bound=2**63-1
+        if capital:
+            # Independent rational oracle, with floor only after dividing by borrower risk.
+            budget=Fraction(equity*100000000,capital)-exposure
+            bound=min(bound,budget//self._weight(firm))
+        if ratio:bound=min(bound,Fraction((reserves-buffer)*10000,ratio)//1-deposits)
+        elif reserves<buffer:bound=0
+        if concentration is not None:bound=min(bound,equity*concentration//10000-own)
+        return max(0,bound)
+
+    def capacity(self,contracts,firm=None):
         eq=self.equity(contracts)
+        if self.scenario.deposit_prudential is not None:
+            require(firm is not None,"risk policy needs borrower identity")
+            return self._risk_capacity(contracts,firm,eq,self.data["reserves"],self.deposits)
         if eq<=0:return 0
         capital=self.raw["capital_bps"];reserve=self.raw["reserve_bps"]
         bound=2**63-1
@@ -185,6 +212,28 @@ class DepositReplay:
         require(all(period.metrics.get(k)==v for k,v in expected.items()),"deposit bank metrics differ")
         require(dep==sum(map(int,closing.household_cash))+sum(map(int,closing.household_savings))+sum(map(int,closing.firm_cash))+closing.gov_cash,
                 "deposit stock differs from independent bank replay")
+        if self.scenario.deposit_prudential is not None and not isinstance(self,MultiDepositReplay):
+            self._verify_risk({"bank":(contracts,self.data["reserves"],dep,eq)},period)
+
+    def _verify_risk(self,banks,period):
+        raw=self.scenario.deposit_prudential
+        expected={}
+        for b,(loans,reserves,deposits,eq) in banks.items():
+            weighted=sum(x[2]*self._weight(x[1]) for x in loans)
+            capital=-(-weighted*self.raw["capital_bps"]//100000000)
+            liquid=-(-deposits*self.raw["reserve_bps"]//10000)+raw["reserve_buffer_minor"]
+            borrower={}
+            for x in loans:borrower[x[1]]=borrower.get(x[1],0)+x[2]
+            limit=None if raw["concentration_equity_bps"] is None else max(0,eq)*raw["concentration_equity_bps"]//10000
+            due=sum(max(0,x[6]*min(max(0,self.opening_book.step-x[3]),x[7])//x[7]-(x[6]-x[2])) for x in loans)
+            expected[b]={"weighted_exposure_10000th_minor":weighted,"capital_required_minor":capital,
+                "capital_shortfall_minor":max(0,capital-eq),"liquidity_required_minor":liquid,
+                "liquidity_shortfall_minor":max(0,liquid-reserves),
+                "largest_borrower_exposure_minor":max(borrower.values(),default=0),
+                "concentration_limit_minor":limit,
+                "concentration_excess_minor":sum(max(0,v-limit) for v in borrower.values()) if limit is not None else 0,
+                "delinquent_principal_minor":due,"unpaid_interest_minor":sum(x[9] for x in loans)}
+        require(expected==period.metrics.get("bank_prudential_books"),"prudential book differs from independent oracle")
 
 
 class MultiDepositReplay(DepositReplay):
@@ -233,6 +282,8 @@ class MultiDepositReplay(DepositReplay):
         loans=[x for x in contracts if self.bank_for("firm",x[1])==bank]
         principal=sum(x[2] for x in loans)
         equity=self.reserve[bank]+principal+sum(x[9] for x in loans)-self.local[bank]-sum(self.allowances.get(x[5],0) for x in loans)
+        if self.scenario.deposit_prudential is not None:
+            return self._risk_capacity(loans,firm,equity,self.reserve[bank],self.local[bank])
         if equity<=0:return 0
         capital=self.raw["capital_bps"];ratio=self.raw["reserve_bps"]
         bound=2**63-1
@@ -260,3 +311,6 @@ class MultiDepositReplay(DepositReplay):
         require(expected==period.metrics.get("commercial_bank_books"),"individual bank observation differs")
         require(sum(r["reserves"] for r in expected.values())==self.data["reserves"],"reserve stock changed")
         require(period.metrics.get("bank_insolvent_count")==sum(r["equity"]<0 for r in expected.values()),"individual insolvency count differs")
+        if self.scenario.deposit_prudential is not None:
+            self._verify_risk({b:([x for x in contracts if self.bank_for("firm",x[1])==b],
+                 r["reserves"],r["deposits"],r["equity"]) for b,r in expected.items()},period)

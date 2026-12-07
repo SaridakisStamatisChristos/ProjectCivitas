@@ -293,8 +293,12 @@
       "implementation": "Risk-weighted capital/liquidity policy (synthetic configurable), funding decisions, delinquency, bank insolvency resolution with explicit creditor hierarchy, deposit protection only if funded/authorized.",
       "acceptance": "Bank runs, negative equity, concentrated exposure, haircuts, recovery and no hidden bailout; reconcile every affected account.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "R7 prudential policy candidate: per-sector exact risk weights, borrower concentration cap relative to own bank equity, reserve buffer, actual delinquency and independent per-bank capacity/observation audit; scenario and checkpoint compatibility tests pending. Funding and resolution remain open."
+        }
+      ],
       "depends_on": [
         "M2.3"
       ]

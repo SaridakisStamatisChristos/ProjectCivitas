@@ -58,6 +58,33 @@ class EngineDepositBridge:
                           "owners":list(self.bank_owners[bank])}
         return result
 
+    def risk_observations(self,state,step):
+        from civitas.interest import due_principal
+        policies=self.network.banks if self.network is not None else {"bank":self.settlement}
+        result={}
+        for bank,adapter in sorted(policies.items()):
+            positions=self.ledger.positions()
+            loans=[l for l in state.loans if self.loan_adapter(f"loan:{l.instrument_id}").bank==bank]
+            weighted=sum(l.outstanding_cents*adapter.policy.weight(f"f:{l.borrower_legal_id}") for l in loans)
+            eq=self.ledger.sector_book(bank,CURRENCY)["equity_minor"]
+            reserves=sum(r["principal_minor"] for r in positions if r["kind"]=="reserve" and r["creditor"]==bank)
+            deposits=sum(r["principal_minor"] for r in positions if r["kind"]=="deposit" and r["debtor"]==bank)
+            by_borrower={}
+            for l in loans:by_borrower[l.borrower_legal_id]=by_borrower.get(l.borrower_legal_id,0)+l.outstanding_cents
+            required=(weighted*adapter.policy.capital_bps+99999999)//100000000
+            liquid=(deposits*adapter.policy.reserve_bps+9999)//10000+adapter.policy.reserve_buffer_minor
+            exposure_limit=(max(0,eq)*adapter.policy.concentration_equity_bps//10000
+                            if adapter.policy.concentration_equity_bps is not None else None)
+            result[bank]={"weighted_exposure_10000th_minor":weighted,"capital_required_minor":required,
+                "capital_shortfall_minor":max(0,required-eq),"liquidity_required_minor":liquid,
+                "liquidity_shortfall_minor":max(0,liquid-reserves),
+                "largest_borrower_exposure_minor":max(by_borrower.values(),default=0),
+                "concentration_limit_minor":exposure_limit,
+                "concentration_excess_minor":sum(max(0,x-exposure_limit) for x in by_borrower.values()) if exposure_limit is not None else 0,
+                "delinquent_principal_minor":sum(due_principal(l,step) for l in loans),
+                "unpaid_interest_minor":sum(l.interest_cents for l in loans)}
+        return result
+
     def owner_equity(self,state):
         result=[0]*len(state.household_cash)
         for book in self.bank_books().values():
@@ -99,7 +126,7 @@ class EngineDepositBridge:
             owner = f"f:{legal}"
             entities[owner] = "firm"
             deposits.append((f"firm:{legal}",owner,int(state.firm_cash[slot])))
-        policy = CreditPolicy(cfg.capital_bps,cfg.reserve_bps,scenario.credit_max_principal_per_firm_cents)
+        policy = CreditPolicy.from_scenario(scenario,cfg)
         s = SingleBankSettlement.opening_book(entities=entities,bank="bank",issuer="issuer",
                      currency=CURRENCY,precision=2,deposits=deposits,policy=policy)
         owners = tuple(sorted(sorted(range(h),key=lambda i:(-int(state.household_cash[i]),i))[:cfg.owner_count]))
@@ -137,7 +164,7 @@ class EngineDepositBridge:
         for f,legal in enumerate(ids):
             owner=f"f:{legal}";entities[owner]="firm"
             deposits.append((f"firm:{legal}",owner,banks[legal%count],int(state.firm_cash[f])))
-        policy=CreditPolicy(cfg.capital_bps,cfg.reserve_bps,scenario.credit_max_principal_per_firm_cents)
+        policy=CreditPolicy.from_scenario(scenario,cfg)
         network=ClearingNetwork.opening_book(entities=entities,issuer="issuer",currency=CURRENCY,
                      precision=2,deposits=deposits,policies={b:policy for b in banks})
         q,r=divmod(cfg.owner_count,count)
@@ -413,7 +440,7 @@ class EngineDepositBridge:
                     raise ValueError("invalid multibank identity registry")
             net=ClearingNetwork.from_dict(raw["network"])
             cfg=BankConfig.from_dict(scenario.banking)
-            policy=CreditPolicy(cfg.capital_bps,cfg.reserve_bps,scenario.credit_max_principal_per_firm_cents)
+            policy=CreditPolicy.from_scenario(scenario,cfg)
             if net.currency!=CURRENCY or set(net.banks)!={f"bank:{i}" for i in range(scenario.deposit_bank_count)} or any(p!=policy for p in net.policies.values()):
                 raise ValueError("multibank checkpoint scenario mismatch")
             return cls(net.banks["bank:0"],tuple(raw["firm_ids"]),tuple(raw["owners"]),net,
@@ -426,7 +453,7 @@ class EngineDepositBridge:
                 raise ValueError("invalid deposit identity registry")
         ledger=MonetaryLedger.from_dict(raw["ledger"])
         cfg=BankConfig.from_dict(scenario.banking)
-        policy=CreditPolicy(cfg.capital_bps,cfg.reserve_bps,scenario.credit_max_principal_per_firm_cents)
+        policy=CreditPolicy.from_scenario(scenario,cfg)
         return cls(SingleBankSettlement(ledger,"bank",CURRENCY,policy),tuple(ids),tuple(owners))
 
     def event_slice(self,start):

@@ -14,11 +14,53 @@ class CreditPolicy:
     capital_bps: int
     reserve_bps: int
     borrower_limit_minor: int
+    firm_risk_weights_bps: tuple[int,...] = ()
+    concentration_equity_bps: int | None = None
+    reserve_buffer_minor: int = 0
 
     def __post_init__(self):
         bounded(self.capital_bps, "capital ratio", 0, 10000)
         bounded(self.reserve_bps, "reserve ratio", 0, 10000)
         bounded(self.borrower_limit_minor, "borrower limit", 1)
+        if type(self.firm_risk_weights_bps) not in (tuple,list):
+            raise ValueError("firm risk weights must be an ordered sequence")
+        weights=tuple(self.firm_risk_weights_bps)
+        for w in weights:bounded(w,"risk weight bps",1,100000)
+        object.__setattr__(self,"firm_risk_weights_bps",weights)
+        if self.concentration_equity_bps is not None:
+            bounded(self.concentration_equity_bps,"concentration equity bps",0,1000000)
+        bounded(self.reserve_buffer_minor,"reserve buffer")
+
+    def weight(self,owner):
+        if self.firm_risk_weights_bps and owner.startswith("f:"):
+            try:
+                ident=int(owner[2:])
+                if ident<0 or str(ident)!=owner[2:]:raise ValueError
+                return self.firm_risk_weights_bps[ident]
+            except (ValueError,IndexError) as e:
+                raise ValueError("no risk weight for stable firm identity") from e
+        return 10000
+
+    def to_dict(self):
+        row={"capital_bps":self.capital_bps,"reserve_bps":self.reserve_bps,
+             "borrower_limit_minor":self.borrower_limit_minor}
+        if self.firm_risk_weights_bps:row["firm_risk_weights_bps"]=list(self.firm_risk_weights_bps)
+        if self.concentration_equity_bps is not None:row["concentration_equity_bps"]=self.concentration_equity_bps
+        if self.reserve_buffer_minor:row["reserve_buffer_minor"]=self.reserve_buffer_minor
+        return row
+
+    @classmethod
+    def from_scenario(cls,scenario,cfg):
+        raw=scenario.deposit_prudential
+        if raw is None:return cls(cfg.capital_bps,cfg.reserve_bps,scenario.credit_max_principal_per_firm_cents)
+        if type(raw) is not dict or set(raw)!={"sector_risk_weights_bps","concentration_equity_bps","reserve_buffer_minor"}:
+            raise ValueError("invalid deposit prudential policy")
+        weights=raw["sector_risk_weights_bps"]
+        if type(weights) is not list or len(weights)!=len(scenario.sectors):
+            raise ValueError("one risk weight per economic sector required")
+        return cls(cfg.capital_bps,cfg.reserve_bps,scenario.credit_max_principal_per_firm_cents,
+                   tuple(w for w in weights for _ in range(scenario.firms_per_sector)),
+                   raw["concentration_equity_bps"],raw["reserve_buffer_minor"])
 
 
 def asset(ident, component="principal"):
@@ -138,9 +180,15 @@ class SingleBankSettlement:
         net_equity = self.ledger.sector_book(self.bank,self.currency)["equity_minor"]
         if net_equity <= 0:
             return 0
-        capital = net_equity*10000//self.policy.capital_bps-total if self.policy.capital_bps else I64_MAX
-        liquidity = reserves*10000//self.policy.reserve_bps-deposits if self.policy.reserve_bps else I64_MAX
-        return max(0,min(capital,liquidity,self.policy.borrower_limit_minor-own,I64_MAX))
+        weighted=sum(x["principal_minor"]*self.policy.weight(x["debtor"]) for x in loans)
+        weight=self.policy.weight(borrower)
+        capital = ((net_equity*100000000//self.policy.capital_bps-weighted)//weight
+                   if self.policy.capital_bps else I64_MAX)
+        free=reserves-self.policy.reserve_buffer_minor
+        liquidity = free*10000//self.policy.reserve_bps-deposits if self.policy.reserve_bps else (I64_MAX if free>=0 else 0)
+        concentration=(net_equity*self.policy.concentration_equity_bps//10000-own
+                       if self.policy.concentration_equity_bps is not None else I64_MAX)
+        return max(0,min(capital,liquidity,concentration,self.policy.borrower_limit_minor-own,I64_MAX))
 
     def originate(self, loan, deposit, amount, *, rate_bps, maturity_step, step, reference):
         p = self._deposit(deposit)
