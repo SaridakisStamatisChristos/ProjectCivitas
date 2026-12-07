@@ -303,5 +303,106 @@
       ]
     },
     "limitations": "Synthetic fixed-reference production saving excludes government final consumption and foreign sector; gross=net in these matched runs because depreciation zero. Dedicated live depreciation fixture tests nonzero distinction. Full trajectory files generated in local environment; compact observed totals persisted here."
+  },
+  "supplemental": {
+    "sdk": {
+      "diversified_seed": 7,
+      "steps": 7,
+      "exact_replay": true,
+      "resumed_steps": 2,
+      "resumed_exact_replay": true
+    },
+    "archived_trajectory_comparisons": {
+      "monetary": {
+        "cases": 18,
+        "periods": 108,
+        "all_shared_fields_identical": true,
+        "sha256": [
+          "5cf41ef5271c6d0017233932340d534f07b9d175ac2bf9af4ecb743f6773a5b8",
+          "2971de0cdc91674db78e7f17d86aa06645d378fd24037e367e74132a68d8712d",
+          "0d1ada3805624a58d287dc5a8d2e99b14e5ebfa03213fbe137eb4070ae89a2c9"
+        ]
+      },
+      "nominal": {
+        "cases": 15,
+        "periods": 105,
+        "all_shared_fields_identical": true,
+        "sha256": [
+          "a135c5b2b35336a200b78a742d070d99261a9182c45dc345cd1fae036ce73a81",
+          "a267e91fab161360061bc6f2004360ede8f616a16358bd5ec40d1954082c2374",
+          "3eb10c884b8281672fb49b6b5391c67bb28468e9269e1987ca6378f57cf11b0c"
+        ]
+      },
+      "previous_portfolio": {
+        "cases": 18,
+        "periods": 126,
+        "all_shared_fields_identical": true
+      }
+    },
+    "additional_multibank": {
+      "banks": [
+        3,
+        4
+      ],
+      "periods_each": 5,
+      "final_bill_face": [
+        0,
+        0
+      ],
+      "final_notes": [
+        55185,
+        55184
+      ],
+      "discrepancies": 0
+    },
+    "unfunded_combined_stress": {
+      "seeds": [
+        7,
+        13,
+        29
+      ],
+      "periods_each": 6,
+      "pending": [
+        66335,
+        67320,
+        65970
+      ],
+      "withdrawn": [
+        863,
+        486,
+        534
+      ],
+      "notes": [
+        3760,
+        3752,
+        3755
+      ],
+      "final_bill_face": [
+        0,
+        0,
+        0
+      ],
+      "interbank_funding": [
+        0,
+        0,
+        0
+      ],
+      "discrepancies": 0,
+      "config": "monetary_transmission liquidity-crisis; deposit_funding=None, household_savings_rate=0, essential final, portfolio income_saving_bps=10000,wealth_target_bps=6000,term_periods=3,early_release_bps=2500,demand_rate_bps=100,savings_rate_bps=200,currency_target_bps=200,currency_trade_cap_cents=20; prepend household issue step0 face1000 buyer0 maturity5 and secondary step1 buyer1 seller0 source0 face500 price9000; face cap91000"
+    },
+    "detached_property_probe": {
+      "seed": 30191,
+      "iterations": 5000,
+      "passed": true,
+      "scope": "funded note conversions preserve per-household liquid value and base; par bill issue/secondary/redeem preserve money and face, rejected issues nonmutating"
+    },
+    "local_cli": {
+      "run": 2,
+      "resume": 2,
+      "svg": true,
+      "png": true,
+      "python": "3.13.5",
+      "numpy": "2.3.5"
+    }
   }
 }

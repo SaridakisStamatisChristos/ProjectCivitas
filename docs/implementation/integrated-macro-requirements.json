@@ -737,6 +737,12 @@
           "local_tests": 686,
           "experiment_artifact": "docs/implementation/integrated-macro-m45-closure-results.json",
           "status": "LOCAL_ACCEPTANCE_EVIDENCE_COMPLETE_REMOTE_SCOPED_PENDING"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "scope": "Additional local evidence: full SDK and resumed exact replay; 51 archived prior-case trajectories (339 periods) all shared fields exactly match; 3/4-bank stress and 3-seed combined unfunded run with deposits/notes/bills; 5000 seeded detached checks; CLI/run/resume/render pass. Remote exact source qualification pending"
         }
       ],
       "depends_on": [
@@ -771,6 +777,12 @@
           "local_tests": 686,
           "experiment_artifact": "docs/implementation/integrated-macro-m45-closure-results.json",
           "status": "LOCAL_ACCEPTANCE_EVIDENCE_COMPLETE_REMOTE_SCOPED_PENDING"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "scope": "Additional local evidence: full SDK and resumed exact replay; 51 archived prior-case trajectories (339 periods) all shared fields exactly match; 3/4-bank stress and 3-seed combined unfunded run with deposits/notes/bills; 5000 seeded detached checks; CLI/run/resume/render pass. Remote exact source qualification pending"
         }
       ],
       "depends_on": [
@@ -825,6 +837,12 @@
           "local_tests": 686,
           "experiment_artifact": "docs/implementation/integrated-macro-m45-closure-results.json",
           "status": "LOCAL_ACCEPTANCE_EVIDENCE_COMPLETE_REMOTE_SCOPED_PENDING"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "scope": "Additional local evidence: full SDK and resumed exact replay; 51 archived prior-case trajectories (339 periods) all shared fields exactly match; 3/4-bank stress and 3-seed combined unfunded run with deposits/notes/bills; 5000 seeded detached checks; CLI/run/resume/render pass. Remote exact source qualification pending"
         }
       ],
       "depends_on": [
@@ -852,6 +870,12 @@
           "local_tests": 686,
           "experiment_artifact": "docs/implementation/integrated-macro-m45-closure-results.json",
           "status": "LOCAL_ACCEPTANCE_EVIDENCE_COMPLETE_REMOTE_SCOPED_PENDING"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "scope": "Additional local evidence: full SDK and resumed exact replay; 51 archived prior-case trajectories (339 periods) all shared fields exactly match; 3/4-bank stress and 3-seed combined unfunded run with deposits/notes/bills; 5000 seeded detached checks; CLI/run/resume/render pass. Remote exact source qualification pending"
         }
       ],
       "depends_on": [
@@ -879,6 +903,12 @@
           "local_tests": 686,
           "experiment_artifact": "docs/implementation/integrated-macro-m45-closure-results.json",
           "status": "LOCAL_ACCEPTANCE_EVIDENCE_COMPLETE_REMOTE_SCOPED_PENDING"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "scope": "Additional local evidence: full SDK and resumed exact replay; 51 archived prior-case trajectories (339 periods) all shared fields exactly match; 3/4-bank stress and 3-seed combined unfunded run with deposits/notes/bills; 5000 seeded detached checks; CLI/run/resume/render pass. Remote exact source qualification pending"
         }
       ],
       "depends_on": [
@@ -903,6 +933,12 @@
           "local_tests": 686,
           "experiment_artifact": "docs/implementation/integrated-macro-m45-closure-results.json",
           "status": "LOCAL_ACCEPTANCE_EVIDENCE_COMPLETE_REMOTE_SCOPED_PENDING"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "scope": "Additional local evidence: full SDK and resumed exact replay; 51 archived prior-case trajectories (339 periods) all shared fields exactly match; 3/4-bank stress and 3-seed combined unfunded run with deposits/notes/bills; 5000 seeded detached checks; CLI/run/resume/render pass. Remote exact source qualification pending"
         }
       ],
       "depends_on": [
@@ -927,6 +963,12 @@
           "local_tests": 686,
           "experiment_artifact": "docs/implementation/integrated-macro-m45-closure-results.json",
           "status": "LOCAL_ACCEPTANCE_EVIDENCE_COMPLETE_REMOTE_SCOPED_PENDING"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "scope": "Additional local evidence: full SDK and resumed exact replay; 51 archived prior-case trajectories (339 periods) all shared fields exactly match; 3/4-bank stress and 3-seed combined unfunded run with deposits/notes/bills; 5000 seeded detached checks; CLI/run/resume/render pass. Remote exact source qualification pending"
         }
       ],
       "depends_on": [
