@@ -485,7 +485,7 @@
       "implementation": "Introduce central bank balance sheet, settlement reserve liabilities and physical currency issuance/redemption, treasury account as explicit liability. Define opening capitalization and conversion from legacy only via documented initialization.",
       "acceptance": "Base money bridge under issue/redemption; no duplicate reserve counting; per-currency accounting and migration oracle.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "scope": "Increment A: issuer treasury registration at explicit genesis; exact ledger cash exchange and treasury sweep; issuer book observation and checkpoint replay. 33 targeted local tests passed. Nonzero note/treasury State projections and fresh scoped CI pending; do not close gate."
@@ -495,6 +495,15 @@
         },
         {
           "scope": "Increment B: actual engine end-of-period central-bank settlement, exact account/bank/journal replay, nonzero note and treasury assets, per-currency isolation, rejection and schedule authorization, SDK replay, exported events, checkpoint with nonzero wallets. Native targeted regression: 89 passed, including nine central-bank cases. Current commit scoped CI required before VERIFIED."
+        },
+        {
+          "source": "c6539b71b178a8441081763853b00fd31c8b9535",
+          "run": 47850121232,
+          "job": 146736274478,
+          "tests": 626,
+          "artifact": 16073882110,
+          "provider_digest": "sha256:4abf2f0d2595da78030cc0e81404860f078a2f2ac6721b2b1b750f52c4825343",
+          "scope": "All scoped stages green, 626 passed in 143.36s, including nine M3.1 cases; artifact ZIP independently hash matched. Ledger issue/redemption and treasury base bridge, per-currency oracle, single/multibank projection, exact SDK replay, nonzero wallet restart, authorization and legacy migration verified. Additional long multi-seed issuer sweep not completed; not an M3.1 acceptance criterion."
         }
       ],
       "depends_on": [
