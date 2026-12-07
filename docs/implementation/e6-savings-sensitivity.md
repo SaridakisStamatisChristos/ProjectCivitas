@@ -54,4 +54,16 @@ no recycling is deliberate, not realistic bank saving; first/last 30 and
 late100 windows are frozen before execution. No new service, deployment,
 auth, API or cross-platform release qualification required for this scoped
 research. Run from repository root:
-`python -m research.run_savings_sensitivity --seed 42 --rate-bps 500 --output results/e6-500-42.json`.
+`python -m research.run_e6_savings_sensitivity --seed 42 --rate-bps 500 --output results/e6-500-42.json`.
+
+## R7 integration repair F1
+
+Integration review detected that the first E6 source commit temporarily reused
+an existing historical savings-study filename. Restore the original runner
+byte-for-byte from `65e9aae13a7b0e15a90b5bb48731d5591f84f602` and place the E6 runner, without changing its
+bytes or semantics, at research/run_e6_savings_sensitivity.py. Original
+21-cell execution source remains `0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1`; no duplicate sweep is needed
+solely for the rename. The new workflow is manual-dispatch only; scoped CI
+verifies the renamed module's invocation and historical path preservation.
+No experimental or acceptance criteria changed. Earliest invalidated phase:
+SCAFFOLD (filename collision); dependent integration/compatibility gates rerun.

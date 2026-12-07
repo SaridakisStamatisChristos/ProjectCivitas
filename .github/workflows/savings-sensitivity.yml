@@ -1,10 +1,5 @@
 name: CIVITAS E6 household savings sensitivity
 on:
-  push:
-    branches: [experiment/treasury-distribution]
-    paths:
-      - 'research/run_savings_sensitivity.py'
-      - '.github/workflows/savings-sensitivity.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,7 +22,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install -e .
-      - run: python -m research.run_savings_sensitivity --seed ${{ matrix.seed }} --rate-bps ${{ matrix.rate }} --output results/e6-${{ matrix.rate }}bps-${{ matrix.seed }}.json
+      - run: python -m research.run_e6_savings_sensitivity --seed ${{ matrix.seed }} --rate-bps ${{ matrix.rate }} --output results/e6-${{ matrix.rate }}bps-${{ matrix.seed }}.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

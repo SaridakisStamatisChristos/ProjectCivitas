@@ -68,3 +68,14 @@ def test_savings_ledger_and_checkpoint(tmp_path):
     for _ in range(3):
         a,b=sim.step(),other.step()
         assert a.metrics==b.metrics and a.transactions==b.transactions
+
+
+def test_e6_and_historical_runner_are_distinct(capsys):
+    from research import run_e6_savings_sensitivity as e6
+    from research import run_savings_sensitivity as historical
+    assert e6.RATES == (0,100,500,1000,1500,2000,3000)
+    with pytest.raises(SystemExit) as exc:
+        historical.main(["--help"])
+    assert exc.value.code==0 and "--population" in capsys.readouterr().out
+    with pytest.raises(ValueError,match="unknown E6 savings rate"):
+        e6.build(42,123)
