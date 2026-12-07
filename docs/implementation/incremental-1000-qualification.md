@@ -39,3 +39,20 @@ Run: python -m research.qualify_incremental_1000 --seed 201 --output results/qua
 | 203 | 99.89% | 111.65% | 71.48% | yes |
 
 Mean late employment 99.23%, production 9661.2 units; output retention 110.64%, consumption retention 110.58%. At t1000 mean resource stock 59216180.8, extraction 19286.7, regeneration 19340.5. Price mean at t1000 6843.94 cents. Corporate cash 41581333.5 cents, household cash 7918666.5 cents. Observed late resource balance near equilibrium, not proof of indefinite sustainability. Seed 202 exhibits longer transient and substantial post-240 volatility. High corporate cash share and full-cash spending remain limitations. The reference is qualified only under the frozen synthetic assumptions; no empirical validation, no guarantee under shocks or finite baseline resources. Preserve original collapsing default. Next proposed experiment: savings propensity and physical endowment sensitivity with held-out validation; no automatic merge. Full trajectories in CI artifacts subject to retention, all logged summaries/checkpoints retained in incremental-1000-results.json.
+
+## Interpretation addendum before E5
+
+The 100x treatment deliberately removes physical scarcity; near-balanced late
+regrowth is expected in a bounded logistic stock approaching an equilibrium,
+not independent evidence of realistic resource sufficiency. At baseline,
+maximum regeneration is 3,750 units/period; maintaining about 19,300 units
+of extraction requires a multiplier >=5.15 even at optimal stock. This is
+not a general lower bound for survival at lower production. Mean posted
+quotes rose from 2,720 to 6,844 cents (~2.52x), with nominal wages unchanged.
+The inverse quote ratio (~39.7%) is an indicative wage purchasing-power
+proxy, not a transaction-weighted CPI or proof that inflation caused recovery.
+At t1000 firms hold ~84% of money; gross cash location does not measure
+circulation. Roughly 2,012 unaffordable household-sector attempts remain;
+these are distinct from ~115 stock-unmet units and cannot all be called
+supply shortages. Full-cash policy permits but does not force spending all
+cash. E5 isolates resource endowments; E6 and E7 test spending and pricing.
