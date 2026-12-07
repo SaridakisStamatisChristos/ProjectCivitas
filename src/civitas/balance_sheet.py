@@ -67,6 +67,8 @@ class BookSnapshot:
     fiscal: dict | None = None
     bond_assets: tuple[int,...] = ()
     public_slots: tuple[int,...] | None = None
+    household_notes: tuple[int,...] = ()
+    issuer_treasury: int = 0
 
     def totals(self) -> dict[str, int]:
         household_money = sum(self.household_cash) + sum(self.household_savings)
@@ -86,14 +88,16 @@ class BookSnapshot:
         if self.deposit_mode:
             deposit_liability=household_money+firm_money+self.government_cash
             household_deposits=household_money
-            total_money=reserve
-            national=reserve+inventory+capital-sum(v for _,v in self.loan_allowances)
+            total_money=reserve+sum(self.household_notes)
+            national=total_money+self.issuer_treasury+inventory+capital-sum(v for _,v in self.loan_allowances)
         extra=({"household_interest_assets_cents":sum(self.household_interest),
                 "firm_interest_liabilities_cents":sum(self.firm_interest)} if self.next_loan_id is not None else {})
         if self.bank is not None:extra.update({'bank_reserves_cents':reserve,'bank_loan_assets_cents':self.bank_principal,'bank_interest_assets_cents':self.bank_interest,'bank_deposit_liabilities_cents':deposit_liability,'bank_book_equity_cents':self.bank_equity,'household_deposit_assets_cents':household_deposits})
         if self.deposit_mode:extra.update({"deposit_mode":True,"firm_deposit_assets_cents":firm_money,
                                            "treasury_deposit_assets_cents":self.government_cash,
                                            "bank_loan_loss_allowance_cents":sum(v for _,v in self.loan_allowances)})
+        if self.household_notes:
+            extra.update(household_currency_cents=sum(self.household_notes),issuer_treasury_deposit_cents=self.issuer_treasury)
         if self.deposit_banks is not None:extra["commercial_bank_books"]=self.deposit_banks
         if self.deposit_funding_book is not None:extra["interbank_funding_book"]=self.deposit_funding_book
         if self.cross_bank_savings:
@@ -114,7 +118,7 @@ class BookSnapshot:
             "household_savings_cents": sum(self.household_savings),
             "household_loan_assets_cents": claim,
             "household_book_equity_cents": attributed,
-            "household_book_net_worth_cents": household_money + claim + attributed + sum(self.household_interest)+deposits+bond_claims,
+            "household_book_net_worth_cents": household_money + sum(self.household_notes) + claim + attributed + sum(self.household_interest)+deposits+bond_claims,
             "firm_cash_cents": firm_money,
             "firm_inventory_basis_cents": inventory,
             "firm_capital_basis_cents": capital,
@@ -137,7 +141,8 @@ class BookSnapshot:
                  **({"interest_claim_cents":self.household_interest[h]} if self.next_loan_id is not None else {}),
                  **({"deposit_claim_cents":self.bank["deposits"][h]} if self.bank is not None else {}),
                  **({"bond_claim_cents":self.bond_assets[h]} if self.fiscal is not None else {}),
-                 "book_net_worth_cents": cash + savings + claims + equity+(self.bond_assets[h] if self.fiscal is not None else 0)+(self.household_interest[h] if self.next_loan_id is not None else 0)+(self.bank["deposits"][h] if self.bank is not None else 0)}
+                 **({"currency_cents":self.household_notes[h]} if self.household_notes else {}),
+                 "book_net_worth_cents": cash + savings + claims + equity+(self.household_notes[h] if self.household_notes else 0)+(self.bond_assets[h] if self.fiscal is not None else 0)+(self.household_interest[h] if self.next_loan_id is not None else 0)+(self.bank["deposits"][h] if self.bank is not None else 0)}
                 for h, (cash, savings, claims, equity) in enumerate(zip(
                     self.household_cash, self.household_savings,
                     self.household_loan_assets, self.household_equity, strict=True))]
@@ -236,7 +241,9 @@ def capture_book_snapshot(state: State, scenario: Scenario) -> BookSnapshot:
         cross_bank_savings=state.deposit_bridge.cross_bank_savings if state.deposit_bridge is not None else False,
         cross_bank_credit=state.deposit_bridge.cross_bank_credit if state.deposit_bridge is not None else False,
         fiscal=state.fiscal.to_dict() if state.fiscal is not None else None,
-        bond_assets=tuple(state.fiscal.claims(len(hc))) if state.fiscal is not None else (),public_slots=public)
+        bond_assets=tuple(state.fiscal.claims(len(hc))) if state.fiscal is not None else (),public_slots=public,
+        household_notes=state.deposit_bridge.household_notes(len(hc)) if state.deposit_bridge is not None else (),
+        issuer_treasury=state.deposit_bridge.treasury_balance() if state.deposit_bridge is not None else 0)
     check_book_snapshot(snapshot)
     return snapshot
 
@@ -289,10 +296,10 @@ def check_book_snapshot(snapshot: BookSnapshot) -> None:
         claims=[0]*len(snapshot.household_cash)
         for x in snapshot.fiscal["bonds"]:claims[x["holder"]]+=x["principal"]+x["coupon"]
         if tuple(claims)!=snapshot.bond_assets:raise BalanceSheetError("government debt and household bond assets differ")
-    if (t["household_book_net_worth_cents"] + snapshot.government_cash - sum(snapshot.bond_assets) +
+    if (t["household_book_net_worth_cents"] + snapshot.government_cash + snapshot.issuer_treasury - sum(snapshot.bond_assets) +
             snapshot.unowned_equity + public_equity != t["national_book_net_worth_cents"]):
         raise BalanceSheetError("consolidated net worth double-counted assets or debts")
-    if t["national_book_net_worth_cents"] != (t["total_money_cents"] +
+    if t["national_book_net_worth_cents"] != (t["total_money_cents"] + snapshot.issuer_treasury +
             t["firm_inventory_basis_cents"] + t["firm_capital_basis_cents"]-sum(v for _,v in snapshot.loan_allowances)):
         raise BalanceSheetError("national assets do not reconcile")
 
@@ -325,7 +332,7 @@ def audit_book_period(opening: BookSnapshot, closing: State,
     audit_period(OpeningLedger(opening.household_cash, opening.household_savings,
                  opening.firm_cash, (opening.government_cash,),
                  opening.household_loan_assets, opening.firm_debt,
-                 opening.bank['reserves'] if opening.bank is not None else None,opening.bank_principal,opening.deposit_mode), closing, period)
+                 opening.bank['reserves'] if opening.bank is not None else None,opening.bank_principal,opening.deposit_mode,opening.household_notes,opening.issuer_treasury), closing, period)
     audit_physical_period(PhysicalOpening(opening.inventory_units,
                  opening.firm_inventory_basis, opening.capital_units,
                  opening.firm_capital_basis, opening.prices, opening.resource,opening.logistics,opening.environment),
@@ -336,7 +343,7 @@ def audit_book_period(opening: BookSnapshot, closing: State,
     elif period.fiscal_transactions:raise BalanceSheetError("unexpected fiscal event")
     end = capture_book_snapshot(closing, scenario)
     t = end.totals()
-    if t["total_money_cents"] != opening.totals()["total_money_cents"]:
+    if t["total_money_cents"]+end.issuer_treasury != opening.totals()["total_money_cents"]+opening.issuer_treasury:
         raise BalanceSheetError("period created or destroyed money")
     # Test each firm's net-worth identity using actual traced economic events.
     earnings = [0] * len(opening.firm_cash)
@@ -429,12 +436,12 @@ def audit_book_period(opening: BookSnapshot, closing: State,
             elif ev['kind'] in ('coupon_default','principal_default'):losses[ev['holder']]+=ev['cents']
     for h in range(len(opening.household_cash)):
         own_delta = end.household_equity[h] - opening.household_equity[h]
-        expected = (opening.household_cash[h] + opening.household_savings[h] +
+        expected = (opening.household_cash[h] + opening.household_savings[h] +(opening.household_notes[h] if opening.household_notes else 0)+
                     opening.household_loan_assets[h] + opening.household_equity[h] +
                     net_household_flows[h] + own_delta - losses[h]+household_interest_net[h]+
                     (opening.household_interest[h] if opening.next_loan_id is not None else 0)+
                     (opening.bank["deposits"][h] if opening.bank is not None else 0)+(opening.bond_assets[h] if opening.fiscal is not None else 0))
-        actual = (end.household_cash[h] + end.household_savings[h] +
+        actual = (end.household_cash[h] + end.household_savings[h] +(end.household_notes[h] if end.household_notes else 0)+
                   end.household_loan_assets[h] + end.household_equity[h]+(end.household_interest[h] if end.next_loan_id is not None else 0)+(end.bank["deposits"][h] if end.bank is not None else 0)+(end.bond_assets[h] if end.fiscal is not None else 0))
         if expected != actual:
             raise BalanceSheetError(f"household {h}: financial/owner net-worth roll-forward differs")

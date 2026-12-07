@@ -59,6 +59,7 @@ def inspect(directory):
     streams = ("governance_transactions.jsonl","technology_transactions.jsonl","society_transactions.jsonl","migration_transactions.jsonl","social_transactions.jsonl")
     if macro:
         streams += ("bank_transactions.jsonl", "fiscal_transactions.jsonl", "financial_transactions.jsonl")
+    if c.central_bank_enabled:streams+=("central_bank_operations.jsonl",)
     for filename in streams:
         if filename not in manifest["files"]:continue
         with (root/filename).open(encoding="utf-8") as stream:

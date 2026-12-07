@@ -246,6 +246,9 @@ class State:
                 network=self.deposit_bridge.network
                 if self.deposit_bridge.central_bank_enabled!=scenario.central_bank_enabled:
                     raise ValueError("central bank mode differs from scenario")
+                if scenario.central_bank_enabled:
+                    from civitas.central_bank_period import audit_history
+                    audit_history(self,scenario)
                 if (self.deposit_bridge.funding_state is not None)!=(scenario.deposit_funding is not None):
                     raise ValueError("interbank funding policy mismatch")
                 if self.deposit_bridge.cross_bank_credit!=scenario.deposit_cross_bank_credit:
@@ -377,7 +380,10 @@ class State:
             raise AssertionError("negative physical stock")
         if self.deposit_bridge is not None:
             self.deposit_bridge.audit(self)
-        if self.total_money() != self.initial_total_money:
+        # M3.1 only reclassifies the original issuer liabilities. The treasury
+        # issuer account is outside the monetary base; it is not lost money.
+        treasury=self.deposit_bridge.treasury_balance() if self.deposit_bridge is not None else 0
+        if self.total_money()+treasury != self.initial_total_money:
             raise AssertionError("unexplained monetary balance change")
         if expected_resources is not None and self.resource != expected_resources:
             raise AssertionError("unexplained resource stock change")

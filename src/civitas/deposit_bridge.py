@@ -32,6 +32,14 @@ class EngineDepositBridge:
         if self.central_bank_enabled:
             self.central_bank().open_treasury("treasury:issuer", "treasury")
 
+    def household_notes(self, count):
+        if not self.central_bank_enabled:return ()
+        wallets={r["creditor"]:r["principal_minor"] for r in self.ledger.positions() if r["kind"]=="currency"}
+        return tuple(wallets.get(f"h:{h}",0) for h in range(count))
+
+    def treasury_balance(self):
+        return self.ledger.position("treasury:issuer")["principal_minor"] if self.central_bank_enabled else 0
+
     @property
     def ledger(self):
         return self.settlement.ledger
@@ -427,22 +435,23 @@ class EngineDepositBridge:
             for order in self.network.pending():
                 if order.source in pending_households:raise ValueError("duplicate pending household instruction")
                 pending_households.add(order.source)
-        # Until note wallets and issuer treasury spending have their own State
-        # projections, only the explicitly opened zero treasury account is
-        # admitted in a running engine. Raw ledger conversions must not bypass
-        # the engine's independent state and book audits.
         allowed={"deposit","reserve","loan"}
+        wallets=[]
         if self.central_bank_enabled:
-            allowed.add("treasury_deposit")
+            allowed.update(("treasury_deposit","currency"))
+            wallets=[r for r in positions if r["kind"]=="currency"]
+            permitted={f"notes:{h}":f"h:{h}" for h in range(len(state.household_cash))}
+            if any(permitted.get(r["id"])!=r["creditor"] or r["debtor"]!="issuer" or r["status"]!="open" for r in wallets):
+                raise ValueError("unexpected household currency registry")
             treasury=[r for r in positions if r["kind"]=="treasury_deposit"]
             if (len(treasury)!=1 or treasury[0]["id"]!="treasury:issuer"
                     or treasury[0]["creditor"]!="treasury" or treasury[0]["debtor"]!="issuer"
-                    or treasury[0]["status"]!="open" or treasury[0]["principal_minor"]!=0):
-                raise ValueError("issuer treasury projection not supported yet")
+                    or treasury[0]["status"]!="open"):
+                raise ValueError("issuer treasury registry mismatch")
             self.central_bank().statement()
         if (sum(r["principal_minor"] for r in reserves)!=state.bank.reserves
                 or any(r["kind"] not in allowed or r["currency"]!=CURRENCY for r in positions)
-                or len(positions)!=len(expected_deposits)+len(reserves)+state.next_loan_id+funding_count+int(self.central_bank_enabled)):
+                or len(positions)!=len(expected_deposits)+len(reserves)+state.next_loan_id+funding_count+int(self.central_bank_enabled)+len(wallets)):
             raise ValueError("unexpected monetary instrument or reserve registry")
         for kind,n in (("household",len(state.household_cash)),("savings",len(state.household_savings)),
                        ("firm",len(state.firm_cash)),("government",1)):
@@ -454,7 +463,7 @@ class EngineDepositBridge:
                         raise ValueError("closed firm retains deposit projection")
                 else:
                     self._checked_deposit(state,kind,idx)
-        if (state.bank.reserves!=self.money()["base_minor"] or not state.bank.capitalized
+        if (state.bank.reserves+sum(r["principal_minor"] for r in wallets)!=self.money()["base_minor"] or not state.bank.capitalized
                 or state.bank.closed or tuple(state.bank.owners)!=self.owners
                 or any(state.bank.deposits) or any(state.bank.requests)):
             raise ValueError("bank reserve or ownership projection disagrees")
@@ -462,7 +471,7 @@ class EngineDepositBridge:
         actual={p["id"] for p in self.ledger.positions() if p["kind"]=="loan" and p["id"].startswith("loan:") and p["status"]=="open"}
         if actual!=expected:
             raise ValueError("open loan registry projection disagrees")
-        if self.money()["broad_minor"]!=sum(map(int,state.household_cash))+sum(map(int,state.household_savings))+sum(map(int,state.firm_cash)):
+        if self.money()["broad_minor"]!=sum(map(int,state.household_cash))+sum(map(int,state.household_savings))+sum(map(int,state.firm_cash))+sum(r["principal_minor"] for r in wallets):
             raise ValueError("broad deposit stock differs from domestic accounts")
         return report
 

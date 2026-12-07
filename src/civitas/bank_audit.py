@@ -187,7 +187,6 @@ class DepositReplay:
         pass
 
     def finish(self,contracts,expect,closing,period):
-        require(self.data==closing.bank.to_dict(),"deposit bank reserve/owner state changed")
         expected_events=[]
         targets={}
         for x in contracts:
@@ -200,6 +199,10 @@ class DepositReplay:
         self.allowances=targets
         require(self.allowances==closing.deposit_bridge.allowances(),"loan loss allowance differs from independent replay")
         self.resolve_closing(contracts,period)
+        if self.scenario.central_bank_enabled:
+            from civitas.central_bank_period import audit_banks
+            audit_banks(self,period)
+        require(self.data==closing.bank.to_dict(),"deposit bank reserve/owner state changed")
         eq=self.equity(contracts);principal=self.principal(contracts);interest=self.interest(contracts)
         dep=self.deposits;c=self.raw
         expected=dict(bank_reserves_cents=self.data["reserves"],bank_deposit_liabilities_cents=dep,

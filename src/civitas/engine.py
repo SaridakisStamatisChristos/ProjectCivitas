@@ -1082,6 +1082,11 @@ class Simulation:
         add_nonnegative(s.last_sales,procurement.sold)
         s.last_unmet[:] = stock_unmet
         macro_mark("reprice_and_forecast")
+        central_bank_operations=None
+        if c.central_bank_enabled:
+            from civitas.central_bank_period import execute
+            central_bank_operations=execute(s,c)
+            macro_mark("central_bank_settlement")
         s.step = checked_i64(s.step + 1, nonnegative=True, label="step")
         if s.firm_registry is not None:
             s.firm_registry.validate(s,c)
@@ -1110,6 +1115,7 @@ class Simulation:
         modeled_net_worth = (s.household_cash.astype(object) + s.household_savings + equity +
                              s.household_loan_assets_cents+np.array(end_h_interest,dtype=object))
         if s.bank is not None:modeled_net_worth+=np.array(s.bank.deposits,dtype=object)+np.array(s.bank.owner_equity(s),dtype=object)
+        if c.central_bank_enabled:modeled_net_worth+=np.array(s.deposit_bridge.household_notes(H),dtype=object)
         if s.fiscal is not None:modeled_net_worth+=np.array(s.fiscal.claims(H),dtype=object)
         signed_wealth=signed_wealth_observation(modeled_net_worth[active_ids]) if s.deposit_bridge is not None else None
         expected_claims = (household_opening_claims.astype(object) +
@@ -1212,7 +1218,7 @@ class Simulation:
             "unmet_budget_demand_units": exact_sum(budget_unmet),
             "information_missed_purchase_opportunities": exact_sum(missed_quote_opportunities),
             "total_money_cents": s.total_money(),
-            "money_discrepancy_cents": s.total_money() - s.initial_total_money,
+            "money_discrepancy_cents": s.total_money() + (s.deposit_bridge.treasury_balance() if s.deposit_bridge is not None else 0) - s.initial_total_money,
             "resource_discrepancy_units": s.initial_resource + s.cumulative_resource_regenerated - s.cumulative_resource_extracted - s.resource,
             "goods_discrepancy_units": exact_sum(np.abs(expected_stock - observed_stock)),
         }
@@ -1275,6 +1281,8 @@ class Simulation:
             metrics.update({"bank_loan_origination_cents":exact_sum(credit_flows.firm_principal_advanced),
                             "bank_loan_repayment_cents":exact_sum(credit_flows.firm_principal_repaid),
                             "bank_interest_paid_cents":sum(credit_flows.interest_paid_firm)})
+        if central_bank_operations is not None:
+            metrics["central_bank_operations"]=central_bank_operations
         if s.deposit_bridge is not None:
             if signed_wealth["negative_count"]:
                 metrics["modeled_net_worth_gini_undefined_reason"]=signed_wealth["undefined_reason"]

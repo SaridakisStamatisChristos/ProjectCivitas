@@ -43,6 +43,7 @@ class MacroChronology:
     def __init__(self, state, scenario, opening_book):
         self.state, self.scenario, self.step = state, scenario, state.step
         self.opening = stocks(state, opening_book)
+        self.expected_phases=PHASES+(("central_bank_settlement",) if scenario.central_bank_enabled else ())
         self.offsets = {key: 0 for key in STREAMS}
         self.phases = []
         self.monetary_start = state.deposit_bridge.ledger.next_sequence if state.deposit_bridge is not None else None
@@ -51,7 +52,7 @@ class MacroChronology:
             raise AssertionError("macro chronology must start with empty event streams")
 
     def mark(self, phase):
-        if len(self.phases) >= len(PHASES) or PHASES[len(self.phases)] != phase:
+        if len(self.phases) >= len(self.expected_phases) or self.expected_phases[len(self.phases)] != phase:
             raise AssertionError("macro phase order violated")
         ranges = {}
         for key, name in STREAMS.items():
@@ -70,7 +71,7 @@ class MacroChronology:
         self.phases.append({"phase": phase, "at_step": self.step, "streams": ranges})
 
     def finish(self):
-        if tuple(p["phase"] for p in self.phases) != PHASES or self.state.step != self.step + 1:
+        if tuple(p["phase"] for p in self.phases) != self.expected_phases or self.state.step != self.step + 1:
             raise AssertionError("incomplete macro period")
         if any(self.offsets[key] != len(getattr(self.state, name)) for key, name in STREAMS.items()):
             raise AssertionError("unassigned macro events")

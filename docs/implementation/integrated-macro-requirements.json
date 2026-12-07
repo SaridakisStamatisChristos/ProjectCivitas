@@ -489,6 +489,12 @@
       "evidence": [
         {
           "scope": "Increment A: issuer treasury registration at explicit genesis; exact ledger cash exchange and treasury sweep; issuer book observation and checkpoint replay. 33 targeted local tests passed. Nonzero note/treasury State projections and fresh scoped CI pending; do not close gate."
+        },
+        {
+          "scope": "Increment A scoped run 47847065731: all stages successful at 6a7a7005912118a5af9629ee75523cf467490aaa."
+        },
+        {
+          "scope": "Increment B: actual engine end-of-period central-bank settlement, exact account/bank/journal replay, nonzero note and treasury assets, per-currency isolation, rejection and schedule authorization, SDK replay, exported events, checkpoint with nonzero wallets. Native targeted regression: 89 passed, including nine central-bank cases. Current commit scoped CI required before VERIFIED."
         }
       ],
       "depends_on": [

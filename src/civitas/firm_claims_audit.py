@@ -311,7 +311,7 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
             'household_interest_assets_cents':sum(x[9] for x in contracts if x[0]>=0),'firm_interest_liabilities_cents':stock,'interest_discrepancy_cents':0,
             'delinquent_principal_cents':sum(scheduled(x) for x in contracts),'matured_total_due_cents':total_due,
             'maturity_total_liquidity_gap_cents':total_gap,'base_money_cents':closing.total_money(),
-            'broad_money_cents':(bank.deposits-closing.gov_cash if book.deposit_mode else closing.total_money()-closing.gov_cash-(bank.data['reserves']-sum(bank.data['deposits']) if bank is not None else 0))}.items():
+            'broad_money_cents':(bank.deposits-closing.gov_cash+sum(closing.deposit_bridge.household_notes(len(book.household_cash))) if book.deposit_mode else closing.total_money()-closing.gov_cash-(bank.data['reserves']-sum(bank.data['deposits']) if bank is not None else 0))}.items():
             _require(period.metrics.get(key)==value,'interest metric differs: '+key)
     else:_require(not period.financial_transactions,'unexpected financial event')
     _require(cursor == len(transfers), "unconsumed priority/liquidation transfer")

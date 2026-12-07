@@ -62,7 +62,19 @@ def audit_monetary_period(opening,book,closing,period,start):
     funding_events={e["sequence"]:e for e in period.bank_transactions if e["kind"] in ("funding_open","funding_accrual","funding_payment") and e.get("sequence") is not None}
     funding_seen=set()
     known={"deposit_payment","rtgs_payment","loan_origination","principal_repayment","interest_payment","interest_accrual","loan_writeoff","loan_provision","bank_resolution","funded_deposit_protection","interbank_funding","interbank_repayment"}
+    issuer_settled=[r for r in period.metrics.get("central_bank_operations",[]) if r["status"]=="settled"]
+    issuer_rows={r["sequence"]:r for r in issuer_settled}
+    require(len(issuer_rows)==len(issuer_settled),"duplicate issuer event sequence")
+    issuer_seen=set(); issuer_base=0
     for i,e in enumerate(events):
+        if e["sequence"] in issuer_rows:
+            from civitas.central_bank_period import audit_postings
+            require(book.household_notes and e["sequence"]==start+i and e["step"]==book.step,"unexpected issuer event")
+            audit_postings(e,issuer_rows[e["sequence"]],book)
+            issuer_seen.add(e["sequence"])
+            issuer_base+=sum(v[1] for v in e["money_delta"])
+            continue
+        require(not issuer_seen,"ordinary event after final issuer settlement phase")
         require(e["sequence"]==start+i and e["step"]==book.step and e["kind"] in known,
                 "unexpected monetary event sequence, step or type")
         delta=defaultdict(int)
@@ -144,5 +156,7 @@ def audit_monetary_period(opening,book,closing,period,start):
     require(actual_pay==expected_pay,"deposit payment postings disagree with engine transfers")
     require(actual_fin==expected_fin,"loan journal postings disagree with contract events")
     require(actual_provision==expected_provision,"provision postings disagree with bank trace")
-    old=sum(opening.household)+sum(opening.savings)+sum(opening.firm)
+    require(issuer_seen==set(issuer_rows),"issuer journal event missing")
+    require(opening.bank_reserves+sum(opening.household_notes)+issuer_base==period.metrics["base_money_cents"],"period issuer base bridge disagrees")
+    old=sum(opening.household)+sum(opening.savings)+sum(opening.firm)+sum(opening.household_notes)
     require(old+broad==period.metrics["broad_money_cents"],"period monetary bridge disagrees")

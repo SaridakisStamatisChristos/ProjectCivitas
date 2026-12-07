@@ -109,6 +109,8 @@ class OpeningLedger:
     bank_reserves: int | None = None
     bank_principal: int = 0
     deposit_mode: bool = False
+    household_notes: tuple[int,...] = ()
+    issuer_treasury: int = 0
 
 
 @dataclass(frozen=True)
@@ -133,6 +135,8 @@ def capture_opening(state: State) -> OpeningLedger:
         bank_reserves=state.bank.reserves if state.bank is not None else None,
         bank_principal=state.bank.principal(state) if state.bank is not None else 0,
         deposit_mode=state.deposit_bridge is not None,
+        household_notes=state.deposit_bridge.household_notes(len(state.household_cash)) if state.deposit_bridge is not None else (),
+        issuer_treasury=state.deposit_bridge.treasury_balance() if state.deposit_bridge is not None else 0,
     )
 
 
@@ -223,6 +227,13 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
                 raise LedgerAuditError("invalid bank resolution account")
             accounts[kind][idx]+=delta
             if not 0<=accounts[kind][idx]<=I64_MAX:raise LedgerAuditError("resolution account out of bounds")
+    notes=list(opening.household_notes);treasury=opening.issuer_treasury
+    if notes:
+        from civitas.central_bank_period import audit_cash
+        treasury=audit_cash(accounts,notes,treasury,period)
+        if tuple(notes)!=closing.deposit_bridge.household_notes(len(notes)) or treasury!=closing.deposit_bridge.treasury_balance():
+            raise LedgerAuditError("issuer holdings differ from replay")
+    elif "central_bank_operations" in period.metrics:raise LedgerAuditError("unexpected central bank operations")
     noncash = period.noncash_transactions
     if not isinstance(noncash, list):
         raise LedgerAuditError("noncash transaction evidence must be a list")
@@ -290,9 +301,9 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
             continue
         if type(period.metrics.get(field)) is not int or period.metrics[field] != measured:
             raise LedgerAuditError(f"metric {field} differs from underlying transactions")
-    total_money = accounts["bank"][0] if opening.deposit_mode else sum(sum(values) for values in accounts.values())
+    total_money = accounts["bank"][0]+sum(notes) if opening.deposit_mode else sum(sum(values) for values in accounts.values())
     if opening.deposit_mode:
-        broad=sum(sum(accounts[k]) for k in ("household","savings","firm"))
+        broad=sum(sum(accounts[k]) for k in ("household","savings","firm"))+sum(notes)
         if period.metrics.get("broad_money_cents")!=broad or period.metrics.get("base_money_cents")!=total_money:
             raise LedgerAuditError("deposit monetary aggregates differ from independent replay")
     if period.metrics.get("total_money_cents") != total_money:

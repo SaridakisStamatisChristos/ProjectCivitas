@@ -1,0 +1,173 @@
+"""Dated, funded end-of-period issuer conversions and independent replay.
+
+Notes remain separately redeemable household financial assets; the existing
+retail market accepts commercial deposits. Treasury issuer balances are not
+spendable through the fiscal cash projection until swept back. No conversion
+is income, expenditure, loan origination, or production.
+"""
+from civitas.monetary_ledger import bounded, claim
+from civitas.numeric import I64_MAX
+
+NOTE_KINDS = ('currency_issue', 'currency_redemption')
+KINDS = NOTE_KINDS + ('treasury_sweep_in', 'treasury_sweep_out')
+
+
+def validate_schedule(scenario):
+    rows = scenario.central_bank_operations
+    if not scenario.central_bank_enabled or type(rows) is not list:
+        raise ValueError('central bank operations require explicit issuer mode and a list')
+    count = (scenario.population + scenario.household_size - 1) // scenario.household_size
+    for row in rows:
+        if type(row) is not dict or row.get('kind') not in KINDS:
+            raise ValueError('invalid central bank operation')
+        keys = {'step', 'kind', 'cents'} | ({'household'} if row['kind'] in NOTE_KINDS else set())
+        if set(row) != keys:
+            raise ValueError('invalid central bank operation fields')
+        bounded(row['step'], 'central bank operation step')
+        bounded(row['cents'], 'central bank operation amount', 1)
+        if 'household' in row:
+            bounded(row['household'], 'currency holder', 0, count - 1)
+
+
+def execute(state, scenario):
+    bridge = state.deposit_bridge
+    cb = bridge.central_bank()
+    ledger = bridge.ledger
+    trace = []
+    for i, request in enumerate(scenario.central_bank_operations or []):
+        if request['step'] != state.step:
+            continue
+        kind, n = request['kind'], request['cents']
+        household = kind in NOTE_KINDS
+        h = request.get('household', 0)
+        deposit = bridge._checked_deposit(state, 'household' if household else 'government', h)
+        wallet = f'notes:{h}' if household else 'treasury:issuer'
+        d = ledger.position(deposit)
+        reserve = cb._reserve(d['debtor'])
+        a, r = d['principal_minor'], ledger.position(reserve)['principal_minor']
+        w = (bridge.household_notes(len(state.household_cash))[h] if household else bridge.treasury_balance())
+        into_issuer = kind in ('currency_issue', 'treasury_sweep_in')
+        eligible = (n <= min(a, r) and w <= I64_MAX-n if into_issuer else
+                    n <= w and max(a, r) <= I64_MAX-n)
+        event = None
+        if eligible:
+            ref = f'cb:{state.step}:{i}'
+            if household:
+                event = cb.exchange_notes(deposit, wallet, n, issue=into_issuer, step=state.step, reference=ref)
+            else:
+                event = cb.treasury_sweep(deposit, wallet, n, to_issuer=into_issuer, step=state.step, reference=ref)
+            bridge._sync(state, 'household' if household else 'government', h, deposit)
+            state.bank.reserves += -n if into_issuer else n
+        trace.append({**request, 'index':i, 'deposit_before':a, 'reserve_before':r,
+                      'wallet_before':w, 'status':'settled' if eligible else 'rejected',
+                      'sequence':event.sequence if event is not None else None})
+    return trace
+
+
+def require(ok, message):
+    if not ok:
+        raise AssertionError(message)
+
+
+def audit_cash(accounts, notes, treasury, period):
+    """Independent account-level oracle; bank replay checks local reserve input."""
+    previous = -1
+    for row in period.metrics['central_bank_operations']:
+        kind = row['kind']; n = bounded(row['cents'], 'conversion', 1)
+        require(kind in KINDS and row['index'] > previous, 'issuer request order differs')
+        previous = row['index']
+        household = kind in NOTE_KINDS; h = row.get('household', 0)
+        a = accounts['household' if household else 'government']
+        w = notes[h] if household else treasury
+        require(row['deposit_before'] == a[h] and row['wallet_before'] == w,
+                'issuer operation opening stocks differ')
+        r = row['reserve_before']
+        require(0 <= r <= accounts['bank'][0], 'issuer operation reserve outside aggregate')
+        sign = 1 if kind in ('currency_issue','treasury_sweep_in') else -1
+        change = sign*n
+        allowed = (0 <= a[h]-change <= I64_MAX and 0 <= w+change <= I64_MAX
+                   and 0 <= r-change <= I64_MAX)
+        require(row['status'] == ('settled' if allowed else 'rejected'), 'issuer settlement decision differs')
+        if allowed:
+            require(type(row['sequence']) is int, 'missing issuer journal sequence')
+            a[h] -= change; accounts['bank'][0] -= change
+            if household: notes[h] += change
+            else: treasury += change
+        else:
+            require(row['sequence'] is None, 'rejected conversion has journal sequence')
+    return treasury
+
+
+def audit_banks(replay, period):
+    """Replay reserve and deposit movement for each independent bank book."""
+    trace = period.metrics['central_bank_operations']
+    expected = [(i, request) for i, request in enumerate(replay.scenario.central_bank_operations or [])
+                if request['step'] == replay.opening_book.step]
+    require(len(trace) == len(expected), 'issuer request missing or duplicated')
+    for row,(i,request) in zip(trace,expected,strict=True):
+        require(row['index']==i and all(row[k]==v for k,v in request.items()), 'unauthorized issuer request')
+        household = request['kind'] in NOTE_KINDS
+        h = request.get('household',0)
+        multi = hasattr(replay,'reserve')
+        bank = replay.bank_for('household' if household else 'government',h) if multi else None
+        r = replay.reserve[bank] if multi else replay.data['reserves']
+        require(row['reserve_before']==r,'issuer local reserve differs from independent bank replay')
+        if row['status'] == 'settled':
+            n = request['cents'] if request['kind'] in ('currency_issue','treasury_sweep_in') else -request['cents']
+            replay.data['reserves']-=n; replay.deposits-=n
+            if household:replay.households-=n
+            if multi:
+                replay.reserve[bank]-=n;replay.local[bank]-=n
+                if replay.accounts is not None:
+                    replay.accounts[f"{'household' if household else 'government'}:{h}"]-=n
+            require(replay.data['reserves']>=0 and replay.deposits>=0 and replay.households>=0,'negative issuer-converted bank stock')
+
+
+def audit_postings(event,row,book):
+    """Exact signed journal legs from authorized request, not producer posting builder."""
+    kind=row['kind']; h=row.get('household',0); household=kind in NOTE_KINDS
+    n=row['cents'] if kind in ('currency_issue','treasury_sweep_in') else -row['cents']
+    dep=f'household:{h}' if household else 'government:0'
+    wallet=f'notes:{h}' if household else 'treasury:issuer'
+    reserve='opening-reserve' if book.deposit_banks is None else f'reserve:bank:{h%len(book.deposit_banks)}'
+    expected={}
+    for ident,v in ((dep,-n),(reserve,-n),(wallet,n)):
+        expected[claim(ident,'asset')]=v;expected[claim(ident,'liability')]=-v
+    actual={p['account']:p['delta'] for p in event['postings']}
+    require(len(event['postings'])==len(expected) and actual==expected,'issuer journal postings differ')
+    require(event['kind']==kind and event['reference']==f"cb:{book.step}:{row['index']}" and not event['closed'],'issuer journal provenance differs')
+    expected_delta=() if household else (('CIV',-n,0),)
+    require(tuple(tuple(x) for x in event['money_delta'])==expected_delta,'issuer monetary boundary differs')
+    if event['opened']:
+        require(kind=='currency_issue' and len(event['opened'])==1,'unexpected issuer instrument opening')
+        inst=event['opened'][0]
+        require(inst['id']==wallet and inst['creditor']==f'h:{h}' and inst['debtor']=='issuer' and inst['kind']=='currency' and inst['currency']=='CIV' and inst['opened_step']==book.step and inst['provenance']==event['reference'],'issuer wallet identity differs')
+
+
+def audit_history(state,scenario):
+    """Reject non-scheduled issuer movements in restored checkpoints."""
+    from types import SimpleNamespace
+    b=state.deposit_bridge
+    genesis=0;seen=set();previous=(-1,-1)
+    for event in b.event_slice(0):
+        kind=event['kind']
+        special=any(p['account'].startswith(('i|notes:','i|treasury:issuer|')) for p in event['postings']) or any(
+            inst['kind'] in ('currency','treasury_deposit') for inst in event['opened'])
+        if kind=='treasury_account_open':
+            genesis+=1
+            require(genesis==1 and event['step']==0 and event['reference']=='central_bank_genesis' and not event['postings']
+                    and not event['closed'] and len(event['opened'])==1 and event['opened'][0]['id']=='treasury:issuer',
+                    'invalid issuer genesis history')
+        elif kind in KINDS:
+            parts=event['reference'].split(':')
+            require(len(parts)==3 and parts[0]=='cb' and parts[1]==str(event['step']) and parts[2].isdecimal(), 'invalid issuer operation reference')
+            i=int(parts[2]);schedule=scenario.central_bank_operations or []
+            require(i<len(schedule) and i not in seen and event['step']<state.step and (event['step'],i)>previous,'duplicate, out-of-order or future issuer history')
+            previous=(event['step'],i)
+            row=schedule[i]
+            require(row['step']==event['step'] and row['kind']==kind,'unscheduled issuer journal event')
+            audit_postings(event,{**row,'index':i},SimpleNamespace(step=event['step'],deposit_banks=b.network.banks if b.network is not None else None))
+            seen.add(i)
+        else:
+            require(not special,'unauthorized issuer wallet movement')
+    require(genesis==1,'missing issuer treasury genesis')

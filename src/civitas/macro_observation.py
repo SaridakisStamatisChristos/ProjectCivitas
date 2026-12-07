@@ -53,7 +53,7 @@ def sector_accounts(book):
         if assets != liabilities + equity:
             raise AssertionError("sector balance sheet mismatch")
         return {"assets_cents": assets, "liabilities_cents": liabilities, "equity_cents": equity}
-    h = value("household_cash_cents") + value("household_savings_cents")
+    h = value("household_cash_cents") + value("household_savings_cents") + value("household_currency_cents")
     h += value("household_loan_assets_cents") + value("household_interest_assets_cents")
     h += (0 if book.get("deposit_mode") else value("household_deposit_assets_cents")) + value("household_bond_assets_cents")
     h += value("household_book_equity_cents")
@@ -62,7 +62,7 @@ def sector_accounts(book):
     bank = value("bank_reserves_cents") + value("bank_loan_assets_cents") + value("bank_interest_assets_cents") - value("bank_loan_loss_allowance_cents")
     deposits = value("bank_deposit_liabilities_cents")
     treasury_debt = value("government_bond_principal_cents") + value("government_coupon_payable_cents")
-    government = value("government_cash_cents")
+    government = value("government_cash_cents") + value("issuer_treasury_deposit_cents")
     financial_assets = (value("household_loan_assets_cents") + value("household_interest_assets_cents")
                         + value("household_deposit_assets_cents") + value("household_bond_assets_cents")
                         + value("bank_loan_assets_cents") + value("bank_interest_assets_cents"))
@@ -85,7 +85,7 @@ def sector_accounts(book):
         "unassigned_ownership_residual_cents": unowned,
         "consolidated_book_net_worth_cents": consolidated,
         "base_money_cents": value("total_money_cents"),
-        "broad_money_cents": (deposits-government if book.get("deposit_mode") else
+        "broad_money_cents": (deposits-value("government_cash_cents")+value("household_currency_cents") if book.get("deposit_mode") else
             value("total_money_cents") - government - value("bank_reserves_cents") + deposits),
     }
 
@@ -146,7 +146,9 @@ def observe_macro(scenario, period, execution_quotes):
     if scenario.central_bank_enabled:
         for sector, snapshot in ((op,opening),(cl,closing)):
             issuer=snapshot["central_bank"]
-            if issuer["reserve_liabilities_minor"]!=snapshot["book"]["bank_reserves_cents"] or issuer["base_minor"]!=sector["base_money_cents"]:
+            if (issuer["reserve_liabilities_minor"]!=snapshot["book"]["bank_reserves_cents"] or issuer["base_minor"]!=sector["base_money_cents"]
+                    or issuer["currency_liabilities_minor"]!=snapshot["book"]["household_currency_cents"]
+                    or issuer["treasury_deposits_minor"]!=snapshot["book"]["issuer_treasury_deposit_cents"]):
                 raise AssertionError("central bank reserve projection differs")
             sector["central_bank"]=issuer
             # Existing national measure is the non-issuer book wealth. The

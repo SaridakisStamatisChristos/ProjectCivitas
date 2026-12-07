@@ -414,7 +414,7 @@ def save_run(directory: str | Path, scenario: Scenario, periods: list,
             writer = csv.DictWriter(f, fieldnames=list(rows[0]))
             writer.writeheader()
             for record in rows:
-                writer.writerow({k: canonical_json(v) if isinstance(v, dict) else v for k, v in record.items()})
+                writer.writerow({k: canonical_json(v) if isinstance(v, dict) or k=="central_bank_operations" else v for k, v in record.items()})
         else:
             f.write("step\n")
     with (target / "journals.jsonl").open("w", encoding="utf-8") as f:
@@ -429,6 +429,11 @@ def save_run(directory: str | Path, scenario: Scenario, periods: list,
         with (target/"monetary_transactions.jsonl").open("w",encoding="utf-8") as f:
             for period in periods:
                 for event in period.monetary_transactions:f.write(canonical_json({"period":period.metrics["step"],**event})+"\n")
+    if scenario.central_bank_enabled:
+        with (target/"central_bank_operations.jsonl").open("w",encoding="utf-8") as f:
+            for period in periods:
+                for operation in period.metrics["central_bank_operations"]:
+                    f.write(canonical_json({"step":period.metrics["step"],"operation":operation})+"\n")
     if scenario.societies is not None:
         with (target/'society_transactions.jsonl').open('w',encoding='utf-8') as f:
             for period in periods:
