@@ -378,6 +378,20 @@
           "provider_digest": "sha256:ef305f63677f05e9a3d70af7f429ea331c07769c7fa5ad87454275d1b1ca2174",
           "expires": "2027-03-07T12:12:59Z",
           "scope": "Actual interbank funding lifecycle, interest carry, funded repayment, checkpoint replay, junior loan writeoffs and contagion with depositor haircuts, all regression/compatibility/qualification gates green. M2.4 acceptance verified."
+        },
+        {
+          "source": "3a365bb95ac0a0ea356ec0d2da71d43a2ab6e6fe",
+          "scope": "Independent native rerun from downloaded CI artifact 16058382536, SHA256 matched. 22500 interbank funding then 20000 firm default, 15000 junior interbank writeoff, 10000 depositor haircut, two resolved banks, 7500 interbank principal remains, base 270000 unchanged.",
+          "observed": {
+            "funding": 22500,
+            "firm_default": 20000,
+            "interbank_writeoffs": 15000,
+            "deposit_haircuts": 10000,
+            "resolutions": 2,
+            "closing_interbank_principal": 7500,
+            "base_money": 270000,
+            "protection": 0
+          }
         }
       ],
       "depends_on": [
@@ -393,6 +407,31 @@
       "evidence": [
         {
           "scope": "Opt-in deterministic alternate-bank firm credit candidate; funded reserve transfer at origination, actual cross-bank principal and interest settlement, per-lender risk and independent audit including queue and funding interaction, checkpoint replay. Fresh scoped CI pending; multiseed stress qualification and durable observed traces still open."
+        },
+        {
+          "source": "5d6565d4d0b4809cb87c662f6ed269331d4229e2",
+          "run": 47818758725,
+          "job": 146627543965,
+          "status": "FAILED",
+          "tests_passed": 613,
+          "failed": 4,
+          "artifact": 16058748029,
+          "cause": "Incorrect plural repayment metric name in four fixtures; maturity fixture also configured voluntary prepayment. Repair correct metric and defer repayment to contractual maturity, assert four accrued interest periods.",
+          "earliest_invalidated_phase": "VERIFY",
+          "reverification": "verified in 47818938451"
+        },
+        {
+          "source": "99686dd997936b9b1b0f8935679ab2ae8e61c9f9",
+          "run": 47818938451,
+          "job": 146628155677,
+          "tests": 617,
+          "artifact": 16058693327,
+          "provider_digest": "sha256:1023517a5ac5e62bc9f36f5247e950e8d36d5cfedb6d40a3e5ae2f7bb1f5b6dd",
+          "expires": "2027-03-07T12:19:49Z",
+          "scope": "Actual cross-bank credit/repayment/interest lifecycle, three normal seeds, reserve capacity rejection, restart and all scoped compatibility gates green. Artifact bytes verified locally. Native three stress seeds passed 8 periods each."
+        },
+        {
+          "scope": "Integrated banking qualification candidate: 9 cases (fixed-base, alternate lender, stressed alternate lender) x 8 periods; exact SDK journal and checkpoint replay, split restart, real prior-source migration from fixed-base and bridge schemas 1/2/3. Fresh scoped CI pending."
         }
       ],
       "depends_on": [

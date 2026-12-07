@@ -61,6 +61,11 @@ jobs:
         run: |
           git worktree add --detach "${RUNNER_TEMP}/civitas-main-origin" 66a4ae2dddd3be35ffaa5982f44ed7aeffe38171
           python tools/qualification/integrated_macro_foundation.py --output qualification/integrated-macro --previous "${RUNNER_TEMP}/civitas-main-origin" --source-sha "$(git rev-parse HEAD)"
+      - name: Integrated banking qualification
+        if: github.ref == 'refs/heads/feature/integrated-macroeconomy'
+        run: |
+          git worktree add --detach "${RUNNER_TEMP}/civitas-m24" 3a365bb95ac0a0ea356ec0d2da71d43a2ab6e6fe
+          python tools/qualification/integrated_banking.py --output qualification/integrated-banking --previous "${RUNNER_TEMP}/civitas-m24" --source-sha "$(git rev-parse HEAD)"
       - name: Archive exact source for local qualification
         run: git archive --format=zip --output=qualification/source.zip HEAD
       - name: Upload qualification observations
