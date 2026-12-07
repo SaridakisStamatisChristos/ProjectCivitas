@@ -56,6 +56,11 @@ jobs:
         run: |
           civitas plot --run qualification/smoke --metric production_units --output qualification/production.svg --data qualification/production.json
           civitas plot --run qualification/smoke --metric unemployment_rate --output qualification/unemployment.png --data qualification/unemployment.csv
+      - name: Integrated macroeconomic foundation qualification
+        if: github.ref == 'refs/heads/feature/integrated-macroeconomy'
+        run: |
+          git worktree add --detach "${RUNNER_TEMP}/civitas-main-origin" 66a4ae2dddd3be35ffaa5982f44ed7aeffe38171
+          python tools/qualification/integrated_macro_foundation.py --output qualification/integrated-macro --previous "${RUNNER_TEMP}/civitas-main-origin" --source-sha "$(git rev-parse HEAD)"
       - name: Archive exact source for local qualification
         run: git archive --format=zip --output=qualification/source.zip HEAD
       - name: Upload qualification observations

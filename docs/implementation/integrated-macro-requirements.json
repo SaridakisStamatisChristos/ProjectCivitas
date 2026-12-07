@@ -78,10 +78,17 @@
       "implementation": "Add macro observation schema and institutional sector balance sheets, nominal/real definitions and turnover measurement; bind real SDK/CLI/observatory data.",
       "acceptance": "Independent tiny transaction table and input-output example; no double counting intermediates, savings or own conversion; undefined ratios explicit.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
-          "scope": "Macro measures, stock-flow oracle, SDK/CLI/observatory candidate; exact-source CI pending."
+          "source": "6a3ecea18abe86308a31168d3585dfcfc53490c4",
+          "run": 47793951391,
+          "job": 146542897655,
+          "tests": 542,
+          "artifact": 16048826310,
+          "provider_digest": "sha256:f1689914a33ffbde9caf8cf909fa5e02b863e68964a45f0ba538ed025b9f0955",
+          "expires": "2027-03-07T09:49:53Z",
+          "scope": "Four sector books, independent transaction table, fixed-reference production/input-output bridge, zero money, SDK/CLI/observatory audit, parity/migration/regression. Artifact bytes SHA256 independently matched in native container."
         }
       ],
       "depends_on": [
@@ -93,8 +100,12 @@
       "implementation": "Integrate baseline scenarios, audit replay, regression and compatibility; produce observed plots and documented limitations.",
       "acceptance": "Actual traced banking/fiscal/production runs, 10k-person smoke if supported, exact checkpoint/replay, previous checkpoints migrate; no target employment or resource equilibrium.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "M1.5 executable qualification harness; fresh evidence pending."
+        }
+      ],
       "depends_on": [
         "M1.4"
       ]
