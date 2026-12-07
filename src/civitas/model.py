@@ -67,6 +67,11 @@ class Scenario:
     regeneration_rate: float = 0.025
     output_inventory_buffer: float = 0.05
     price_adjustment: float = 0.02
+    quote_policy: dict[str, Any] | None = None
+    wage_policy: dict[str, Any] | None = None
+    price_indices: dict[str, Any] | None = None
+    expectation_policy: dict[str, Any] | None = None
+    nominal_shocks: list | None = None
     price_update_rule: str = "inventory"  # inventory | affordability_guard
     price_affordability_floor: float = 0.25  # minimum end-period affordable household share for a price increase
     price_floor_cents: int = 1
@@ -206,6 +211,8 @@ class Scenario:
             del data["fiscal"]
         if data["open_market_policy"] is None:
             del data["open_market_policy"]
+        for field in ("quote_policy","wage_policy","price_indices","expectation_policy","nominal_shocks"):
+            if data[field] is None:del data[field]
         if data["central_bank_rule"] is None:
             del data["central_bank_rule"]
         if data["market_rate_policy"] is None:
@@ -344,6 +351,8 @@ class Scenario:
         if self.demography is not None:
             from civitas.demography import validate_config
             validate_config(self.demography, self)
+        from civitas.nominal_economy import validate as validate_nominal
+        validate_nominal(self)
         if self.integrated_macro_version is not None:
             if type(self.integrated_macro_version) is not int or self.integrated_macro_version != 1:
                 raise ValueError("unsupported integrated macroeconomic version")

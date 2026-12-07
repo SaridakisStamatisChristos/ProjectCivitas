@@ -57,6 +57,8 @@ class Simulation:
         self.scenario = scenario
         self.rng = np.random.default_rng(scenario.seed)
         self.state = state if state is not None else self._initialize()
+        from civitas.nominal_economy import enabled as nominal_enabled
+        if state is None and nominal_enabled(scenario):self.state.nominal_history=[]
         if state is None and scenario.monetary_regime=="endogenous_deposit_v1":
             from civitas.deposit_bridge import EngineDepositBridge
             self.state.trace_enabled=scenario.transaction_trace
@@ -375,6 +377,16 @@ class Simulation:
             if c.creditor_priority_rule == 'seniority_pro_rata_v1':
                 from civitas.firm_claims_audit import capture_contracts
                 opening_contracts = capture_contracts(s)
+        from civitas.nominal_economy import opening_wages,opening_forecast,demand_scenario
+        nominal_history=s.nominal_history
+        demand_config=demand_scenario(c,s.step)
+        wage_offers=opening_wages(c,nominal_history)
+        forecast=opening_forecast(c,nominal_history)
+        funded_slots=[0]*len(s.firm_cash) if wage_offers is not None else None
+        funded_unmet=[0]*len(s.firm_cash) if c.quote_policy is not None else None
+        funded_demand=[]
+        quote_decisions=None
+        substitutions=[]
         policy_decision=None
         if c.central_bank_rule is not None:
             from civitas.monetary_rule import decision
@@ -399,11 +411,11 @@ class Simulation:
         if c.life_course is not None:
             from civitas.life_course import demand
             needs=demand(s,c)
-        expected_demand=[active_H*q.demand_probability if needs is None else float(needs[k].sum()) for k,q in enumerate(c.sectors)]
+        expected_demand=[active_H*q.demand_probability if needs is None else float(needs[k].sum()) for k,q in enumerate(demand_config.sectors)]
         from civitas.production_network import ProductionNetwork, Procurement, procure
         network=ProductionNetwork.from_scenario(c) if c.production_network is not None else None
         procurement=Procurement.empty(nf,ns)
-        network_forecast=network.forecasts(c,active_H,s) if network else None
+        network_forecast=network.forecasts(demand_config,active_H,s) if network else None
         s.journal = {}
         s.transaction_events = []
         s.noncash_events = []
@@ -533,7 +545,7 @@ class Simulation:
         if research_workers or learning_workers:candidate[sorted(research_workers|learning_workers)]=False
         from civitas.deployment import enabled as deployment_enabled,slot_technique,entry_allowed,recipe as select_recipe,resource_intensity,labor_multiplier,audit_output
         tech_profiles=[slot_technique(s,c,f) for f in range(nf)] if deployment_enabled(c) else [None]*nf
-        if deployment_enabled(c) and network is not None:network_forecast=network.forecasts(c,active_H,s)
+        if deployment_enabled(c) and network is not None:network_forecast=network.forecasts(demand_config,active_H,s)
         desired_output = np.zeros(nf, dtype=np.int64)
         labor_potential = np.zeros(nf, dtype=np.int64)
         for offset in range(nf):
@@ -568,23 +580,30 @@ class Simulation:
             if not need:
                 continue
             expected_units_per_worker = labor_multiplier(c,f,tech,automation)
+            wage=sector.wage_cents if wage_offers is None else wage_offers[f]
+            if funded_slots is not None:
+                slots=math.ceil(need / expected_units_per_worker)
+                funded_slots[f]=min(slots,int(s.firm_cash[f])//wage) if wage else slots
             worker_count = min(exact_sum(candidate),
                                math.ceil(need / expected_units_per_worker),
-                               int(s.firm_cash[f]) // sector.wage_cents if sector.wage_cents else exact_sum(candidate))
+                               int(s.firm_cash[f]) // wage if wage else exact_sum(candidate))
             if worker_count <= 0:
                 continue
             available = np.flatnonzero(candidate)
             if c.restrict_labor_hiring:
                 available = available[self.agent_regions[available] == self.firm_regions[f]]
             if tech is not None:available=available[s.skills[available,sec]*10000>=tech["skill_floor_bps"]]
+            if wage_offers is not None:
+                from civitas.nominal_economy import reservation
+                available=np.array([i for i in available if wage>=reservation(c.wage_policy,s.skills[i,sec])],dtype=np.int64)
             ranked = available[np.argsort(-s.skills[available, sec], kind="stable")]
             selected = ranked[:worker_count]
             candidate[selected] = False
             s.last_employment[selected] = f
-            if sector.wage_cents:
+            if wage:
                 indices, counts = np.unique(s.household_of_agent[selected], return_counts=True)
                 for hh, count in zip(indices, counts):
-                    amount = int(count) * sector.wage_cents
+                    amount = int(count) * wage
                     s.transfer("firm", f, "household", int(hh), amount, "wages")
                     add_at(wages, hh, amount)
                     add_at(household_income, hh, amount)
@@ -696,12 +715,18 @@ class Simulation:
         reserve_blocked = 0
         # Period draws are fixed-shape for every sector, independent of stock.
         # Unaffordable attempted demands are NOT counted as stock shortages.
+        nominal_draws=None
+        if c.expectation_policy is not None and c.expectation_policy['substitution_pairs']:
+            from civitas.nominal_economy import substitute
+            nominal_draws=[((self.rng.random(H)<(sector.demand_probability if needs is None else needs[k]))&active_mask,
+                            self.rng.random(H)<c.buyer_cheapest_probability,self.rng.permutation(H)) for k,sector in enumerate(demand_config.sectors)]
+            substitutions=substitute(c,s,nominal_draws)
         for k, sector in enumerate(c.sectors):
-            would_buy = (self.rng.random(H) < (sector.demand_probability if needs is None else needs[k])) & active_mask
-            prefers_cheapest = self.rng.random(H) < c.buyer_cheapest_probability
+            would_buy = ((self.rng.random(H) < (demand_config.sectors[k].demand_probability if needs is None else needs[k])) & active_mask) if nominal_draws is None else nominal_draws[k][0]
+            prefers_cheapest = (self.rng.random(H) < c.buyer_cheapest_probability) if nominal_draws is None else nominal_draws[k][1]
             # Draw permutation even for deterministic order: same RNG consumption
             # across treatment arms isolates order without shifting future draws.
-            randomized_order = self.rng.permutation(H)
+            randomized_order = self.rng.permutation(H) if nominal_draws is None else nominal_draws[k][2]
             order = randomized_order if c.rationing_order_rule == "random" else range(H)
             sector_ids = [f for f in range(k * nfirm_sector, (k + 1) * nfirm_sector)
                           if bool(s.firm_active[f])]
@@ -812,6 +837,10 @@ class Simulation:
                         raise AssertionError("affordable inventory failed to clear")
                     if any(int(s.prices[f]) <= classification_budget for f in ids):
                         add_at(stock_unmet, k, 1)
+                        if funded_unmet is not None:
+                            f=next(f for f in candidates if int(s.prices[f])<=classification_budget)
+                            funded_unmet[f]+=1
+                            funded_demand.append(dict(household=int(h),sector=k,firm=f,budget=classification_budget,quote=int(s.prices[f])))
                     else:
                         add_at(budget_unmet, k, 1)
             add_at(s.cumulative_consumption, k, exact_sum(sold[sector_ids]))
@@ -1057,11 +1086,16 @@ class Simulation:
                 raise AssertionError("firm book-equity reconciliation violated")
         # Posted-price adjustment: shortage raises prices, excess stock lowers.
         old_prices = s.prices.copy()
+        if c.quote_policy is not None:
+            from civitas.nominal_economy import quote_rows
+            cost_forecast=max(0,forecast)*c.expectation_policy['cost_expectation_bps']//10000 if c.expectation_policy is not None else 0
+            quote_decisions=quote_rows(c,s,old_prices,sold.astype(object)+procurement.sold,funded_unmet,production,
+                                       [int(a)+int(b)+int(d) for a,b,d in zip(firm_wages,firm_resource_fees,procurement.input_cost)],cost_forecast)
         for f in range(nf):
             if not bool(s.firm_active[f]):
                 continue
             sector = c.sectors[f // nfirm_sector]
-            prospect = updated_price(
+            prospect = quote_decisions[str(f)]["next"] if quote_decisions is not None else updated_price(
                 current=int(s.prices[f]), stock=int(s.inventory[f]),
                 units_sold=int(sold[f])+int(procurement.sold[f]),
                 excess_threshold=max(2, math.ceil(expected_demand[f//nfirm_sector] * 0.25 / nfirm_sector)),
@@ -1102,7 +1136,7 @@ class Simulation:
         s.step = checked_i64(s.step + 1, nonnegative=True, label="step")
         if s.firm_registry is not None:
             s.firm_registry.validate(s,c)
-        if network is not None or bank_config is not None or fiscal_config is not None:s.validate_dimensions(c)
+        if nominal_history is None and (network is not None or bank_config is not None or fiscal_config is not None):s.validate_dimensions(c)
         s.validate(expected_resources=(s.initial_resource + s.cumulative_resource_regenerated - s.cumulative_resource_extracted))
         expected_stock = (s.cumulative_output.astype(object) - s.cumulative_consumption -
                           s.cumulative_capital_goods_converted -
@@ -1293,6 +1327,13 @@ class Simulation:
             metrics.update({"bank_loan_origination_cents":exact_sum(credit_flows.firm_principal_advanced),
                             "bank_loan_repayment_cents":exact_sum(credit_flows.firm_principal_repaid),
                             "bank_interest_paid_cents":sum(credit_flows.interest_paid_firm)})
+        if nominal_history is not None:
+            if quote_decisions is not None:metrics['firm_quote_decisions']=quote_decisions;metrics['funded_unmet_quotes']=funded_demand
+            if wage_offers is not None:
+                hires=[int((s.last_employment==f).sum()) for f in range(nf)]
+                vacancies=[max(0,n-h) for n,h in zip(funded_slots,hires,strict=True)]
+                metrics['wage_market']=dict(offers=wage_offers,funded_slots=funded_slots,hires=hires,vacancies=vacancies)
+            if c.expectation_policy is not None:metrics['nominal_expectations']=dict(forecast_bps=forecast,information_step=s.step-2 if s.step>1 else None,substitutions=substitutions)
         if policy_decision is not None:
             metrics["monetary_policy_decision"]=policy_decision
         if market_quotes is not None:
@@ -1431,6 +1472,15 @@ class Simulation:
                 if (audit_decision(c,opening_book.step,opening_book.policy_history)!=policy_decision
                         or s.deposit_bridge.policy_history[-1]["output"]!=period.metrics["macro_reference_net_output_cents"]):
                     raise AssertionError("monetary rule decision or observation differs")
+        if nominal_history is not None:
+            from civitas.nominal_economy import indices,audit_period as audit_nominal
+            observed_indices=indices(c,period,old_prices,nominal_history)
+            if observed_indices is not None:period.metrics['price_indices']=observed_indices
+            audit_nominal(c,s,period,old_prices,nominal_history)
+            nominal_history.append(deepcopy(dict(step=s.step-1,wages=wage_offers,vacancies=vacancies if wage_offers is not None else None,
+                hires=hires if wage_offers is not None else None,workforce=workforce_count,employed=employee_count,forecast=forecast,
+                indices=observed_indices,closing_prices=[int(x) for x in s.prices])))
+            s.validate_dimensions(c)
         return period
 
     def run(self, steps: int | None = None) -> list[Period]:

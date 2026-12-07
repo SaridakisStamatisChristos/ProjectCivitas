@@ -172,6 +172,7 @@ def _write_checkpoint(path: str | Path, scenario: Scenario, state: State, rng_st
     technology_version=16 if state.technology is not None else base_version
     np.savez_compressed(
         target, checkpoint_version=np.array(18 if state.deposit_bridge is not None else 17 if state.social is not None else technology_version,dtype=np.int64),
+        **({"nominal_history_json":np.array(canonical_json(state.nominal_history))} if state.nominal_history is not None else {}),
         **({"deposit_bridge_json":np.array(canonical_json(state.deposit_bridge.to_dict()))} if state.deposit_bridge is not None else {}),
         **({"social_base_version":np.array(technology_version,dtype=np.int64),"social_json":np.array(canonical_json(state.social.to_dict()))} if state.social is not None else {}),
         **({'technology_base_version':np.array(base_version,dtype=np.int64),'technology_json':np.array(canonical_json(state.technology.to_dict()))} if state.technology is not None else {}),
@@ -388,8 +389,11 @@ def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
         if fiscal_mode:
             from civitas.fiscal import FiscalState
             lifecycle['fiscal']=FiscalState.from_dict(_strict_json(_scalar_string(z,'fiscal_json')))
+        from civitas.nominal_economy import enabled as nominal_enabled
+        if nominal_enabled(scenario)!=("nominal_history_json" in z.files):raise ValueError("nominal checkpoint mode mismatch")
+        nominal_history=_strict_json(_scalar_string(z,"nominal_history_json")) if nominal_enabled(scenario) else None
         state = State(
-            loans=loans, demography=demography, governance=governance, technology=technology, social=social, deposit_bridge=deposit_bridge, **lifecycle,
+            nominal_history=nominal_history,loans=loans, demography=demography, governance=governance, technology=technology, social=social, deposit_bridge=deposit_bridge, **lifecycle,
             step=_scalar_int(z, "step"), gov_cash=_scalar_int(z, "gov_cash"), resource=_scalar_int(z, "resource"),
             initial_total_money=_scalar_int(z, "initial_total_money"),
             initial_resource=_scalar_int(z, "initial_resource"),

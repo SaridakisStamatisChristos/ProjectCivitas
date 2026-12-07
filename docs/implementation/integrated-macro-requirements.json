@@ -642,8 +642,15 @@
       "implementation": "Extend existing quote rules with bounded inventory, unmet funded demand, costs and markups; allow heterogeneous firms, price stickiness and competitive responses. No direct inflation setting.",
       "acceptance": "Controlled local sign tests, floor/bounds, zero stock, monopoly and competition cases; fixed-price legacy parity.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "Opt-in bounded per-firm quote update from executed inventory/sales, funded unfilled consumer demand, historical manufacturing cost, heterogeneous markup and stickiness, competitive peer quotes. Rational audit; controlled sign, cap/floor and fixed-price tests. Local 45-test combined regression passed in 17.59s. Scoped M4 campaign qualification pending.",
+          "artifact": "tools/qualification/nominal_transmission.py",
+          "observations": "docs/implementation/integrated-macro-m45-results.json.gz",
+          "sha256": "0284ba7babeb7ab84446b54151b28f75033950a812be70b46643e3886316b917"
+        }
+      ],
       "depends_on": [
         "M3.5"
       ]
@@ -653,8 +660,15 @@
       "implementation": "Wage offers and worker matching with skill, reservation wage, unemployment, vacancies, wage rigidity and optional indexed contracts. Preserve labor feasibility.",
       "acceptance": "No double hiring, correct payroll and wage obligations; shortage/unemployment can emerge; real-wage calculation.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "Funded integer wage offers, skill ranking and reservation wage; vacancy and unemployment feedback, downward rigidity and lagged CPI indexing; actual payroll and single employment audit. Wage shock and no-match tests. Local 45-test combined regression passed in 17.59s. Scoped M4 campaign qualification pending.",
+          "artifact": "tools/qualification/nominal_transmission.py",
+          "observations": "docs/implementation/integrated-macro-m45-results.json.gz",
+          "sha256": "0284ba7babeb7ab84446b54151b28f75033950a812be70b46643e3886316b917"
+        }
+      ],
       "depends_on": [
         "M4.1"
       ]
@@ -664,8 +678,15 @@
       "implementation": "CPI, producer price index and deflator with fixed or chain weights, basket availability, base/reference period, nominal/real series and inflation rate; explicit missing/zero cases.",
       "acceptance": "Hand-worked indices including unchanged prices, pure quantity change, price shock and basket substitution; no spurious inflation from unavailable items.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "Fixed sector basket unit-value CPI/PPI and gross-output deflator with rational reference weights, missing sectors explicit, realized purchasing power and inflation from consecutive observed values. Hand-worked and zero-transaction tests; not a calibrated national CPI. Local 45-test combined regression passed in 17.59s. Scoped M4 campaign qualification pending.",
+          "artifact": "tools/qualification/nominal_transmission.py",
+          "observations": "docs/implementation/integrated-macro-m45-results.json.gz",
+          "sha256": "0284ba7babeb7ab84446b54151b28f75033950a812be70b46643e3886316b917"
+        }
+      ],
       "depends_on": [
         "M4.2"
       ]
@@ -675,8 +696,15 @@
       "implementation": "Expectations with bounded adaptive or scenario-specified forecast; household substitution and firm cost pass-through, nominal contracts and purchasing-power effects.",
       "acceptance": "No look-ahead; nominal vs real contract examples; adverse price/wage feedback remains observable.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "Fixed or bounded adaptive prior-period inflation expectations, substitute demand pairs with real stock/price access, funded consumption remains existing clearing, expectation-dependent cost pass-through and purchasing-power measures; lag, choice and restart tests. Local 45-test combined regression passed in 17.59s. Scoped M4 campaign qualification pending.",
+          "artifact": "tools/qualification/nominal_transmission.py",
+          "observations": "docs/implementation/integrated-macro-m45-results.json.gz",
+          "sha256": "0284ba7babeb7ab84446b54151b28f75033950a812be70b46643e3886316b917"
+        }
+      ],
       "depends_on": [
         "M4.3"
       ]
@@ -686,8 +714,15 @@
       "implementation": "Qualify demand, supply, monetary and wage shocks in matched scenarios.",
       "acceptance": "Distinguish price level, inflation, output, unemployment, real income; stagflation/deflation allowed, not forced; inspect complete trajectories.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "Matched dated demand, wage, automation/productivity supply and monetary shocks. 15 actual cells, 105 periods, seeds 7,13,29; exact pre-shock observed trajectory equality, all monetary/environmental discrepancy metrics zero, full output/inflation/wage/unemployment/real income/credit observations. No required sign. Local 45-test combined regression passed in 17.59s. Scoped M4 campaign qualification pending.",
+          "artifact": "tools/qualification/nominal_transmission.py",
+          "observations": "docs/implementation/integrated-macro-m45-results.json.gz",
+          "sha256": "0284ba7babeb7ab84446b54151b28f75033950a812be70b46643e3886316b917"
+        }
+      ],
       "depends_on": [
         "M4.4"
       ]

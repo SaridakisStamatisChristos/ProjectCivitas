@@ -87,6 +87,7 @@ class State:
     technology: object | None = None
     social: object | None = None
     deposit_bridge: object | None = field(default=None, repr=False)
+    nominal_history: list | None = field(default=None, repr=False)
 
     def active_households(self):
         if self.demography is None:
@@ -194,6 +195,8 @@ class State:
 
     def validate_dimensions(self, scenario) -> None:
         """Check every persisted array and all ID domains against the schema."""
+        from civitas.nominal_economy import validate_history
+        validate_history(self,scenario)
         if (self.deposit_bridge is not None)!=(scenario.monetary_regime=="endogenous_deposit_v1"):
             raise ValueError("deposit bridge regime mismatch: experimental attachment requires explicit scenario regime")
         n, ns = scenario.population, len(scenario.sectors)
