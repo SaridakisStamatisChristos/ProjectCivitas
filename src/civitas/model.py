@@ -96,6 +96,7 @@ class Scenario:
     credit_rate_shock_bps: int | None = None
     integrated_macro_version: int | None = None
     monetary_regime: str = 'fixed_base'
+    loan_loss_provision_bps: int = 0
     banking: dict[str, Any] | None = None
     fiscal: dict[str, Any] | None = None
     demography: dict[str, Any] | None = None
@@ -189,6 +190,8 @@ class Scenario:
             del data["demography"]
         if data["fiscal"] is None:
             del data["fiscal"]
+        if data["loan_loss_provision_bps"] == 0:
+            del data["loan_loss_provision_bps"]
         if data["monetary_regime"] == "fixed_base":
             del data["monetary_regime"]
         if data["integrated_macro_version"] is None:
@@ -310,6 +313,9 @@ class Scenario:
                                "governance", "technology", "social", "societies"):
                 if getattr(self, field_name) is not None:
                     raise ValueError("integrated macro v1 does not yet support outer institution: " + field_name)
+        if (type(self.loan_loss_provision_bps) is not int or not 0<=self.loan_loss_provision_bps<=10000
+                or self.loan_loss_provision_bps and self.monetary_regime!="endogenous_deposit_v1"):
+            raise ValueError("invalid deposit loan loss provision policy")
         if self.monetary_regime not in ("fixed_base","endogenous_deposit_v1"):
             raise ValueError("unknown monetary regime")
         if self.monetary_regime == "endogenous_deposit_v1":

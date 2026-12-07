@@ -196,6 +196,26 @@ class EngineDepositBridge:
     def audit(self,state):
         """Compare every projected deposit, legal borrower, reserve and claim."""
         report=self.ledger.audit()
+        if (len(self.firm_ids)!=len(state.firm_cash) or self.firm_ids!=tuple(range(len(state.firm_cash)))
+                or len(state.firm_registry.records)!=len(self.firm_ids)
+                or self.ledger.issuer(CURRENCY)!="issuer"):
+            raise ValueError("deposit genesis identity or issuer mismatch")
+        expected_deposits={"government:0":"treasury"}
+        expected_deposits.update({f"{kind}:{i}":f"h:{i}" for kind in ("household","savings")
+                                  for i in range(len(state.household_cash))})
+        expected_deposits.update({f"firm:{i}":f"f:{i}" for i in self.firm_ids})
+        positions=self.ledger.positions()
+        actual_deposits={r["id"]:r["creditor"] for r in positions if r["kind"]=="deposit"
+                         and r["debtor"]=="bank" and r["currency"]==CURRENCY and r["status"]=="open"}
+        if actual_deposits!=expected_deposits:
+            raise ValueError("deposit account registry mismatch")
+        reserves=[r for r in positions if r["kind"]=="reserve"]
+        if (len(reserves)!=1 or reserves[0]["id"]!="opening-reserve"
+                or reserves[0]["creditor"]!="bank" or reserves[0]["debtor"]!="issuer"
+                or reserves[0]["principal_minor"]!=state.bank.reserves
+                or any(r["kind"] not in ("deposit","reserve","loan") or r["currency"]!=CURRENCY for r in positions)
+                or len(positions)!=len(expected_deposits)+1+state.next_loan_id):
+            raise ValueError("unexpected monetary instrument or reserve registry")
         for kind,n in (("household",len(state.household_cash)),("savings",len(state.household_savings)),
                        ("firm",len(state.firm_cash)),("government",1)):
             for idx in range(n):
@@ -217,6 +237,21 @@ class EngineDepositBridge:
         if self.money()["broad_minor"]!=sum(map(int,state.household_cash))+sum(map(int,state.household_savings))+sum(map(int,state.firm_cash)):
             raise ValueError("broad deposit stock differs from domestic accounts")
         return report
+
+    def allowances(self):
+        return {int(row["id"].split(":")[1]):row["allowance_minor"] for row in self.ledger.positions()
+                if row["kind"]=="loan" and row["status"]=="open"}
+
+    def provision_period(self,state,bps):
+        bounded(bps,"loan loss provision bps",0,10000)
+        for loan in state.loans:
+            ident=self._loan_id(state,loan)
+            before=self.ledger.position(ident)["allowance_minor"]
+            target=loan.outstanding_cents*bps//10000
+            if target!=before:
+                self.settlement.provision(ident,target,step=state.step,reference="period_loss_provision")
+                state.bank_events.append(dict(kind="loan_provision",contract_id=loan.instrument_id,
+                                              previous_minor=before,target_minor=target))
 
     def to_dict(self):
         return {"schema_version":1,"firm_ids":list(self.firm_ids),"owners":list(self.owners),

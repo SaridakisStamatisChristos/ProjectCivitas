@@ -117,6 +117,8 @@ class DepositReplay:
         self.raw=scenario.banking
         self.deposits=sum(book.household_cash)+sum(book.household_savings)+sum(book.firm_cash)+book.government_cash
         self.households=sum(book.household_cash)+sum(book.household_savings)
+        self.allowances=dict(book.loan_allowances)
+        self.provision_bps=scenario.loan_loss_provision_bps
 
     def start(self,expect):
         require(self.data["capitalized"] and not self.data["closed"],"invalid opening deposit bank")
@@ -132,7 +134,14 @@ class DepositReplay:
 
     def principal(self,contracts):return sum(x[2] for x in contracts if x[0]==-1)
     def interest(self,contracts):return sum(x[9] for x in contracts if x[0]==-1)
-    def equity(self,contracts):return self.data["reserves"]+self.principal(contracts)+self.interest(contracts)-self.deposits
+    def equity(self,contracts):return self.data["reserves"]+self.principal(contracts)+self.interest(contracts)-self.deposits-sum(self.allowances.values())
+
+    def principal_reduced(self,contract,paid,default=False):
+        ident=contract[5]
+        prior=self.allowances.get(ident,0)
+        # contract already holds the remaining principal.
+        self.allowances[ident]=prior-min(prior,paid) if default else min(prior,contract[2])
+        if not contract[2]:self.allowances.pop(ident,None)
 
     def capacity(self,contracts):
         eq=self.equity(contracts)
@@ -149,7 +158,15 @@ class DepositReplay:
 
     def finish(self,contracts,expect,closing,period):
         require(self.data==closing.bank.to_dict(),"deposit bank reserve/owner state changed")
-        require(not period.bank_transactions,"unexpected cash-bank policy events")
+        expected_events=[]
+        targets={}
+        for x in contracts:
+            ident=x[5];prior=self.allowances.get(ident,0);target=x[2]*self.provision_bps//10000
+            if prior!=target:expected_events.append(dict(kind="loan_provision",contract_id=ident,previous_minor=prior,target_minor=target))
+            targets[ident]=target
+        require(period.bank_transactions==expected_events,"loan loss provision trace differs")
+        self.allowances=targets
+        require(self.allowances==closing.deposit_bridge.allowances(),"loan loss allowance differs from independent replay")
         eq=self.equity(contracts);principal=self.principal(contracts);interest=self.interest(contracts)
         dep=self.deposits;c=self.raw
         expected=dict(bank_reserves_cents=self.data["reserves"],bank_deposit_liabilities_cents=dep,
@@ -160,7 +177,7 @@ class DepositReplay:
             bank_deposit_haircuts_cents=0,bank_distributions_cents=0,bank_closed=0,
             bank_reserve_shortfall_cents=max(0,(dep*c["reserve_bps"]+9999)//10000-self.data["reserves"]),
             bank_capital_shortfall_cents=max(0,(principal*c["capital_bps"]+9999)//10000-eq),
-            bank_discrepancy_cents=0,bank_insolvent=int(eq<0))
+            bank_discrepancy_cents=0,bank_insolvent=int(eq<0),bank_loan_loss_allowance_cents=sum(self.allowances.values()))
         require(all(period.metrics.get(k)==v for k,v in expected.items()),"deposit bank metrics differ")
         require(dep==sum(map(int,closing.household_cash))+sum(map(int,closing.household_savings))+sum(map(int,closing.firm_cash))+closing.gov_cash,
                 "deposit stock differs from independent bank replay")

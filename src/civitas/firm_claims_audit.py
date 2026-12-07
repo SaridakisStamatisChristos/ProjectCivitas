@@ -103,12 +103,15 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
                 if pp:
                     expect("firm",f,"bank" if h==-1 else "savings",0 if h==-1 else h,pp,"bank_loan_repayment" if h==-1 else "loan_repayment")
                     x[2]-=pp;record(x,"principal_payment",cents=pp,stage=stage)
+                    if book.deposit_mode:bank.principal_reduced(x,pp)
                 if extinguish:
                     if x[9]:
                         interest_lost+=x[9];record(x,"interest_default",cents=x[9],stage=stage);x[9]=0
                     if x[2]:
                         losses+=x[2];noncash.append(dict(reason="loan_default_noncash",lender_household=h,borrower_firm=f,cents=x[2]))
-                        record(x,"principal_default",cents=x[2],stage=stage);x[2]=0
+                        record(x,"principal_default",cents=x[2],stage=stage)
+                        loss=x[2];x[2]=0
+                        if book.deposit_mode:bank.principal_reduced(x,loss,default=True)
                 if not x[2]:
                     _require(not x[9],"interest retained after close")
                     discarded+=x[10];record(x,"close",remainder=x[10],stage=stage);x[10]=0

@@ -972,6 +972,7 @@ class Simulation:
                             cost_basis_enabled=c.cost_basis_accounting_enabled,
                             firms_per_sector=nfirm_sector,priority_rule=c.creditor_priority_rule,
                             credit_term=c.credit_term_periods,scenario=c)
+        if s.deposit_bridge is not None:s.deposit_bridge.provision_period(s,c.loan_loss_provision_bps)
         if bank_config is not None:finish_period(s,bank_config,bank_flows)
         macro_mark("resolution")
         # Verify each household and each firm's period cash-flow identities,
@@ -1256,6 +1257,7 @@ class Simulation:
             metrics["base_money_cents"]=s.deposit_bridge.money()["base_minor"]
             metrics["broad_money_cents"]=s.deposit_bridge.money()["broad_minor"]
             metrics["bank_insolvent"]=int(s.bank.equity(s)<0)
+            metrics["bank_loan_loss_allowance_cents"]=sum(s.deposit_bridge.allowances().values())
         if org_enabled(c):
             forms=[organization_contracts.get(i,{"form":"investor"})["form"] for i in s.firm_registry.active_ids if i is not None]
             metrics.update(organization_investor_firms=forms.count("investor"),organization_cooperative_firms=forms.count("cooperative"),organization_public_firms=forms.count("public"),organization_worker_surplus_cents=sum(x["cents"] for x in organization_distributions if x["form"]=="cooperative"),firm_public_dividends_cents=sum(x["cents"] for x in organization_distributions if x["form"]=="public"),organization_votes=sum(x["votes"] for x in organization_distributions))
@@ -1323,6 +1325,9 @@ class Simulation:
         if s.trace_enabled:
             from civitas.ledger_audit import audit_period
             audit_period(opening_ledger, s, period)
+            if monetary_start is not None:
+                from civitas.deposit_audit import audit_monetary_period
+                audit_monetary_period(opening_ledger,opening_book,s,period,monetary_start)
             from civitas.physical_audit import audit_physical_period
             audit_physical_period(opening_physical, s, period, c)
             from civitas.balance_sheet import audit_book_period

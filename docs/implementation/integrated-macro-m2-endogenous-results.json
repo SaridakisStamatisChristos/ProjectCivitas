@@ -1,0 +1,18 @@
+{
+  "source": "d781fd09ea87cfd19d219d23623eb18ae0dc0ca6",
+  "scope": "Native 24-period integrated endogenous scenario; source recovered from SHA-256 verified CI artifact 16050348415",
+  "population": 240,
+  "periods": 24,
+  "base_money_minor": 270000,
+  "broad_open_minor": 260000,
+  "broad_close_minor": 249119,
+  "loan_originations_minor": 2560,
+  "principal_repaid_minor": 2560,
+  "interest_paid_minor": 256,
+  "loan_defaults_minor": 0,
+  "bank_equity_close_minor": 10256,
+  "production_units": 508,
+  "ore_exhaustion_period": 10,
+  "production_zero_from_period": 13,
+  "limitations": "Single seed; synthetic inputs; no fiscal bonds, central bank policy, reentry or empirical claim."
+}

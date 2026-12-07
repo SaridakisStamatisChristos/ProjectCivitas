@@ -43,6 +43,8 @@ class MacroChronology:
         self.opening = stocks(state, opening_book)
         self.offsets = {key: 0 for key in STREAMS}
         self.phases = []
+        self.monetary_start = state.deposit_bridge.ledger.next_sequence if state.deposit_bridge is not None else None
+        self.monetary_offset = self.monetary_start
         if any(getattr(state, name) for name in STREAMS.values()):
             raise AssertionError("macro chronology must start with empty event streams")
 
@@ -57,6 +59,12 @@ class MacroChronology:
                 raise AssertionError("macro event stream truncated")
             ranges[key] = {"start": start, "stop": stop, "sha256": digest(events[start:stop])}
             self.offsets[key] = stop
+        if self.monetary_start is not None:
+            stop=self.state.deposit_bridge.ledger.next_sequence
+            ranges["monetary"]={"start":self.monetary_offset-self.monetary_start,
+                                 "stop":stop-self.monetary_start,
+                                 "sha256":digest(self.state.deposit_bridge.event_slice(self.monetary_offset))}
+            self.monetary_offset=stop
         self.phases.append({"phase": phase, "at_step": self.step, "streams": ranges})
 
     def finish(self):
@@ -64,6 +72,8 @@ class MacroChronology:
             raise AssertionError("incomplete macro period")
         if any(self.offsets[key] != len(getattr(self.state, name)) for key, name in STREAMS.items()):
             raise AssertionError("unassigned macro events")
+        if self.monetary_start is not None and self.monetary_offset!=self.state.deposit_bridge.ledger.next_sequence:
+            raise AssertionError("unassigned monetary journal events")
         return {
             "schema_version": 1, "opening_step": self.step, "closing_step": self.state.step,
             "new_credit_rate_bps": self.scenario.credit_rate_at(self.step),

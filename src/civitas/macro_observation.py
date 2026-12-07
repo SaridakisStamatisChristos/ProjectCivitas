@@ -59,7 +59,7 @@ def sector_accounts(book):
     h += value("household_book_equity_cents")
     f = value("firm_cash_cents") + value("firm_inventory_basis_cents") + value("firm_capital_basis_cents")
     fd = value("firm_loan_liabilities_cents") + value("firm_interest_liabilities_cents")
-    bank = value("bank_reserves_cents") + value("bank_loan_assets_cents") + value("bank_interest_assets_cents")
+    bank = value("bank_reserves_cents") + value("bank_loan_assets_cents") + value("bank_interest_assets_cents") - value("bank_loan_loss_allowance_cents")
     deposits = value("bank_deposit_liabilities_cents")
     treasury_debt = value("government_bond_principal_cents") + value("government_coupon_payable_cents")
     government = value("government_cash_cents")
@@ -81,6 +81,7 @@ def sector_accounts(book):
         "commercial_bank": row(bank, deposits, value("bank_book_equity_cents")),
         "treasury": row(government, treasury_debt, government - treasury_debt),
         "financial_claims_cents": financial_assets,
+        **({"loan_valuation_adjustment_cents":-value("bank_loan_loss_allowance_cents")} if book.get("deposit_mode") else {}),
         "unassigned_ownership_residual_cents": unowned,
         "consolidated_book_net_worth_cents": consolidated,
         "base_money_cents": value("total_money_cents"),

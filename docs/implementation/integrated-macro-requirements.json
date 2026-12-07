@@ -208,6 +208,19 @@
         {
           "scope": "Opt-in endogenous scenario, deposit-aware independent cash/book/priority/bank replay, version 18 checkpoint, monetary event artifact and actual integrated scenario tests; pending CI",
           "status": "CI_PENDING"
+        },
+        {
+          "source": "d781fd09ea87cfd19d219d23623eb18ae0dc0ca6",
+          "run": 47801332423,
+          "job": 146567879815,
+          "tests": 568,
+          "artifact": 16050348415,
+          "provider_digest": "sha256:755a254c0035fe7d041fbaec7dd7a65d44cc982b6cba0545f9e280420fc25e79",
+          "scope": "Actual 24-period endogenous simulation, exact split checkpoint replay and SDK audit, independent accounting and physical tests, legacy regression green; artifact byte digest locally verified and native numerical run reproduced."
+        },
+        {
+          "scope": "Configurable period-end actual loan loss provisioning; independent allowance and journal/event cross-reconciliation, valuation adjustment, chronology, checkpoint/replay and tamper tests; CI pending.",
+          "status": "CI_PENDING"
         }
       ],
       "depends_on": [
