@@ -297,6 +297,9 @@
       "evidence": [
         {
           "scope": "R7 prudential policy candidate: per-sector exact risk weights, borrower concentration cap relative to own bank equity, reserve buffer, actual delinquency and independent per-bank capacity/observation audit; scenario and checkpoint compatibility tests pending. Funding and resolution remain open."
+        },
+        {
+          "scope": "Interbank reserve-funded loans, priority loss absorption and explicitly funded treasury compensation subsystem; exact hand-worked and adversarial tests. Full engine resolution/funding binding pending."
         }
       ],
       "depends_on": [
