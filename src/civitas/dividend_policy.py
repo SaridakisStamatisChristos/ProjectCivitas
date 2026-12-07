@@ -67,7 +67,8 @@ def validate_treasury_distribution(scenario) -> None:
             or scenario.credit_interest_bps is not None
             or scenario.creditor_priority_rule != "legacy_fifo"
             or scenario.budget_demand != dict(version=2,income_bps=10000,wealth_bps=10000)
-            or (scenario.household_savings_rate and scenario.savings_emergency_food_enabled)
+            or (scenario.household_savings_rate and scenario.savings_emergency_food_enabled
+                and scenario.reserve_savings is None)
             or scenario.resource_extraction_fee_cents_per_unit):
         raise ValueError("treasury distribution v3 requires restricted historical-cost capital economy")
 

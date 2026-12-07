@@ -115,6 +115,7 @@ class Scenario:
     # Household balances are separate, noninterest-bearing accounts. No credit.
     discretionary_cash_reserve_cents: int = 0  # optional spending reserve, not an asset transfer
     household_savings_rate: float = 0.0
+    reserve_savings: dict[str, Any] | None = None  # C3 opt-in
     household_liquidity_floor_cents: int = 0
     savings_emergency_food_enabled: bool = True
     savings_essential_sector: str = "food"
@@ -170,6 +171,8 @@ class Scenario:
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
+        if data['reserve_savings'] is None:
+            del data['reserve_savings']
         if data['capital_demand_feedback'] is None:
             del data['capital_demand_feedback']
         if data['capital_maintenance'] is None:
@@ -233,6 +236,9 @@ class Scenario:
         return self.credit_rate_shock_bps if self.credit_rate_shock_step is not None and step>=self.credit_rate_shock_step else self.credit_interest_bps
 
     def validate(self) -> None:
+        if self.reserve_savings is not None:
+            from civitas.reserve_savings import validate_reserve_savings
+            validate_reserve_savings(self)
         if self.treasury_distribution is not None:
             from civitas.dividend_policy import validate_treasury_distribution
             validate_treasury_distribution(self)
@@ -245,7 +251,7 @@ class Scenario:
                     or type(raw["version"]) is not int or raw["version"] != 1
                     or any(type(raw[k]) is not bool for k in ("investment_before_extras","preserve_contributed_capital"))
                     or self.treasury_distribution is None or self.treasury_distribution["version"] != 3
-                    or self.credit_enabled or self.household_savings_rate):
+                    or self.credit_enabled or (self.household_savings_rate and self.reserve_savings is None)):
                 raise ValueError("capital maintenance requires zero-saving, unlevered v3 treasury economy")
         if self.capital_demand_feedback is not None:
             if (type(self.capital_demand_feedback) is not str

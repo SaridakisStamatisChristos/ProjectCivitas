@@ -1,0 +1,36 @@
+name: CIVITAS C3 reserve savings
+on:
+  push:
+    branches: [experiment/capital-reference-next]
+    paths:
+      - 'research/run_c3_reserve_savings.py'
+      - 'tests/test_c3_reserve_savings.py'
+      - '.github/workflows/c3-reserve-savings.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  screen:
+    if: github.ref == 'refs/heads/experiment/capital-reference-next'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        arm: [zero, uncapped10, locked5, locked10, locked15, reversible5, reversible10, reversible15]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e .
+      - run: python -m research.run_c3_reserve_savings --arm ${{ matrix.arm }} --output results/c3-${{ matrix.arm }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c3-${{ matrix.arm }}-${{ github.sha }}
+          path: results/
+          if-no-files-found: warn

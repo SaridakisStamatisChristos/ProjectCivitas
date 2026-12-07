@@ -14,7 +14,7 @@ def validate_budget_demand(c):
     # existing end-period savings transfer, no access to the saved stock.
     if c.household_savings_rate and (
             raw["version"] != 2 or raw["income_bps"] != 10000
-            or raw["wealth_bps"] != 10000 or c.savings_emergency_food_enabled):
+            or raw["wealth_bps"] != 10000 or (c.savings_emergency_food_enabled and c.reserve_savings is None)):
         raise ValueError("budget demand savings requires full-cash incremental demand without emergency withdrawal")
 
 

@@ -410,6 +410,9 @@ class Simulation:
         household_dividends = np.zeros(H, dtype=np.int64)
         household_purchase_spending = np.zeros(H, dtype=np.int64)
         household_opening_assets = s.household_cash.astype(object) + s.household_savings
+        reserve_policy = c.reserve_savings
+        reserve_opening_cash = s.household_cash.copy() if reserve_policy is not None else None
+        reserve_withdrawals = np.zeros(H, dtype=np.int64) if reserve_policy is not None else None
         household_opening_claims = s.household_loan_assets_cents.copy()
         firm_opening_cash = s.firm_cash.copy()
         firm_opening_debt = s.firm_loan_liabilities_cents.copy()
@@ -832,6 +835,8 @@ class Simulation:
                             if not emergency_access:
                                 raise AssertionError("inaccessible saving funded consumer purchase")
                             s.transfer("savings", int(h), "household", int(h), shortfall, "savings_withdrawal")
+                            if reserve_policy is not None:
+                                add_at(reserve_withdrawals,h,shortfall)
                             purchasing_power = int(s.household_cash[h])
                         s.transfer("household", int(h), "firm", f, price, "sale")
                         add_at(household_purchase_spending, h, price)
@@ -963,11 +968,12 @@ class Simulation:
             from civitas.budget_demand import extra_budgets
             # Savings are excluded from spendable opening cash. In this
             # restricted mode no savings can move before the end-period deposit.
-            budgets = extra_budgets(opening_cash=(household_opening_assets - s.household_savings
-                if c.household_savings_rate else household_opening_assets),
+            budgets = extra_budgets(opening_cash=(reserve_opening_cash if reserve_policy is not None else
+                (household_opening_assets - s.household_savings if c.household_savings_rate else household_opening_assets)),
                 prior_dividends=s.prior_dividends_cents,
                 current_income=wages.astype(object)-household_taxes+household_transfers,
-                first_spending=household_purchase_spending,
+                first_spending=(household_purchase_spending-reserve_withdrawals
+                                if reserve_policy is not None else household_purchase_spending),
                 available_cash=s.household_cash, eligible=first_served,
                 weights=[q.price_cents for q in c.sectors],
                 income_bps=c.budget_demand["income_bps"],
@@ -1118,6 +1124,10 @@ class Simulation:
                 h=int(h)
                 amount = min(floor_fraction(max(0, int(net_income[h])), c.household_savings_rate),
                              max(0, int(s.household_cash[h]) - c.household_liquidity_floor_cents))
+                if reserve_policy is not None:
+                    from civitas.reserve_savings import bounded_deposit
+                    amount = bounded_deposit(amount, int(s.household_savings[h]),
+                                             reserve_policy["target_cents"], int(reserve_withdrawals[h]))
                 if amount > 0:
                     s.transfer("household", h, "savings", h, amount, "savings_deposit")
                     savings_deposits += amount
