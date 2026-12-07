@@ -411,6 +411,43 @@ class EngineDepositBridge:
         return {int(row["id"].split(":")[1]):row["allowance_minor"] for row in self.ledger.positions()
                 if row["kind"]=="loan" and row["status"]=="open"}
 
+    def resolve_period(self,state,policy,flows):
+        """End-of-period loss allocation under explicit synthetic policy."""
+        from civitas.bank_resolution import resolve_bank, funded_protection
+        if self.network is None:raise ValueError("multibank resolution requires a network")
+        firm=[0]*len(state.firm_cash);government=0
+        remaining=policy["protection_budget_minor"]
+        def adjust(ident,delta):
+            nonlocal government
+            kind,idx=ident.split(":");idx=int(idx)
+            if kind not in ("household","savings","firm","government"):raise ValueError("invalid resolution account")
+            if self._projected(state,kind,idx)+delta!=self.ledger.position(ident)["principal_minor"]:
+                raise ValueError("resolution projection differs")
+            self._sync(state,kind,idx,ident)
+            if kind in ("household","savings"):flows.household_cash_delta[idx]+=delta
+            elif kind=="firm":firm[idx]+=delta
+            else:government+=delta
+        for bank in sorted(self.network.banks):
+            result=resolve_bank(self.network,bank,protected_cap=policy["protected_cap_minor"],step=state.step)
+            if result is None:continue
+            if result["junior_debt"]:raise AssertionError("engine interbank debt integration not enabled")
+            state.bank_events.append({"kind":"bank_resolution","bank":bank,**result})
+            losses={i:result["unprotected"].get(i,0)+result["protected"].get(i,0)
+                    for i in sorted(set(result["unprotected"])|set(result["protected"]))}
+            for ident,n in losses.items():adjust(ident,-n)
+            flows.haircuts+=sum(losses.values())
+            payer=self.ledger.position("government:0")["debtor"]
+            if remaining and result["protected"] and payer!=bank and self.ledger.sector_book(payer,CURRENCY)["equity_minor"]>0:
+                payout=funded_protection(self.network,result["sequence"],"government:0",
+                                            authorized_limit=remaining,step=state.step)
+                if payout["paid"]:
+                    state.bank_events.append({"kind":"funded_deposit_protection","bank":bank,
+                        "resolution_sequence":result["sequence"],**payout})
+                    adjust("government:0",-payout["paid"])
+                    for ident,n in sorted(payout["payouts"].items()):adjust(ident,n)
+                    remaining-=payout["paid"]
+        return firm,government
+
     def provision_period(self,state,bps):
         bounded(bps,"loan loss provision bps",0,10000)
         for loan in state.loans:

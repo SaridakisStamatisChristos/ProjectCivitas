@@ -979,6 +979,10 @@ class Simulation:
                             firms_per_sector=nfirm_sector,priority_rule=c.creditor_priority_rule,
                             credit_term=c.credit_term_periods,scenario=c)
         if s.deposit_bridge is not None:s.deposit_bridge.provision_period(s,c.loan_loss_provision_bps)
+        resolution_firm_delta=[0]*nf
+        resolution_government_delta=0
+        if c.deposit_resolution is not None:
+            resolution_firm_delta,resolution_government_delta=s.deposit_bridge.resolve_period(s,c.deposit_resolution,bank_flows)
         if bank_config is not None:finish_period(s,bank_config,bank_flows)
         macro_mark("resolution")
         # Verify each household and each firm's period cash-flow identities,
@@ -1005,13 +1009,13 @@ class Simulation:
                          credit_flows.firm_principal_repaid - np.array(credit_flows.interest_paid_firm,dtype=object) +
                          lifecycle_flows.firm_contributions -
                          lifecycle_flows.firm_distributions + lifecycle_flows.salvage_cash_received -
-                         lifecycle_flows.salvage_cash_paid + procurement.revenues - procurement.purchases)
+                         lifecycle_flows.salvage_cash_paid + procurement.revenues - procurement.purchases + np.array(resolution_firm_delta,dtype=object))
         firm_flow_discrepancy = exact_sum(np.abs(s.firm_cash - firm_expected))
         if firm_flow_discrepancy:
             raise AssertionError("firm cash-flow reconciliation violated")
         if s.gov_cash != (government_opening_cash + tax_revenue +
                           exact_sum(firm_resource_fees) - transfer_spending + fiscal_flows.issued-fiscal_flows.coupon_paid-fiscal_flows.principal_paid-fiscal_flows.transfer_paid +
-                          s.journal.get("firm_liquidation_escheat", {}).get("cents", 0)+s.journal.get("firm_public_dividend", {}).get("cents",0)):
+                          s.journal.get("firm_liquidation_escheat", {}).get("cents", 0)+s.journal.get("firm_public_dividend", {}).get("cents",0)+resolution_government_delta):
             raise AssertionError("government cash-flow reconciliation violated")
 
         firm_book_equity_discrepancy = None
@@ -1027,7 +1031,7 @@ class Simulation:
                         lifecycle_flows.firm_distributions.astype(object) -
                         lifecycle_flows.firm_asset_writeoffs.astype(object) +
                         lifecycle_flows.salvage_cash_received.astype(object) -
-                        lifecycle_flows.salvage_basis_sold.astype(object) - lifecycle_flows.input_writeoffs.astype(object))
+                        lifecycle_flows.salvage_basis_sold.astype(object) - lifecycle_flows.input_writeoffs.astype(object) + np.array(resolution_firm_delta,dtype=object))
             firm_book_equity_discrepancy = sum(abs(int(a-b)) for a,b in zip(closing,expected))
             if firm_book_equity_discrepancy:
                 raise AssertionError("firm book-equity reconciliation violated")
@@ -1264,6 +1268,10 @@ class Simulation:
             metrics["broad_money_cents"]=s.deposit_bridge.money()["broad_minor"]
             metrics["bank_insolvent"]=int(s.bank.equity(s)<0)
             metrics["bank_loan_loss_allowance_cents"]=sum(s.deposit_bridge.allowances().values())
+            if c.deposit_resolution is not None:
+                metrics["bank_resolutions_count"]=sum(e["kind"]=="bank_resolution" for e in s.bank_events)
+                metrics["bank_protection_paid_cents"]=sum(e["paid"] for e in s.bank_events if e["kind"]=="funded_deposit_protection")
+                metrics["bank_protected_loss_cents"]=sum(sum(e["protected"].values()) for e in s.bank_events if e["kind"]=="bank_resolution")
             if c.deposit_prudential is not None:
                 metrics["bank_prudential_books"]=s.deposit_bridge.risk_observations(s,s.step-1)
             if s.deposit_bridge.network is not None:

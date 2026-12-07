@@ -321,6 +321,9 @@
           "cause": "Funded protection passed Posting objects into tuple constructor; fixture expected entire unprotected haircut on household although firm retains created deposit. Repaired adapter conversion and exact pro-rata oracle (80:60 weights, losses 6:4).",
           "earliest_invalidated_phase": "INTEGRATE",
           "reverification": "pending"
+        },
+        {
+          "scope": "Actual engine closing deposit haircuts and authorized treasury-funded protection, per-account and bank independent waterfall, household/firm/government book and monetary-journal reconciliation, adverse opening fixture and exact restart tests. Fresh scoped CI pending; actual interbank funding lifecycle and bank-run instruction policy still open."
         }
       ],
       "depends_on": [

@@ -215,6 +215,14 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
         transfer_counts[reason] += 1
         total_cents += cents
 
+    if opening.deposit_mode:
+        from civitas.resolution_audit import deltas
+        for ident,delta in deltas(period.bank_transactions):
+            kind,idx=ident.split(":");idx=int(idx)
+            if kind not in ("household","savings","firm","government") or not 0<=idx<len(accounts[kind]):
+                raise LedgerAuditError("invalid bank resolution account")
+            accounts[kind][idx]+=delta
+            if not 0<=accounts[kind][idx]<=I64_MAX:raise LedgerAuditError("resolution account out of bounds")
     noncash = period.noncash_transactions
     if not isinstance(noncash, list):
         raise LedgerAuditError("noncash transaction evidence must be a list")

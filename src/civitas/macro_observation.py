@@ -156,6 +156,12 @@ def observe_macro(scenario, period, execution_quotes):
         raise AssertionError("macro noncash writeoff disagrees with journal")
     if flows["macro_gross_cash_transfer_cents"] != cash_total:
         raise AssertionError("macro transfer volume disagrees with journal")
+    if scenario.deposit_resolution is not None:
+        # Specialized protection events are genuine treasury-funded transfers;
+        # deposit haircuts are noncash revaluations, not purchase volume.
+        paid=sum(e["paid"] for e in period.bank_transactions if e["kind"]=="funded_deposit_protection")
+        if paid!=m["bank_protection_paid_cents"]:raise AssertionError("protection flow differs")
+        flows["macro_gross_cash_transfer_cents"]+=paid
     refs, real = reference_quantities(scenario, m, opening, closing)
     denom = op["broad_money_cents"] + cl["broad_money_cents"]
     # Purchases only: excludes wages, taxes, asset resale, financial and internal transfers.

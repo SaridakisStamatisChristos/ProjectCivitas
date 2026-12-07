@@ -294,7 +294,13 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
             expect("firm", f, "government", 0, residue, "firm_liquidation_escheat")
         active[f] = False
 
-    if bank is not None:bank.finish(contracts,expect,closing,period)
+    if bank is not None:
+        bank.finish(contracts,expect,closing,period)
+        if c.deposit_resolution is not None:
+            from civitas.resolution_audit import deltas
+            for ident,delta in deltas(period.bank_transactions):
+                k,i=ident.split(":")
+                if k=="firm":cash[int(i)]+=delta
     else:_require(not period.bank_transactions,'unexpected bank event')
     if interest:
         _require(financial==period.financial_transactions,'instrument event stream differs')

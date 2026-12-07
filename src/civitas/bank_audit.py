@@ -119,6 +119,7 @@ class DepositReplay:
         self.households=sum(book.household_cash)+sum(book.household_savings)
         self.allowances=dict(book.loan_allowances)
         self.provision_bps=scenario.loan_loss_provision_bps
+        self.haircuts=0
         self.scenario=scenario
         self.opening_book=book
 
@@ -194,10 +195,11 @@ class DepositReplay:
             if prior!=target:expected_events.append(dict(kind="loan_provision",contract_id=ident,previous_minor=prior,target_minor=target))
             targets[ident]=target
         actual=([e for e in period.bank_transactions if e["kind"]=="loan_provision"]
-                if self.raw_cross_savings() else period.bank_transactions)
+                if self.raw_cross_savings() or self.scenario.deposit_resolution is not None else period.bank_transactions)
         require(actual==expected_events,"loan loss provision trace differs")
         self.allowances=targets
         require(self.allowances==closing.deposit_bridge.allowances(),"loan loss allowance differs from independent replay")
+        self.resolve_closing(contracts,period)
         eq=self.equity(contracts);principal=self.principal(contracts);interest=self.interest(contracts)
         dep=self.deposits;c=self.raw
         expected=dict(bank_reserves_cents=self.data["reserves"],bank_deposit_liabilities_cents=dep,
@@ -205,7 +207,7 @@ class DepositReplay:
             bank_interest_assets_cents=interest,bank_book_equity_cents=eq,
             bank_capital_contributions_cents=0,bank_deposits_cents=0,bank_withdrawals_cents=0,
             bank_withdrawal_requests_cents=0,bank_pending_withdrawals_cents=0,
-            bank_deposit_haircuts_cents=0,bank_distributions_cents=0,bank_closed=0,
+            bank_deposit_haircuts_cents=self.haircuts,bank_distributions_cents=0,bank_closed=0,
             bank_reserve_shortfall_cents=max(0,(dep*c["reserve_bps"]+9999)//10000-self.data["reserves"]),
             bank_capital_shortfall_cents=max(0,(principal*c["capital_bps"]+9999)//10000-eq),
             bank_discrepancy_cents=0,bank_insolvent=int(eq<0),bank_loan_loss_allowance_cents=sum(self.allowances.values()))
@@ -214,6 +216,8 @@ class DepositReplay:
                 "deposit stock differs from independent bank replay")
         if self.scenario.deposit_prudential is not None and not isinstance(self,MultiDepositReplay):
             self._verify_risk({"bank":(contracts,self.data["reserves"],dep,eq)},period)
+
+    def resolve_closing(self,contracts,period):pass
 
     def _verify_risk(self,banks,period):
         raw=self.scenario.deposit_prudential
@@ -250,9 +254,12 @@ class MultiDepositReplay(DepositReplay):
         self.rows=deepcopy(book.deposit_banks)
         self.reserve={b:r["reserves"] for b,r in self.rows.items()}
         self.local={b:0 for b in self.rows}
+        self.accounts={} if scenario.deposit_resolution is not None else None
         for kind,values in (("household",book.household_cash),("savings",book.household_savings),
                             ("firm",book.firm_cash),("government",(book.government_cash,))):
-            for i,v in enumerate(values):self.local[self.bank_for(kind,i)]+=v
+            for i,v in enumerate(values):
+                self.local[self.bank_for(kind,i)]+=v
+                if self.accounts is not None:self.accounts[f"{kind}:{i}"]=v
         require(all(self.local[b]==r["deposits"] for b,r in self.rows.items()),"opening local deposits differ")
         require(sum(self.reserve.values())==self.data["reserves"],"opening reserve aggregate differs")
         self.contract_bank={}
@@ -263,6 +270,13 @@ class MultiDepositReplay(DepositReplay):
 
     def apply(self,tx):
         n=tx["cents"];reason=tx["reason"]
+        if self.accounts is not None:
+            for side,sign in (("source",-1),("destination",1)):
+                k=tx[side]
+                if k!="bank":
+                    ident=f"{k}:{tx[side+'_id']}"
+                    self.accounts[ident]+=sign*n
+                    require(self.accounts[ident]>=0,"negative deposit during resolution replay")
         if reason=="bank_loan_origination":
             self.local[self.bank_for("firm",tx["destination_id"])]+=n
         elif reason in ("bank_loan_repayment","bank_interest_payment"):
@@ -292,6 +306,10 @@ class MultiDepositReplay(DepositReplay):
         return max(0,bound)
 
     def raw_cross_savings(self):return self.scenario.deposit_cross_bank_savings
+
+    def resolve_closing(self,contracts,period):
+        from civitas.resolution_audit import audit_resolution
+        audit_resolution(self,contracts,period)
 
     def finish(self,contracts,expect,closing,period):
         if self.raw_cross_savings():

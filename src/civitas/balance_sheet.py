@@ -380,6 +380,11 @@ def audit_book_period(opening: BookSnapshot, closing: State,
         elif event["kind"]=="interest_default":
             defaults[event["borrower_firm"]]+=event["cents"]
             if event["lender_household"]>=0:household_interest_net[event["lender_household"]]-=event["cents"]
+    if scenario.deposit_resolution is not None:
+        from civitas.resolution_audit import deltas
+        for ident,delta in deltas(period.bank_transactions):
+            k,i=ident.split(":")
+            if k=="firm":earnings[int(i)]+=delta
     if scenario.cost_basis_accounting_enabled:
         for f in range(len(earnings)):
             if f not in manufacturing_firms:
@@ -404,6 +409,11 @@ def audit_book_period(opening: BookSnapshot, closing: State,
     if opening.bank is not None:
         for ev in period.bank_transactions:
             if ev["kind"]=="deposit_haircut":losses[ev["household"]]+=ev["cents"]
+    if scenario.deposit_resolution is not None:
+        from civitas.resolution_audit import deltas
+        for ident,delta in deltas(period.bank_transactions):
+            k,i=ident.split(":")
+            if k in ("household","savings"):net_household_flows[int(i)]+=delta
     if opening.fiscal is not None:
         for ev in period.fiscal_transactions:
             if ev['kind']=='coupon_accrual':household_interest_net[ev['holder']]+=ev['cents']

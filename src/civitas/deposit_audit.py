@@ -53,7 +53,9 @@ def audit_monetary_period(opening,book,closing,period,start):
     expected_provision=[(e["contract_id"],e["previous_minor"]-e["target_minor"])
                         for e in period.bank_transactions if e["kind"]=="loan_provision"]
     actual_pay=[];actual_fin=[];actual_provision=[];broad=0
-    known={"deposit_payment","rtgs_payment","loan_origination","principal_repayment","interest_payment","interest_accrual","loan_writeoff","loan_provision"}
+    resolution_events={e["sequence"]:e for e in period.bank_transactions if e["kind"] in ("bank_resolution","funded_deposit_protection")}
+    resolved=set()
+    known={"deposit_payment","rtgs_payment","loan_origination","principal_repayment","interest_payment","interest_accrual","loan_writeoff","loan_provision","bank_resolution","funded_deposit_protection"}
     for i,e in enumerate(events):
         require(e["sequence"]==start+i and e["step"]==book.step and e["kind"] in known,
                 "unexpected monetary event sequence, step or type")
@@ -65,7 +67,7 @@ def audit_monetary_period(opening,book,closing,period,start):
         deposit={a:v for a,v in delta.items() if a in deposit_accounts and v}
         reserves={a:v for a,v in delta.items() if a in reserve_accounts and v}
         expected_reserves={}
-        if book.deposit_banks is not None and e["kind"] in ("deposit_payment","rtgs_payment"):
+        if book.deposit_banks is not None and e["kind"] in ("deposit_payment","rtgs_payment","funded_deposit_protection"):
             count=len(book.deposit_banks)
             for a,v in deposit.items():
                 k,idx=deposit_accounts[a]
@@ -82,6 +84,14 @@ def audit_monetary_period(opening,book,closing,period,start):
                 reference=order.reference
                 require(reference=="savings_deposit","unexpected queued transfer classification")
             actual_pay.append((reference,deposit))
+        elif e["kind"] in ("bank_resolution","funded_deposit_protection"):
+            from civitas.resolution_audit import deltas
+            row=resolution_events.get(e["sequence"])
+            require(row is not None and row["kind"]==e["kind"],"unmatched monetary resolution event")
+            expected=defaultdict(int)
+            for ident,n in deltas([row]):expected[claim(ident,"asset")]+=n
+            require(deposit=={a:v for a,v in expected.items() if v},"resolution deposit postings differ")
+            resolved.add(e["sequence"])
         else:require(not deposit,"noncash monetary event changed deposit")
         d=sum(v for a,v in deposit.items() if deposit_accounts[a][0]!="government")
         require(tuple(tuple(x) for x in e["money_delta"])==((("CIV",0,d),) if d else ()),
@@ -98,6 +108,7 @@ def audit_monetary_period(opening,book,closing,period,start):
                      if a.endswith("|allowance|contra_asset") and v]
             require(len(changes)==1,"provision requires one exact allowance leg")
             actual_provision.extend(changes)
+    require(resolved==set(resolution_events),"resolution journal event missing")
     require(actual_pay==expected_pay,"deposit payment postings disagree with engine transfers")
     require(actual_fin==expected_fin,"loan journal postings disagree with contract events")
     require(actual_provision==expected_provision,"provision postings disagree with bank trace")

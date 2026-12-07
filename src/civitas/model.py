@@ -99,6 +99,7 @@ class Scenario:
     deposit_bank_count: int = 1
     deposit_cross_bank_savings: bool = False
     deposit_prudential: dict[str, Any] | None = None
+    deposit_resolution: dict[str, Any] | None = None
     loan_loss_provision_bps: int = 0
     banking: dict[str, Any] | None = None
     fiscal: dict[str, Any] | None = None
@@ -193,6 +194,8 @@ class Scenario:
             del data["demography"]
         if data["fiscal"] is None:
             del data["fiscal"]
+        if data["deposit_resolution"] is None:
+            del data["deposit_resolution"]
         if data["deposit_prudential"] is None:
             del data["deposit_prudential"]
         if not data["deposit_cross_bank_savings"]:
@@ -331,6 +334,13 @@ class Scenario:
         if (type(self.deposit_cross_bank_savings) is not bool
                 or self.deposit_cross_bank_savings and (self.deposit_bank_count<2 or self.savings_emergency_food_enabled)):
             raise ValueError("cross-bank savings queue requires multiple banks without immediate emergency withdrawal")
+        if self.deposit_resolution is not None:
+            from civitas.monetary_ledger import bounded
+            raw=self.deposit_resolution
+            if (self.monetary_regime!="endogenous_deposit_v1" or self.deposit_bank_count<2
+                    or type(raw) is not dict or set(raw)!={"protected_cap_minor","protection_budget_minor"}):
+                raise ValueError("resolution requires an explicit multibank protection policy")
+            for key in raw:bounded(raw[key],key)
         if self.deposit_prudential is not None and self.monetary_regime!="endogenous_deposit_v1":
             raise ValueError("prudential policy requires endogenous deposits")
         if self.monetary_regime not in ("fixed_base","endogenous_deposit_v1"):
