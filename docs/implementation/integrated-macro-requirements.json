@@ -519,6 +519,18 @@
       "evidence": [
         {
           "scope": "Increment A: fixed scenario policy rate 0–10000 bps per period, floor rounding, reserve interest authorized issuer expense and commercial bank income. Actual engine closing settlement, money bridge, independent bank/cash and journal history replay, SDK export, restart, zero and invalid rates, duplicate and omitted event rejection. Native targeted regression: 60 passed. Fresh scoped CI pending. Secured lending, collateral valuation/liens and servicing/default loss integration still open."
+        },
+        {
+          "source": "68440fe6e1e34b24fe991fbf7ad96203f9c85c18",
+          "run": 47854772580,
+          "job": 146752685336,
+          "tests": 631,
+          "artifact": 16076470829,
+          "provider_digest": "sha256:846cb5c9d8211842d1fc3f88fa237ea4190aaa9910cc1984d8368ba660e61763",
+          "scope": "Increment A: all scoped steps passed, 124.57 s regression, archive ZIP hash independently checked."
+        },
+        {
+          "scope": "Increment B local: exact 12 source/test blobs in verified tree 9fc174edfc5a2567cb672b61f3e529b37cb2ce6c; 22 final targeted central-bank/facility tests passed in 17.81 s. Earlier separate 19 banking tests passed in 16.15 s before final chronology fix. B scoped CI pending. Actual secured issuance and service, default/loss and arrears; ledger-level assignment only, live creditor assignment and combined interbank funding/resolution outstanding."
         }
       ],
       "depends_on": [

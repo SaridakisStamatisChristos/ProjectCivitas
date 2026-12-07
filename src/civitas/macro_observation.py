@@ -61,6 +61,7 @@ def sector_accounts(book):
     fd = value("firm_loan_liabilities_cents") + value("firm_interest_liabilities_cents")
     bank = value("bank_reserves_cents") + value("bank_loan_assets_cents") + value("bank_interest_assets_cents") - value("bank_loan_loss_allowance_cents")
     deposits = value("bank_deposit_liabilities_cents")
+    facility_debt = value("central_bank_facility_liabilities_cents")
     treasury_debt = value("government_bond_principal_cents") + value("government_coupon_payable_cents")
     government = value("government_cash_cents") + value("issuer_treasury_deposit_cents")
     financial_assets = (value("household_loan_assets_cents") + value("household_interest_assets_cents")
@@ -78,9 +79,9 @@ def sector_accounts(book):
     return {
         "households": row(h, 0, value("household_book_net_worth_cents")),
         "nonfinancial_firms": row(f, fd, value("firm_total_book_equity_cents")),
-        "commercial_bank": row(bank, deposits, value("bank_book_equity_cents")),
+        "commercial_bank": row(bank, deposits+facility_debt, value("bank_book_equity_cents")),
         "treasury": row(government, treasury_debt, government - treasury_debt),
-        "financial_claims_cents": financial_assets,
+        "financial_claims_cents": financial_assets+facility_debt,
         **({"loan_valuation_adjustment_cents":-value("bank_loan_loss_allowance_cents")} if book.get("deposit_mode") else {}),
         "unassigned_ownership_residual_cents": unowned,
         "consolidated_book_net_worth_cents": consolidated,
@@ -150,6 +151,8 @@ def observe_macro(scenario, period, execution_quotes):
                     or issuer["currency_liabilities_minor"]!=snapshot["book"]["household_currency_cents"]
                     or issuer["treasury_deposits_minor"]!=snapshot["book"]["issuer_treasury_deposit_cents"]):
                 raise AssertionError("central bank reserve projection differs")
+            if issuer["assets_minor"]!=snapshot["book"].get("central_bank_facility_liabilities_cents",0):
+                raise AssertionError("issuer facility asset/liability bridge differs")
             sector["central_bank"]=issuer
             # Existing national measure is the non-issuer book wealth. The
             # opening issuer deficit cancels the endowed settlement assets.

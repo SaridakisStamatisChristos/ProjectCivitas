@@ -98,6 +98,7 @@ class Scenario:
     monetary_regime: str = 'fixed_base'
     central_bank_enabled: bool = False
     central_bank_rate_bps: int | None = None
+    central_bank_facility: dict[str, Any] | None = None
     central_bank_operations: list[dict[str, Any]] | None = None
     deposit_bank_count: int = 1
     deposit_cross_bank_savings: bool = False
@@ -202,6 +203,8 @@ class Scenario:
             del data["fiscal"]
         if data["central_bank_operations"] is None:
             del data["central_bank_operations"]
+        if data["central_bank_facility"] is None:
+            del data["central_bank_facility"]
         if data["central_bank_rate_bps"] is None:
             del data["central_bank_rate_bps"]
         if not data["central_bank_enabled"]:
@@ -389,6 +392,9 @@ class Scenario:
             validate_rate(self.central_bank_rate_bps)
             if not self.central_bank_enabled:
                 raise ValueError("policy rate requires explicit central bank mode")
+        if self.central_bank_facility is not None:
+            from civitas.central_bank_facility_period import validate_config
+            validate_config(self)
         if self.central_bank_operations is not None:
             from civitas.central_bank_period import validate_schedule
             validate_schedule(self)

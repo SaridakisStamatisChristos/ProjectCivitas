@@ -69,6 +69,10 @@ class BookSnapshot:
     public_slots: tuple[int,...] | None = None
     household_notes: tuple[int,...] = ()
     issuer_treasury: int = 0
+    issuer_facilities: dict | None = None
+
+    def facility_debt(self):
+        return sum(r["principal"]+r["interest"] for r in (self.issuer_facilities or {}).values())
 
     def totals(self) -> dict[str, int]:
         household_money = sum(self.household_cash) + sum(self.household_savings)
@@ -89,7 +93,7 @@ class BookSnapshot:
             deposit_liability=household_money+firm_money+self.government_cash
             household_deposits=household_money
             total_money=reserve+sum(self.household_notes)
-            national=total_money+self.issuer_treasury+inventory+capital-sum(v for _,v in self.loan_allowances)
+            national=total_money+self.issuer_treasury+inventory+capital-sum(v for _,v in self.loan_allowances)-self.facility_debt()
         extra=({"household_interest_assets_cents":sum(self.household_interest),
                 "firm_interest_liabilities_cents":sum(self.firm_interest)} if self.next_loan_id is not None else {})
         if self.bank is not None:extra.update({'bank_reserves_cents':reserve,'bank_loan_assets_cents':self.bank_principal,'bank_interest_assets_cents':self.bank_interest,'bank_deposit_liabilities_cents':deposit_liability,'bank_book_equity_cents':self.bank_equity,'household_deposit_assets_cents':household_deposits})
@@ -98,6 +102,7 @@ class BookSnapshot:
                                            "bank_loan_loss_allowance_cents":sum(v for _,v in self.loan_allowances)})
         if self.household_notes:
             extra.update(household_currency_cents=sum(self.household_notes),issuer_treasury_deposit_cents=self.issuer_treasury)
+        if self.issuer_facilities:extra["central_bank_facility_liabilities_cents"]=self.facility_debt()
         if self.deposit_banks is not None:extra["commercial_bank_books"]=self.deposit_banks
         if self.deposit_funding_book is not None:extra["interbank_funding_book"]=self.deposit_funding_book
         if self.cross_bank_savings:
@@ -243,7 +248,8 @@ def capture_book_snapshot(state: State, scenario: Scenario) -> BookSnapshot:
         fiscal=state.fiscal.to_dict() if state.fiscal is not None else None,
         bond_assets=tuple(state.fiscal.claims(len(hc))) if state.fiscal is not None else (),public_slots=public,
         household_notes=state.deposit_bridge.household_notes(len(hc)) if state.deposit_bridge is not None else (),
-        issuer_treasury=state.deposit_bridge.treasury_balance() if state.deposit_bridge is not None else 0)
+        issuer_treasury=state.deposit_bridge.treasury_balance() if state.deposit_bridge is not None else 0,
+        issuer_facilities=state.deposit_bridge.facility_book() if state.deposit_bridge is not None and state.deposit_bridge.central_bank_enabled else None)
     check_book_snapshot(snapshot)
     return snapshot
 
@@ -262,7 +268,7 @@ def check_book_snapshot(snapshot: BookSnapshot) -> None:
     owned, unowned = _owner_residual(snapshot.firm_equity, snapshot.owners,
                                     len(snapshot.household_cash))
     if snapshot.bank is not None:
-        if snapshot.bank_equity!=snapshot.bank['reserves']+snapshot.bank_principal+snapshot.bank_interest-t['bank_deposit_liabilities_cents']-sum(v for _,v in snapshot.loan_allowances):
+        if snapshot.bank_equity!=snapshot.bank['reserves']+snapshot.bank_principal+snapshot.bank_interest-t['bank_deposit_liabilities_cents']-sum(v for _,v in snapshot.loan_allowances)-snapshot.facility_debt():
             raise BalanceSheetError("bank balance sheet differs")
         if snapshot.deposit_banks is None:
             be,_=_owner_residual((snapshot.bank_equity,),(snapshot.bank['owners'],),len(owned))
@@ -270,7 +276,7 @@ def check_book_snapshot(snapshot: BookSnapshot) -> None:
             rows=list(snapshot.deposit_banks.values())
             for row in rows:
                 net=row.get("interbank_assets",0)+row.get("interbank_interest_assets",0)-row.get("interbank_liabilities",0)-row.get("interbank_interest_liabilities",0)
-                if row["reserves"]+row["principal"]+row["interest"]-row["allowance"]-row["deposits"]+net!=row["equity"]:
+                if row["reserves"]+row["principal"]+row["interest"]-row["allowance"]-row["deposits"]+net-row.get("central_bank_debt",0)!=row["equity"]:
                     raise BalanceSheetError("individual bank balance sheet differs")
             for a,l in (("interbank_assets","interbank_liabilities"),("interbank_interest_assets","interbank_interest_liabilities")):
                 if sum(row.get(a,0) for row in rows)!=sum(row.get(l,0) for row in rows):
@@ -279,6 +285,7 @@ def check_book_snapshot(snapshot: BookSnapshot) -> None:
                     ("interest",snapshot.bank_interest),("allowance",sum(v for _,v in snapshot.loan_allowances)),
                     ("deposits",t["bank_deposit_liabilities_cents"]),("equity",snapshot.bank_equity)):
                 if sum(row[field] for row in rows)!=expected:raise BalanceSheetError("bank sector aggregate mismatch")
+            if sum(row.get("central_bank_debt",0) for row in rows)!=snapshot.facility_debt():raise BalanceSheetError("issuer facility liability aggregate mismatch")
             if sorted(h for row in rows for h in row["owners"])!=snapshot.bank["owners"]:
                 raise BalanceSheetError("individual bank owner allocation mismatch")
             be,_=_owner_residual(tuple(row["equity"] for row in rows),tuple(row["owners"] for row in rows),len(owned))
@@ -300,7 +307,7 @@ def check_book_snapshot(snapshot: BookSnapshot) -> None:
             snapshot.unowned_equity + public_equity != t["national_book_net_worth_cents"]):
         raise BalanceSheetError("consolidated net worth double-counted assets or debts")
     if t["national_book_net_worth_cents"] != (t["total_money_cents"] + snapshot.issuer_treasury +
-            t["firm_inventory_basis_cents"] + t["firm_capital_basis_cents"]-sum(v for _,v in snapshot.loan_allowances)):
+            t["firm_inventory_basis_cents"] + t["firm_capital_basis_cents"]-sum(v for _,v in snapshot.loan_allowances)-snapshot.facility_debt()):
         raise BalanceSheetError("national assets do not reconcile")
 
 
@@ -345,6 +352,8 @@ def audit_book_period(opening: BookSnapshot, closing: State,
     t = end.totals()
     remuneration=sum(r["cents"] for r in period.metrics.get("central_bank_operations",[])
                      if r["kind"]=="reserve_remuneration" and r["status"]=="settled")
+    from civitas.central_bank_facility_period import net_issuance
+    remuneration+=net_issuance(period.metrics.get("central_bank_operations",[]))
     if t["total_money_cents"]+end.issuer_treasury != opening.totals()["total_money_cents"]+opening.issuer_treasury+remuneration:
         raise BalanceSheetError("period created or destroyed money")
     # Test each firm's net-worth identity using actual traced economic events.

@@ -119,7 +119,7 @@ def audit_policy_history(bridge, scenario, closing_step):
                     'missing positive reserve remuneration in checkpoint')
     for event in bridge.event_slice(0):
         step=event['step']
-        require(step < closing_step or step == closing_step == 0, 'future issuer history')
+        require(step <= closing_step, 'future issuer history')
         if active_step < step:
             finish(); paid.clear()
             if step-active_step>1: finish()

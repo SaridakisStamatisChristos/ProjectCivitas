@@ -61,6 +61,9 @@ def execute(state, scenario):
         trace.append({**request, 'index':i, 'deposit_before':a, 'reserve_before':r,
                       'wallet_before':w, 'status':'settled' if eligible else 'rejected',
                       'sequence':event.sequence if event is not None else None})
+    if scenario.central_bank_facility is not None:
+        from civitas.central_bank_facility_period import execute as execute_facilities
+        trace.extend(execute_facilities(state,scenario))
     if scenario.central_bank_rate_bps is not None:
         from civitas.central_bank_policy import remunerate
         trace.extend(remunerate(state, scenario.central_bank_rate_bps))
@@ -76,6 +79,10 @@ def audit_cash(accounts, notes, treasury, period):
     """Independent account-level oracle; bank replay checks local reserve input."""
     previous = -1
     for row in period.metrics['central_bank_operations']:
+        if row["kind"].startswith("cb_facility_"):
+            from civitas.central_bank_facility_period import net_issuance
+            accounts["bank"][0]+=net_issuance([row])
+            continue
         if row["kind"] == "reserve_remuneration":
             from civitas.central_bank_policy import audit_cash_row
             audit_cash_row(accounts,row)
@@ -105,12 +112,13 @@ def audit_cash(accounts, notes, treasury, period):
     return treasury
 
 
-def audit_banks(replay, period):
+def audit_banks(replay, period, contracts):
     """Replay reserve and deposit movement for each independent bank book."""
     all_rows = period.metrics['central_bank_operations']
-    trace = [r for r in all_rows if r['kind'] != 'reserve_remuneration']
+    trace = [r for r in all_rows if r['kind'] in KINDS]
+    facility_rows=[r for r in all_rows if r['kind'].startswith('cb_facility_')]
     policy_rows = [r for r in all_rows if r['kind'] == 'reserve_remuneration']
-    require(all_rows == trace + policy_rows, 'issuer policy chronology differs')
+    require(all_rows == trace + facility_rows + policy_rows, 'issuer policy chronology differs')
     expected = [(i, request) for i, request in enumerate(replay.scenario.central_bank_operations or [])
                 if request['step'] == replay.opening_book.step]
     require(len(trace) == len(expected), 'issuer request missing or duplicated')
@@ -132,12 +140,18 @@ def audit_banks(replay, period):
                     replay.accounts[f"{'household' if household else 'government'}:{h}"]-=n
             require(replay.data['reserves']>=0 and replay.deposits>=0 and replay.households>=0,'negative issuer-converted bank stock')
 
+    from civitas.central_bank_facility_period import audit_rows
+    audit_rows(replay,facility_rows,contracts)
     from civitas.central_bank_policy import audit_bank_rows
     audit_bank_rows(replay,policy_rows)
 
 
 def audit_postings(event,row,book):
     """Exact signed journal legs from authorized request, not producer posting builder."""
+    if row['kind'].startswith('cb_facility_'):
+        from civitas.central_bank_facility_period import audit_postings as audit_facility_postings
+        audit_facility_postings(event,row,book.step)
+        return
     if row['kind']=='reserve_remuneration':
         from civitas.central_bank_policy import audit_postings as audit_policy_postings
         audit_policy_postings(event,row,book.step)
@@ -168,6 +182,8 @@ def audit_history(state,scenario):
     genesis=0;seen=set();previous=(-1,-1)
     from civitas.central_bank_policy import audit_policy_history
     audit_policy_history(b,scenario,state.step)
+    from civitas.central_bank_facility_period import audit_history as audit_facility_history
+    audit_facility_history(b,scenario,state.step)
     for event in b.event_slice(0):
         kind=event['kind']
         special=any(p['account'].startswith(('i|notes:','i|treasury:issuer|')) for p in event['postings']) or any(
@@ -177,6 +193,8 @@ def audit_history(state,scenario):
             require(genesis==1 and event['step']==0 and event['reference']=='central_bank_genesis' and not event['postings']
                     and not event['closed'] and len(event['opened'])==1 and event['opened'][0]['id']=='treasury:issuer',
                     'invalid issuer genesis history')
+        elif kind in ('cb_facility_advance','cb_facility_service','cb_facility_resolution'):
+            pass  # facility authorization/history verified separately
         elif kind == 'reserve_remuneration':
             pass  # independent full issuer history replay above
         elif kind in KINDS:
