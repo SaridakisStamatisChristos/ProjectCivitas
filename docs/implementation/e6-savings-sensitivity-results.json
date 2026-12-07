@@ -1,0 +1,585 @@
+{
+  "source_sha": "0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1",
+  "repaired_regression_sha": "93677dd509fd943086afec769756a4189928aeaf",
+  "run": 47763498654,
+  "regression_run": 47763893222,
+  "regression_tests_passed": 575,
+  "periods": 21000,
+  "passes": 3,
+  "failures": 18,
+  "pairing": [
+    {
+      "seed": 42,
+      "opening": 1,
+      "end_rng": 1
+    },
+    {
+      "seed": 101,
+      "opening": 1,
+      "end_rng": 1
+    },
+    {
+      "seed": 102,
+      "opening": 1,
+      "end_rng": 1
+    }
+  ],
+  "summary": [
+    {
+      "rate_bps": 0,
+      "passes": 3,
+      "economic_passes": 3,
+      "resource_passes": 3,
+      "employment": 0.9914501441235327,
+      "production": 9651.977777777778,
+      "realized_deposit_rate": 0,
+      "end_savings": 0,
+      "end_circulating": 49500000,
+      "end_firm": 42133412,
+      "end_spendable": 7366588,
+      "end_resource": 2473266.3333333335,
+      "last100_sales": 17177334.63,
+      "checkpoints": {
+        "1": {
+          "employment": 0.4991088726876056,
+          "savings": 0,
+          "firm": 14697800,
+          "sales": 10701000,
+          "price": 2720
+        },
+        "30": {
+          "employment": 0.9148324537692538,
+          "savings": 0,
+          "firm": 36318547.666666664,
+          "sales": 21300397.666666668,
+          "price": 3532.7222222222226
+        },
+        "120": {
+          "employment": 0.7173395498084542,
+          "savings": 0,
+          "firm": 29862602.666666668,
+          "sales": 20988604.666666668,
+          "price": 5219.722222222222
+        },
+        "240": {
+          "employment": 1,
+          "savings": 0,
+          "firm": 42098168.333333336,
+          "sales": 15828719.666666666,
+          "price": 6850.61111111111
+        },
+        "500": {
+          "employment": 0.9985412107950401,
+          "savings": 0,
+          "firm": 41336164.333333336,
+          "sales": 18148985,
+          "price": 6809.833333333333
+        },
+        "1000": {
+          "employment": 1,
+          "savings": 0,
+          "firm": 42133412,
+          "sales": 16779174.666666668,
+          "price": 6850.722222222222
+        }
+      }
+    },
+    {
+      "rate_bps": 100,
+      "passes": 0,
+      "economic_passes": 0,
+      "resource_passes": 3,
+      "employment": 0.030822335617750014,
+      "production": 299.26666666666665,
+      "realized_deposit_rate": 0.009694263432673142,
+      "end_savings": 38487858.333333336,
+      "end_circulating": 11012141.666666666,
+      "end_firm": 7835871,
+      "end_spendable": 3176270.6666666665,
+      "end_resource": 3571698,
+      "last100_sales": 770999.5266666667,
+      "checkpoints": {
+        "1": {
+          "employment": 0.4991088726876056,
+          "savings": 80007,
+          "firm": 14697800,
+          "sales": 10701000,
+          "price": 2720
+        },
+        "30": {
+          "employment": 0.9212933418421612,
+          "savings": 5343168.666666667,
+          "firm": 32228164,
+          "sales": 18116253,
+          "price": 3355.7222222222226
+        },
+        "120": {
+          "employment": 0.46002944657568173,
+          "savings": 18632651.333333332,
+          "firm": 21584713.333333332,
+          "sales": 13055018.666666666,
+          "price": 3703.1666666666665
+        },
+        "240": {
+          "employment": 0.0760631333580762,
+          "savings": 28388572.666666668,
+          "firm": 11773751.333333334,
+          "sales": 4050134.3333333335,
+          "price": 5378.777777777777
+        },
+        "500": {
+          "employment": 0.03514655012067313,
+          "savings": 32625865.666666668,
+          "firm": 11753689.666666666,
+          "sales": 1261529.3333333333,
+          "price": 3645.7222222222226
+        },
+        "1000": {
+          "employment": 0.03104378074081945,
+          "savings": 38487858.333333336,
+          "firm": 7835871,
+          "sales": 746704,
+          "price": 2403.6111111111113
+        }
+      }
+    },
+    {
+      "rate_bps": 500,
+      "passes": 0,
+      "economic_passes": 0,
+      "resource_passes": 3,
+      "employment": 0,
+      "production": 0,
+      "realized_deposit_rate": 0.04899741387380394,
+      "end_savings": 48675167.333333336,
+      "end_circulating": 824832.6666666666,
+      "end_firm": 12155,
+      "end_spendable": 812677.6666666666,
+      "end_resource": 3599936.6666666665,
+      "last100_sales": 0,
+      "checkpoints": {
+        "1": {
+          "employment": 0.4991088726876056,
+          "savings": 399905,
+          "firm": 14697800,
+          "sales": 10701000,
+          "price": 2720
+        },
+        "30": {
+          "employment": 0.7023131200060133,
+          "savings": 22081268,
+          "firm": 23769217,
+          "sales": 11024929.333333334,
+          "price": 3056.944444444445
+        },
+        "120": {
+          "employment": 0.07784139761296915,
+          "savings": 36868527.666666664,
+          "firm": 9628626.666666666,
+          "sales": 1646327,
+          "price": 2030.388888888889
+        },
+        "240": {
+          "employment": 0.051364431833785924,
+          "savings": 41382553.333333336,
+          "firm": 5712976.666666667,
+          "sales": 831518.6666666666,
+          "price": 1933.7222222222224
+        },
+        "500": {
+          "employment": 0.030987893657010268,
+          "savings": 45587637,
+          "firm": 2783004.6666666665,
+          "sales": 325016.6666666667,
+          "price": 1626.611111111111
+        },
+        "1000": {
+          "employment": 0,
+          "savings": 48675167.333333336,
+          "firm": 12155,
+          "sales": 0,
+          "price": 1588.9444444444443
+        }
+      }
+    },
+    {
+      "rate_bps": 1000,
+      "passes": 0,
+      "economic_passes": 0,
+      "resource_passes": 3,
+      "employment": 0,
+      "production": 0,
+      "realized_deposit_rate": 0.09752531578725125,
+      "end_savings": 48639798.666666664,
+      "end_circulating": 860201.3333333334,
+      "end_firm": 10133.333333333334,
+      "end_spendable": 850068,
+      "end_resource": 3599960,
+      "last100_sales": 0,
+      "checkpoints": {
+        "1": {
+          "employment": 0.4991088726876056,
+          "savings": 799690,
+          "firm": 14697800,
+          "sales": 10701000,
+          "price": 2720
+        },
+        "30": {
+          "employment": 0.2107246014293961,
+          "savings": 33592188,
+          "firm": 12840216.666666666,
+          "sales": 4716039.666666667,
+          "price": 2703.5
+        },
+        "120": {
+          "employment": 0.02263072621461183,
+          "savings": 43402269.333333336,
+          "firm": 3977379,
+          "sales": 333565.3333333333,
+          "price": 1776.3333333333333
+        },
+        "240": {
+          "employment": 0.030732563281359152,
+          "savings": 45593747.666666664,
+          "firm": 2898226,
+          "sales": 313077.3333333333,
+          "price": 1390.3333333333333
+        },
+        "500": {
+          "employment": 0,
+          "savings": 48639798.666666664,
+          "firm": 10133.333333333334,
+          "sales": 0,
+          "price": 1342.5
+        },
+        "1000": {
+          "employment": 0,
+          "savings": 48639798.666666664,
+          "firm": 10133.333333333334,
+          "sales": 0,
+          "price": 1342.5
+        }
+      }
+    },
+    {
+      "rate_bps": 1500,
+      "passes": 0,
+      "economic_passes": 0,
+      "resource_passes": 3,
+      "employment": 0,
+      "production": 0,
+      "realized_deposit_rate": 0.14214149509316407,
+      "end_savings": 48759420,
+      "end_circulating": 740580,
+      "end_firm": 9781.333333333334,
+      "end_spendable": 730798.6666666666,
+      "end_resource": 3599960,
+      "last100_sales": 0,
+      "checkpoints": {
+        "1": {
+          "employment": 0.4991088726876056,
+          "savings": 1199278.3333333333,
+          "firm": 14697800,
+          "sales": 10701000,
+          "price": 2720
+        },
+        "30": {
+          "employment": 0.030506473830820956,
+          "savings": 36368739,
+          "firm": 11140369.666666666,
+          "sales": 490959.6666666667,
+          "price": 2195.4444444444443
+        },
+        "120": {
+          "employment": 0.007489556602296696,
+          "savings": 44128653.333333336,
+          "firm": 3810037.6666666665,
+          "sales": 75065.33333333333,
+          "price": 1332.5
+        },
+        "240": {
+          "employment": 0.021513917750866463,
+          "savings": 47413300.666666664,
+          "firm": 1241894.6666666667,
+          "sales": 202396.66666666666,
+          "price": 1203.5555555555557
+        },
+        "500": {
+          "employment": 0,
+          "savings": 48759420,
+          "firm": 9781.333333333334,
+          "sales": 0,
+          "price": 1171.9444444444443
+        },
+        "1000": {
+          "employment": 0,
+          "savings": 48759420,
+          "firm": 9781.333333333334,
+          "sales": 0,
+          "price": 1171.9444444444443
+        }
+      }
+    },
+    {
+      "rate_bps": 2000,
+      "passes": 0,
+      "economic_passes": 0,
+      "resource_passes": 3,
+      "employment": 0,
+      "production": 0,
+      "realized_deposit_rate": 0.18354661793088298,
+      "end_savings": 48728651,
+      "end_circulating": 771349,
+      "end_firm": 10128.333333333334,
+      "end_spendable": 761220.6666666666,
+      "end_resource": 3599960,
+      "last100_sales": 0,
+      "checkpoints": {
+        "1": {
+          "employment": 0.4991088726876056,
+          "savings": 1598600,
+          "firm": 14697800,
+          "sales": 10701000,
+          "price": 2720
+        },
+        "30": {
+          "employment": 0.009559232208700745,
+          "savings": 36781468.333333336,
+          "firm": 11047631,
+          "sales": 153765.33333333334,
+          "price": 2038.5
+        },
+        "120": {
+          "employment": 0.008336225420306828,
+          "savings": 44512089,
+          "firm": 3804771.6666666665,
+          "sales": 116145.66666666667,
+          "price": 1065.8333333333333
+        },
+        "240": {
+          "employment": 0.008793472242769159,
+          "savings": 48438157.666666664,
+          "firm": 310710.6666666667,
+          "sales": 86591.66666666667,
+          "price": 971.7222222222222
+        },
+        "500": {
+          "employment": 0,
+          "savings": 48728651,
+          "firm": 10128.333333333334,
+          "sales": 0,
+          "price": 974.1666666666666
+        },
+        "1000": {
+          "employment": 0,
+          "savings": 48728651,
+          "firm": 10128.333333333334,
+          "sales": 0,
+          "price": 974.1666666666666
+        }
+      }
+    },
+    {
+      "rate_bps": 3000,
+      "passes": 0,
+      "economic_passes": 0,
+      "resource_passes": 3,
+      "employment": 0,
+      "production": 0,
+      "realized_deposit_rate": 0.2763177344795611,
+      "end_savings": 48887324,
+      "end_circulating": 612676,
+      "end_firm": 9118.333333333334,
+      "end_spendable": 603557.6666666666,
+      "end_resource": 3599960,
+      "last100_sales": 0,
+      "checkpoints": {
+        "1": {
+          "employment": 0.4991088726876056,
+          "savings": 2396936.6666666665,
+          "firm": 14697800,
+          "sales": 10701000,
+          "price": 2720
+        },
+        "30": {
+          "employment": 0.010824098794322312,
+          "savings": 38278471.666666664,
+          "firm": 9962399.666666666,
+          "sales": 135405.33333333334,
+          "price": 1773.3333333333333
+        },
+        "120": {
+          "employment": 0.020742067593765713,
+          "savings": 47516883,
+          "firm": 1650493,
+          "sales": 211072,
+          "price": 876.388888888889
+        },
+        "240": {
+          "employment": 0,
+          "savings": 48887324,
+          "firm": 9118.333333333334,
+          "sales": 0,
+          "price": 806.3888888888888
+        },
+        "500": {
+          "employment": 0,
+          "savings": 48887324,
+          "firm": 9118.333333333334,
+          "sales": 0,
+          "price": 806.3888888888888
+        },
+        "1000": {
+          "employment": 0,
+          "savings": 48887324,
+          "firm": 9118.333333333334,
+          "sales": 0,
+          "price": 806.3888888888888
+        }
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 16035926095,
+      "name": "e6-1000bps-102-0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1",
+      "digest": "sha256:d3e3cd0f0338557807fd8a84df26ae515880d5f133d1824c42cab6cd0f2cc020",
+      "expires_at": "2027-03-07T06:24:28Z"
+    },
+    {
+      "id": 16035815433,
+      "name": "e6-0bps-101-0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1",
+      "digest": "sha256:38246e04530d397418e49148d90a9199229688321ee6b7c9b6b591effc399e33",
+      "expires_at": "2027-03-07T06:24:28Z"
+    },
+    {
+      "id": 16035730757,
+      "name": "e6-1500bps-101-0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1",
+      "digest": "sha256:6b6ffb5b7ce201b99b142a76c8aea8ed5e6f6886e05c5ca3a08df7123bf7df11",
+      "expires_at": "2027-03-07T06:24:28Z"
+    },
+    {
+      "id": 16035571640,
+      "name": "e6-500bps-42-0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1",
+      "digest": "sha256:5ef67cc4c5a04d81258f32f049177bad323045942e7321e8015040c63a7dcef0",
+      "expires_at": "2027-03-07T06:24:28Z"
+    },
+    {
+      "id": 16035422326,
+      "name": "e6-1000bps-101-0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1",
+      "digest": "sha256:4bc086a49aa1be308e031221ba9a2e1f7b90759bfe205734d0ce162969f4f403",
+      "expires_at": "2027-03-07T06:24:28Z"
+    },
+    {
+      "id": 16035392589,
+      "name": "e6-1500bps-102-0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1",
+      "digest": "sha256:ff5ec331527deee519c8b44d4412248435023a7d51e6ce8ac605a87502e8bf1a",
+      "expires_at": "2027-03-07T06:24:28Z"
+    },
+    {
+      "id": 16035282927,
+      "name": "e6-3000bps-101-0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1",
+      "digest": "sha256:80cd4d5f3432968e17e0a7932cd2fb30f1f02cadd275c037369fe5fd24347f21",
+      "expires_at": "2027-03-07T06:24:28Z"
+    },
+    {
+      "id": 16035247083,
+      "name": "e6-2000bps-102-0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1",
+      "digest": "sha256:548f2749c64579bd5dceacd611f78747c3eeab1bcb7e21f08c07762e796cf45a",
+      "expires_at": "2027-03-07T06:24:28Z"
+    },
+    {
+      "id": 16035177195,
+      "name": "e6-3000bps-102-0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1",
+      "digest": "sha256:8c6727e582e7625afd6914fa7dda6d68a4df455a9511721e7467614156910db3",
+      "expires_at": "2027-03-07T06:24:28Z"
+    },
+    {
+      "id": 16035177014,
+      "name": "e6-500bps-101-0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1",
+      "digest": "sha256:d2506badc9ae12df9bdd7f457157f8e2a66c9dce48c462fe7dd200ea8f17b3ca",
+      "expires_at": "2027-03-07T06:24:28Z"
+    },
+    {
+      "id": 16035106809,
+      "name": "e6-1500bps-42-0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1",
+      "digest": "sha256:e81cfb615dce6377b8b545a1ae3a5ca114ef8d149c74d9f9cfa2015b66ff73e6",
+      "expires_at": "2027-03-07T06:24:28Z"
+    },
+    {
+      "id": 16035046945,
+      "name": "e6-2000bps-42-0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1",
+      "digest": "sha256:36f55659ddd094644cdbcac11f4567f1110add300c011fee3f83be1228af75b2",
+      "expires_at": "2027-03-07T06:24:28Z"
+    },
+    {
+      "id": 16035032388,
+      "name": "e6-100bps-42-0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1",
+      "digest": "sha256:9bca9945ecf31cb75c4f5957cad6a58a677d0cb9651d3bdb029f867fb788f366",
+      "expires_at": "2027-03-07T06:24:28Z"
+    },
+    {
+      "id": 16034753392,
+      "name": "e6-2000bps-101-0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1",
+      "digest": "sha256:f3022d44aa4eb05fc3eb8da2f99adeff4a10e887c45e252bf3b46b9301e2f7ce",
+      "expires_at": "2027-03-07T06:24:28Z"
+    },
+    {
+      "id": 16034693075,
+      "name": "e6-0bps-102-0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1",
+      "digest": "sha256:b497ee4adb6e1983d85ddd6b910972a9e22da4a6b46112c3f68b428210d30df5",
+      "expires_at": "2027-03-07T06:24:28Z"
+    },
+    {
+      "id": 16034632964,
+      "name": "e6-1000bps-42-0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1",
+      "digest": "sha256:4e236345932ded8321ae226fea4a1e6a830b229ca162e34aa22f63f8f9bceeef",
+      "expires_at": "2027-03-07T06:24:28Z"
+    },
+    {
+      "id": 16034508420,
+      "name": "e6-0bps-42-0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1",
+      "digest": "sha256:9fd3836f7abfbdd7fc06ae60700cc84bfd73943b75efda842cdd188d550e1b0b",
+      "expires_at": "2027-03-07T06:24:28Z"
+    },
+    {
+      "id": 16034468466,
+      "name": "e6-100bps-101-0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1",
+      "digest": "sha256:0819f3e99f4af6d6561899c3c81e5939a76e7f02318288d2259653fa789d65a7",
+      "expires_at": "2027-03-07T06:24:28Z"
+    },
+    {
+      "id": 16034373606,
+      "name": "e6-500bps-102-0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1",
+      "digest": "sha256:15913baa66d77b9ebb3d940730a3e45e7b6f5c9467242206c3e08ae385e6685c",
+      "expires_at": "2027-03-07T06:24:28Z"
+    },
+    {
+      "id": 16034298981,
+      "name": "e6-100bps-102-0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1",
+      "digest": "sha256:4785222a4c074dc1a612dfbf847fa63d61f5a30835360e934f82c9bb363c5495",
+      "expires_at": "2027-03-07T06:24:28Z"
+    },
+    {
+      "id": 16034178931,
+      "name": "e6-3000bps-42-0f16c0767de8dfb58d9fa7cdd98f9614d7c716b1",
+      "digest": "sha256:96817e9614e88d7d021de1fe0f88062172e7c8ac89f18a7b1f2ad4afeb5db2da",
+      "expires_at": "2027-03-07T06:24:28Z"
+    }
+  ],
+  "cell_files": [
+    "e6-evidence/seed-42.json",
+    "e6-evidence/seed-101.json",
+    "e6-evidence/seed-102.json"
+  ],
+  "r7": {
+    "R1": "VERIFIED",
+    "R2": "VERIFIED",
+    "R3": "VERIFIED",
+    "R4": "VERIFIED",
+    "R5": "VERIFIED",
+    "R6": "VERIFIED",
+    "R7": "VERIFIED"
+  },
+  "limitations": "Cash-constrained end-period deposits locked permanently; not calibrated or bank-intermediated saving; three reused seeds and finite horizon."
+}
