@@ -12,7 +12,7 @@ import re
 from collections import defaultdict
 from civitas.numeric import I64_MAX
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 KINDS = {"household", "firm", "bank", "treasury", "central_bank", "external"}
 INSTRUMENT_KINDS = {"currency", "reserve", "deposit", "treasury_deposit", "loan", "bond"}
 INTEREST_KINDS = {"loan", "bond"}
@@ -48,6 +48,10 @@ def claim(instrument, side, component="principal"):
     if side not in ("asset", "liability") or component not in ("principal", "interest"):
         raise ValueError("invalid claim account")
     return f"i|{instrument}|{component}|{side}"
+
+
+def allowance(instrument):
+    return f"i|{instrument}|allowance|contra_asset"
 
 
 @dataclass(frozen=True)
@@ -92,7 +96,11 @@ class JournalEvent:
 
 
 class MonetaryLedger:
-    def __init__(self, entities: dict[str, str], currencies: dict[str, int], issuers: dict[str, str]):
+    def __init__(self, entities: dict[str, str], currencies: dict[str, int], issuers: dict[str, str],
+                 *, schema_version=SCHEMA_VERSION):
+        if type(schema_version) is not int or schema_version not in (1, 2):
+            raise ValueError("unsupported monetary ledger version")
+        self.schema_version = schema_version
         if type(entities) is not dict or not entities or type(currencies) is not dict or not currencies:
             raise ValueError("entity and currency registries required")
         if type(issuers) is not dict or set(issuers) != set(currencies):
@@ -139,12 +147,42 @@ class MonetaryLedger:
     def money(self):
         return {code: {"base_minor": v[0], "broad_minor": v[1]} for code, v in sorted(self._money.items())}
 
+    def entity_kind(self, owner):
+        return self._entities[owner]
+
+    def issuer(self, currency):
+        return self._issuers[currency]
+
+    def positions(self):
+        return tuple(self.position(ident) for ident in sorted(self._instruments))
+
+    def sector_book(self, owner, currency):
+        if owner not in self._entities or currency not in self._currencies:
+            raise ValueError("unknown institution or currency")
+        assets, liabilities, residual = 0, 0, 0
+        for ident, account in self._accounts.items():
+            if account.owner != owner or account.currency != currency:
+                continue
+            value = self.balance(ident)
+            if account.role in ("asset", "contra_asset"):
+                assets += value
+            elif account.role == "liability":
+                liabilities -= value
+            else:
+                residual -= value
+        if assets != liabilities + residual:
+            raise ValueError("institutional book mismatch")
+        return {"assets_minor": assets, "liabilities_minor": liabilities, "equity_minor": residual}
+
     def position(self, ident):
         inst = self._instruments[ident]
-        return dict(asdict(inst), status="closed" if ident in self._closed else "open",
-                    principal_minor=self.balance(claim(ident, "asset")),
-                    interest_minor=self.balance(claim(ident, "asset", "interest"))
-                    if inst.kind in INTEREST_KINDS else 0)
+        row = dict(asdict(inst), status="closed" if ident in self._closed else "open",
+                   principal_minor=self.balance(claim(ident, "asset")),
+                   interest_minor=self.balance(claim(ident, "asset", "interest"))
+                   if inst.kind in INTEREST_KINDS else 0)
+        if self.schema_version >= 2 and inst.kind == "loan":
+            row["allowance_minor"] = -self.balance(allowance(ident))
+        return row
 
     def _validate_instrument(self, inst, step):
         if type(inst) is not Instrument:
@@ -181,13 +219,14 @@ class MonetaryLedger:
         if inst.kind in {"currency", "reserve", "treasury_deposit"} and inst.maturity_step is not None:
             raise ValueError("monetary account is not a dated debt instrument")
 
-    @staticmethod
-    def _claim_accounts(inst):
+    def _claim_accounts(self, inst):
         result = {}
         components = ("principal", "interest") if inst.kind in INTEREST_KINDS else ("principal",)
         for component in components:
             for role, owner in (("asset", inst.creditor), ("liability", inst.debtor)):
                 result[claim(inst.id, role, component)] = Account(owner, inst.currency, role, inst.id, component)
+        if self.schema_version >= 2 and inst.kind == "loan":
+            result[allowance(inst.id)] = Account(inst.creditor, inst.currency, "contra_asset", inst.id, "allowance")
         return result
 
     def _weights(self, account, inst):
@@ -200,7 +239,7 @@ class MonetaryLedger:
     @staticmethod
     def _check_balance(account, value):
         bounded(value, "account balance", -I64_MAX, I64_MAX)
-        if account.role == "asset" and value < 0 or account.role == "liability" and value > 0:
+        if account.role == "asset" and value < 0 or account.role in ("liability", "contra_asset") and value > 0:
             raise ValueError("account normal balance violated")
 
     def transact(self, *, sequence, step, kind, reference, postings=(), opened=(), closed=()):
@@ -279,6 +318,9 @@ class MonetaryLedger:
                     raise ValueError("unmatched instrument claim: " + ident)
                 if ident in closed and asset:
                     raise ValueError("cannot close nonzero instrument: " + ident)
+            if self.schema_version >= 2 and inst.kind == "loan":
+                if not 0 <= -resulting(allowance(ident)) <= resulting(claim(ident, "asset")):
+                    raise ValueError("loan allowance exceeds gross principal")
         new_money = dict(self._money)
         for code, (base, broad) in money_delta.items():
             old = self._money[code]
@@ -314,11 +356,14 @@ class MonetaryLedger:
                 a, b = self.balance(claim(ident, "asset", component)), self.balance(claim(ident, "liability", component))
                 if a != -b or ident in self._closed and a:
                     raise ValueError("instrument reconciliation failure")
+            if self.schema_version >= 2 and inst.kind == "loan":
+                if not 0 <= -self.balance(allowance(ident)) <= self.balance(claim(ident, "asset")):
+                    raise ValueError("loan allowance reconciliation failure")
         return {"institutions": len(self._entities), "instruments": len(self._instruments),
                 "journal_events": len(self._events), "money": self.money()}
 
     def to_dict(self):
-        return json.loads(canonical({"schema_version": SCHEMA_VERSION, "entities": self._entities,
+        return json.loads(canonical({"schema_version": self.schema_version, "entities": self._entities,
             "currencies": self._currencies, "issuers": self._issuers,
             "events": [asdict(e) for e in self._events], "balances": self._balances,
             "positions": {i: self.position(i) for i in sorted(self._instruments)}, "money": self.money()}))
@@ -328,9 +373,9 @@ class MonetaryLedger:
         if type(data) is not dict or set(data) != {
                 "schema_version", "entities", "currencies", "issuers", "events", "balances", "positions", "money"}:
             raise ValueError("invalid monetary ledger schema")
-        if type(data["schema_version"]) is not int or data["schema_version"] != SCHEMA_VERSION or type(data["events"]) is not list:
+        if type(data["schema_version"]) is not int or data["schema_version"] not in (1, 2) or type(data["events"]) is not list:
             raise ValueError("unsupported monetary ledger version")
-        ledger = cls(data["entities"], data["currencies"], data["issuers"])
+        ledger = cls(data["entities"], data["currencies"], data["issuers"], schema_version=data["schema_version"])
         try:
             for e in data["events"]:
                 if type(e) is not dict or set(e) != set(JournalEvent.__dataclass_fields__):

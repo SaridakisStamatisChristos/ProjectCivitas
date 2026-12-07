@@ -121,7 +121,7 @@
       "implementation": "Define versioned monetary chart of accounts, instrument registry, journal, per-currency debit/credit and monetary aggregate bridges. Keep legacy fixed-base contract unchanged.",
       "acceptance": "Independent small ledger oracle; transactional rejection, overflow/rounding, unmatched claims, balance sheet and consolidated stock-flow tests.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "scope": "Versioned ledger/instrument registry, atomic per-owner/currency transaction and monetary bridge, independent oracle tests; scoped CI pending. Engine binding begins M2.2."
@@ -136,6 +136,16 @@
           "cause": "fixture counted six journal events; actual seven; all earlier economic assertions passed",
           "repair": "count seven plus boundary tests; independent reference-basket comparison safeguard",
           "reverification": "pending"
+        },
+        {
+          "source": "dbd6fdb83c087048d3d546e37d0c08225ec912cd",
+          "run": 47796206239,
+          "job": 146550459413,
+          "tests": 558,
+          "artifact": 16047324434,
+          "provider_digest": "sha256:4d1833ca9c5b527c66f7b0cd3504ecd98c41610d17f2d9f1f7dc0dfb9d9f819b",
+          "expires": "2027-03-07T10:03:13Z",
+          "scope": "Seven-event hand calculation and replay; rejected invalid transactions, ID/time/currency isolation, treasury/interbank boundary, aggregate/individual overflow, small principal repayments. Fixed-reference comparison repair, regression, legacy parity/migration, M1 exact qualification rerun."
         }
       ],
       "depends_on": [
@@ -147,8 +157,12 @@
       "implementation": "Implement deposit-funded payments and bank-originated loan/deposit creation, principal destruction, interest accrual/settlement, provisioning and write-offs with actual borrower balance sheets.",
       "acceptance": "Exact origination/repayment/default examples; no invented cash or loan asset without liability; zero-rate and insufficient funding boundary tests.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "Actual ledger-backed single-bank deposit settlement, paid capital, constrained origination, repayment, interest, provisions, writeoffs; tests pending, engine binding and migration remain required."
+        }
+      ],
       "depends_on": [
         "M2.1"
       ]
