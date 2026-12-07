@@ -546,6 +546,11 @@
         },
         {
           "scope": "Increment D: explicit optional collateral margin maintenance, funded early repayment of principal above haircut-adjusted collateral net value, outstanding uncovered principal reported if settlement cannot be funded, no invented reserves, no implicit legal ownership transfer. 33 targeted tests passed in 24.52s, including actual engine 372-unit early repayment after underlying loan reduced to 28, unfunded 560-unit margin then 100 funded payment, SDK exact replay and policy tamper rejected. Exact three changed source/test blobs byte-matched tree ff95145e72c12c69476c3ffd756fc5b6d4ee762c. Fresh scoped CI pending; legal title assignment remains ledger-only."
+        },
+        {
+          "source": "2811f13bb4c6476ac0e02a905e3504bdbe65ac88",
+          "scope": "Additional native six-case/24-period exact base bridge software preflight. All three seeds at zero and 100 bps per period; 400 advances each, 400/404 facility payments; at 100 bps remuneration 10963,10964,10963; final base 280959,280960,280959; no residual facility or discrepancy.",
+          "artifact": "docs/implementation/integrated-macro-m32-margin-results.json"
         }
       ],
       "depends_on": [

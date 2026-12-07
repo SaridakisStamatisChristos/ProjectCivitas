@@ -1,0 +1,93 @@
+{
+  "source": "2811f13bb4c6476ac0e02a905e3504bdbe65ac88",
+  "scope": "Native four-period software preflight; actual Simulation and independent arithmetic base bridge every period. Source changed files matched committed Git hashes. Synthetic and not an empirical monetary transmission experiment.",
+  "scenario": "scenarios/integrated_two_bank_cross_credit_v1.json",
+  "initial_base_minor": 270000,
+  "credit_repayment_fraction": 0.1,
+  "central_bank_enabled": true,
+  "central_bank_rate_bps": "rate_bps from each observation",
+  "central_bank_facility": {
+    "rate_bps": "rate_bps from each observation",
+    "term_periods": 2,
+    "haircut_bps": 1000,
+    "max_outstanding_minor": 5000,
+    "allow_insolvency_loss": false,
+    "maintain_coverage": true,
+    "requests": [
+      {
+        "step": 1,
+        "loan_id": 0,
+        "cents": 400
+      }
+    ]
+  },
+  "periods": 4,
+  "observations": [
+    {
+      "seed": 7,
+      "rate_bps": 0,
+      "advances": 400,
+      "facility_payments": 400,
+      "margin_due": 400,
+      "remuneration": 0,
+      "base": 270000,
+      "facility_debt": 0,
+      "discrepancy": 0
+    },
+    {
+      "seed": 7,
+      "rate_bps": 100,
+      "advances": 400,
+      "facility_payments": 404,
+      "margin_due": 400,
+      "remuneration": 10963,
+      "base": 280959,
+      "facility_debt": 0,
+      "discrepancy": 0
+    },
+    {
+      "seed": 13,
+      "rate_bps": 0,
+      "advances": 400,
+      "facility_payments": 400,
+      "margin_due": 400,
+      "remuneration": 0,
+      "base": 270000,
+      "facility_debt": 0,
+      "discrepancy": 0
+    },
+    {
+      "seed": 13,
+      "rate_bps": 100,
+      "advances": 400,
+      "facility_payments": 404,
+      "margin_due": 400,
+      "remuneration": 10964,
+      "base": 280960,
+      "facility_debt": 0,
+      "discrepancy": 0
+    },
+    {
+      "seed": 29,
+      "rate_bps": 0,
+      "advances": 400,
+      "facility_payments": 400,
+      "margin_due": 400,
+      "remuneration": 0,
+      "base": 270000,
+      "facility_debt": 0,
+      "discrepancy": 0
+    },
+    {
+      "seed": 29,
+      "rate_bps": 100,
+      "advances": 400,
+      "facility_payments": 404,
+      "margin_due": 400,
+      "remuneration": 10963,
+      "base": 280959,
+      "facility_debt": 0,
+      "discrepancy": 0
+    }
+  ]
+}
