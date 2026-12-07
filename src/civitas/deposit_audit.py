@@ -81,6 +81,13 @@ def audit_monetary_period(opening,book,closing,period,start):
                 reserve=claim("reserve:"+bank,"asset")
                 expected_reserves[reserve]=expected_reserves.get(reserve,0)+v
             expected_reserves={a:v for a,v in expected_reserves.items() if v}
+        if book.cross_bank_credit and e["kind"] in ("loan_origination","principal_repayment","interest_payment"):
+            require(len(deposit)==1,"remote credit needs one customer deposit leg")
+            a,v=next(iter(deposit.items()));kind,idx=deposit_accounts[a]
+            require(kind=="firm","remote credit borrower must be a firm")
+            count=len(book.deposit_banks)
+            local=f"bank:{idx%count}";remote=f"bank:{(idx+1)%count}"
+            expected_reserves={claim("reserve:"+local,"asset"):v,claim("reserve:"+remote,"asset"):-v}
         f=funding_events.get(e["sequence"]);expected_funding={}
         if f is not None:
             row=funding_rows[f["id"]];n=f["cents"];kind=f["kind"]

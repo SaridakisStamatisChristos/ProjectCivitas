@@ -19,6 +19,7 @@ class EngineDepositBridge:
     bank_owners: dict | None = None
     cross_bank_savings: bool = False
     funding_state: dict | None = None
+    cross_bank_credit: bool = False
 
     @property
     def ledger(self):
@@ -196,7 +197,7 @@ class EngineDepositBridge:
             network.banks[banks[h%count]].subscribe_capital(f"household:{h}",cost,step=0,reference="opening_capital")
         from civitas.engine_funding import initial_state
         result=cls(network.banks[banks[0]],ids,owners,network,local,scenario.deposit_cross_bank_savings,
-                   initial_state() if scenario.deposit_funding is not None else None)
+                   initial_state() if scenario.deposit_funding is not None else None,scenario.deposit_cross_bank_credit)
         network.audit()
         if result.money()["base_minor"]!=state.initial_total_money:raise ValueError("opening reserve endowment mismatch")
         for h,cost in zip(owners,costs,strict=True):state.household_cash[h]-=cost
@@ -304,15 +305,26 @@ class EngineDepositBridge:
                 total+=o.amount
         return total
 
+    def credit_bank(self,ident):
+        local=self.deposit_adapter(ident).bank
+        if not self.cross_bank_credit:return local
+        return f"bank:{(int(local.split(':')[1])+1)%len(self.network.banks)}"
+
     def headroom(self,state,firm):
         ident=self._checked_deposit(state,"firm",firm)
         owner=self.ledger.position(ident)["creditor"]
+        if self.cross_bank_credit:
+            return self.network.remote_credit_headroom(self.credit_bank(ident),ident)
         return self.deposit_adapter(ident).credit_headroom(owner)
 
     def originate(self,state,firm,amount,rate_bps,term):
         ident=self._checked_deposit(state,"firm",firm)
-        self.deposit_adapter(ident).originate(f"loan:{state.next_loan_id}",ident,amount,
-            rate_bps=rate_bps,maturity_step=state.step+term,step=state.step,reference="bank_loan_origination")
+        if self.cross_bank_credit:
+            self.network.originate_remote(self.credit_bank(ident),f"loan:{state.next_loan_id}",ident,amount,
+                rate_bps=rate_bps,maturity_step=state.step+term,step=state.step,reference="bank_loan_origination")
+        else:
+            self.deposit_adapter(ident).originate(f"loan:{state.next_loan_id}",ident,amount,
+                rate_bps=rate_bps,maturity_step=state.step+term,step=state.step,reference="bank_loan_origination")
         self._sync(state,"firm",firm,ident)
         self._trace(state,"bank",0,"firm",firm,amount,"bank_loan_origination")
 
@@ -322,7 +334,7 @@ class EngineDepositBridge:
         self._deposit_id(state,"firm",loan.borrower_firm)
         ident=f"loan:{loan.instrument_id}"
         row=self.ledger.position(ident)
-        lender=self.deposit_adapter(f"firm:{loan.borrower_legal_id}").bank
+        lender=self.credit_bank(f"firm:{loan.borrower_legal_id}")
         if (row["creditor"]!=lender or row["debtor"]!=f"f:{loan.borrower_legal_id}"
                 or row["principal_minor"]!=loan.outstanding_cents or row["interest_minor"]!=loan.interest_cents
                 or row["rate_bps"]!=loan.rate_bps or row["opened_step"]!=loan.opened_step
@@ -333,7 +345,8 @@ class EngineDepositBridge:
     def repay(self,state,loan,amount):
         ident=self._loan_id(state,loan);firm=loan.borrower_firm
         deposit=self._checked_deposit(state,"firm",firm)
-        self.loan_adapter(ident).repay(ident,deposit,amount,step=state.step,reference="bank_loan_repayment")
+        if self.cross_bank_credit:self.network.service(ident,deposit,amount,component="principal",step=state.step,reference="bank_loan_repayment")
+        else:self.loan_adapter(ident).repay(ident,deposit,amount,step=state.step,reference="bank_loan_repayment")
         self._sync(state,"firm",firm,deposit)
         self._trace(state,"firm",firm,"bank",0,amount,"bank_loan_repayment")
 
@@ -344,7 +357,8 @@ class EngineDepositBridge:
     def pay_interest(self,state,loan,amount):
         ident=self._loan_id(state,loan);firm=loan.borrower_firm
         deposit=self._checked_deposit(state,"firm",firm)
-        self.loan_adapter(ident).pay_interest(ident,deposit,amount,step=state.step,reference="bank_interest_payment")
+        if self.cross_bank_credit:self.network.service(ident,deposit,amount,component="interest",step=state.step,reference="bank_interest_payment")
+        else:self.loan_adapter(ident).pay_interest(ident,deposit,amount,step=state.step,reference="bank_interest_payment")
         self._sync(state,"firm",firm,deposit)
         self._trace(state,"firm",firm,"bank",0,amount,"bank_interest_payment")
 
@@ -517,7 +531,7 @@ class EngineDepositBridge:
             if net.currency!=CURRENCY or set(net.banks)!={f"bank:{i}" for i in range(scenario.deposit_bank_count)} or any(p!=policy for p in net.policies.values()):
                 raise ValueError("multibank checkpoint scenario mismatch")
             return cls(net.banks["bank:0"],tuple(raw["firm_ids"]),tuple(raw["owners"]),net,
-                       {b:tuple(hs) for b,hs in raw["bank_owners"].items()},scenario.deposit_cross_bank_savings,raw.get("funding_state"))
+                       {b:tuple(hs) for b,hs in raw["bank_owners"].items()},scenario.deposit_cross_bank_savings,raw.get("funding_state"),scenario.deposit_cross_bank_credit)
         if type(raw) is not dict or set(raw)!={"schema_version","firm_ids","owners","ledger"} or type(raw["schema_version"]) is not int or raw["schema_version"]!=1:
             raise ValueError("invalid deposit bridge checkpoint")
         ids,owners=raw["firm_ids"],raw["owners"]

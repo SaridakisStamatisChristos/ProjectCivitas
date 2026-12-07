@@ -63,6 +63,7 @@ class BookSnapshot:
     deposit_queue: tuple[dict,...] = ()
     deposit_funding_book: dict | None = None
     cross_bank_savings: bool = False
+    cross_bank_credit: bool = False
     fiscal: dict | None = None
     bond_assets: tuple[int,...] = ()
     public_slots: tuple[int,...] | None = None
@@ -233,6 +234,7 @@ def capture_book_snapshot(state: State, scenario: Scenario) -> BookSnapshot:
         deposit_queue=state.deposit_bridge.pending_orders() if state.deposit_bridge is not None else (),
         deposit_funding_book=state.deposit_bridge.funding_book() if state.deposit_bridge is not None else None,
         cross_bank_savings=state.deposit_bridge.cross_bank_savings if state.deposit_bridge is not None else False,
+        cross_bank_credit=state.deposit_bridge.cross_bank_credit if state.deposit_bridge is not None else False,
         fiscal=state.fiscal.to_dict() if state.fiscal is not None else None,
         bond_assets=tuple(state.fiscal.claims(len(hc))) if state.fiscal is not None else (),public_slots=public)
     check_book_snapshot(snapshot)

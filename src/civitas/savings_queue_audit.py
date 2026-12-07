@@ -31,6 +31,14 @@ def audit_queue(book,scenario,closing,period):
         if "bank" not in (source,dest):
             a,b=bank(source,i),bank(dest,j)
             if a!=b:reserves[a]-=n;reserves[b]+=n
+        elif scenario.deposit_cross_bank_credit and reason=="bank_loan_origination":
+            a,b=f"bank:{(j+1)%count}",bank("firm",j)
+            require(reserves[a]>=n,"unfunded remote credit")
+            reserves[a]-=n;reserves[b]+=n
+        elif scenario.deposit_cross_bank_credit and reason in ("bank_loan_repayment","bank_interest_payment"):
+            a,b=bank("firm",i),f"bank:{(i+1)%count}"
+            require(reserves[a]>=n,"unfunded remote loan service")
+            reserves[a]-=n;reserves[b]+=n
     pending={o["id"]:dict(o) for o in book.deposit_queue}
     blocked_sources={o["source"] for o in pending.values()}
     require(len(blocked_sources)==len(pending),"duplicate opening household instruction")

@@ -42,7 +42,7 @@ def audit_resolution(replay,contracts,period):
         k,i=ident.split(":")
         return replay.bank_for(k,int(i))
     def bank_equity(b):
-        loans=[x for x in contracts if replay.bank_for("firm",x[1])==b]
+        loans=[x for x in contracts if replay.lender_for(x[1])==b]
         from civitas.funding_audit import net_value
         return replay.reserve[b]+sum(x[2]+x[9]-replay.allowances.get(x[5],0) for x in loans)-replay.local[b]+net_value(replay.funding,b)
     def apply(ident,delta):

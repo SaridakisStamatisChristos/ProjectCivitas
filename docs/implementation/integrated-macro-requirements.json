@@ -293,7 +293,7 @@
       "implementation": "Risk-weighted capital/liquidity policy (synthetic configurable), funding decisions, delinquency, bank insolvency resolution with explicit creditor hierarchy, deposit protection only if funded/authorized.",
       "acceptance": "Bank runs, negative equity, concentrated exposure, haircuts, recovery and no hidden bailout; reconcile every affected account.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "scope": "R7 prudential policy candidate: per-sector exact risk weights, borrower concentration cap relative to own bank equity, reserve buffer, actual delinquency and independent per-bank capacity/observation audit; scenario and checkpoint compatibility tests pending. Funding and resolution remain open."
@@ -368,6 +368,16 @@
           "provider_digest": "sha256:54f7bcf8cf2e9397c4f65c8d9d8d2bf409b7d07dcda95c2fd679492245fe22d3",
           "expires": "2027-03-07T12:04:19Z",
           "scope": "Bank-run signed-wealth repair and actual liquidity failure/recovery, all scoped gates green. Actual funded interbank schedule pending."
+        },
+        {
+          "source": "3a365bb95ac0a0ea356ec0d2da71d43a2ab6e6fe",
+          "run": 47817752386,
+          "job": 146624138331,
+          "tests": 611,
+          "artifact": 16058382536,
+          "provider_digest": "sha256:ef305f63677f05e9a3d70af7f429ea331c07769c7fa5ad87454275d1b1ca2174",
+          "expires": "2027-03-07T12:12:59Z",
+          "scope": "Actual interbank funding lifecycle, interest carry, funded repayment, checkpoint replay, junior loan writeoffs and contagion with depositor haircuts, all regression/compatibility/qualification gates green. M2.4 acceptance verified."
         }
       ],
       "depends_on": [
@@ -379,8 +389,12 @@
       "implementation": "Qualify new and legacy regimes, cross-bank credit/repayment, transaction volume and balance sheets under normal and stressed conditions.",
       "acceptance": "Independent journal replay, loan lifecycle, migrations, multi-seed stress traces; report failures as outcomes if invariants hold.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "scope": "Opt-in deterministic alternate-bank firm credit candidate; funded reserve transfer at origination, actual cross-bank principal and interest settlement, per-lender risk and independent audit including queue and funding interaction, checkpoint replay. Fresh scoped CI pending; multiseed stress qualification and durable observed traces still open."
+        }
+      ],
       "depends_on": [
         "M2.4"
       ]

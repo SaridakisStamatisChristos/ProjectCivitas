@@ -65,7 +65,7 @@ def audit_funding(replay,contracts,period):
     buffer=raw["reserve_buffer_minor"] if raw else 0
     ratio=replay.raw["reserve_bps"];capital=replay.raw["capital_bps"]
     concentration=raw["concentration_equity_bps"] if raw else None
-    firm={b:[x for x in contracts if replay.bank_for("firm",x[1])==b] for b in replay.rows}
+    firm={b:[x for x in contracts if replay.lender_for(x[1])==b] for b in replay.rows}
     def equity(b):
         return replay.reserve[b]-replay.local[b]+sum(x[2]+x[9]-replay.allowances.get(x[5],0) for x in firm[b])+net_value(data,b)
     def liquidity(b):

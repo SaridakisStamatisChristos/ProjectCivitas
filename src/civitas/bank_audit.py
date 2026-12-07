@@ -274,6 +274,14 @@ class MultiDepositReplay(DepositReplay):
         require(kind in ("household","savings","firm","government"),"unknown account type")
         return f"bank:{0 if kind=='government' else (idx+int(kind=='savings' and self.scenario.deposit_cross_bank_savings))%self.count}"
 
+    def lender_for(self,firm):
+        return f"bank:{(firm+int(self.scenario.deposit_cross_bank_credit))%self.count}"
+
+    def transfer_reserves(self,source,destination,n):
+        if source!=destination:
+            require(self.reserve[source]>=n,"cross-bank credit settlement exceeds reserves")
+            self.reserve[source]-=n;self.reserve[destination]+=n
+
     def apply(self,tx):
         n=tx["cents"];reason=tx["reason"]
         if self.accounts is not None:
@@ -284,9 +292,13 @@ class MultiDepositReplay(DepositReplay):
                     self.accounts[ident]+=sign*n
                     require(self.accounts[ident]>=0,"negative deposit during resolution replay")
         if reason=="bank_loan_origination":
-            self.local[self.bank_for("firm",tx["destination_id"])]+=n
+            f=tx["destination_id"];bank=self.bank_for("firm",f)
+            self.transfer_reserves(self.lender_for(f),bank,n)
+            self.local[bank]+=n
         elif reason in ("bank_loan_repayment","bank_interest_payment"):
-            self.local[self.bank_for("firm",tx["source_id"]) ]-=n
+            f=tx["source_id"];bank=self.bank_for("firm",f)
+            self.transfer_reserves(bank,self.lender_for(f),n)
+            self.local[bank]-=n
         else:
             a=self.bank_for(tx["source"],tx["source_id"])
             b=self.bank_for(tx["destination"],tx["destination_id"])
@@ -298,14 +310,20 @@ class MultiDepositReplay(DepositReplay):
         super().apply(tx)
 
     def capacity(self,contracts,firm):
-        bank=self.bank_for("firm",firm)
-        loans=[x for x in contracts if self.bank_for("firm",x[1])==bank]
+        bank=self.lender_for(firm)
+        loans=[x for x in contracts if self.lender_for(x[1])==bank]
         principal=sum(x[2] for x in loans)
         from civitas.funding_audit import net_value,net_book
         equity=self.reserve[bank]+principal+sum(x[9] for x in loans)-self.local[bank]-sum(self.allowances.get(x[5],0) for x in loans)+net_value(self.funding,bank)
         inter=net_book(self.funding,bank)["interbank_assets"]
-        if self.scenario.deposit_prudential is not None or self.funding is not None:
-            return self._risk_capacity(loans,firm,equity,self.reserve[bank],self.local[bank],inter)
+        if self.scenario.deposit_prudential is not None or self.funding is not None or self.scenario.deposit_cross_bank_credit:
+            cap=self._risk_capacity(loans,firm,equity,self.reserve[bank],self.local[bank],inter)
+            if self.scenario.deposit_cross_bank_credit:
+                raw=self.scenario.deposit_prudential
+                buffer=raw["reserve_buffer_minor"] if raw else 0
+                surplus=self.reserve[bank]-(-(-self.local[bank]*self.raw["reserve_bps"]//10000))-buffer
+                cap=max(0,min(cap,surplus))
+            return cap
         if equity<=0:return 0
         capital=self.raw["capital_bps"];ratio=self.raw["reserve_bps"]
         bound=2**63-1
@@ -330,7 +348,7 @@ class MultiDepositReplay(DepositReplay):
         audit_funding_close(self,closing,period)
         expected={}
         for b,row in self.rows.items():
-            loans=[x for x in contracts if self.bank_for("firm",x[1])==b]
+            loans=[x for x in contracts if self.lender_for(x[1])==b]
             principal=sum(x[2] for x in loans);interest=sum(x[9] for x in loans)
             loss=sum(self.allowances.get(x[5],0) for x in loans)
             expected[b]={"reserves":self.reserve[b],"deposits":self.local[b],
@@ -343,5 +361,5 @@ class MultiDepositReplay(DepositReplay):
         require(sum(r["reserves"] for r in expected.values())==self.data["reserves"],"reserve stock changed")
         require(period.metrics.get("bank_insolvent_count")==sum(r["equity"]<0 for r in expected.values()),"individual insolvency count differs")
         if self.scenario.deposit_prudential is not None:
-            self._verify_risk({b:([x for x in contracts if self.bank_for("firm",x[1])==b],
+            self._verify_risk({b:([x for x in contracts if self.lender_for(x[1])==b],
                  r["reserves"],r["deposits"],r["equity"]) for b,r in expected.items()},period)

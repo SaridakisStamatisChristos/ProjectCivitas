@@ -98,6 +98,7 @@ class Scenario:
     monetary_regime: str = 'fixed_base'
     deposit_bank_count: int = 1
     deposit_cross_bank_savings: bool = False
+    deposit_cross_bank_credit: bool = False
     deposit_prudential: dict[str, Any] | None = None
     deposit_resolution: dict[str, Any] | None = None
     deposit_run: dict[str, Any] | None = None
@@ -204,6 +205,8 @@ class Scenario:
             del data["deposit_resolution"]
         if data["deposit_prudential"] is None:
             del data["deposit_prudential"]
+        if not data["deposit_cross_bank_credit"]:
+            del data["deposit_cross_bank_credit"]
         if not data["deposit_cross_bank_savings"]:
             del data["deposit_cross_bank_savings"]
         if data["deposit_bank_count"] == 1:
@@ -340,6 +343,8 @@ class Scenario:
         if (type(self.deposit_cross_bank_savings) is not bool
                 or self.deposit_cross_bank_savings and (self.deposit_bank_count<2 or self.savings_emergency_food_enabled)):
             raise ValueError("cross-bank savings queue requires multiple banks without immediate emergency withdrawal")
+        if (type(self.deposit_cross_bank_credit) is not bool or self.deposit_cross_bank_credit and self.deposit_bank_count<2):
+            raise ValueError("cross-bank credit requires multiple deposit banks")
         if self.deposit_funding is not None:
             from civitas.monetary_ledger import bounded
             raw=self.deposit_funding

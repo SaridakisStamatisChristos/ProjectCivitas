@@ -222,6 +222,36 @@ class ClearingNetwork:
         self._clock=step
         return event
 
+    def remote_credit_headroom(self,lender,deposit):
+        d=self._deposit(deposit);adapter=self.banks[lender]
+        local=adapter.credit_headroom(d["creditor"])
+        if lender==d["debtor"]:return local
+        p=self.policies[lender]
+        dep=sum(r["principal_minor"] for r in self.ledger.positions()
+                if r["kind"]=="deposit" and r["debtor"]==lender and r["currency"]==self.currency)
+        reserve=self.reserve_balances()[lender]
+        surplus=reserve-(dep*p.reserve_bps+9999)//10000-p.reserve_buffer_minor
+        return max(0,min(local,surplus))
+
+    def originate_remote(self,lender,loan,deposit,amount,*,step,rate_bps,maturity_step,reference):
+        """One atomic funded transfer: lender's new claim and customer's deposit at another bank."""
+        self._time(step);d=self._deposit(deposit)
+        bounded(amount,"remote principal",1)
+        if lender==d["debtor"]:
+            return self.originate(loan,deposit,amount,step=step,rate_bps=rate_bps,
+                                  maturity_step=maturity_step,reference=reference)
+        if amount>self.remote_credit_headroom(lender,deposit):
+            raise ValueError("remote loan exceeds individual funded capacity")
+        inst=Instrument(loan,"loan",self.currency,lender,d["creditor"],step,maturity_step,rate_bps,provenance=reference)
+        reserves=self._reserve_registry();x,y=reserves[lender],reserves[d["debtor"]]
+        pairs=[(asset(loan),amount),(liability(loan),-amount),
+               (asset(deposit),amount),(liability(deposit),-amount),
+               (asset(x),-amount),(liability(x),amount),(asset(y),amount),(liability(y),-amount)]
+        event=self.ledger.transact(sequence=self.ledger.next_sequence,step=step,
+             kind="loan_origination",reference=reference,postings=tuple(Posting(a,v) for a,v in pairs),opened=(inst,))
+        self._clock=step
+        return event
+
     def service(self,loan,deposit,amount,*,component,step,reference):
         """Atomic repayment from a deposit at either the lender or another bank."""
         self._time(step)

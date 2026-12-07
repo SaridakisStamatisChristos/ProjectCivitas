@@ -246,6 +246,8 @@ class State:
                 network=self.deposit_bridge.network
                 if (self.deposit_bridge.funding_state is not None)!=(scenario.deposit_funding is not None):
                     raise ValueError("interbank funding policy mismatch")
+                if self.deposit_bridge.cross_bank_credit!=scenario.deposit_cross_bank_credit:
+                    raise ValueError("cross-bank credit policy mismatch")
                 if self.deposit_bridge.cross_bank_savings!=scenario.deposit_cross_bank_savings:
                     raise ValueError("cross-bank savings policy mismatch")
                 if (1 if network is None else len(network.banks))!=scenario.deposit_bank_count:
