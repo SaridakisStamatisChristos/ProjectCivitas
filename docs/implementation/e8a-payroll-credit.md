@@ -52,3 +52,18 @@ limitation; fair maturity priority, collateral, interest, banking and
 physical investment are not introduced. Loan contracts may default.
 Run from repository root:
 `python -m research.run_e8a_payroll_credit --seed 42 --arm adaptive_payroll --output results/e8a-42.json`.
+
+## Executed results and closure
+
+Source `5b4fa9eff92e3041137170cb73451c718895b4b7`. [Sweep](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47769095275) 18/18 jobs, 18,000 periods and 360 restart probes. [Scoped regression](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47769094994): 598 passed in 69.91s. Zero accounting discrepancies, 18 restart probes, 9 exact historical comparator matches; paired opening fingerprints and final RNG digests. Main unchanged.
+
+| Arm | Joint passes | Late employment | Output | Originations | Repayments | Defaults | Outstanding |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| fixed_zero | 3/3 | 98.15% | 9530.5 | 0 | 0 | 0 | 0 |
+| adaptive_zero | 3/3 | 99.15% | 9652.0 | 0 | 0 | 0 | 0 |
+| fixed_locked | 0/3 | 0.00% | 0.0 | 0 | 0 | 0 | 0 |
+| adaptive_locked | 0/3 | 0.00% | 0.0 | 0 | 0 | 0 | 0 |
+| fixed_payroll | 0/3 | 0.00% | 0.0 | 10624717 | 10624717 | 0 | 0 |
+| adaptive_payroll | 0/3 | 5.25% | 508.8 | 125501909 | 17919893 | 106153807 | 1428208 |
+
+All six zero-saving cells pass; all twelve positive-saving cells fail the joint screen. All six payroll cells fail the financial qualification. Fixed-price payroll loans all repaid but employment falls to zero; adaptive payroll improves late employment to 5.25% yet writes off 106.15M cents on 125.50M cumulative originations. Defaults are noncash matched losses; cumulative loan flows can exceed the fixed monetary stock. Repayments return cash to protected savings. Working-capital lending under this specific contract is insufficient, not a general refutation of credit. R1–R6 VERIFIED for the scoped executable experiment (negative economic results preserved). Full trajectories remain in expiring CI artifacts; durable logged evidence in e8a-evidence. E8b must separately enable actual physical capital formation with matched capital-enabled controls; no tuning of E8a. No merge or release.

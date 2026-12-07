@@ -1,0 +1,227 @@
+{
+  "source_sha": "5b4fa9eff92e3041137170cb73451c718895b4b7",
+  "run": 47769095275,
+  "regression_run": 47769094994,
+  "regression_tests_passed": 598,
+  "periods": 18000,
+  "summary": [
+    {
+      "arm": "fixed_zero",
+      "n": 3,
+      "pass": 3,
+      "financial": 0,
+      "employment": 0.9814847003539627,
+      "production": 9530.488888888887,
+      "savings": 0,
+      "originations": 0,
+      "repayments": 0,
+      "defaults": 0,
+      "outstanding": 0
+    },
+    {
+      "arm": "adaptive_zero",
+      "n": 3,
+      "pass": 3,
+      "financial": 0,
+      "employment": 0.9914501441235327,
+      "production": 9651.977777777778,
+      "savings": 0,
+      "originations": 0,
+      "repayments": 0,
+      "defaults": 0,
+      "outstanding": 0
+    },
+    {
+      "arm": "fixed_locked",
+      "n": 3,
+      "pass": 0,
+      "financial": 0,
+      "employment": 0,
+      "production": 0,
+      "savings": 36795614,
+      "originations": 0,
+      "repayments": 0,
+      "defaults": 0,
+      "outstanding": 0
+    },
+    {
+      "arm": "adaptive_locked",
+      "n": 3,
+      "pass": 0,
+      "financial": 0,
+      "employment": 0,
+      "production": 0,
+      "savings": 48639798.666666664,
+      "originations": 0,
+      "repayments": 0,
+      "defaults": 0,
+      "outstanding": 0
+    },
+    {
+      "arm": "fixed_payroll",
+      "n": 3,
+      "pass": 0,
+      "financial": 0,
+      "employment": 0,
+      "production": 0,
+      "savings": 36508148.666666664,
+      "originations": 10624716.666666666,
+      "repayments": 10624716.666666666,
+      "defaults": 0,
+      "outstanding": 0
+    },
+    {
+      "arm": "adaptive_payroll",
+      "n": 3,
+      "pass": 0,
+      "financial": 0,
+      "employment": 0.052531250772484696,
+      "production": 508.76666666666665,
+      "savings": 41302494.666666664,
+      "originations": 125501908.66666667,
+      "repayments": 17919893.333333332,
+      "defaults": 106153807,
+      "outstanding": 1428208.3333333333
+    }
+  ],
+  "pairing": [
+    {
+      "seed": 42,
+      "opening": 1,
+      "rng": 1
+    },
+    {
+      "seed": 101,
+      "opening": 1,
+      "rng": 1
+    },
+    {
+      "seed": 102,
+      "opening": 1,
+      "rng": 1
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 16038310037,
+      "name": "e8a-fixed_locked-42-5b4fa9eff92e3041137170cb73451c718895b4b7",
+      "digest": "sha256:0648ce833cfa8422cf1aba8468e85b36cee685c6447b77ea7975c6d0945867dc",
+      "expires_at": "2027-03-07T07:06:07Z"
+    },
+    {
+      "id": 16038191042,
+      "name": "e8a-adaptive_payroll-101-5b4fa9eff92e3041137170cb73451c718895b4b7",
+      "digest": "sha256:fc84216d8268a5bb105d72e348b93a2249eb45ab5b96ee8a1850aeb02bfe8a4f",
+      "expires_at": "2027-03-07T07:06:07Z"
+    },
+    {
+      "id": 16038151602,
+      "name": "e8a-adaptive_payroll-102-5b4fa9eff92e3041137170cb73451c718895b4b7",
+      "digest": "sha256:a5c32f0097c695b7ff0f06378f6b73221298d5a2385be1c00ff0a588cb3206c6",
+      "expires_at": "2027-03-07T07:06:07Z"
+    },
+    {
+      "id": 16037971428,
+      "name": "e8a-fixed_payroll-102-5b4fa9eff92e3041137170cb73451c718895b4b7",
+      "digest": "sha256:a99a5662c1fb9833256fe6a1257283868b7c22af7fda14a0b0be33a2eb92bd1d",
+      "expires_at": "2027-03-07T07:06:07Z"
+    },
+    {
+      "id": 16037906470,
+      "name": "e8a-adaptive_locked-101-5b4fa9eff92e3041137170cb73451c718895b4b7",
+      "digest": "sha256:2bf0313b6e1dbb9b0077b1a8c2fdc9f7be0c561f0bb056e3f0d57cb43c242ccc",
+      "expires_at": "2027-03-07T07:06:07Z"
+    },
+    {
+      "id": 16037827330,
+      "name": "e8a-fixed_zero-42-5b4fa9eff92e3041137170cb73451c718895b4b7",
+      "digest": "sha256:fa0254c10cda48e5af084ee5777be75fe05dc8c569081e055f38d4a96a8c2a1a",
+      "expires_at": "2027-03-07T07:06:07Z"
+    },
+    {
+      "id": 16037817601,
+      "name": "e8a-adaptive_zero-101-5b4fa9eff92e3041137170cb73451c718895b4b7",
+      "digest": "sha256:aa88ede64103ed0e6bf6070e2259ca263cd54313eacc7088bace0314f790861c",
+      "expires_at": "2027-03-07T07:06:07Z"
+    },
+    {
+      "id": 16037767455,
+      "name": "e8a-adaptive_locked-102-5b4fa9eff92e3041137170cb73451c718895b4b7",
+      "digest": "sha256:6022ce9419a767811a0e9ce7ac11c96a861c1b9e1698db38551cc341df896256",
+      "expires_at": "2027-03-07T07:06:07Z"
+    },
+    {
+      "id": 16037727913,
+      "name": "e8a-fixed_zero-101-5b4fa9eff92e3041137170cb73451c718895b4b7",
+      "digest": "sha256:4da9baf0e6ab19c7c242996f1409c5868e072e44863fca4f4488c1cb30f135db",
+      "expires_at": "2027-03-07T07:06:07Z"
+    },
+    {
+      "id": 16037681615,
+      "name": "e8a-adaptive_locked-42-5b4fa9eff92e3041137170cb73451c718895b4b7",
+      "digest": "sha256:1cf5180c305519867a21cff9a2f9d8ad3c1c9c5567ce3d2d55557672254632b8",
+      "expires_at": "2027-03-07T07:06:07Z"
+    },
+    {
+      "id": 16037628015,
+      "name": "e8a-fixed_locked-102-5b4fa9eff92e3041137170cb73451c718895b4b7",
+      "digest": "sha256:3a7b8afaa15c128e0471e2162a31557b18ab12fd8d3a820f675e3299f97e8b59",
+      "expires_at": "2027-03-07T07:06:07Z"
+    },
+    {
+      "id": 16037486587,
+      "name": "e8a-adaptive_zero-42-5b4fa9eff92e3041137170cb73451c718895b4b7",
+      "digest": "sha256:bec84e2b2849dffd4c22d6f449685e946c41a7ea81e90b0fb4e4a5fd71bd1801",
+      "expires_at": "2027-03-07T07:06:07Z"
+    },
+    {
+      "id": 16037452720,
+      "name": "e8a-adaptive_zero-102-5b4fa9eff92e3041137170cb73451c718895b4b7",
+      "digest": "sha256:4144e757ac7b498ee0dd65a38f21a2840801c741c2c6065999df25aabe787920",
+      "expires_at": "2027-03-07T07:06:07Z"
+    },
+    {
+      "id": 16037332764,
+      "name": "e8a-fixed_locked-101-5b4fa9eff92e3041137170cb73451c718895b4b7",
+      "digest": "sha256:eb1e25734fe11949baad7bbab78b70594358b4f1fa3d30384721dfdc7bddc3f3",
+      "expires_at": "2027-03-07T07:06:07Z"
+    },
+    {
+      "id": 16037213502,
+      "name": "e8a-adaptive_payroll-42-5b4fa9eff92e3041137170cb73451c718895b4b7",
+      "digest": "sha256:e6811ba104f8172c97399cdd4e1e9348e946ab4079dc61112feac35a84947354",
+      "expires_at": "2027-03-07T07:06:07Z"
+    },
+    {
+      "id": 16036932658,
+      "name": "e8a-fixed_payroll-42-5b4fa9eff92e3041137170cb73451c718895b4b7",
+      "digest": "sha256:614132a655ae30fba729f700eb7149b70b864cdba5dcde9163b152b36d258702",
+      "expires_at": "2027-03-07T07:06:07Z"
+    },
+    {
+      "id": 16036648754,
+      "name": "e8a-fixed_zero-102-5b4fa9eff92e3041137170cb73451c718895b4b7",
+      "digest": "sha256:50a8b6a342eb58a31c6da6aa8ed7c19b534b0b30fd0ba54e63573f449c5c5f25",
+      "expires_at": "2027-03-07T07:06:07Z"
+    },
+    {
+      "id": 16036499639,
+      "name": "e8a-fixed_payroll-101-5b4fa9eff92e3041137170cb73451c718895b4b7",
+      "digest": "sha256:6be02ae57bca53052b7e607554703e37fe84925522b65cda6017eb530faa628d",
+      "expires_at": "2027-03-07T07:06:07Z"
+    }
+  ],
+  "cell_files": [
+    "e8a-evidence/seed-42.json",
+    "e8a-evidence/seed-101.json",
+    "e8a-evidence/seed-102.json"
+  ],
+  "r7": {
+    "R1": "VERIFIED",
+    "R2": "VERIFIED",
+    "R3": "VERIFIED",
+    "R4": "VERIFIED",
+    "R5": "VERIFIED",
+    "R6": "VERIFIED"
+  }
+}
