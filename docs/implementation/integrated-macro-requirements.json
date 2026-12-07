@@ -403,7 +403,7 @@
       "implementation": "Qualify new and legacy regimes, cross-bank credit/repayment, transaction volume and balance sheets under normal and stressed conditions.",
       "acceptance": "Independent journal replay, loan lifecycle, migrations, multi-seed stress traces; report failures as outcomes if invariants hold.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "scope": "Opt-in deterministic alternate-bank firm credit candidate; funded reserve transfer at origination, actual cross-bank principal and interest settlement, per-lender risk and independent audit including queue and funding interaction, checkpoint replay. Fresh scoped CI pending; multiseed stress qualification and durable observed traces still open."
@@ -432,6 +432,48 @@
         },
         {
           "scope": "Integrated banking qualification candidate: 9 cases (fixed-base, alternate lender, stressed alternate lender) x 8 periods; exact SDK journal and checkpoint replay, split restart, real prior-source migration from fixed-base and bridge schemas 1/2/3. Fresh scoped CI pending."
+        },
+        {
+          "source": "62c7b471d1b2b7136d380b0224ef198df54697a2",
+          "run": 47819779572,
+          "job": 146631011195,
+          "tests": 617,
+          "artifact": 16059781805,
+          "provider_digest": "sha256:de25606343fd272633033359cf4b05ac980c737144f8d81c9eca5cdd1a3dd738",
+          "expires": "2027-03-07T12:24:38Z",
+          "scope": "All scoped stages green. Nine 8-period cases, 72 observed periods and exact SDK replay, exact 4+4 restart, four actual M2.4-source checkpoint migrations matching 49 members each, artifact bytes and all 214 declared integrated-banking file hashes independently verified. Native reruns matched recorded financial flows. M2.5 acceptance verified.",
+          "observed": {
+            "seeds": [
+              7,
+              13,
+              29
+            ],
+            "cases": 9,
+            "periods_per_case": 8,
+            "base_money_minor": 270000,
+            "stress_flight": [
+              58184,
+              58218,
+              58232
+            ],
+            "stress_interbank_funding": [
+              27751,
+              28106,
+              27288
+            ],
+            "stress_interbank_repayments": [
+              19585,
+              19422,
+              19418
+            ],
+            "migration_matched_members": [
+              49,
+              49,
+              49,
+              49
+            ],
+            "verified_artifact_files": 214
+          }
         }
       ],
       "depends_on": [
