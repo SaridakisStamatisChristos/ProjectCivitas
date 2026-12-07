@@ -257,8 +257,10 @@ def compare_runs(left: str | Path, right: str | Path, metric: str) -> dict[str, 
             raise ValueError("metric must be a recorded scalar numeric series")
         return {r["step"]:r[metric] for r in rows}
     x,y=series(a),series(b)
-    from civitas.visualization import metric_unit
-    units = [metric_unit(Scenario.from_dict(r["scenario"]),metric) for r in (a,b)]
+    from civitas.visualization import metric_unit, require_common_reference
+    scenarios = [Scenario.from_dict(r["scenario"]) for r in (a,b)]
+    require_common_reference(scenarios,metric)
+    units = [metric_unit(c,metric) for c in scenarios]
     if units[0] != units[1]:
         raise ValueError("incompatible measurement units")
     # Do not silently aggregate across distinct commodity unit definitions.

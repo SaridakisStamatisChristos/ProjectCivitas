@@ -55,7 +55,7 @@ def test_hand_calculated_base_broad_lifecycle_and_replay():
     assert m.position("loan")["status"]=="closed"
     assert m.position("f_dep")["principal_minor"]==200
     assert m.money()[C]=={"base_minor":1900,"broad_minor":1200}
-    assert m.audit()["journal_events"]==6
+    assert m.audit()["journal_events"]==7
     restored=MonetaryLedger.from_dict(m.to_dict())
     assert restored.to_dict()==m.to_dict()
     assert restored.events==m.events
@@ -125,3 +125,25 @@ def test_exhaustive_small_loan_and_partial_repayments(principal):
            closed=("loan",) if outstanding==1 else ())
     assert m.audit()["money"][C]=={"base_minor":0,"broad_minor":0}
     assert m.position("loan")["status"]=="closed"
+
+
+def test_broad_money_boundary_and_aggregate_overflow():
+    m=MonetaryLedger({**ENTITIES,"bank2":"bank"},{C:2},{C:"cb"})
+    tx(m,[(a("treasury_account"),100),(eq("g"),-100),
+          (l("treasury_account"),-100),(eq("cb"),100)],
+       opened=(i("treasury_account","treasury_deposit","g","cb"),))
+    tx(m,[(a("gov_dep"),200),(l("gov_dep"),-200),(a("gov_loan"),200),(l("gov_loan"),-200),
+          (a("interbank_dep"),50),(l("interbank_dep"),-50),(a("interbank_loan"),50),(l("interbank_loan"),-50)],
+       opened=(i("gov_dep","deposit","g","bank"),i("gov_loan","loan","bank","g",0,5),
+               i("interbank_dep","deposit","bank2","bank"),i("interbank_loan","loan","bank","bank2",0,5)))
+    assert m.audit()["money"][C]=={"base_minor":0,"broad_minor":0}
+    m=fresh()
+    tx(m,[(a("big"),I64_MAX),(l("big"),-I64_MAX),(a("dep"),I64_MAX),(l("dep"),-I64_MAX)],
+       step=1,opened=(i("big","loan","bank","f",1,5),i("dep","deposit","f","bank",1)))
+    before=m.to_dict()
+    with pytest.raises(ValueError,match="broad money"):
+        tx(m,[(a("next"),1),(l("next"),-1),(a("next_dep"),1),(l("next_dep"),-1)],
+           step=1,opened=(i("next","loan","bank","h",1,5),i("next_dep","deposit","h","bank",1)))
+    with pytest.raises(ValueError,match="backwards"):
+        tx(m,opened=(i("past","deposit","h","bank"),))
+    assert m.to_dict()==before

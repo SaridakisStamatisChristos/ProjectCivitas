@@ -1,5 +1,6 @@
 from dataclasses import replace
 import json
+import pytest
 from civitas import sdk
 from civitas.cli import main
 from civitas.engine import Simulation
@@ -70,3 +71,18 @@ def test_macro_sdk_cli_observatory(tmp_path):
     assert main(["observatory", "--run", str(root), "--output", str(out), "--no-figures"]) == 0
     assert json.loads((out/"observatory.json").read_text())["runs"][0] == report
     assert (out/"macro_reference_net_output_cents.csv").is_file()
+
+
+def test_reference_price_comparisons_reject_incompatible_baskets(tmp_path):
+    from civitas.visualization import from_runs
+    c=replace(scenario(),integrated_macro_version=1)
+    different=replace(c,sectors=(replace(c.sectors[0],price_cents=11),*c.sectors[1:]))
+    left,right=tmp_path/"left",tmp_path/"right"
+    sdk.run(c,left,steps=2)
+    sdk.run(different,right,steps=2)
+    metric="macro_reference_net_output_cents"
+    with pytest.raises(ValueError,match="fixed-reference"):
+        sdk.compare_runs(left,right,metric)
+    with pytest.raises(ValueError,match="fixed-reference"):
+        from_runs([left,right],metric)
+    assert len(sdk.compare_runs(left,left,metric)["periods"])==2

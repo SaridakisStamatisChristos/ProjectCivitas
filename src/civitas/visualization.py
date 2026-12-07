@@ -180,11 +180,23 @@ def _compatible(units: list[str]) -> str:
         raise ValueError("incompatible measurement units across arms")
     return units[0]
 
+def require_common_reference(scenarios, metric):
+    """Fixed-reference volumes are comparable only under the same basket."""
+    if not metric.startswith("macro_reference_"):
+        return
+    contracts = [(tuple((s.name,s.price_cents) for s in c.sectors),c.commodity_catalog)
+                 for c in scenarios]
+    if contracts and any(contract != contracts[0] for contract in contracts[1:]):
+        raise ValueError("incompatible fixed-reference price basket or commodity units")
+
+
 def from_runs(directories: list[str|Path], metric: str) -> dict[str,Any]:
     if not directories:
         raise ValueError("at least one run is required")
     records=[sdk.inspect_run(p) for p in directories]
-    units=[metric_unit(Scenario.from_dict(r["scenario"]),metric) for r in records]
+    scenarios=[Scenario.from_dict(r["scenario"]) for r in records]
+    require_common_reference(scenarios,metric)
+    units=[metric_unit(c,metric) for c in scenarios]
     series=[]
     for r in records:
         m=r["manifest"]
@@ -200,7 +212,9 @@ def from_suite(directory: str|Path, metric: str, *, historical: bool=False) -> d
     meta=unseal(read_json(root/"manifest.json"))
     groups={}
     units=[]
-    for cell in compile_plan(meta["plan"]):
+    cells=compile_plan(meta["plan"])
+    require_common_reference([cell.scenario for cell in cells],metric)
+    for cell in cells:
         units.append(metric_unit(cell.scenario,metric))
         record=verify_cell(cell_path(root,cell),cell,meta)
         groups.setdefault(cell.group,[]).append(record)

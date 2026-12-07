@@ -125,6 +125,17 @@
       "evidence": [
         {
           "scope": "Versioned ledger/instrument registry, atomic per-owner/currency transaction and monetary bridge, independent oracle tests; scoped CI pending. Engine binding begins M2.2."
+        },
+        {
+          "source": "a282e61abdc140d7a25668bd1da757d67967a7b6",
+          "run": 47795706903,
+          "job": 146548806982,
+          "status": "FAILED",
+          "tests_passed": 555,
+          "failed": 1,
+          "cause": "fixture counted six journal events; actual seven; all earlier economic assertions passed",
+          "repair": "count seven plus boundary tests; independent reference-basket comparison safeguard",
+          "reverification": "pending"
         }
       ],
       "depends_on": [
