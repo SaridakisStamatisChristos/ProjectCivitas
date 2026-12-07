@@ -17,6 +17,7 @@ class EngineDepositBridge:
     owners: tuple[int, ...]
     network: object | None = None
     bank_owners: dict | None = None
+    cross_bank_savings: bool = False
 
     @property
     def ledger(self):
@@ -132,7 +133,7 @@ class EngineDepositBridge:
         for h in range(len(state.household_cash)):
             owner=f"h:{h}";entities[owner]="household"
             deposits.extend([(f"household:{h}",owner,banks[h%count],int(state.household_cash[h])),
-                             (f"savings:{h}",owner,banks[h%count],int(state.household_savings[h]))])
+                             (f"savings:{h}",owner,banks[(h+int(scenario.deposit_cross_bank_savings))%count],int(state.household_savings[h]))])
         for f,legal in enumerate(ids):
             owner=f"f:{legal}";entities[owner]="firm"
             deposits.append((f"firm:{legal}",owner,banks[legal%count],int(state.firm_cash[f])))
@@ -151,7 +152,7 @@ class EngineDepositBridge:
         costs=[q+int(i<r) for i in range(len(owners))]
         for h,cost in zip(owners,costs,strict=True):
             network.banks[banks[h%count]].subscribe_capital(f"household:{h}",cost,step=0,reference="opening_capital")
-        result=cls(network.banks[banks[0]],ids,owners,network,local)
+        result=cls(network.banks[banks[0]],ids,owners,network,local,scenario.deposit_cross_bank_savings)
         network.audit()
         if result.money()["base_minor"]!=state.initial_total_money:raise ValueError("opening reserve endowment mismatch")
         for h,cost in zip(owners,costs,strict=True):state.household_cash[h]-=cost
@@ -222,6 +223,42 @@ class EngineDepositBridge:
         else:self.network.pay_now(src,dst,amount,step=state.step,reference=reason)
         self._sync(state,source,sid,src);self._sync(state,dest,did,dst)
         self._trace(state,source,sid,dest,did,amount,reason)
+
+    def pending_orders(self):
+        return tuple(asdict(o) for o in self.network.pending()) if self.network is not None else ()
+
+    def queue_savings(self,state,requests,liquidity_floor):
+        """Submit and clear deferrable own-account savings instructions."""
+        from civitas.interbank_clearing import PaymentOrder
+        if not self.cross_bank_savings or self.network is None:
+            raise ValueError("cross-bank savings queue disabled")
+        bounded(liquidity_floor,"liquidity floor")
+        state.bank_events.append({"kind":"savings_queue_begin","transfer_offset":len(state.transaction_events)})
+        pending={o.source for o in self.network.pending()}
+        for h,amount in sorted(requests.items()):
+            self._checked_deposit(state,"household",h);self._checked_deposit(state,"savings",h)
+            bounded(amount,"saving request",1)
+            if amount>max(0,int(state.household_cash[h])-liquidity_floor):
+                raise ValueError("saving request exceeds spendable balance")
+            source=f"household:{h}"
+            if source in pending:continue
+            o=PaymentOrder(f"saving:{state.step}:{h}",source,f"savings:{h}",amount,state.step,"savings_deposit")
+            self.network.submit(o)
+            state.bank_events.append({"kind":"payment_submitted","order":asdict(o)})
+        for o in self.network.pending():
+            h=int(o.source.split(":")[1])
+            self._checked_deposit(state,"household",h);self._checked_deposit(state,"savings",h)
+        results=self.network.clear(step=state.step,eligible=lambda o:
+                    o.amount<=max(0,int(state.household_cash[int(o.source.split(":")[1])])-liquidity_floor))
+        total=0
+        for row in results:
+            state.bank_events.append({"kind":"payment_attempt",**row})
+            if row["status"]=="settled":
+                o=self.network.order(row["id"]);h=int(o.source.split(":")[1])
+                self._sync(state,"household",h,o.source);self._sync(state,"savings",h,o.destination)
+                self._trace(state,"household",h,"savings",h,o.amount,"savings_deposit")
+                total+=o.amount
+        return total
 
     def headroom(self,state,firm):
         ident=self._checked_deposit(state,"firm",firm)
@@ -302,9 +339,21 @@ class EngineDepositBridge:
                 if not hs or list(hs)!=sorted(set(hs)) or any(h%count!=int(bank.split(":")[1]) for h in hs):
                     raise ValueError("invalid local bank owners")
             for ident in expected_deposits:
-                k,i=ident.split(":");expected=f"bank:{int(i)%count}" if k!="government" else "bank:0"
+                k,i=ident.split(":")
+                expected=f"bank:{(int(i)+int(k=='savings' and self.cross_bank_savings))%count}" if k!="government" else "bank:0"
                 if self.ledger.position(ident)["debtor"]!=expected:raise ValueError("deposit bank assignment mismatch")
             self.bank_books()
+            pending_households=set()
+            for order in self.network.orders():
+                h=order.source.split(":")[-1]
+                if (not self.cross_bank_savings or order.source!=f"household:{h}" or not h.isdecimal()
+                        or str(int(h))!=h or int(h)>=len(state.household_cash) or order.destination!=f"savings:{h}"
+                        or order.reference!="savings_deposit" or order.id!=f"saving:{order.submitted_step}:{h}"
+                        or order.submitted_step>state.step):
+                    raise ValueError("unexpected engine clearing instruction")
+            for order in self.network.pending():
+                if order.source in pending_households:raise ValueError("duplicate pending household instruction")
+                pending_households.add(order.source)
         if (sum(r["principal_minor"] for r in reserves)!=state.bank.reserves
                 or any(r["kind"] not in ("deposit","reserve","loan") or r["currency"]!=CURRENCY for r in positions)
                 or len(positions)!=len(expected_deposits)+len(reserves)+state.next_loan_id):
@@ -368,7 +417,7 @@ class EngineDepositBridge:
             if net.currency!=CURRENCY or set(net.banks)!={f"bank:{i}" for i in range(scenario.deposit_bank_count)} or any(p!=policy for p in net.policies.values()):
                 raise ValueError("multibank checkpoint scenario mismatch")
             return cls(net.banks["bank:0"],tuple(raw["firm_ids"]),tuple(raw["owners"]),net,
-                       {b:tuple(hs) for b,hs in raw["bank_owners"].items()})
+                       {b:tuple(hs) for b,hs in raw["bank_owners"].items()},scenario.deposit_cross_bank_savings)
         if type(raw) is not dict or set(raw)!={"schema_version","firm_ids","owners","ledger"} or type(raw["schema_version"]) is not int or raw["schema_version"]!=1:
             raise ValueError("invalid deposit bridge checkpoint")
         ids,owners=raw["firm_ids"],raw["owners"]

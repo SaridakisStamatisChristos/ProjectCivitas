@@ -956,6 +956,7 @@ class Simulation:
         # nonnegative disposable income, bounded by its spendable cash above
         # an explicit liquidity floor. Moves are internal balance transfers.
         savings_deposits = 0
+        savings_requests={}
         if c.household_savings_rate:
             net_income = wages.astype(object) - household_taxes + household_transfers + household_dividends
             for h in active_ids:
@@ -963,8 +964,13 @@ class Simulation:
                 amount = min(floor_fraction(max(0, int(net_income[h])), c.household_savings_rate),
                              max(0, int(s.household_cash[h]) - c.household_liquidity_floor_cents))
                 if amount > 0:
-                    s.transfer("household", h, "savings", h, amount, "savings_deposit")
-                    savings_deposits += amount
+                    if c.deposit_cross_bank_savings:
+                        savings_requests[h]=amount
+                    else:
+                        s.transfer("household", h, "savings", h, amount, "savings_deposit")
+                        savings_deposits += amount
+        if c.deposit_cross_bank_savings:
+            savings_deposits=s.deposit_bridge.queue_savings(s,savings_requests,c.household_liquidity_floor_cents)
 
         macro_mark("distributions_and_savings")
         if c.firm_lifecycle_enabled:
@@ -1261,6 +1267,12 @@ class Simulation:
             if s.deposit_bridge.network is not None:
                 metrics["commercial_bank_books"]=s.deposit_bridge.bank_books()
                 metrics["bank_insolvent_count"]=sum(r["equity"]<0 for r in metrics["commercial_bank_books"].values())
+                if c.deposit_cross_bank_savings:
+                    pending=s.deposit_bridge.pending_orders()
+                    metrics["bank_pending_payment_count"]=len(pending)
+                    metrics["bank_pending_payment_cents"]=sum(o["amount"] for o in pending)
+                    metrics["bank_queued_payment_submissions"]=sum(e["kind"]=="payment_submitted" for e in s.bank_events)
+                    metrics["bank_queued_payment_settlements"]=sum(e["kind"]=="payment_attempt" and e["status"]=="settled" for e in s.bank_events)
         if org_enabled(c):
             forms=[organization_contracts.get(i,{"form":"investor"})["form"] for i in s.firm_registry.active_ids if i is not None]
             metrics.update(organization_investor_firms=forms.count("investor"),organization_cooperative_firms=forms.count("cooperative"),organization_public_firms=forms.count("public"),organization_worker_surplus_cents=sum(x["cents"] for x in organization_distributions if x["form"]=="cooperative"),firm_public_dividends_cents=sum(x["cents"] for x in organization_distributions if x["form"]=="public"),organization_votes=sum(x["votes"] for x in organization_distributions))

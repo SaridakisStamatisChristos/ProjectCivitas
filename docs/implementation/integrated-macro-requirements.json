@@ -259,6 +259,19 @@
         {
           "scope": "Opt-in multi-bank engine: separate paid ownership, actual payments and loans, independent local books/reserve replay, checkpoint and SDK. Synchronous physical payments fail closed on reserve shortage; clearing queue is not yet connected to period obligations.",
           "status": "CI_PENDING"
+        },
+        {
+          "source": "b20b32d1a61380d5ac7fe715038cd9dd56c0be8c",
+          "run": 47810397056,
+          "job": 146598991581,
+          "tests": 579,
+          "artifact": 16055827156,
+          "provider_digest": "sha256:4a9d72101f058a4dee92df2726daf98a78677087e5a20fd4edeb1f0c942a3200",
+          "scope": "Actual two-bank full period, per-bank independent replay, provision, 12+12 restart, SDK audit, configuration and atomic rejection; scoped stages green."
+        },
+        {
+          "scope": "Actual optional cross-bank savings accounts and deferred payment queue, retry with current liquidity floor, independent submission/settlement oracle, checkpoint pending and stress recovery. CI pending.",
+          "status": "CI_PENDING"
         }
       ],
       "depends_on": [

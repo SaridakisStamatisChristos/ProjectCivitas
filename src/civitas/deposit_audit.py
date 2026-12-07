@@ -53,7 +53,7 @@ def audit_monetary_period(opening,book,closing,period,start):
     expected_provision=[(e["contract_id"],e["previous_minor"]-e["target_minor"])
                         for e in period.bank_transactions if e["kind"]=="loan_provision"]
     actual_pay=[];actual_fin=[];actual_provision=[];broad=0
-    known={"deposit_payment","loan_origination","principal_repayment","interest_payment","interest_accrual","loan_writeoff","loan_provision"}
+    known={"deposit_payment","rtgs_payment","loan_origination","principal_repayment","interest_payment","interest_accrual","loan_writeoff","loan_provision"}
     for i,e in enumerate(events):
         require(e["sequence"]==start+i and e["step"]==book.step and e["kind"] in known,
                 "unexpected monetary event sequence, step or type")
@@ -65,17 +65,23 @@ def audit_monetary_period(opening,book,closing,period,start):
         deposit={a:v for a,v in delta.items() if a in deposit_accounts and v}
         reserves={a:v for a,v in delta.items() if a in reserve_accounts and v}
         expected_reserves={}
-        if book.deposit_banks is not None and e["kind"]=="deposit_payment":
+        if book.deposit_banks is not None and e["kind"] in ("deposit_payment","rtgs_payment"):
             count=len(book.deposit_banks)
             for a,v in deposit.items():
                 k,idx=deposit_accounts[a]
-                bank=f"bank:{0 if k=='government' else idx%count}"
+                bank=f"bank:{0 if k=='government' else (idx+int(k=='savings' and book.cross_bank_savings))%count}"
                 reserve=claim("reserve:"+bank,"asset")
                 expected_reserves[reserve]=expected_reserves.get(reserve,0)+v
             expected_reserves={a:v for a,v in expected_reserves.items() if v}
         require(reserves==expected_reserves,"individual reserve postings disagree with deposit payment")
-        if e["kind"] in {"deposit_payment","loan_origination","principal_repayment","interest_payment"}:
-            actual_pay.append((e["reference"],deposit))
+        if e["kind"] in {"deposit_payment","rtgs_payment","loan_origination","principal_repayment","interest_payment"}:
+            reference=e["reference"]
+            if e["kind"]=="rtgs_payment":
+                require(book.cross_bank_savings and reference.startswith("rtgs:"),"unexpected queued payment")
+                order=bridge.network.order(reference[5:])
+                reference=order.reference
+                require(reference=="savings_deposit","unexpected queued transfer classification")
+            actual_pay.append((reference,deposit))
         else:require(not deposit,"noncash monetary event changed deposit")
         d=sum(v for a,v in deposit.items() if deposit_accounts[a][0]!="government")
         require(tuple(tuple(x) for x in e["money_delta"])==((("CIV",0,d),) if d else ()),

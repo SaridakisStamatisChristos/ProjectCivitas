@@ -136,6 +136,8 @@ class DepositReplay:
     def interest(self,contracts):return sum(x[9] for x in contracts if x[0]==-1)
     def equity(self,contracts):return self.data["reserves"]+self.principal(contracts)+self.interest(contracts)-self.deposits-sum(self.allowances.values())
 
+    def raw_cross_savings(self):return False
+
     def principal_reduced(self,contract,paid,default=False):
         ident=contract[5]
         prior=self.allowances.get(ident,0)
@@ -164,7 +166,9 @@ class DepositReplay:
             ident=x[5];prior=self.allowances.get(ident,0);target=x[2]*self.provision_bps//10000
             if prior!=target:expected_events.append(dict(kind="loan_provision",contract_id=ident,previous_minor=prior,target_minor=target))
             targets[ident]=target
-        require(period.bank_transactions==expected_events,"loan loss provision trace differs")
+        actual=([e for e in period.bank_transactions if e["kind"]=="loan_provision"]
+                if self.raw_cross_savings() else period.bank_transactions)
+        require(actual==expected_events,"loan loss provision trace differs")
         self.allowances=targets
         require(self.allowances==closing.deposit_bridge.allowances(),"loan loss allowance differs from independent replay")
         eq=self.equity(contracts);principal=self.principal(contracts);interest=self.interest(contracts)
@@ -192,6 +196,8 @@ class MultiDepositReplay(DepositReplay):
     def __init__(self,book,scenario,active=None):
         super().__init__(book,scenario,active)
         self.count=scenario.deposit_bank_count
+        self.scenario=scenario
+        self.opening_book=book
         self.rows=deepcopy(book.deposit_banks)
         self.reserve={b:r["reserves"] for b,r in self.rows.items()}
         self.local={b:0 for b in self.rows}
@@ -204,7 +210,7 @@ class MultiDepositReplay(DepositReplay):
 
     def bank_for(self,kind,idx):
         require(kind in ("household","savings","firm","government"),"unknown account type")
-        return f"bank:{0 if kind=='government' else idx%self.count}"
+        return f"bank:{0 if kind=='government' else (idx+int(kind=='savings' and self.scenario.deposit_cross_bank_savings))%self.count}"
 
     def apply(self,tx):
         n=tx["cents"];reason=tx["reason"]
@@ -234,7 +240,12 @@ class MultiDepositReplay(DepositReplay):
         if ratio:bound=min(bound,self.reserve[bank]*10000//ratio-self.local[bank])
         return max(0,bound)
 
+    def raw_cross_savings(self):return self.scenario.deposit_cross_bank_savings
+
     def finish(self,contracts,expect,closing,period):
+        if self.raw_cross_savings():
+            from civitas.savings_queue_audit import audit_queue
+            audit_queue(self.opening_book,self.scenario,closing,period)
         super().finish(contracts,expect,closing,period)
         expected={}
         for b,row in self.rows.items():

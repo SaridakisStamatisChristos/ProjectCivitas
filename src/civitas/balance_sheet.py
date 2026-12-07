@@ -60,6 +60,8 @@ class BookSnapshot:
     deposit_mode: bool = False
     loan_allowances: tuple[tuple[int,int],...] = ()
     deposit_banks: dict | None = None
+    deposit_queue: tuple[dict,...] = ()
+    cross_bank_savings: bool = False
     fiscal: dict | None = None
     bond_assets: tuple[int,...] = ()
     public_slots: tuple[int,...] | None = None
@@ -91,6 +93,9 @@ class BookSnapshot:
                                            "treasury_deposit_assets_cents":self.government_cash,
                                            "bank_loan_loss_allowance_cents":sum(v for _,v in self.loan_allowances)})
         if self.deposit_banks is not None:extra["commercial_bank_books"]=self.deposit_banks
+        if self.cross_bank_savings:
+            extra.update(bank_pending_payment_count=len(self.deposit_queue),
+                         bank_pending_payment_cents=sum(o["amount"] for o in self.deposit_queue))
         bond_claims=sum(self.bond_assets)
         if self.fiscal is not None:extra.update({'household_bond_assets_cents':bond_claims,
             'government_bond_principal_cents':sum(b['principal'] for b in self.fiscal['bonds']),
@@ -223,6 +228,8 @@ def capture_book_snapshot(state: State, scenario: Scenario) -> BookSnapshot:
         bank=state.bank.to_dict() if state.bank is not None else None,bank_principal=bank_principal,bank_interest=bank_interest,bank_equity=bank_equity,deposit_mode=state.deposit_bridge is not None,
         loan_allowances=tuple(sorted(state.deposit_bridge.allowances().items())) if state.deposit_bridge is not None else (),
         deposit_banks=state.deposit_bridge.bank_books() if state.deposit_bridge is not None else None,
+        deposit_queue=state.deposit_bridge.pending_orders() if state.deposit_bridge is not None else (),
+        cross_bank_savings=state.deposit_bridge.cross_bank_savings if state.deposit_bridge is not None else False,
         fiscal=state.fiscal.to_dict() if state.fiscal is not None else None,
         bond_assets=tuple(state.fiscal.claims(len(hc))) if state.fiscal is not None else (),public_slots=public)
     check_book_snapshot(snapshot)

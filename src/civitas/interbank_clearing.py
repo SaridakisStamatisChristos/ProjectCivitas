@@ -157,6 +157,12 @@ class ClearingNetwork:
         self._orders[order.id]=order
         self._clock=order.submitted_step
 
+    def order(self,ident):
+        return self._orders[ident]
+
+    def orders(self):
+        return tuple(self._orders[i] for i in sorted(self._orders))
+
     def pending(self):
         return tuple(sorted((o for i,o in self._orders.items() if i not in self._settled and i not in self._cancelled),
                             key=lambda o:(o.submitted_step,o.id)))
@@ -168,11 +174,12 @@ class ClearingNetwork:
         self._cancelled[ident]=step
         self._clock=step
 
-    def clear(self,*,step):
+    def clear(self,*,step,eligible=None):
         self._time(step)
         result=[]
         for o in self.pending():
-            blocker=self._blocker(o.source,o.destination,o.amount)
+            blocker=("policy_blocked" if eligible is not None and not eligible(o)
+                     else self._blocker(o.source,o.destination,o.amount))
             if blocker:
                 result.append({"id":o.id,"status":"pending","reason":blocker})
                 continue
@@ -261,6 +268,8 @@ class ClearingNetwork:
             self._validate_order(o,check_open=False)
             if ident!=o.id or o.submitted_step>self._clock:
                 raise ValueError("order identity/time mismatch")
+            if ident not in self._settled and ident not in self._cancelled:
+                self._validate_order(o)
             if ident in self._cancelled:
                 bounded(self._cancelled[ident],"cancellation time",o.submitted_step,self._clock)
             if ident in self._settled:
