@@ -1,5 +1,4 @@
 from dataclasses import replace
-from fractions import Fraction
 import numpy as np
 import pytest
 from civitas.engine import Simulation
@@ -48,8 +47,8 @@ def test_savings_ledger_and_checkpoint(tmp_path):
             value=e["cents"]
             if e["source"]=="household" and e["reason"]!="savings_deposit":
                 predeposit[e["source_id"]]-=value
-            if e["dest"]=="household":
-                h=e["dest_id"];predeposit[h]+=value
+            if e["destination"]=="household":
+                h=e["destination_id"];predeposit[h]+=value
                 if e["reason"] in ("wages","transfer","dividend"):income[h]+=value
                 if e["reason"]=="dividend":dividends[h]+=value
             if e["reason"]=="wage_tax":income[e["source_id"]]-=value

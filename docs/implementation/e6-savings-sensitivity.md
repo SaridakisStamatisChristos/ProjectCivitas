@@ -67,3 +67,12 @@ solely for the rename. The new workflow is manual-dispatch only; scoped CI
 verifies the renamed module's invocation and historical path preservation.
 No experimental or acceptance criteria changed. Earliest invalidated phase:
 SCAFFOLD (filename collision); dependent integration/compatibility gates rerun.
+
+## R7 verification repair F2
+
+Initial scoped regression run 47763498547: 573 passed, one new ledger test
+failed with KeyError 'dest'. The independent test used the wrong field names;
+the authoritative ledger schema is destination/destination_id. Repair only
+those test field accesses, leaving the oracle and its expected calculations
+unchanged. No engine or economic semantics changed. Earliest invalidated
+phase: VERIFY test integration. Reexecute scoped regression on corrected source.
