@@ -126,6 +126,8 @@ class Scenario:
     loan_loss_provision_bps: int = 0
     banking: dict[str, Any] | None = None
     fiscal: dict[str, Any] | None = None
+    public_budget: dict[str, Any] | None = None
+    tax_policy: dict[str, Any] | None = None
     demography: dict[str, Any] | None = None
     life_course: dict[str, Any] | None = None
     geography: dict[str, Any] | None = None
@@ -215,6 +217,8 @@ class Scenario:
             del data["life_course"]
         if data["demography"] is None:
             del data["demography"]
+        if data["public_budget"] is None:del data["public_budget"]
+        if data["tax_policy"] is None:del data["tax_policy"]
         if data["fiscal"] is None:
             del data["fiscal"]
         if data["open_market_policy"] is None:
@@ -471,6 +475,10 @@ class Scenario:
             if (deposit_cfg.deposit_share_bps or deposit_cfg.withdrawal_share_bps
                     or deposit_cfg.withdrawal_shock_step is not None or deposit_cfg.wind_down_step is not None):
                 raise ValueError("cash-bank deposit and withdrawal policies are not deposit v1 policies")
+        from civitas.public_budget import validate as validate_public_budget
+        validate_public_budget(self)
+        from civitas.tax_policy import validate as validate_tax_policy
+        validate_tax_policy(self)
         if self.fiscal is not None:
             from civitas.fiscal import FiscalConfig
             FiscalConfig.from_dict(self.fiscal)

@@ -22,13 +22,17 @@ def audit_commodity_balances(opening,closing,period,c):
     final=totals(closing.inventory,closing.firm_capital,closing.resource,
         closing.logistics.to_dict() if closing.logistics is not None else None,
         closing.environment.to_dict() if closing.environment is not None else None)
+    initial[capital]+=(opening.public_assets or {}).get("capital_units",0)
+    final[capital]+=(closing.public_assets or {}).get("capital_units",0)
     changes=Counter()
     for e in period.physical_transactions:
         kind=e["kind"]
         if kind=="manufacture":
             changes[outputs[e["firm"]//nf]]+=e["units"];changes[primary]-=e["resource_units"]
         elif kind=="regenerate":changes[primary]+=e["units"]
-        elif kind=="consumer_sale":changes[outputs[e["firm"]//nf]]-=e["units"]
+        elif kind in ("consumer_sale","public_purchase"):
+            changes[outputs[e["firm"]//nf]]-=e["units"]
+            if kind=="public_purchase" and e["purpose"]=="investment":changes[capital]+=e["units"]
         elif kind=="convert_capital":
             changes[outputs[e["supplier"]//nf]]-=e["units"];changes[capital]+=e["units"]
         elif kind=="depreciate":changes[capital]-=e["units"]

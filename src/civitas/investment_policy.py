@@ -55,12 +55,12 @@ def audit(period,c,opening_physical,opening_book):
             if e['supplier']!=f:cash_purchases[f,e['supplier']]+=e['price_cents']
         elif k=='depreciate':dep[e['firm']]+=e['units']
         elif k=='manufacture':produced[e['firm']]+=e['units'];cost[e['firm']]+=e['basis_cents']
-        elif k=='consumer_sale':sold[e['firm']]+=e['units']
+        elif k in ('consumer_sale','public_purchase'):sold[e['firm']]+=e['units']
         elif k in ('intermediate_use','input_dispatch'):sold[e['supplier']]+=e['units']
     actual=Counter()
     for e in period.transactions:
         k=e['reason'];n=e['cents']
-        if k in ('sale','intermediate_purchase'):revenue[e['destination_id']]+=n
+        if k in ('sale','intermediate_purchase','fiscal_procurement','fiscal_capital_purchase'):revenue[e['destination_id']]+=n
         if k in ('wages','resource_fee'):wages[e['source_id']]+=n
         if k=='bank_interest_payment':interest[e['source_id']]+=n
         if k=='capital_purchase':actual[e['source_id'],e['destination_id']]+=n

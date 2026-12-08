@@ -147,6 +147,7 @@ class Simulation:
                 from civitas.environment import EnvironmentalContract,EnvironmentalState
                 state.environment=EnvironmentalState.initial(EnvironmentalContract.from_scenario(c))
         if c.credit_interest_bps is not None:state.next_loan_id=0
+        if c.public_budget is not None:state.public_assets={"capital_units":0,"capital_basis_cents":0,"workers":[]}
         if c.fiscal is not None:
             from civitas.fiscal import FiscalState
             state.fiscal=FiscalState.empty()
@@ -712,29 +713,48 @@ class Simulation:
             add_at(s.cumulative_output, k, exact_sum(production[k * nfirm_sector:(k + 1) * nfirm_sector]))
 
         macro_mark("production_and_procurement")
+        public_payroll=None
+        if c.public_budget is not None:
+            from civitas.public_budget import payroll
+            public_payroll=payroll(s,c,wages,household_income)
+            macro_mark("government_payroll")
         # Labor-income taxes follow payroll. Government starts with zero money.
-        tax_revenue = 0
-        for h in np.flatnonzero(wages):
-            tax = (int(wages[h])*policy_values["tax_rate_bps"]//10000 if "tax_rate_bps" in policy_values else floor_fraction(int(wages[h]), c.tax_rate))
-            if tax:
-                s.transfer("household", int(h), "government", 0, tax, "wage_tax")
-                tax_revenue += tax
-                add_at(household_taxes, h, tax)
-        transfer_spending = 0
+        tax_revenue = insurance_revenue = tax_assessed = 0
+        tax_rows=None
+        if c.tax_policy is not None:
+            from civitas.tax_policy import collect
+            tax_rows,tax_revenue,insurance_revenue=collect(s,c,wages,household_taxes)
+            tax_assessed=sum(r['tax_due'] for r in tax_rows)
+        else:
+            for h in np.flatnonzero(wages):
+                tax = (int(wages[h])*policy_values["tax_rate_bps"]//10000 if "tax_rate_bps" in policy_values else floor_fraction(int(wages[h]), c.tax_rate))
+                tax_assessed+=tax
+                if c.public_budget is not None:tax=min(tax,s.deposit_bridge.payment_bound(s,'household',int(h),'government',0))
+                if tax:
+                    s.transfer("household", int(h), "government", 0, tax, "wage_tax")
+                    tax_revenue += tax
+                    add_at(household_taxes, h, tax)
+        transfer_spending = ordinary_transfer_budget = 0
         if active_H and tax_revenue and policy_values.get("transfer_recipient_bps",1)>0:
             budget = (tax_revenue*policy_values["redistribution_bps"]//10000 if "redistribution_bps" in policy_values else floor_fraction(tax_revenue, c.redistribution_share))
             eligible = ((active_H*policy_values["transfer_recipient_bps"]+9999)//10000 if "transfer_recipient_bps" in policy_values else max(1, math.ceil(active_H * c.transfer_recipient_fraction)))
             # Bottom ranked households by gross wage, stable household-ID tie-break.
             recipients = active_ids[np.argsort(wages[active_ids], kind="stable")[:eligible]]
+            ordinary_transfer_budget=budget
             base, remainder = divmod(budget, eligible)
             for j, h in enumerate(recipients):
                 amount = base + (1 if j < remainder else 0)
+                if c.public_budget is not None:amount=min(amount,s.deposit_bridge.payment_bound(s,'government',0,'household',int(h)),2**63-1-int(household_income[h]),2**63-1-int(household_transfers[h]))
                 if amount:
                     s.transfer("government", 0, "household", int(h), amount, "transfer")
                     transfer_spending += amount
                     add_at(household_income, h, amount)
                     add_at(household_transfers, h, amount)
 
+        benefit_paid=0;benefit_rows=None
+        if c.tax_policy is not None:
+            from civitas.tax_policy import benefits
+            benefit_rows,benefit_paid=benefits(s,c,household_transfers,household_income)
         if fiscal_config is not None:fiscal_distribute(s,fiscal_config,fiscal_flows,household_transfers,household_income)
         macro_mark("fiscal_redistribution")
         reserve_blocked = 0
@@ -883,6 +903,14 @@ class Simulation:
                         add_at(budget_unmet, k, 1)
             add_at(s.cumulative_consumption, k, exact_sum(sold[sector_ids]))
         macro_mark("household_consumption")
+        public_sales=np.zeros(nf,dtype=np.int64)
+        public_revenue=np.zeros(nf,dtype=np.int64)
+        public_cogs=np.zeros(nf,dtype=np.int64)
+        public_rows=None
+        if c.public_budget is not None:
+            from civitas.public_budget import procure as public_procure
+            public_rows=public_procure(s,c,public_sales,public_revenue,public_cogs)
+            macro_mark("government_procurement")
         # Investment is physical conversion of already-produced goods into capital.
         # Monetary purchases are firm-to-firm transfers; own-firm conversion
         # requires a goods stock but never fabricates a cash movement.
@@ -916,8 +944,8 @@ class Simulation:
                 budget = floor_fraction(int(s.firm_cash[f]), c.capital_investment_budget_share)
                 if investment_plans is not None:
                     from civitas.investment_policy import need as investment_need,settlement_bound
-                    surplus=int(sale_revenues[f])+int(procurement.revenues[f])-int(firm_wages[f])-int(procurement.input_cost[f])-int(firm_resource_fees[f])-int(credit_flows.interest_paid_firm[f])
-                    realized=int(sold[f])+int(procurement.sold[f])
+                    surplus=int(sale_revenues[f])+int(public_revenue[f])+int(procurement.revenues[f])-int(firm_wages[f])-int(procurement.input_cost[f])-int(firm_resource_fees[f])-int(credit_flows.interest_paid_firm[f])
+                    realized=int(sold[f])+int(public_sales[f])+int(procurement.sold[f])
                     need=investment_need(c.investment_policy,int(s.firm_capital[f]),target,int(capital_depreciation_losses[f]),int(production[f]),realized,surplus)
                     rate=c.credit_rate_at(s.step) if market_quotes is None else market_quotes[s.deposit_bridge.credit_bank(f"firm:{s.deposit_bridge.firm_ids[f]}")]["rate_bps"]
                     investment_plans[str(f)]=dict(expected_output=investment_output,target=target,opening_after_depreciation=int(s.firm_capital[f]),depreciated=int(capital_depreciation_losses[f]),produced=int(production[f]),sold=realized,operating_surplus=surplus,rate_bps=rate,requested_units=need,acquired_units=0,acquisition_value=0)
@@ -996,10 +1024,10 @@ class Simulation:
             quotes = s.prices[capital_sec_idx * nfirm_sector:(capital_sec_idx + 1) * nfirm_sector]
             capital_quote = int(quotes.min())
         depreciation_expense_cents = capital_depreciation_losses.astype(object) * capital_quote
-        firm_operating_surplus = (sale_revenues.astype(object) + capital_sale_revenues -
+        firm_operating_surplus = (sale_revenues.astype(object) + public_revenue + capital_sale_revenues -
                                   firm_wages - firm_resource_fees + procurement.revenues - procurement.purchases)
         firm_profit_proxy = firm_operating_surplus - depreciation_expense_cents
-        firm_cost_basis_earnings = (sale_revenues.astype(object) + capital_sale_revenues -
+        firm_cost_basis_earnings = (sale_revenues.astype(object) + public_revenue + capital_sale_revenues - public_cogs -
                                     firm_consumption_cogs - firm_capital_goods_cogs -
                                     firm_uncapitalized_labor_cost - firm_book_depreciation_cost + procurement.revenues - procurement.cogs - procurement.losses - np.array(credit_flows.interest_accrued_firm,dtype=object))
         dividends = 0
@@ -1117,7 +1145,7 @@ class Simulation:
         household_flow_discrepancy = exact_sum(np.abs(household_actual - household_expected))
         if household_flow_discrepancy:
             raise AssertionError("household cash-flow reconciliation violated")
-        firm_expected = (firm_opening_cash.astype(object) + sale_revenues + capital_sale_revenues -
+        firm_expected = (firm_opening_cash.astype(object) + sale_revenues + public_revenue + capital_sale_revenues -
                          firm_wages - firm_resource_fees - capital_purchase_spending -
                          firm_dividend_payments + credit_flows.firm_principal_advanced -
                          credit_flows.firm_principal_repaid - np.array(credit_flows.interest_paid_firm,dtype=object) +
@@ -1127,8 +1155,8 @@ class Simulation:
         firm_flow_discrepancy = exact_sum(np.abs(s.firm_cash - firm_expected))
         if firm_flow_discrepancy:
             raise AssertionError("firm cash-flow reconciliation violated")
-        if s.gov_cash != (government_opening_cash + tax_revenue +
-                          exact_sum(firm_resource_fees) - transfer_spending + fiscal_flows.issued-fiscal_flows.coupon_paid-fiscal_flows.principal_paid-fiscal_flows.transfer_paid +
+        if s.gov_cash != (government_opening_cash + tax_revenue + insurance_revenue - benefit_paid +
+                          exact_sum(firm_resource_fees) - transfer_spending - (public_payroll["paid"] if public_payroll is not None else 0) - exact_sum(public_revenue) + fiscal_flows.issued-fiscal_flows.coupon_paid-fiscal_flows.principal_paid-fiscal_flows.transfer_paid +
                           s.journal.get("firm_liquidation_escheat", {}).get("cents", 0)+s.journal.get("firm_public_dividend", {}).get("cents",0)+resolution_government_delta):
             raise AssertionError("government cash-flow reconciliation violated")
 
@@ -1154,7 +1182,7 @@ class Simulation:
         if c.quote_policy is not None:
             from civitas.nominal_economy import quote_rows
             cost_forecast=max(0,forecast)*c.expectation_policy['cost_expectation_bps']//10000 if c.expectation_policy is not None else 0
-            quote_decisions=quote_rows(c,s,old_prices,sold.astype(object)+procurement.sold,funded_unmet,production,
+            quote_decisions=quote_rows(c,s,old_prices,sold.astype(object)+public_sales+procurement.sold,funded_unmet,production,
                                        [int(a)+int(b)+int(d) for a,b,d in zip(firm_wages,firm_resource_fees,procurement.input_cost)],cost_forecast)
         for f in range(nf):
             if not bool(s.firm_active[f]):
@@ -1162,7 +1190,7 @@ class Simulation:
             sector = c.sectors[f // nfirm_sector]
             prospect = quote_decisions[str(f)]["next"] if quote_decisions is not None else updated_price(
                 current=int(s.prices[f]), stock=int(s.inventory[f]),
-                units_sold=int(sold[f])+int(procurement.sold[f]),
+                units_sold=int(sold[f])+int(public_sales[f])+int(procurement.sold[f]),
                 excess_threshold=max(2, math.ceil(expected_demand[f//nfirm_sector] * 0.25 / nfirm_sector)),
                 adjustment=c.price_adjustment, floor=c.price_floor_cents,
             )
@@ -1188,6 +1216,7 @@ class Simulation:
             s.prices[f] = checked_i64(prospect, nonnegative=True, label="posted price")
         s.last_sales[:] = sold
         add_nonnegative(s.last_sales,procurement.sold)
+        add_nonnegative(s.last_sales,public_sales)
         s.last_unmet[:] = stock_unmet
         macro_mark("reprice_and_forecast")
         central_bank_operations=None
@@ -1206,6 +1235,8 @@ class Simulation:
         expected_stock = (s.cumulative_output.astype(object) - s.cumulative_consumption -
                           s.cumulative_capital_goods_converted -
                           s.cumulative_inventory_liquidated)
+        if s.public_assets is not None and c.capital_enabled:
+            expected_stock[next(i for i,q in enumerate(c.sectors) if q.name==c.capital_input_sector)]-=s.public_assets['capital_units']
         if network is not None:
             expected_stock-=s.network_inputs_used
         observed_stock = np.array([exact_sum(s.inventory[k * nfirm_sector:(k+1)*nfirm_sector]) for k in range(ns)], dtype=object)
@@ -1219,8 +1250,8 @@ class Simulation:
         disposable_income = wages.astype(object) - household_taxes + household_transfers + household_dividends + np.array(deposit_interest,dtype=object)
         if np.any(disposable_income < 0):
             raise AssertionError("negative household disposable income")
-        if exact_sum(disposable_income) != (exact_sum(wages) - tax_revenue +
-                                            transfer_spending + dividends+fiscal_flows.transfer_paid+sum(deposit_interest)):
+        if exact_sum(disposable_income) != (exact_sum(wages) - tax_revenue - insurance_revenue +
+                                            transfer_spending + benefit_paid + dividends+fiscal_flows.transfer_paid+sum(deposit_interest)):
             raise AssertionError("household income flow identity violated")
         equity = household_equity_values(s, c)
         modeled_net_worth = (s.household_cash.astype(object) + s.household_savings + equity +
@@ -1262,7 +1293,7 @@ class Simulation:
             "disposable_income_gini": gini(disposable_income[active_ids]),
             "disposable_income_total_cents": exact_sum(disposable_income),
             "household_gross_wages_cents": exact_sum(wages),
-            "household_income_tax_cents": exact_sum(household_taxes),
+            "household_income_tax_cents": tax_revenue,
             "household_transfer_income_cents": exact_sum(household_transfers),
             "household_dividend_income_cents": exact_sum(household_dividends),
             "mean_household_modeled_net_worth_cents": (float(modeled_net_worth[active_ids].mean()) if active_H else None),
@@ -1395,6 +1426,16 @@ class Simulation:
         if credit_flows.maturity_settlement_blocked_cents or c.firm_reentry_enabled and s.deposit_bridge is not None:
             metrics.update(maturity_settlement_blocked_cents=credit_flows.maturity_settlement_blocked_cents,
                            maturity_arrears_cents=credit_flows.maturity_arrears_cents)
+        if public_rows is not None:
+            from civitas.public_budget import measurements
+            metrics.update(measurements(c,s,public_rows,public_payroll,employee_count,workforce_count,exact_sum(public_cogs)))
+            metrics.update(fiscal_income_tax_assessed_cents=tax_assessed,fiscal_income_tax_uncollected_cents=tax_assessed-tax_revenue,
+                           ordinary_transfer_appropriation_cents=ordinary_transfer_budget,ordinary_transfer_unpaid_cents=ordinary_transfer_budget-transfer_spending)
+        if tax_rows is not None:
+            metrics.update(fiscal_social_contributions_cents=insurance_revenue,fiscal_unemployment_benefits_cents=benefit_paid,
+                           fiscal_tax_decisions=tax_rows,fiscal_benefit_decisions=benefit_rows,
+                           fiscal_social_contributions_uncollected_cents=sum(r['contribution_due']-r['contribution_paid'] for r in tax_rows),
+                           fiscal_unemployment_benefits_unpaid_cents=sum(r['due']-r['paid'] for r in benefit_rows))
         if fiscal_config is not None:
             metrics.update(fiscal_metrics(s,fiscal_flows,fiscal_config))
             metrics.update({'base_money_cents':s.total_money(),'broad_money_cents':s.total_money()-s.gov_cash-(s.bank.reserves-sum(s.bank.deposits) if s.bank is not None else 0)})
@@ -1515,12 +1556,12 @@ class Simulation:
             net={q.id:0 for q in catalog.commodities}
             for k,cid in enumerate(catalog.sector_outputs):
                 a=k*nfirm_sector;b=a+nfirm_sector
-                net[cid]=exact_sum(production[a:b])-exact_sum(sold[a:b])-int(procurement.used[k])-(
+                net[cid]=exact_sum(production[a:b])-exact_sum(sold[a:b])-exact_sum(public_sales[a:b])-int(procurement.used[k])-(
                     int(s.cumulative_inventory_liquidated[k])-int(opening_scrap[k]))-(
                     int(s.cumulative_capital_goods_converted[k])-int(opening_conversion[k]))
                 if s.logistics is not None:net[cid]-=s.logistics.wasted[k]-opening_input_waste[k]
             net[catalog.resource]=regenerated-used_resource
-            net[catalog.capital]=capital_added-capital_depreciated-lifecycle_flows.capital_scrapped
+            net[catalog.capital]=capital_added-capital_depreciated-lifecycle_flows.capital_scrapped+sum(r["delivered"] for r in public_rows or [] if r["purpose"]=="investment")
             if s.environment is not None:
                 for cid in s.environment.stocks:
                     net[cid]=(metrics["environment_regenerated"].get(cid,0)-metrics["environment_extracted"].get(cid,0)+
@@ -1574,6 +1615,13 @@ class Simulation:
             period.metrics["macro_chronology"] = macro.finish()
             from civitas.macro_observation import observe_macro
             period.metrics.update(observe_macro(c, period, old_prices))
+            if public_rows is not None:
+                from civitas.public_budget import audit as audit_public_budget,cash_statement
+                audit_public_budget(c,period,opening_ledger,s)
+                period.metrics["public_cash_statement"]=cash_statement(period)
+                if tax_rows is not None:
+                    from civitas.tax_policy import audit as audit_tax
+                    audit_tax(c,period,s)
             if policy_decision is not None:
                 from civitas.monetary_rule import audit_decision
                 if (audit_decision(c,opening_book.step,opening_book.policy_history)!=policy_decision

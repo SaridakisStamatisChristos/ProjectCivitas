@@ -391,6 +391,7 @@ def state_fingerprint(state: State) -> str:
     if state.social is not None:sha.update(canonical(state.social.to_dict()).encode())
     if state.nominal_history is not None:sha.update(canonical(state.nominal_history).encode())
     if state.business_cycle_history is not None:sha.update(canonical(state.business_cycle_history).encode())
+    if state.public_assets is not None:sha.update(canonical(state.public_assets).encode())
     return sha.hexdigest()
 
 

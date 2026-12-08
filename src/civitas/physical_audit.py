@@ -33,6 +33,7 @@ class PhysicalOpening:
     resource: int
     logistics: dict | None = None
     environment: dict | None = None
+    public_assets: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -58,6 +59,7 @@ def capture_physical_opening(state: State) -> PhysicalOpening:
         resource=int(state.resource),
         logistics=state.logistics.to_dict() if state.logistics is not None else None,
         environment=state.environment.to_dict() if state.environment is not None else None,
+        public_assets=dict(state.public_assets) if state.public_assets is not None else None,
     )
 
 
@@ -100,6 +102,7 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
     prod_sectors = [0] * len(scenario.sectors)
     consumption_sectors = [0] * len(scenario.sectors)
     sales = Counter()
+    public_sales=Counter();public_units=[0]*len(scenario.sectors);public_cogs=0;public_investment=public_basis=0
     purchases = Counter()
     input_cash=Counter()
     input_cost=Counter()
@@ -132,7 +135,7 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
     produced_firms = set()
     last_stage = -1
     stage = {"depreciate": 0, "regenerate": 1, "manufacture": 2,
-             "consumer_sale": 3, "convert_capital": 4, "firm_liquidation": 5,
+             "consumer_sale": 3, "public_purchase":3, "convert_capital": 4, "firm_liquidation": 5,
              "intermediate_use":2,"input_dispatch":2,"input_delivery":2,"input_consume":2,
              "input_arrival":0,"input_spoilage":0,"input_disposal":5,"shipment_disposal":5,
              "environment_regenerate":0,"environment_sink":0,"environment_extract":2,"environment_emit":2,
@@ -157,6 +160,7 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
             "depreciate": {"kind", "firm", "units", "basis_cents"},
             "manufacture": {"kind", "firm", "units", "resource_units", "basis_cents"},
             "consumer_sale": {"kind", "firm", "household", "units", "basis_cents", "price_cents"},
+            "public_purchase":{"kind","firm","order","purpose","units","basis_cents","price_cents"},
             "convert_capital": {"kind", "supplier", "buyer", "units", "basis_cents", "capital_cost_cents", "price_cents"},
         }
         if kind not in fields or set(event) != fields[kind]:
@@ -324,6 +328,19 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
             consumption_sectors[f // scenario.firms_per_sector] += units
             consumer_cogs += basis
             sales[(h, f, cents)] += 1
+        elif kind == "public_purchase":
+            f=firm("firm");basis=_integer(event,"basis_cents");cents=_integer(event,"price_cents",positive=True)
+            _integer(event,"order")
+            if scenario.public_budget is None or units>inventory[f] or not units or basis!=inv_basis[f]*units//inventory[f] or cents!=units*prices[f]:
+                raise PhysicalAuditError("public procurement stock, cost or quote differs")
+            inventory[f]-=units;inv_basis[f]-=basis
+            purpose=event['purpose']
+            if purpose=='investment':
+                if scenario.sectors[f//scenario.firms_per_sector].name!=scenario.capital_input_sector:raise PhysicalAuditError('public investment wrong commodity')
+                public_investment+=units;public_basis+=cents
+            elif purpose=='consumption':public_units[f//scenario.firms_per_sector]+=units
+            else:raise PhysicalAuditError('unknown public purpose')
+            public_cogs+=basis;public_sales[(f,cents,purpose)]+=1
         elif kind == "convert_capital":
             supplier, buyer = firm("supplier"), firm("buyer")
             cost = _integer(event, "basis_cents")
@@ -371,6 +388,16 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
 
     monetary_sales = Counter((tx["source_id"], tx["destination_id"], tx["cents"])
                              for tx in period.transactions if tx.get("reason") == "sale")
+    if public_sales!=Counter((tx["destination_id"],tx["cents"],"consumption" if tx["reason"]=="fiscal_procurement" else "investment") for tx in period.transactions if tx["reason"] in ("fiscal_procurement","fiscal_capital_purchase")):
+        raise PhysicalAuditError("public purchases disagree with cash settlement")
+    if scenario.public_budget is not None:
+        if (period.metrics.get("government_final_consumption_units")!=sum(public_units) or
+                period.metrics.get("government_final_consumption_by_sector")!={q.name:public_units[i] for i,q in enumerate(scenario.sectors)} or
+                period.metrics.get("firm_public_procurement_cogs_cents")!=public_cogs or
+                period.metrics.get("government_public_capital_added_units")!=public_investment or
+                closing.public_assets['capital_units']!=opening.public_assets['capital_units']+public_investment or
+                closing.public_assets['capital_basis_cents']!=opening.public_assets['capital_basis_cents']+public_basis):
+            raise PhysicalAuditError("public consumption or cost metrics differ")
     monetary_capital = Counter((tx["source_id"], tx["destination_id"], tx["cents"])
                                for tx in period.transactions if tx.get("reason") == "capital_purchase")
     monetary_fees = Counter((tx["source_id"], tx["cents"])

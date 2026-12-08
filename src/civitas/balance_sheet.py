@@ -72,6 +72,8 @@ class BookSnapshot:
     issuer_facilities: dict | None = None
     market_bills: dict | None = None
     policy_history: tuple = ()
+    public_capital_basis: int | None = None
+    public_capital_units: int | None = None
 
     def bill_assets(self,holder=None):
         return sum(r["face"] for r in (self.market_bills or {}).values() if holder is None or r["holder"]==holder)
@@ -102,8 +104,10 @@ class BookSnapshot:
             household_deposits=household_money
             total_money=reserve+sum(self.household_notes)
             national=total_money+self.issuer_treasury+inventory+capital-sum(v for _,v in self.loan_allowances)-self.facility_debt()-self.bill_assets("issuer")
+        national+=self.public_capital_basis or 0
         extra=({"household_interest_assets_cents":sum(self.household_interest),
                 "firm_interest_liabilities_cents":sum(self.firm_interest)} if self.next_loan_id is not None else {})
+        if self.public_capital_basis is not None:extra["government_public_capital_basis_cents"]=self.public_capital_basis
         if self.bank is not None:extra.update({'bank_reserves_cents':reserve,'bank_loan_assets_cents':self.bank_principal,'bank_interest_assets_cents':self.bank_interest,'bank_deposit_liabilities_cents':deposit_liability,'bank_book_equity_cents':self.bank_equity,'household_deposit_assets_cents':household_deposits})
         if self.deposit_mode:extra.update({"deposit_mode":True,"firm_deposit_assets_cents":firm_money,
                                            "treasury_deposit_assets_cents":self.government_cash,
@@ -262,7 +266,9 @@ def capture_book_snapshot(state: State, scenario: Scenario) -> BookSnapshot:
         issuer_treasury=state.deposit_bridge.treasury_balance() if state.deposit_bridge is not None else 0,
         issuer_facilities=state.deposit_bridge.facility_book() if state.deposit_bridge is not None and state.deposit_bridge.central_bank_enabled else None,
         market_bills=state.deposit_bridge.market_book() if state.deposit_bridge is not None and state.deposit_bridge.central_bank_enabled else None,
-        policy_history=tuple(state.deposit_bridge.policy_history or ()) if state.deposit_bridge is not None else ())
+        policy_history=tuple(state.deposit_bridge.policy_history or ()) if state.deposit_bridge is not None else (),
+        public_capital_basis=state.public_assets["capital_basis_cents"] if state.public_assets is not None else None,
+        public_capital_units=state.public_assets["capital_units"] if state.public_assets is not None else None)
     check_book_snapshot(snapshot)
     return snapshot
 
@@ -318,10 +324,10 @@ def check_book_snapshot(snapshot: BookSnapshot) -> None:
         for x in snapshot.fiscal["bonds"]:claims[x["holder"]]+=x["principal"]+x["coupon"]
         if tuple(claims)!=snapshot.bond_assets:raise BalanceSheetError("government debt and household bond assets differ")
     if (t["household_book_net_worth_cents"] + snapshot.government_cash + snapshot.issuer_treasury - sum(snapshot.bond_assets) - snapshot.bill_assets() +
-            snapshot.unowned_equity + public_equity != t["national_book_net_worth_cents"]):
+            snapshot.unowned_equity + public_equity + (snapshot.public_capital_basis or 0) != t["national_book_net_worth_cents"]):
         raise BalanceSheetError("consolidated net worth double-counted assets or debts")
     if t["national_book_net_worth_cents"] != (t["total_money_cents"] + snapshot.issuer_treasury +
-            t["firm_inventory_basis_cents"] + t["firm_capital_basis_cents"]-sum(v for _,v in snapshot.loan_allowances)-snapshot.facility_debt()-snapshot.bill_assets("issuer")):
+            t["firm_inventory_basis_cents"] + t["firm_capital_basis_cents"]+(snapshot.public_capital_basis or 0)-sum(v for _,v in snapshot.loan_allowances)-snapshot.facility_debt()-snapshot.bill_assets("issuer")):
         raise BalanceSheetError("national assets do not reconcile")
 
 
@@ -358,7 +364,8 @@ def audit_book_period(opening: BookSnapshot, closing: State,
                  opening.bank['reserves'] if opening.bank is not None else None,opening.bank_principal,opening.deposit_mode,opening.household_notes,opening.issuer_treasury), closing, period)
     audit_physical_period(PhysicalOpening(opening.inventory_units,
                  opening.firm_inventory_basis, opening.capital_units,
-                 opening.firm_capital_basis, opening.prices, opening.resource,opening.logistics,opening.environment),
+                 opening.firm_capital_basis, opening.prices, opening.resource,opening.logistics,opening.environment,
+                 {"capital_units":opening.public_capital_units,"capital_basis_cents":opening.public_capital_basis} if opening.public_capital_basis is not None else None),
                  closing, period, scenario)
     if opening.fiscal is not None:
         from civitas.fiscal_audit import audit_fiscal
@@ -398,7 +405,7 @@ def audit_book_period(opening: BookSnapshot, closing: State,
                 earnings[event["buyer"]]-=event["cash_cents"]
             elif kind in ("salvage_inventory","salvage_capital"):
                 earnings[event["seller"]]-=event["seller_basis_cents"]
-            elif kind == "consumer_sale":
+            elif kind in ("consumer_sale","public_purchase"):
                 earnings[event["firm"]] -= event["basis_cents"]
             elif kind == "convert_capital" and event["supplier"] != event["buyer"]:
                 earnings[event["supplier"]] -= event["basis_cents"]
@@ -406,7 +413,7 @@ def audit_book_period(opening: BookSnapshot, closing: State,
         reason, cents = event["reason"], event["cents"]
         if reason == "wages":
             wages[event["source_id"]] += cents
-        elif reason == "sale":
+        elif reason in ("sale","fiscal_procurement","fiscal_capital_purchase"):
             earnings[event["destination_id"]] += cents
         elif reason in ("capital_purchase","intermediate_purchase","firm_salvage_inventory","firm_salvage_capital"):
             earnings[event["destination_id"]] += cents
@@ -444,12 +451,12 @@ def audit_book_period(opening: BookSnapshot, closing: State,
     for event in period.transactions:
         reason, value = event["reason"], event["cents"]
         if reason in ("wages", "transfer", "dividend",
-                      "firm_liquidation_distribution","bank_distribution","fiscal_transfer","bank_demand_interest","bank_savings_interest"):
+                      "firm_liquidation_distribution","bank_distribution","fiscal_transfer","fiscal_public_wages","fiscal_unemployment_benefit","bank_demand_interest","bank_savings_interest"):
             net_household_flows[event["destination_id"]] += value
         elif reason=="equity_secondary_trade":
             net_household_flows[event["source_id"]]-=value
             net_household_flows[event["destination_id"]]+=value
-        elif reason in ("wage_tax", "sale", "firm_capital_contribution","bank_capital_contribution","equity_primary_subscription"):
+        elif reason in ("wage_tax", "fiscal_social_contribution", "sale", "firm_capital_contribution","bank_capital_contribution","equity_primary_subscription"):
             net_household_flows[event["source_id"]] -= value
     losses: Counter[int] = Counter()
     for event in period.noncash_transactions:
@@ -491,7 +498,7 @@ def audit_book_period(opening: BookSnapshot, closing: State,
             "unowned_equity_cents": t["unowned_firm_equity_cents"],
             "credit_stock_cents": t["firm_loan_liabilities_cents"],
             "asset_basis_total_cents": t["firm_inventory_basis_cents"] +
-                                        t["firm_capital_basis_cents"]}
+                                        t["firm_capital_basis_cents"] + (end.public_capital_basis or 0)}
     if period.book_balance_report is not None and period.book_balance_report != report:
         raise BalanceSheetError("saved balance-sheet report disagrees with independent replay")
     return report

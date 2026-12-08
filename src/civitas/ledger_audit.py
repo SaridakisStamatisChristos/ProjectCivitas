@@ -54,6 +54,11 @@ TRANSFER_RULES = {
     "fiscal_coupon_payment":("government","savings"),
     "fiscal_principal_payment":("government","savings"),
     "fiscal_transfer":("government","household"),
+    "fiscal_procurement":("government","firm"),
+    "fiscal_capital_purchase":("government","firm"),
+    "fiscal_public_wages":("government","household"),
+    "fiscal_social_contribution":("household","government"),
+    "fiscal_unemployment_benefit":("government","household"),
     "firm_capital_contribution": ("household", "firm"),
     "firm_liquidation_distribution": ("firm", "household"),
     "firm_liquidation_escheat": ("firm", "government"),
@@ -93,6 +98,11 @@ REASON_METRICS = {
     "fiscal_coupon_payment":"fiscal_coupon_payment_cents",
     "fiscal_principal_payment":"fiscal_principal_payment_cents",
     "fiscal_transfer":"fiscal_transfer_cents",
+    "fiscal_procurement":"fiscal_procurement_cents",
+    "fiscal_capital_purchase":"fiscal_public_investment_cents",
+    "fiscal_public_wages":"fiscal_public_wages_cents",
+    "fiscal_social_contribution":"fiscal_social_contributions_cents",
+    "fiscal_unemployment_benefit":"fiscal_unemployment_benefits_cents",
     "firm_capital_contribution": "firm_reentry_contributions_cents",
     "firm_liquidation_distribution": "firm_liquidation_distributions_cents",
     "firm_liquidation_escheat": "firm_liquidation_escheat_cents",
@@ -305,6 +315,7 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
 
     for reason, field in REASON_METRICS.items():
         measured = noncash_total if reason == NONCASH_WRITE_OFF else transfer_totals[reason]
+        if reason=='wages':measured+=transfer_totals['fiscal_public_wages']
         if reason in ('loan_origination','loan_repayment'):measured+=transfer_totals['bank_'+reason]
         if reason=='loan_interest_payment':measured+=transfer_totals['bank_interest_payment']
         if (field not in period.metrics and measured == 0 and

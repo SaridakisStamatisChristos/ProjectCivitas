@@ -43,7 +43,13 @@ class MacroChronology:
     def __init__(self, state, scenario, opening_book):
         self.state, self.scenario, self.step = state, scenario, state.step
         self.opening = stocks(state, opening_book)
-        self.expected_phases=PHASES+(("central_bank_settlement",) if scenario.central_bank_enabled else ())
+        phases=PHASES
+        if scenario.public_budget is not None:
+            i=phases.index("production_and_procurement")+1
+            phases=phases[:i]+("government_payroll",)+phases[i:]
+            i=phases.index("household_consumption")+1
+            phases=phases[:i]+("government_procurement",)+phases[i:]
+        self.expected_phases=phases+(("central_bank_settlement",) if scenario.central_bank_enabled else ())
         self.offsets = {key: 0 for key in STREAMS}
         self.phases = []
         self.monetary_start = state.deposit_bridge.ledger.next_sequence if state.deposit_bridge is not None else None

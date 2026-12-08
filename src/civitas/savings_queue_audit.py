@@ -26,8 +26,8 @@ def audit_queue(book,scenario,closing,period):
         elif source=="savings":savings[i]-=n
         if dest=="household":cash[j]+=n
         elif dest=="savings":savings[j]+=n
-        if (reason in ("wages","transfer","dividend") or scenario.portfolio_policy is not None and reason=="fiscal_transfer") and dest=="household":income[j]+=n
-        if reason=="wage_tax" and source=="household":income[i]-=n
+        if (reason in ("wages","fiscal_public_wages","fiscal_unemployment_benefit","transfer","dividend") or scenario.portfolio_policy is not None and reason=="fiscal_transfer") and dest=="household":income[j]+=n
+        if reason in ("wage_tax","fiscal_social_contribution") and source=="household":income[i]-=n
         if "bank" not in (source,dest):
             a,b=bank(source,i),bank(dest,j)
             if a!=b:reserves[a]-=n;reserves[b]+=n

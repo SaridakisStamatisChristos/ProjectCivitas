@@ -113,8 +113,8 @@ def audit_access(opening,period,c,limits):
         if b=='household':cash[y]+=n
         if a=='savings':saved[x]-=n
         if b=='savings':saved[y]+=n
-        if tx['reason'] in ('wages','transfer','dividend','fiscal_transfer'):income[y]+=n
-        if tx['reason']=='wage_tax':income[x]-=n
+        if tx['reason'] in ('wages','fiscal_public_wages','fiscal_unemployment_benefit','transfer','dividend','fiscal_transfer'):income[y]+=n
+        if tx['reason'] in ('wage_tax','fiscal_social_contribution'):income[x]-=n
     if c.deposit_cross_bank_savings:return # independently replayed by queue oracle
     p=c.portfolio_policy;expected=[]
     for h,(a,b,v) in enumerate(zip(cash,saved,income)):

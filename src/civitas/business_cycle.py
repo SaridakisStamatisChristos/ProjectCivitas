@@ -71,7 +71,7 @@ def observations(period, rows, funded_demand, state):
     for e in period.physical_transactions:
         k=e['kind']
         if k=='manufacture': production[e['firm']]+=e['units']
-        elif k=='consumer_sale': sales[e['firm']]+=e['units']
+        elif k in ('consumer_sale','public_purchase'): sales[e['firm']]+=e['units']
         elif k in ('intermediate_use','input_dispatch'): sales[e['supplier']]+=e['units']
         elif k=='convert_capital' and e['supplier']!=e['buyer']: sales[e['supplier']]+=e['units']
     for e in funded_demand:

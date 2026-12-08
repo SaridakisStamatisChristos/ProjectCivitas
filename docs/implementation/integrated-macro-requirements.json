@@ -1141,7 +1141,7 @@
       "implementation": "Bank/firm network exposures, collateral revaluation, liquidity contagion, deposit runs and correlated defaults through actual claims.",
       "acceptance": "Hand-worked cascade, stop conditions, atomic resolution, preserve unaffected deposit accounts; distinguish insolvency vs illiquidity.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "local-execution",
@@ -1153,6 +1153,17 @@
           ],
           "results": "Exact locally tested executable/source tree 545190bee3d0ece9e13250017dece18cfe380fb5; all 11 changed/new source/test/qualification blobs verified against local git hashes. Reverse three-bank cascade from actual 20,000-cent defaults: 17,000 first deficit, 8,500 interbank writeoff, 4,500 second deficit, 13,000 deposit haircuts, third bank accounts unchanged. Explicit single-round limit leaves negative equity visible. Correlated two-firm default and ordered atomic resolution. Actual exposure graph reconciles bank equity; pending/matured obligations and gross liquidity gaps distinct from insolvency. Dated 50% loan mark generates 14-cent allowance and 386-cent actual margin settlement versus 372 control; unchanged principal and exact restart.",
           "remaining": "Original local acceptance satisfied under documented synthetic boundaries. Scoped CI for complete M6 campaign pending; no full native matrix or independent external audit claimed."
+        },
+        {
+          "type": "scoped-ci-qualification",
+          "source": "b50d8dbb55c93a5f5abb4cc5c99adb966cb2d9e9",
+          "run": 48024049516,
+          "job": 147332084830,
+          "tests": 725,
+          "artifact": 16152270240,
+          "provider_digest": "sha256:26d243b55baf14f4d71bdce18fab2cfd35350fd1f08a97ff4c95f9a48d4bcfdf",
+          "artifact_digest_independently_matched": true,
+          "results": "All scoped stages passed, including compatibility migration and integrated banking. JUnit 725 passed, zero errors/failures/skips; exact source SHA verified. Local M6 original acceptance and 288 audited periods retained."
         }
       ],
       "depends_on": [
@@ -1164,7 +1175,7 @@
       "implementation": "Scenario shock protocol: demand, supply, debt, bank run, asset correction; explicit automatic stabilizers or emergency facilities only if enabled and financed.",
       "acceptance": "Matched no-intervention vs intervention, dated shock provenance; report costs, winners/losers and tail outcomes.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "local-execution",
@@ -1176,6 +1187,17 @@
           ],
           "results": "Exact locally tested executable/source tree 545190bee3d0ece9e13250017dece18cfe380fb5; all 11 changed/new source/test/qualification blobs verified against local git hashes. Opt-in dated crisis protocol, supply caps on physical production, native demand/new-credit rate/bank-run/asset marks, actual financing flows and recipients; pre-shock matched trajectories and actual no-support versus funded support; outcomes and household liquid wealth tails recorded, no automatic rescue. Debt shock applies to new credit, not retroactively contracted debt.",
           "remaining": "Original local acceptance satisfied under documented synthetic boundaries. Scoped CI for complete M6 campaign pending; no full native matrix or independent external audit claimed."
+        },
+        {
+          "type": "scoped-ci-qualification",
+          "source": "b50d8dbb55c93a5f5abb4cc5c99adb966cb2d9e9",
+          "run": 48024049516,
+          "job": 147332084830,
+          "tests": 725,
+          "artifact": 16152270240,
+          "provider_digest": "sha256:26d243b55baf14f4d71bdce18fab2cfd35350fd1f08a97ff4c95f9a48d4bcfdf",
+          "artifact_digest_independently_matched": true,
+          "results": "All scoped stages passed, including compatibility migration and integrated banking. JUnit 725 passed, zero errors/failures/skips; exact source SHA verified. Local M6 original acceptance and 288 audited periods retained."
         }
       ],
       "depends_on": [
@@ -1187,7 +1209,7 @@
       "implementation": "Recession/crisis/recovery qualification with long-run trajectories, survival distributions, drawdown and event attribution.",
       "acceptance": "Tests accept valid persistent unemployment, bankruptcy or collapse; no hidden rescue; repeated seed results with uncertainty.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "local-execution",
@@ -1199,6 +1221,17 @@
           ],
           "results": "Exact locally tested executable/source tree 545190bee3d0ece9e13250017dece18cfe380fb5; all 11 changed/new source/test/qualification blobs verified against local git hashes. 12 matched 24-period trajectories across seeds 7,13,29 (288 audited periods). All conservation checks and matched pre-shock comparisons passed. Persistent collapse has zero output and employment from step 4, all genesis lives right-censored in these runs; actual bankruptcy and correlated defaults separately verified by fixtures. Paired descriptive seed ranges: pending reductions 45,211–46,061 cents, output deltas -2,940 to 0, final unemployment +2 to +12, no forced signs. Full evidence SHA256 cf3d2e954c6e1bbea6ddad5f8dc1cf68761b73fb96972dd52816050cebe93e9c; durable summary docs/implementation/m6-crisis-evidence-summary.json.",
           "remaining": "Original local acceptance satisfied under documented synthetic boundaries. Scoped CI for complete M6 campaign pending; no full native matrix or independent external audit claimed."
+        },
+        {
+          "type": "scoped-ci-qualification",
+          "source": "b50d8dbb55c93a5f5abb4cc5c99adb966cb2d9e9",
+          "run": 48024049516,
+          "job": 147332084830,
+          "tests": 725,
+          "artifact": 16152270240,
+          "provider_digest": "sha256:26d243b55baf14f4d71bdce18fab2cfd35350fd1f08a97ff4c95f9a48d4bcfdf",
+          "artifact_digest_independently_matched": true,
+          "results": "All scoped stages passed, including compatibility migration and integrated banking. JUnit 725 passed, zero errors/failures/skips; exact source SHA verified. Local M6 original acceptance and 288 audited periods retained."
         }
       ],
       "depends_on": [
@@ -1210,8 +1243,21 @@
       "implementation": "Public budget and accounts: actual procurement, wages, transfers, taxes, investment, debt service; explicit appropriations and funding constraints.",
       "acceptance": "Government purchase consumes goods or creates audited public capital/services; no free spending or double count.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "type": "local-execution",
+          "base": "b50d8dbb55c93a5f5abb4cc5c99adb966cb2d9e9",
+          "candidate_tree": "e41a9fab8410fa70345ae1897d07b2c425c406bc",
+          "tests": [
+            "test_public_budget.py test_tax_policy.py: 8 passed in 15.85s",
+            "test_fiscal.py test_macro_chronology.py test_macro_observation.py test_physical_audit.py test_ledger_audit.py test_checkpoint_safety.py: 69 passed in 2.43s",
+            "test_portfolio_investment.py test_nominal_economy.py test_integrated_macro_foundation.py test_engine_cross_bank_credit.py: 27 passed in 26.88s"
+          ],
+          "results": "Opt-in dated public budget. Actual settled public goods purchases remove inventory, separate government final consumption and physical capital formation; public capital stock and basis enter physical, commodity, book and national accounts. Public payroll hires only otherwise unemployed participating workers with actual payment, not imputed output. Taxes, existing transfers and zero-coupon debt service enter consolidated Treasury cash statement, separating financing, valuation and internal issuer sweeps. Partial funding, zero funding, exact restart, dated inactivity parity, audit tamper and issuer debt redemption verified. All 22 changed/new source/test blobs match exact locally executed bytes.",
+          "remaining": "Campaign qualification pending; nondepreciating public infrastructure at acquisition cost, paid service worker-periods not priced as output, cash-based tax/benefit shortfalls not carried as claims. Coupon sovereign debt, auction and refinancing at M7.3. No independent external runtime audit claimed."
+        }
+      ],
       "depends_on": [
         "M6.5"
       ]
@@ -1221,8 +1267,21 @@
       "implementation": "Progressive or configurable tax schedules on defined bases, social insurance, unemployment transfers and automatic stabilizers.",
       "acceptance": "Exact tax brackets, timing, zero/negative income, eligibility, no unfunded obligation silently paid.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "type": "local-execution",
+          "base": "b50d8dbb55c93a5f5abb4cc5c99adb966cb2d9e9",
+          "candidate_tree": "e41a9fab8410fa70345ae1897d07b2c425c406bc",
+          "tests": [
+            "test_public_budget.py test_tax_policy.py: 8 passed in 15.85s",
+            "test_fiscal.py test_macro_chronology.py test_macro_observation.py test_physical_audit.py test_ledger_audit.py test_checkpoint_safety.py: 69 passed in 2.43s",
+            "test_portfolio_investment.py test_nominal_economy.py test_integrated_macro_foundation.py test_engine_cross_bank_credit.py: 27 passed in 26.88s"
+          ],
+          "results": "Dated configurable marginal labor-income taxes, employee social contributions and funded unemployment benefits, exact integer assessment and independent interval oracle. Negative or zero income assessed zero; eligible workers exclude public employees. Appropriations and actual liquidity constrain transfers; uncollected amounts and unpaid entitlements explicitly reported. 1000 input assessments compared against brute-force oracle. Single and multibank dates, replay, rejection and zero-income/unfunded cases tested. All 22 changed/new source/test blobs match exact locally executed bytes.",
+          "remaining": "Campaign qualification pending; nondepreciating public infrastructure at acquisition cost, paid service worker-periods not priced as output, cash-based tax/benefit shortfalls not carried as claims. Coupon sovereign debt, auction and refinancing at M7.3. No independent external runtime audit claimed."
+        }
+      ],
       "depends_on": [
         "M7.1"
       ]

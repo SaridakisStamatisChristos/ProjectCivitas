@@ -64,7 +64,7 @@ def sector_accounts(book):
     deposits = value("bank_deposit_liabilities_cents")
     facility_debt = value("central_bank_facility_liabilities_cents")
     treasury_debt = value("government_bond_principal_cents") + value("government_coupon_payable_cents") + value("market_treasury_bill_debt_cents")
-    government = value("government_cash_cents") + value("issuer_treasury_deposit_cents")
+    government = value("government_cash_cents") + value("issuer_treasury_deposit_cents") + value("government_public_capital_basis_cents")
     financial_assets = (value("household_loan_assets_cents") + value("household_interest_assets_cents")
                         + value("household_deposit_assets_cents") + value("household_bond_assets_cents")
                         + value("bank_loan_assets_cents") + value("bank_interest_assets_cents"))
@@ -113,17 +113,21 @@ def reference_quantities(scenario, metrics, opening, closing):
             cl = metrics["commodity_closing_balances"][cid]
         produced = metrics["production_by_sector"][sector.name]
         consumed = metrics["consumption_by_sector"][sector.name]
+        government = metrics.get("government_final_consumption_by_sector",{}).get(sector.name,0)
         intermediate = metrics.get("intermediate_inputs_used", {}).get(cid, 0)
         conversion = closing["cumulative_goods_converted"][k] - opening["cumulative_goods_converted"][k]
+        if scenario.public_budget is not None and sector.name==scenario.capital_input_sector:
+            conversion+=metrics["government_public_capital_added_units"]
         scrap = closing["cumulative_inventory_scrapped"][k] - opening["cumulative_inventory_scrapped"][k]
         waste = closing["cumulative_input_waste"][k] - opening["cumulative_input_waste"][k]
         if min(produced, consumed, intermediate, conversion, scrap, waste, op, cl) < 0:
             raise AssertionError("negative physical flow or stock")
-        if produced - intermediate - consumed - conversion - scrap - waste != cl - op:
+        if produced - intermediate - consumed - government - conversion - scrap - waste != cl - op:
             raise AssertionError("reference quantity bridge mismatch: " + cid)
         refs[cid] = dict(reference_price_cents=sector.price_cents, production=produced,
                          intermediate_use=intermediate, consumption=consumed, conversion=conversion,
                          inventory_change=cl-op, losses=scrap+waste)
+        if scenario.public_budget is not None:refs[cid]["government_consumption"]=government
     def priced(key):
         return sum(row[key]*row["reference_price_cents"] for row in refs.values())
     gross = priced("production")
@@ -179,11 +183,21 @@ def observe_macro(scenario, period, execution_quotes):
         if paid!=m["bank_protection_paid_cents"]:raise AssertionError("protection flow differs")
         flows["macro_gross_cash_transfer_cents"]+=paid
     refs, real = reference_quantities(scenario, m, opening, closing)
+    if scenario.public_budget is not None:
+        public=sum(r["government_consumption"]*r["reference_price_cents"] for r in refs.values())
+        nominal_public=sum(e["cents"] for e in period.transactions if e["reason"]=="fiscal_procurement")
+        real["macro_reference_government_consumption_cents"]=public
+        flows["macro_nominal_government_consumption_cents"]=nominal_public
+        investment=sum(e["cents"] for e in period.transactions if e["reason"]=="fiscal_capital_purchase")
+        flows["macro_nominal_government_investment_cents"]=investment
+        real["macro_reference_government_investment_cents"]=sum(q.price_cents for q in scenario.sectors if q.name==scenario.capital_input_sector)*m["government_public_capital_added_units"]
+        flows["macro_nominal_final_use_ex_inventory_cents"]+=nominal_public+investment
+        flows["macro_market_purchase_cash_cents"]+=nominal_public+investment
     if scenario.portfolio_policy is not None or scenario.investment_policy is not None:
         # Fixed-reference production-account saving proxy. No government final
         # consumption or foreign sector is represented in this regime. Losses
         # of goods are a separate volume adjustment, not consumption.
-        gross=real['macro_reference_net_output_cents']-real['macro_reference_consumption_cents']
+        gross=real['macro_reference_net_output_cents']-real['macro_reference_consumption_cents']-real.get('macro_reference_government_consumption_cents',0)
         expected=real['macro_reference_capital_formation_cents']+real['macro_reference_inventory_change_cents']+real['macro_reference_goods_losses_cents']
         if gross!=expected:raise AssertionError('gross reference saving allocation differs')
         ref=next(s.price_cents for s in scenario.sectors if s.name==scenario.capital_input_sector) if scenario.capital_enabled else 0

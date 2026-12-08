@@ -265,7 +265,7 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
         elif k == "manufacture":
             inv[e["firm"]] += e["units"]
             ib[e["firm"]] += e["basis_cents"]
-        elif k == "consumer_sale":
+        elif k in ("consumer_sale","public_purchase"):
             inv[e["firm"]] -= e["units"]
             ib[e["firm"]] -= e["basis_cents"]
         elif k == "depreciate":
