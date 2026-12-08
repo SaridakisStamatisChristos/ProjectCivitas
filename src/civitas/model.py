@@ -128,6 +128,7 @@ class Scenario:
     fiscal: dict[str, Any] | None = None
     public_budget: dict[str, Any] | None = None
     tax_policy: dict[str, Any] | None = None
+    fiscal_monetary_regime: dict[str, Any] | None = None
     demography: dict[str, Any] | None = None
     life_course: dict[str, Any] | None = None
     geography: dict[str, Any] | None = None
@@ -219,6 +220,7 @@ class Scenario:
             del data["demography"]
         if data["public_budget"] is None:del data["public_budget"]
         if data["tax_policy"] is None:del data["tax_policy"]
+        if data["fiscal_monetary_regime"] is None:del data["fiscal_monetary_regime"]
         if data["fiscal"] is None:
             del data["fiscal"]
         if data["open_market_policy"] is None:
@@ -479,6 +481,8 @@ class Scenario:
         validate_public_budget(self)
         from civitas.tax_policy import validate as validate_tax_policy
         validate_tax_policy(self)
+        from civitas.fiscal_monetary import validate as validate_fiscal_monetary
+        validate_fiscal_monetary(self)
         if self.fiscal is not None:
             from civitas.fiscal import FiscalConfig
             FiscalConfig.from_dict(self.fiscal)

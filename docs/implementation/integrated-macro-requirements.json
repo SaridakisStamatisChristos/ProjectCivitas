@@ -1243,7 +1243,7 @@
       "implementation": "Public budget and accounts: actual procurement, wages, transfers, taxes, investment, debt service; explicit appropriations and funding constraints.",
       "acceptance": "Government purchase consumes goods or creates audited public capital/services; no free spending or double count.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "local-execution",
@@ -1256,6 +1256,17 @@
           ],
           "results": "Opt-in dated public budget. Actual settled public goods purchases remove inventory, separate government final consumption and physical capital formation; public capital stock and basis enter physical, commodity, book and national accounts. Public payroll hires only otherwise unemployed participating workers with actual payment, not imputed output. Taxes, existing transfers and zero-coupon debt service enter consolidated Treasury cash statement, separating financing, valuation and internal issuer sweeps. Partial funding, zero funding, exact restart, dated inactivity parity, audit tamper and issuer debt redemption verified. All 22 changed/new source/test blobs match exact locally executed bytes.",
           "remaining": "Campaign qualification pending; nondepreciating public infrastructure at acquisition cost, paid service worker-periods not priced as output, cash-based tax/benefit shortfalls not carried as claims. Coupon sovereign debt, auction and refinancing at M7.3. No independent external runtime audit claimed."
+        },
+        {
+          "type": "scoped-ci-qualification",
+          "source": "dedf93ee1ede584cfe933c93428ca9a3bd8b8d52",
+          "run": 48029294870,
+          "job": 147349849069,
+          "tests": 733,
+          "artifact": 16154606254,
+          "provider_digest": "sha256:8f191163116be0927c36a1559ff5bb4b192516539f71f755e31c676707d62930",
+          "artifact_digest_independently_matched": true,
+          "results": "All scoped stages passed; exact embedded source SHA independently checked, JUnit 733 passed, zero errors/failures/skips, 517.146s. Local acceptance retained."
         }
       ],
       "depends_on": [
@@ -1267,7 +1278,7 @@
       "implementation": "Progressive or configurable tax schedules on defined bases, social insurance, unemployment transfers and automatic stabilizers.",
       "acceptance": "Exact tax brackets, timing, zero/negative income, eligibility, no unfunded obligation silently paid.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "local-execution",
@@ -1280,6 +1291,17 @@
           ],
           "results": "Dated configurable marginal labor-income taxes, employee social contributions and funded unemployment benefits, exact integer assessment and independent interval oracle. Negative or zero income assessed zero; eligible workers exclude public employees. Appropriations and actual liquidity constrain transfers; uncollected amounts and unpaid entitlements explicitly reported. 1000 input assessments compared against brute-force oracle. Single and multibank dates, replay, rejection and zero-income/unfunded cases tested. All 22 changed/new source/test blobs match exact locally executed bytes.",
           "remaining": "Campaign qualification pending; nondepreciating public infrastructure at acquisition cost, paid service worker-periods not priced as output, cash-based tax/benefit shortfalls not carried as claims. Coupon sovereign debt, auction and refinancing at M7.3. No independent external runtime audit claimed."
+        },
+        {
+          "type": "scoped-ci-qualification",
+          "source": "dedf93ee1ede584cfe933c93428ca9a3bd8b8d52",
+          "run": 48029294870,
+          "job": 147349849069,
+          "tests": 733,
+          "artifact": 16154606254,
+          "provider_digest": "sha256:8f191163116be0927c36a1559ff5bb4b192516539f71f755e31c676707d62930",
+          "artifact_digest_independently_matched": true,
+          "results": "All scoped stages passed; exact embedded source SHA independently checked, JUnit 733 passed, zero errors/failures/skips, 517.146s. Local acceptance retained."
         }
       ],
       "depends_on": [
@@ -1291,8 +1313,20 @@
       "implementation": "Sovereign bonds, market auctions, maturities, coupons, secondary ownership, rollover and default/restructuring; sovereign currency vs foreign debt distinction.",
       "acceptance": "Bond issuance/repayment identities, unmet auction demand, no mandatory successful rollover, lender/borrower counterparties.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "type": "local-execution",
+          "base": "dedf93ee1ede584cfe933c93428ca9a3bd8b8d52",
+          "candidate_tree": "20321ad4ba56e7ccb3d0028f0d19b3f34a52251e",
+          "tests": [
+            "test_sovereign_bonds.py test_fiscal_monetary.py test_public_budget.py test_tax_policy.py: 15 passed in 27.57s",
+            "test_open_market.py test_household_bills.py test_central_bank.py test_bank_resolution.py test_monetary_ledger.py test_macro_observation.py: 58 passed in 31.82s"
+          ],
+          "results": "Competitive dated domestic par bond auctions, actual reserve-funded bid acceptance ordered by lowest fixed term coupon, shortfall and unsold quantities, immutable currency and creditor identity, title changes via actual settlement, maturity coupon accrual once, unpaid principal and coupon claims retained, explicit creditor-approved principal/coupon write-downs, failed rollover, independently replayed interbank DvP and restructuring. Domestic CIV only; foreign denomination rejected until multi-currency integration. Positive-coupon contracts transfer whole; term coupon is single maturity percentage, not annualized yield. All 13 changed/new source, test and runner blobs matched local Git object hashes.",
+          "remaining": "Final M7 scoped CI pending; independent external runtime audit and full release matrix not executed."
+        }
+      ],
       "depends_on": [
         "M7.2"
       ]
@@ -1302,8 +1336,20 @@
       "implementation": "Monetary-fiscal interaction via explicit regime (independent authority, permitted purchases/facilities, fiscal financing rules). Track debt sustainability indicators not absolute forced limits.",
       "acceptance": "Treasury/central bank consolidation separate from standalone accounts, no double counted reserves/debt; compare policy regimes.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "type": "local-execution",
+          "base": "dedf93ee1ede584cfe933c93428ca9a3bd8b8d52",
+          "candidate_tree": "20321ad4ba56e7ccb3d0028f0d19b3f34a52251e",
+          "tests": [
+            "test_sovereign_bonds.py test_fiscal_monetary.py test_public_budget.py test_tax_policy.py: 15 passed in 27.57s",
+            "test_open_market.py test_household_bills.py test_central_bank.py test_bank_resolution.py test_monetary_ledger.py test_macro_observation.py: 58 passed in 31.82s"
+          ],
+          "results": "Explicit independent-market-financing versus secondary-market-support regimes, common market-only primary finance, opt-in facility permission, recorded rejection and matched authorized secondary settlement. Standalone Treasury and issuer accounts and independently decomposed public sector consolidation eliminate internal Treasury cash and bond claims, keep external base liabilities; debt, primary/overall cash balance, interest and arrears indicators with exact numerator/denominator and null on zero denominator. Legacy zero coupon overdue observations repaired. All 13 changed/new source, test and runner blobs matched local Git object hashes.",
+          "remaining": "Final M7 scoped CI pending; independent external runtime audit and full release matrix not executed."
+        }
+      ],
       "depends_on": [
         "M7.3"
       ]
@@ -1313,8 +1359,20 @@
       "implementation": "Fiscal experiments (tax change, expenditure shock, austerity, unemployment support, debt stress) with matched monetary regime.",
       "acceptance": "Output/inflation/distribution/deficit and resources observed, not preordained multiplier; government solvency and failure transparently reported.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "type": "local-execution",
+          "base": "dedf93ee1ede584cfe933c93428ca9a3bd8b8d52",
+          "candidate_tree": "20321ad4ba56e7ccb3d0028f0d19b3f34a52251e",
+          "tests": [
+            "test_sovereign_bonds.py test_fiscal_monetary.py test_public_budget.py test_tax_policy.py: 15 passed in 27.57s",
+            "test_open_market.py test_household_bills.py test_central_bank.py test_bank_resolution.py test_monetary_ledger.py test_macro_observation.py: 58 passed in 31.82s"
+          ],
+          "results": "18 matched runs x 12 periods, seeds 7,13,29, 216 audited periods, control and tax/expenditure/austerity/unemployment-support/debt-stress cases under same regime. Exact pre-shock equivalence through step 2; conservation and fiscal cash statement checks at every period. Debt stress failed rollover, 6575 final overdue versus 1075 control, negative Treasury equity. Seed-dependent expenditure output change -580 to +230; no imposed multiplier. Missing CPI retained, descriptive paired results only. Evidence generated before final independent trade/restructuring replay hardening and legacy overdue observation fix (neither changes these auction-only experiment paths); no claim of rerun of final tree for all 18 cases. All 13 changed/new source, test and runner blobs matched local Git object hashes.",
+          "remaining": "Final M7 scoped CI pending; independent external runtime audit and full release matrix not executed."
+        }
+      ],
       "depends_on": [
         "M7.4"
       ]

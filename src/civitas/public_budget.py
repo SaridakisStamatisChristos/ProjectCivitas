@@ -147,7 +147,7 @@ def cash_statement(p):
 
     Debt principal is financing, not revenue or government consumption. Bank
     deposit loss is a valuation change. Sweeps are internal reclassifications.
-    The existing bill contracts are zero-coupon; coupon bonds are a later gate.
+    Coupon accrual and creditor-approved writeoffs change debt without cash.
     """
     from collections import Counter
     from civitas.resolution_audit import deltas
@@ -160,19 +160,22 @@ def cash_statement(p):
     protection=sum(r['paid'] for r in p.bank_transactions if r['kind']=='funded_deposit_protection')
     if protection:expenses['funded_deposit_protection']+=protection
     valuation=sum(n for i,n in deltas(p.bank_transactions) if i=='government:0')+protection
-    issued=redeemed=sweep=0
+    issued=redeemed=sweep=interest_paid=accrued=principal_writeoff=coupon_writeoff=0
     for r in p.metrics.get('central_bank_operations',[]):
         if r['status']!='settled':continue
         k=r['kind']
         if k in ('omo_issue','omo_household_issue'):issued+=r['cash']
         elif k in ('omo_redeem','omo_household_redeem'):redeemed+=r['cash']
+        elif k=='omo_coupon_accrue':accrued+=r['accrued']
+        elif k=='omo_coupon_service':redeemed+=r['principal_paid'];interest_paid+=r['coupon_paid']
+        elif k=='omo_restructure':principal_writeoff+=r['principal_writeoff'];coupon_writeoff+=r['coupon_writeoff']
         elif k=='treasury_sweep_in':sweep+=r['cents']
         elif k=='treasury_sweep_out':sweep-=r['cents']
     primary=sum(receipts.values())-sum(expenses.values())
-    if cash(op)+primary+issued-redeemed+valuation!=cash(cl):raise AssertionError('consolidated Treasury cash-flow statement does not reconcile')
-    if op.get('market_treasury_bill_debt_cents',0)+issued-redeemed!=cl.get('market_treasury_bill_debt_cents',0):raise AssertionError('Treasury principal financing bridge differs')
+    if cash(op)+primary+issued-redeemed-interest_paid+valuation!=cash(cl):raise AssertionError('consolidated Treasury cash-flow statement does not reconcile')
+    if op.get('market_treasury_bill_debt_cents',0)+issued-redeemed+accrued-interest_paid-principal_writeoff-coupon_writeoff!=cl.get('market_treasury_bill_debt_cents',0):raise AssertionError('Treasury principal financing bridge differs')
     return dict(opening_commercial_cash=op['government_cash_cents'],opening_issuer_cash=op.get('issuer_treasury_deposit_cents',0),
                 closing_commercial_cash=cl['government_cash_cents'],closing_issuer_cash=cl.get('issuer_treasury_deposit_cents',0),
                 receipts=dict(receipts),expenses=dict(expenses),primary_cash_balance=primary,net_financing=issued-redeemed,
-                principal_issued=issued,principal_redeemed=redeemed,interest_paid=0,net_sweep_to_issuer=sweep,deposit_valuation_change=valuation,
-                closing_debt=cl.get('market_treasury_bill_debt_cents',0),cash_discrepancy=0)
+                principal_issued=issued,principal_redeemed=redeemed,interest_paid=interest_paid,net_sweep_to_issuer=sweep,deposit_valuation_change=valuation,
+                closing_debt=cl.get('market_treasury_bill_debt_cents',0),cash_discrepancy=0,**({'coupon_accrued':accrued,'principal_writeoff':principal_writeoff,'coupon_writeoff':coupon_writeoff} if any((accrued,principal_writeoff,coupon_writeoff,interest_paid)) else {}))

@@ -1468,6 +1468,9 @@ class Simulation:
         if central_bank_operations is not None:
             metrics["central_bank_operations"]=central_bank_operations
             if c.open_market_policy is not None:
+                if c.fiscal_monetary_regime is not None or any(r['kind'] in ('omo_auction','omo_restructure','omo_bank_trade') for r in c.open_market_policy['requests']):
+                    from civitas.sovereign_bonds import observations as sovereign_observations
+                    metrics['sovereign_market']=sovereign_observations(c.open_market_policy,s.step-1,central_bank_operations,s.deposit_bridge.market_book())
                 from civitas.household_bills import KINDS as hh_bill_kinds,observations as bill_observations
                 if any(r['kind'] in hh_bill_kinds for r in c.open_market_policy['requests']):
                     metrics['household_bill_market']=bill_observations(s.deposit_bridge,len(s.household_cash),s.step-1)
@@ -1619,6 +1622,9 @@ class Simulation:
                 from civitas.public_budget import audit as audit_public_budget,cash_statement
                 audit_public_budget(c,period,opening_ledger,s)
                 period.metrics["public_cash_statement"]=cash_statement(period)
+                if c.fiscal_monetary_regime is not None:
+                    from civitas.fiscal_monetary import observations as fiscal_monetary_observations
+                    period.metrics["fiscal_monetary_regime"]=fiscal_monetary_observations(c,period)
                 if tax_rows is not None:
                     from civitas.tax_policy import audit as audit_tax
                     audit_tax(c,period,s)

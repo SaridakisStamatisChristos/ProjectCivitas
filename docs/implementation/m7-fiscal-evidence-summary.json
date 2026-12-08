@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "runner": "tools/qualification/fiscal_transmission.py",
+  "raw_evidence_filename": "CIVITAS_M7_Fiscal_Evidence.json",
+  "raw_evidence_sha256": "08baff387ea7be8bfe67d3880174dfcf6f6253a27934df0855f9fead238802db",
+  "seeds": [
+    7,
+    13,
+    29
+  ],
+  "periods": 12,
+  "trajectories": 18,
+  "audited_periods": 216,
+  "shock_step": 3,
+  "conservation_discrepancies": 0,
+  "pre_shock_equivalence": true,
+  "units": [
+    "cumulative reference output cents",
+    "cumulative overall cash balance cents",
+    "final overdue cents",
+    "missing CPI periods",
+    "final Treasury equity cents"
+  ],
+  "per_seed": {
+    "7": {
+      "control": [
+        11910,
+        111,
+        1075,
+        6,
+        735
+      ],
+      "tax-change": [
+        11910,
+        1894,
+        1075,
+        6,
+        2518
+      ],
+      "expenditure": [
+        11510,
+        -1073,
+        1075,
+        9,
+        -649
+      ],
+      "austerity": [
+        10970,
+        1560,
+        1075,
+        7,
+        1712
+      ],
+      "unemployment-support": [
+        10970,
+        -1075,
+        1075,
+        7,
+        -923
+      ],
+      "debt-stress": [
+        7620,
+        -6489,
+        6575,
+        11,
+        -5564
+      ]
+    },
+    "13": {
+      "control": [
+        11910,
+        -53,
+        1075,
+        6,
+        571
+      ],
+      "tax-change": [
+        11910,
+        1681,
+        1075,
+        6,
+        2305
+      ],
+      "expenditure": [
+        12140,
+        -1062,
+        1075,
+        9,
+        -706
+      ],
+      "austerity": [
+        10970,
+        1460,
+        1075,
+        7,
+        1612
+      ],
+      "unemployment-support": [
+        10970,
+        -1075,
+        1075,
+        7,
+        -923
+      ],
+      "debt-stress": [
+        7620,
+        -6486,
+        6575,
+        11,
+        -5629
+      ]
+    },
+    "29": {
+      "control": [
+        11910,
+        -39,
+        1075,
+        6,
+        585
+      ],
+      "tax-change": [
+        11910,
+        1679,
+        1075,
+        6,
+        2303
+      ],
+      "expenditure": [
+        11330,
+        -1075,
+        1075,
+        8,
+        -651
+      ],
+      "austerity": [
+        10970,
+        1445,
+        1075,
+        7,
+        1597
+      ],
+      "unemployment-support": [
+        10970,
+        -1075,
+        1075,
+        7,
+        -923
+      ],
+      "debt-stress": [
+        7620,
+        -6482,
+        6575,
+        11,
+        -5557
+      ]
+    }
+  },
+  "paired_output_range_cents": {
+    "tax-change": [
+      0,
+      0
+    ],
+    "expenditure": [
+      -580,
+      230
+    ],
+    "austerity": [
+      -940,
+      -940
+    ],
+    "unemployment-support": [
+      -940,
+      -940
+    ],
+    "debt-stress": [
+      -4290,
+      -4290
+    ]
+  },
+  "limits": "Synthetic periods, three seeds, no empirical GDP or multiplier, missing CPI not imputed. Evidence executed before final adversarial replay hardening and legacy-overdue reporting fix; these scenarios do not invoke changed trade or restructuring paths and all already include auctions. Raw evidence delivered separately, summary and exact runner committed."
+}

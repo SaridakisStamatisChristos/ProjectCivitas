@@ -76,7 +76,7 @@ class BookSnapshot:
     public_capital_units: int | None = None
 
     def bill_assets(self,holder=None):
-        return sum(r["face"] for r in (self.market_bills or {}).values() if holder is None or r["holder"]==holder)
+        return sum(r["face"]+r.get("interest",0) for r in (self.market_bills or {}).values() if holder is None or r["holder"]==holder)
 
     def household_bill_assets(self,h=None):
         return sum(r['face'] for r in (self.market_bills or {}).values() if r['holder'].startswith('h:') and (h is None or r['holder']==f'h:{h}'))
@@ -116,6 +116,8 @@ class BookSnapshot:
             extra.update(household_currency_cents=sum(self.household_notes),issuer_treasury_deposit_cents=self.issuer_treasury)
         if self.issuer_facilities:extra["central_bank_facility_liabilities_cents"]=self.facility_debt()
         if self.market_bills:extra.update(market_treasury_bill_debt_cents=self.bill_assets(),market_issuer_bill_assets_cents=self.bill_assets("issuer"),market_bank_bill_assets_cents=self.bill_assets()-self.bill_assets("issuer")-self.household_bill_assets())
+        if self.market_bills and any(r.get("coupon_bps") for r in self.market_bills.values()):
+            extra.update(market_treasury_bond_principal_cents=sum(r["face"] for r in self.market_bills.values()),market_treasury_coupon_payable_cents=sum(r.get("interest",0) for r in self.market_bills.values()))
         if self.household_bill_assets():extra["market_household_bill_assets_cents"]=self.household_bill_assets()
         if self.deposit_banks is not None:extra["commercial_bank_books"]=self.deposit_banks
         if self.deposit_funding_book is not None:extra["interbank_funding_book"]=self.deposit_funding_book

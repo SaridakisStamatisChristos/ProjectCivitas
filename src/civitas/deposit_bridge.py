@@ -57,7 +57,7 @@ class EngineDepositBridge:
         return book(self)
 
     def bill_assets(self,bank):
-        return sum(r["face"] for r in self.market_book().values() if r["holder"]==bank)
+        return sum(r["face"]+r.get("interest",0) for r in self.market_book().values() if r["holder"]==bank)
 
     def facility_book(self):
         if not self.central_bank_enabled:return {}
