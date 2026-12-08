@@ -98,7 +98,7 @@ class JournalEvent:
 class MonetaryLedger:
     def __init__(self, entities: dict[str, str], currencies: dict[str, int], issuers: dict[str, str],
                  *, schema_version=SCHEMA_VERSION):
-        if type(schema_version) is not int or schema_version not in (1, 2):
+        if type(schema_version) is not int or schema_version not in (1, 2, 3):
             raise ValueError("unsupported monetary ledger version")
         self.schema_version = schema_version
         if type(entities) is not dict or not entities or type(currencies) is not dict or not currencies:
@@ -116,6 +116,7 @@ class MonetaryLedger:
             if type(issuers[code]) is not str or entities.get(issuers[code]) != "central_bank":
                 raise ValueError("currency issuer must be a registered central bank")
         self._entities = dict(entities)
+        self._genesis_entities = dict(entities)
         self._currencies = dict(currencies)
         self._issuers = dict(issuers)
         self._accounts = {}
@@ -184,7 +185,8 @@ class MonetaryLedger:
             row["allowance_minor"] = -self.balance(allowance(ident))
         return row
 
-    def _validate_instrument(self, inst, step):
+    def _validate_instrument(self, inst, step, entities=None):
+        entities = self._entities if entities is None else entities
         if type(inst) is not Instrument:
             raise ValueError("instrument record required")
         for value in (inst.id, inst.creditor, inst.debtor, inst.provenance):
@@ -193,7 +195,7 @@ class MonetaryLedger:
             raise ValueError("unknown instrument kind")
         if type(inst.currency) is not str or inst.currency not in self._currencies:
             raise ValueError("unknown instrument currency")
-        if inst.creditor == inst.debtor or inst.creditor not in self._entities or inst.debtor not in self._entities:
+        if inst.creditor == inst.debtor or inst.creditor not in entities or inst.debtor not in entities:
             raise ValueError("invalid claim counterparties")
         if bounded(inst.opened_step, "instrument opening step") != step:
             raise ValueError("instrument must be registered at its opening step")
@@ -203,8 +205,8 @@ class MonetaryLedger:
             bounded(inst.maturity_step, "maturity", step+1)
         if inst.kind in INTEREST_KINDS and inst.maturity_step is None:
             raise ValueError("dated loan or bond requires maturity")
-        creditor = self._entities[inst.creditor]
-        debtor = self._entities[inst.debtor]
+        creditor = entities[inst.creditor]
+        debtor = entities[inst.debtor]
         issuer = self._issuers[inst.currency]
         if inst.kind == "currency" and (inst.debtor != issuer or creditor == "central_bank"):
             raise ValueError("currency must be held outside its issuer")
@@ -260,8 +262,32 @@ class MonetaryLedger:
         if not (postings or opened or closed):
             raise ValueError("empty transaction")
         additions, new_instruments = {}, {}
+        enrolled = None
+        entities = self._entities
+        if kind == "firm_entity_registration":
+            # The legal identity and zero-balance deposit are one journal event.
+            # No claim, transfer, cash creation, or slot reuse is implied.
+            if self.schema_version != 3 or step == 0 or postings or closed or len(opened) != 1:
+                raise ValueError("invalid legal firm enrollment event")
+            match = re.fullmatch(r"f:(0|[1-9][0-9]*)", reference)
+            if match is None or reference in entities:
+                raise ValueError("firm identity is invalid or already registered")
+            legal_id = bounded(int(match[1]), "legal firm ID")
+            existing = [int(x[2:]) for x in entities if re.fullmatch(r"f:(0|[1-9][0-9]*)", x)]
+            if legal_id != max(existing, default=-1)+1:
+                raise ValueError("legal firm IDs must be monotonically allocated")
+            inst = opened[0]
+            if (type(inst) is not Instrument or inst.id != f"firm:{legal_id}" or inst.kind != "deposit"
+                    or inst.creditor != reference or inst.provenance != reference
+                    or inst.maturity_step is not None or inst.priority != 0):
+                raise ValueError("enrollment requires the new firm's own zero deposit")
+            enrolled = reference
+            entities = {**self._entities, enrolled: "firm"}
+            for code in sorted(self._currencies):
+                additions[equity(enrolled, code)] = Account(enrolled, code, "equity")
+                additions[nonfinancial_asset(enrolled, code)] = Account(enrolled, code, "asset")
         for inst in opened:
-            self._validate_instrument(inst, step)
+            self._validate_instrument(inst, step, entities)
             if inst.id in self._instruments or inst.id in new_instruments:
                 raise ValueError("instrument identity already used")
             new_instruments[inst.id] = inst
@@ -328,6 +354,7 @@ class MonetaryLedger:
         event = JournalEvent(sequence, step, kind, reference, postings, opened, closed,
                              tuple((c, v[0], v[1]) for c, v in sorted(money_delta.items()) if any(v)))
         # Every check above precedes the authoritative writes.
+        if enrolled is not None:self._entities[enrolled] = "firm"
         self._accounts.update(additions)
         self._balances.update(dict.fromkeys(additions, 0))
         self._balances.update(next_balances)
@@ -336,6 +363,15 @@ class MonetaryLedger:
         self._money = new_money
         self._events.append(event)
         return event
+
+    def enroll_firm(self, legal_id, bank, currency, *, step):
+        """Version-3 atomic legal-entity enrollment with an empty bank account."""
+        bounded(legal_id, "legal firm ID")
+        owner = f"f:{legal_id}"
+        return self.transact(sequence=self.next_sequence, step=step,
+            kind="firm_entity_registration", reference=owner,
+            opened=(Instrument(f"firm:{legal_id}", "deposit", currency, owner, bank,
+                               step, provenance=owner),))
 
     def audit(self):
         totals = defaultdict(int)
@@ -366,16 +402,18 @@ class MonetaryLedger:
         return json.loads(canonical({"schema_version": self.schema_version, "entities": self._entities,
             "currencies": self._currencies, "issuers": self._issuers,
             "events": [asdict(e) for e in self._events], "balances": self._balances,
+            **({"genesis_entities": self._genesis_entities} if self.schema_version == 3 else {}),
             "positions": {i: self.position(i) for i in sorted(self._instruments)}, "money": self.money()}))
 
     @classmethod
     def from_dict(cls, data):
-        if type(data) is not dict or set(data) != {
-                "schema_version", "entities", "currencies", "issuers", "events", "balances", "positions", "money"}:
+        if type(data) is not dict or set(data) != ({
+                "schema_version", "entities", "currencies", "issuers", "events", "balances", "positions", "money"}
+                | ({"genesis_entities"} if data.get("schema_version") == 3 else set())):
             raise ValueError("invalid monetary ledger schema")
-        if type(data["schema_version"]) is not int or data["schema_version"] not in (1, 2) or type(data["events"]) is not list:
+        if type(data["schema_version"]) is not int or data["schema_version"] not in (1, 2, 3) or type(data["events"]) is not list:
             raise ValueError("unsupported monetary ledger version")
-        ledger = cls(data["entities"], data["currencies"], data["issuers"], schema_version=data["schema_version"])
+        ledger = cls(data.get("genesis_entities", data["entities"]), data["currencies"], data["issuers"], schema_version=data["schema_version"])
         try:
             for e in data["events"]:
                 if type(e) is not dict or set(e) != set(JournalEvent.__dataclass_fields__):
