@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "source_tree": "545190bee3d0ece9e13250017dece18cfe380fb5",
+  "full_evidence_sha256": "cf3d2e954c6e1bbea6ddad5f8dc1cf68761b73fb96972dd52816050cebe93e9c",
+  "seeds": [
+    7,
+    13,
+    29
+  ],
+  "periods": 24,
+  "period_count": 288,
+  "columns": [
+    "total_reference_output",
+    "maximum_drawdown",
+    "final_unemployment",
+    "final_pending_cents",
+    "gross_interbank_funding_cents",
+    "genesis_survivors"
+  ],
+  "records": {
+    "7": {
+      "control": [
+        23870,
+        760,
+        189,
+        0,
+        0,
+        6
+      ],
+      "crisis-no-support": [
+        7890,
+        1100,
+        221,
+        69916,
+        0,
+        6
+      ],
+      "crisis-funded": [
+        7890,
+        1100,
+        223,
+        23855,
+        65772,
+        6
+      ],
+      "persistent-collapse": [
+        2940,
+        1100,
+        240,
+        69916,
+        0,
+        6
+      ]
+    },
+    "13": {
+      "control": [
+        24340,
+        800,
+        195,
+        0,
+        0,
+        6
+      ],
+      "crisis-no-support": [
+        11820,
+        1050,
+        209,
+        69419,
+        0,
+        6
+      ],
+      "crisis-funded": [
+        8880,
+        1100,
+        214,
+        24109,
+        67353,
+        6
+      ],
+      "persistent-collapse": [
+        2940,
+        1100,
+        240,
+        69419,
+        0,
+        6
+      ]
+    },
+    "29": {
+      "control": [
+        24320,
+        760,
+        190,
+        0,
+        0,
+        6
+      ],
+      "crisis-no-support": [
+        10280,
+        1100,
+        210,
+        69395,
+        0,
+        6
+      ],
+      "crisis-funded": [
+        10060,
+        1100,
+        222,
+        24184,
+        62039,
+        6
+      ],
+      "persistent-collapse": [
+        2940,
+        1100,
+        240,
+        69395,
+        0,
+        6
+      ]
+    }
+  },
+  "household_liquid_deltas": {
+    "7": [
+      11,
+      13,
+      36,
+      -320,
+      320
+    ],
+    "13": [
+      19,
+      26,
+      15,
+      -220,
+      290
+    ],
+    "29": [
+      20,
+      32,
+      8,
+      -275,
+      485
+    ],
+    "columns": [
+      "higher",
+      "lower",
+      "equal",
+      "min_minor",
+      "max_minor"
+    ]
+  },
+  "paired_ranges": {
+    "pending": [
+      -46061,
+      -45310,
+      -45211
+    ],
+    "output": [
+      -2940,
+      -220,
+      0
+    ],
+    "unemployment": [
+      2,
+      5,
+      12
+    ],
+    "funded_interbank": [
+      62039,
+      65772,
+      67353
+    ]
+  },
+  "range_order": [
+    "min",
+    "median",
+    "max"
+  ],
+  "all_conservation_checks_pass": true,
+  "all_genesis_lives_right_censored": true,
+  "defaults_and_deposit_haircuts_in_long_runs": 0,
+  "protection_and_issuer_losses_in_long_runs": 0,
+  "limitations": "Synthetic finite-horizon descriptive seed ranges, not empirical probabilities, welfare rankings or calibrated calendar years. Full raw trajectory artifact delivered separately, summary stored here. Reproduce tools/qualification/crisis_transmission.py; single combined invocation timed out locally, all individual cases executed and compare verified."
+}

@@ -118,6 +118,9 @@ class Scenario:
     deposit_cross_bank_credit: bool = False
     deposit_prudential: dict[str, Any] | None = None
     deposit_resolution: dict[str, Any] | None = None
+    contagion_resolution_rounds: int | None = None
+    loan_valuation_marks: list[dict[str, Any]] | None = None
+    crisis_protocol: dict[str, Any] | None = None
     deposit_run: dict[str, Any] | None = None
     deposit_funding: dict[str, Any] | None = None
     loan_loss_provision_bps: int = 0
@@ -234,6 +237,9 @@ class Scenario:
             del data["deposit_funding"]
         if data["deposit_run"] is None:
             del data["deposit_run"]
+        if data["crisis_protocol"] is None:del data["crisis_protocol"]
+        if data["loan_valuation_marks"] is None:del data["loan_valuation_marks"]
+        if data["contagion_resolution_rounds"] is None:del data["contagion_resolution_rounds"]
         if data["deposit_resolution"] is None:
             del data["deposit_resolution"]
         if data["deposit_prudential"] is None:
@@ -414,6 +420,16 @@ class Scenario:
                     or type(raw) is not dict or set(raw)!={"protected_cap_minor","protection_budget_minor"}):
                 raise ValueError("resolution requires an explicit multibank protection policy")
             for key in raw:bounded(raw[key],key)
+        if self.crisis_protocol is not None:
+            from civitas.crisis_protocol import validate as validate_crisis
+            validate_crisis(self)
+        if self.loan_valuation_marks is not None:
+            from civitas.financial_network import validate_marks
+            validate_marks(self)
+        if self.contagion_resolution_rounds is not None:
+            from civitas.monetary_ledger import bounded
+            if self.deposit_resolution is None:raise ValueError("contagion requires a resolution policy")
+            bounded(self.contagion_resolution_rounds,"contagion rounds",1,1000)
         if self.deposit_prudential is not None and self.monetary_regime!="endogenous_deposit_v1":
             raise ValueError("prudential policy requires endogenous deposits")
         if (type(self.central_bank_enabled) is not bool or

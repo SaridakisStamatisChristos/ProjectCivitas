@@ -1084,7 +1084,7 @@
       "implementation": "Integrate legal firm bankruptcy, creditor priorities, restructuring/refinancing contracts, asset sales, reentry and job loss.",
       "acceptance": "Stable legal IDs, no inherited old claims by reused slots; exact recovery and losses; no arbitrary revival.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "local-execution",
@@ -1119,6 +1119,17 @@
           ],
           "results": "Dated lender-authorized exact shortfall refinancing, funded replacement instrument with independent claim replay, explicit rejection for rate/principal cap, borrower capacity, wrong lender, stale legal ID and insufficient settlement reserves. Example: 2,900 cash against 3,030 matured obligation, 130 new principal, old 3,000 principal and 30 interest actually retired; no base creation; exact restart. Integrated nominal and cycle case includes paid salvage, real bankruptcy job losses and fresh legal identity with reset investment history. Repeated reentry plus funded bank resolution and restart passed. Fixed bank-resolution journal prefix incorrectly using expanded rather than genesis entities. All ten source/test blobs match exact locally executed bytes. Existing term and rate remain immutable; no automatic rollover or arbitrary revival.",
           "remaining": "Original M6.2 acceptance satisfied locally under bounded contracts. Final scoped CI/campaign evidence pending. Blocked liquidation is delayed, not a separately frozen estate; refinancing is replacement rather than in-place term amendments. Continue M6.3 after local dependency qualification, retain PARTIAL until observed remote campaign qualification."
+        },
+        {
+          "type": "scoped-ci-qualification",
+          "source": "9671e2eaa91749c1473b70dd82da31d49731024a",
+          "run": 48020459868,
+          "job": 147319973064,
+          "tests": 711,
+          "artifact": 16149912428,
+          "provider_digest": "sha256:752487af3f0fdd31a5e093001894ebfd30488efe39af2f5dfdf646beabd8b16b",
+          "artifact_digest_independently_matched": true,
+          "results": "All scoped stages passed, including compatibility migration and integrated banking. JUnit 711 passed, zero errors/failures/skips; exact source SHA verified. Original M6.2 acceptance satisfied."
         }
       ],
       "depends_on": [
@@ -1130,8 +1141,20 @@
       "implementation": "Bank/firm network exposures, collateral revaluation, liquidity contagion, deposit runs and correlated defaults through actual claims.",
       "acceptance": "Hand-worked cascade, stop conditions, atomic resolution, preserve unaffected deposit accounts; distinguish insolvency vs illiquidity.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "type": "local-execution",
+          "candidate_tree": "545190bee3d0ece9e13250017dece18cfe380fb5",
+          "base": "9671e2eaa91749c1473b70dd82da31d49731024a",
+          "tests": [
+            "test_contagion_resolution.py test_crisis_protocol.py test_engine_interbank_funding.py test_engine_bank_resolution.py test_bank_resolution.py test_central_bank_facility.py: 43 passed in 24.98s",
+            "earlier targeted batch including refinancing and integrated reentry: 56 passed in 23.59s"
+          ],
+          "results": "Exact locally tested executable/source tree 545190bee3d0ece9e13250017dece18cfe380fb5; all 11 changed/new source/test/qualification blobs verified against local git hashes. Reverse three-bank cascade from actual 20,000-cent defaults: 17,000 first deficit, 8,500 interbank writeoff, 4,500 second deficit, 13,000 deposit haircuts, third bank accounts unchanged. Explicit single-round limit leaves negative equity visible. Correlated two-firm default and ordered atomic resolution. Actual exposure graph reconciles bank equity; pending/matured obligations and gross liquidity gaps distinct from insolvency. Dated 50% loan mark generates 14-cent allowance and 386-cent actual margin settlement versus 372 control; unchanged principal and exact restart.",
+          "remaining": "Original local acceptance satisfied under documented synthetic boundaries. Scoped CI for complete M6 campaign pending; no full native matrix or independent external audit claimed."
+        }
+      ],
       "depends_on": [
         "M6.2"
       ]
@@ -1141,8 +1164,20 @@
       "implementation": "Scenario shock protocol: demand, supply, debt, bank run, asset correction; explicit automatic stabilizers or emergency facilities only if enabled and financed.",
       "acceptance": "Matched no-intervention vs intervention, dated shock provenance; report costs, winners/losers and tail outcomes.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "type": "local-execution",
+          "candidate_tree": "545190bee3d0ece9e13250017dece18cfe380fb5",
+          "base": "9671e2eaa91749c1473b70dd82da31d49731024a",
+          "tests": [
+            "test_contagion_resolution.py test_crisis_protocol.py test_engine_interbank_funding.py test_engine_bank_resolution.py test_bank_resolution.py test_central_bank_facility.py: 43 passed in 24.98s",
+            "earlier targeted batch including refinancing and integrated reentry: 56 passed in 23.59s"
+          ],
+          "results": "Exact locally tested executable/source tree 545190bee3d0ece9e13250017dece18cfe380fb5; all 11 changed/new source/test/qualification blobs verified against local git hashes. Opt-in dated crisis protocol, supply caps on physical production, native demand/new-credit rate/bank-run/asset marks, actual financing flows and recipients; pre-shock matched trajectories and actual no-support versus funded support; outcomes and household liquid wealth tails recorded, no automatic rescue. Debt shock applies to new credit, not retroactively contracted debt.",
+          "remaining": "Original local acceptance satisfied under documented synthetic boundaries. Scoped CI for complete M6 campaign pending; no full native matrix or independent external audit claimed."
+        }
+      ],
       "depends_on": [
         "M6.3"
       ]
@@ -1152,8 +1187,20 @@
       "implementation": "Recession/crisis/recovery qualification with long-run trajectories, survival distributions, drawdown and event attribution.",
       "acceptance": "Tests accept valid persistent unemployment, bankruptcy or collapse; no hidden rescue; repeated seed results with uncertainty.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "type": "local-execution",
+          "candidate_tree": "545190bee3d0ece9e13250017dece18cfe380fb5",
+          "base": "9671e2eaa91749c1473b70dd82da31d49731024a",
+          "tests": [
+            "test_contagion_resolution.py test_crisis_protocol.py test_engine_interbank_funding.py test_engine_bank_resolution.py test_bank_resolution.py test_central_bank_facility.py: 43 passed in 24.98s",
+            "earlier targeted batch including refinancing and integrated reentry: 56 passed in 23.59s"
+          ],
+          "results": "Exact locally tested executable/source tree 545190bee3d0ece9e13250017dece18cfe380fb5; all 11 changed/new source/test/qualification blobs verified against local git hashes. 12 matched 24-period trajectories across seeds 7,13,29 (288 audited periods). All conservation checks and matched pre-shock comparisons passed. Persistent collapse has zero output and employment from step 4, all genesis lives right-censored in these runs; actual bankruptcy and correlated defaults separately verified by fixtures. Paired descriptive seed ranges: pending reductions 45,211–46,061 cents, output deltas -2,940 to 0, final unemployment +2 to +12, no forced signs. Full evidence SHA256 cf3d2e954c6e1bbea6ddad5f8dc1cf68761b73fb96972dd52816050cebe93e9c; durable summary docs/implementation/m6-crisis-evidence-summary.json.",
+          "remaining": "Original local acceptance satisfied under documented synthetic boundaries. Scoped CI for complete M6 campaign pending; no full native matrix or independent external audit claimed."
+        }
+      ],
       "depends_on": [
         "M6.4"
       ]

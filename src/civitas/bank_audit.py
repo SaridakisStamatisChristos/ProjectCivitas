@@ -198,7 +198,10 @@ class DepositReplay:
         expected_events=[]
         targets={}
         for x in contracts:
-            ident=x[5];prior=self.allowances.get(ident,0);target=x[2]*self.provision_bps//10000
+            ident=x[5];prior=self.allowances.get(ident,0)
+            marks=[r for r in self.scenario.loan_valuation_marks or [] if r["loan_id"]==ident and r["step"]<=self.opening_book.step]
+            haircut=max(marks,key=lambda r:r["step"])["haircut_bps"] if marks else self.provision_bps
+            target=x[2]*haircut//10000
             if prior!=target:expected_events.append(dict(kind="loan_provision",contract_id=ident,previous_minor=prior,target_minor=target))
             targets[ident]=target
         actual=([e for e in period.bank_transactions if e["kind"]=="loan_provision"]

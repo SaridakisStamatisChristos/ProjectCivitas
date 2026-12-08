@@ -50,10 +50,10 @@ def funding_offer(network,lender,borrower,requested):
     dep=sum(r["principal_minor"] for r in rows if r["kind"]=="deposit" and r["debtor"]==lender and r["currency"]==c)
     loans=[r for r in rows if r["kind"]=="loan" and r["creditor"]==lender and r["currency"]==c]
     own=sum(r["principal_minor"] for r in loans if r["debtor"]==borrower)
-    weighted=sum(r["principal_minor"]*p.weight(r["debtor"]) for r in loans)
+    weighted=sum(r["principal_minor"]*network.banks[lender].risk_weight(r["debtor"]) for r in loans)
     eq=ledger.sector_book(lender,c)["equity_minor"]
     liquid=reserves-p.reserve_buffer_minor-(dep*p.reserve_bps+9999)//10000
-    capital=(eq*100000000//p.capital_bps-weighted)//p.weight(borrower) if p.capital_bps else I64_MAX
+    capital=(eq*100000000//p.capital_bps-weighted)//network.banks[lender].risk_weight(borrower) if p.capital_bps else I64_MAX
     concentration=eq*p.concentration_equity_bps//10000-own if p.concentration_equity_bps is not None else I64_MAX
     return max(0,min(requested,liquid,capital,concentration,p.borrower_limit_minor-own))
 

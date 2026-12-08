@@ -58,58 +58,60 @@ def audit_resolution(replay,contracts,period):
         require(type(event.get("sequence")) is int and event["sequence"]>=0,"invalid monetary sequence")
         require(event=={**expected,"sequence":event["sequence"]},"resolution trace disagrees with independent creditor oracle")
         return event["sequence"]
-    for b in sorted(replay.rows):
-        loss=max(0,-bank_equity(b))
-        if not loss:continue
-        count+=1
-        low={};high={};used={}
-        for ident,n in sorted(replay.accounts.items()):
-            if bank(ident)!=b:continue
-            k,i=ident.split(":")
-            senior=min(n,max(0,cap-used.get(i,0))) if k in ("household","savings") else 0
-            if k in ("household","savings"):used[i]=used.get(i,0)+senior
-            low[ident]=n-senior;high[ident]=senior
-        junior={};cuts={}
-        if replay.funding is not None:
-            rows=replay.funding["contracts"]
-            debt={i:x["principal"]+x["interest"] for i,x in rows.items() if x["borrower"]==b}
-            junior=allocate(min(loss,sum(debt.values())),debt)
-            for ident,n in sorted(junior.items()):
-                row=rows[ident];interest=min(n,row["interest"]);principal=n-interest
+    for _ in range(replay.scenario.contagion_resolution_rounds or 1):
+        for b in sorted(replay.rows):
+            loss=max(0,-bank_equity(b))
+            if not loss:continue
+            count+=1
+            low={};high={};used={}
+            for ident,n in sorted(replay.accounts.items()):
+                if bank(ident)!=b:continue
+                k,i=ident.split(":")
+                senior=min(n,max(0,cap-used.get(i,0))) if k in ("household","savings") else 0
+                if k in ("household","savings"):used[i]=used.get(i,0)+senior
+                low[ident]=n-senior;high[ident]=senior
+            junior={};cuts={}
+            if replay.funding is not None:
+                rows=replay.funding["contracts"]
+                debt={i:x["principal"]+x["interest"] for i,x in rows.items() if x["borrower"]==b}
+                junior=allocate(min(loss,sum(debt.values())),debt)
+                for ident,n in sorted(junior.items()):
+                    row=rows[ident];interest=min(n,row["interest"]);principal=n-interest
+                    row["interest"]-=interest;row["principal"]-=principal
+                    cuts[ident]={"principal":principal,"interest":interest}
+                    if not row["principal"] and not row["interest"]:del rows[ident]
+            rest=loss-sum(junior.values())
+            collateral={f"loan:{x[5]}":x[2]-replay.allowances.get(x[5],0) for x in contracts if replay.lender_for(x[1])==b}
+            claims={i:x for i,x in replay.facilities.items() if x["bank"]==b}
+            uncovered={i:max(0,x["principal"]+x["interest"]-collateral.get(x["collateral"],0)) for i,x in claims.items()}
+            issuer=allocate(min(rest,sum(uncovered.values())),uncovered)
+            issuer_cuts={}
+            for ident,n in sorted(issuer.items()):
+                row=replay.facilities[ident];interest=min(n,row["interest"]);principal=n-interest
                 row["interest"]-=interest;row["principal"]-=principal
-                cuts[ident]={"principal":principal,"interest":interest}
-                if not row["principal"] and not row["interest"]:del rows[ident]
-        rest=loss-sum(junior.values())
-        collateral={f"loan:{x[5]}":x[2]-replay.allowances.get(x[5],0) for x in contracts if replay.lender_for(x[1])==b}
-        claims={i:x for i,x in replay.facilities.items() if x["bank"]==b}
-        uncovered={i:max(0,x["principal"]+x["interest"]-collateral.get(x["collateral"],0)) for i,x in claims.items()}
-        issuer=allocate(min(rest,sum(uncovered.values())),uncovered)
-        issuer_cuts={}
-        for ident,n in sorted(issuer.items()):
-            row=replay.facilities[ident];interest=min(n,row["interest"]);principal=n-interest
-            row["interest"]-=interest;row["principal"]-=principal
-            issuer_cuts[ident]={"principal":principal,"interest":interest}
-            if not row["principal"]+row["interest"]:del replay.facilities[ident]
-        rest-=sum(issuer.values())
-        first=allocate(min(rest,sum(low.values())),low)
-        second=allocate(rest-sum(first.values()),high)
-        seq=take({"kind":"bank_resolution","bank":b,"deficit":loss,"junior_debt":junior,
-                  "unprotected":first,"protected":second,
-                  **({"funding_writeoffs":cuts} if replay.funding is not None else {}),
-                  **({"issuer_debt":issuer,"issuer_writeoffs":issuer_cuts} if claims else {})})
-        for ident in sorted(set(first)|set(second)):apply(ident,-first.get(ident,0)-second.get(ident,0))
-        require(bank_equity(b)==0,"resolved equity not zero")
-        haircuts+=rest;protected_loss+=sum(second.values())
-        payer=bank("government:0")
-        amount=min(budget,replay.accounts["government:0"],replay.reserve[payer],sum(second.values())) if payer!=b and bank_equity(payer)>0 else 0
-        if amount:
-            payouts=allocate(amount,second)
-            take({"kind":"funded_deposit_protection","bank":b,"resolution_sequence":seq,
-                  "paid":amount,"payouts":payouts})
-            apply("government:0",-amount);replay.reserve[payer]-=amount
-            for ident,n in sorted(payouts.items()):
-                apply(ident,n);replay.reserve[b]+=n
-            budget-=amount;paid+=amount
+                issuer_cuts[ident]={"principal":principal,"interest":interest}
+                if not row["principal"]+row["interest"]:del replay.facilities[ident]
+            rest-=sum(issuer.values())
+            first=allocate(min(rest,sum(low.values())),low)
+            second=allocate(rest-sum(first.values()),high)
+            seq=take({"kind":"bank_resolution","bank":b,"deficit":loss,"junior_debt":junior,
+                      "unprotected":first,"protected":second,
+                      **({"funding_writeoffs":cuts} if replay.funding is not None else {}),
+                      **({"issuer_debt":issuer,"issuer_writeoffs":issuer_cuts} if claims else {})})
+            for ident in sorted(set(first)|set(second)):apply(ident,-first.get(ident,0)-second.get(ident,0))
+            require(bank_equity(b)==0,"resolved equity not zero")
+            haircuts+=rest;protected_loss+=sum(second.values())
+            payer=bank("government:0")
+            amount=min(budget,replay.accounts["government:0"],replay.reserve[payer],sum(second.values())) if payer!=b and bank_equity(payer)>0 else 0
+            if amount:
+                payouts=allocate(amount,second)
+                take({"kind":"funded_deposit_protection","bank":b,"resolution_sequence":seq,
+                      "paid":amount,"payouts":payouts})
+                apply("government:0",-amount);replay.reserve[payer]-=amount
+                for ident,n in sorted(payouts.items()):
+                    apply(ident,n);replay.reserve[b]+=n
+                budget-=amount;paid+=amount
+        if not any(bank_equity(b)<0 for b in replay.rows):break
     require(cursor==len(events),"unconsumed resolution events")
     replay.haircuts=haircuts
     m=period.metrics

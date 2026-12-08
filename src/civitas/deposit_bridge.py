@@ -579,7 +579,7 @@ class EngineDepositBridge:
         return {int(row["id"].split(":")[1]):row["allowance_minor"] for row in self.ledger.positions()
                 if row["kind"]=="loan" and row["id"].startswith("loan:") and row["status"]=="open"}
 
-    def resolve_period(self,state,policy,flows):
+    def resolve_period(self,state,policy,flows,rounds=None):
         """End-of-period loss allocation under explicit synthetic policy."""
         from civitas.bank_resolution import resolve_bank, funded_protection
         if self.network is None:raise ValueError("multibank resolution requires a network")
@@ -596,49 +596,55 @@ class EngineDepositBridge:
             if kind in ("household","savings"):flows.household_cash_delta[idx]+=delta
             elif kind=="firm":firm[idx]+=delta
             else:government+=delta
-        for bank in sorted(self.network.banks):
-            prior=self.funding_book()
-            facilities=self.facility_book()
-            result=resolve_bank(self.network,bank,protected_cap=policy["protected_cap_minor"],step=state.step)
-            if result is None:continue
-            extra={}
-            if prior is not None:
-                cuts={}
-                for ident,loss in sorted(result["junior_debt"].items()):
-                    old=prior["contracts"][ident]
-                    interest=min(loss,old["interest"]);principal=loss-interest
-                    cuts[ident]={"principal":principal,"interest":interest}
-                    if self.ledger.position(ident)["status"]=="closed":del self.funding_state["schedule"][ident]
-                extra["funding_writeoffs"]=cuts
-            elif result["junior_debt"]:raise AssertionError("unexpected interbank liability")
-            if "issuer_debt" in result:
-                extra["issuer_writeoffs"]={}
-                for ident,loss in sorted(result["issuer_debt"].items()):
-                    old=facilities[ident];interest=min(loss,old["interest"])
-                    extra["issuer_writeoffs"][ident]={"principal":loss-interest,"interest":interest}
-            state.bank_events.append({"kind":"bank_resolution","bank":bank,**result,**extra})
-            losses={i:result["unprotected"].get(i,0)+result["protected"].get(i,0)
-                    for i in sorted(set(result["unprotected"])|set(result["protected"]))}
-            for ident,n in losses.items():adjust(ident,-n)
-            flows.haircuts+=sum(losses.values())
-            payer=self.ledger.position("government:0")["debtor"]
-            if remaining and result["protected"] and payer!=bank and self.ledger.sector_book(payer,CURRENCY)["equity_minor"]>0:
-                payout=funded_protection(self.network,result["sequence"],"government:0",
-                                            authorized_limit=remaining,step=state.step)
-                if payout["paid"]:
-                    state.bank_events.append({"kind":"funded_deposit_protection","bank":bank,
-                        "resolution_sequence":result["sequence"],**payout})
-                    adjust("government:0",-payout["paid"])
-                    for ident,n in sorted(payout["payouts"].items()):adjust(ident,n)
-                    remaining-=payout["paid"]
+        for _ in range(rounds or 1):
+            for bank in sorted(self.network.banks):
+                prior=self.funding_book()
+                facilities=self.facility_book()
+                result=resolve_bank(self.network,bank,protected_cap=policy["protected_cap_minor"],step=state.step)
+                if result is None:continue
+                extra={}
+                if prior is not None:
+                    cuts={}
+                    for ident,loss in sorted(result["junior_debt"].items()):
+                        old=prior["contracts"][ident]
+                        interest=min(loss,old["interest"]);principal=loss-interest
+                        cuts[ident]={"principal":principal,"interest":interest}
+                        if self.ledger.position(ident)["status"]=="closed":del self.funding_state["schedule"][ident]
+                    extra["funding_writeoffs"]=cuts
+                elif result["junior_debt"]:raise AssertionError("unexpected interbank liability")
+                if "issuer_debt" in result:
+                    extra["issuer_writeoffs"]={}
+                    for ident,loss in sorted(result["issuer_debt"].items()):
+                        old=facilities[ident];interest=min(loss,old["interest"])
+                        extra["issuer_writeoffs"][ident]={"principal":loss-interest,"interest":interest}
+                state.bank_events.append({"kind":"bank_resolution","bank":bank,**result,**extra})
+                losses={i:result["unprotected"].get(i,0)+result["protected"].get(i,0)
+                        for i in sorted(set(result["unprotected"])|set(result["protected"]))}
+                for ident,n in losses.items():adjust(ident,-n)
+                flows.haircuts+=sum(losses.values())
+                payer=self.ledger.position("government:0")["debtor"]
+                if remaining and result["protected"] and payer!=bank and self.ledger.sector_book(payer,CURRENCY)["equity_minor"]>0:
+                    payout=funded_protection(self.network,result["sequence"],"government:0",
+                                                authorized_limit=remaining,step=state.step)
+                    if payout["paid"]:
+                        state.bank_events.append({"kind":"funded_deposit_protection","bank":bank,
+                            "resolution_sequence":result["sequence"],**payout})
+                        adjust("government:0",-payout["paid"])
+                        for ident,n in sorted(payout["payouts"].items()):adjust(ident,n)
+                        remaining-=payout["paid"]
+            if not any(r["equity"]<0 for r in self.bank_books().values()):break
         return firm,government
 
-    def provision_period(self,state,bps):
+    def provision_period(self,state,bps,marks=None):
         bounded(bps,"loan loss provision bps",0,10000)
         for loan in state.loans:
             ident=self._loan_id(state,loan)
             before=self.ledger.position(ident)["allowance_minor"]
-            target=loan.outstanding_cents*bps//10000
+            if marks is not None:
+                from civitas.financial_network import mark_at
+                haircut=mark_at(marks,state.step,loan.instrument_id,bps)
+            else:haircut=bps
+            target=loan.outstanding_cents*haircut//10000
             if target!=before:
                 self.loan_adapter(ident).provision(ident,target,step=state.step,reference="period_loss_provision")
                 state.bank_events.append(dict(kind="loan_provision",contract_id=loan.instrument_id,

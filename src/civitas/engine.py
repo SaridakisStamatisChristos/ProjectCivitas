@@ -554,6 +554,10 @@ class Simulation:
         from civitas.deployment import enabled as deployment_enabled,slot_technique,entry_allowed,recipe as select_recipe,resource_intensity,labor_multiplier,audit_output
         tech_profiles=[slot_technique(s,c,f) for f in range(nf)] if deployment_enabled(c) else [None]*nf
         if deployment_enabled(c) and network is not None:network_forecast=network.forecasts(demand_config,active_H,s)
+        supply_caps=None
+        if c.crisis_protocol is not None:
+            from civitas.crisis_protocol import caps_at
+            supply_caps=caps_at(c,s.step)
         desired_output = np.zeros(nf, dtype=np.int64)
         labor_potential = np.zeros(nf, dtype=np.int64)
         for offset in range(nf):
@@ -580,10 +584,12 @@ class Simulation:
             if network is not None:
                 need=min(need,select_recipe(c,network,f,tech).capacity_units)
             elif tech is not None:need=min(need,tech["capacity_units"])
+            if supply_caps is not None:need=min(need,supply_caps[sec])
             if cycle_rows is not None:
                 from civitas.business_cycle import plan,baseline_units
                 base=expected_demand[sec]/nfirm_sector+(network_forecast[sec]/nfirm_sector if network is not None else 0)
                 recipe_limit=select_recipe(c,network,f,tech).capacity_units if network is not None else (tech['capacity_units'] if tech is not None else 2**63-1)
+                if supply_caps is not None:recipe_limit=min(recipe_limit,supply_caps[sec])
                 row=plan(c.business_cycle_policy,cycle_history,f,s.firm_registry.active_id(f),
                          baseline_units(base,c.business_cycle_policy['forecast_cap_units']),int(s.inventory[f]),
                          max(0,int(s.firm_capital[f])-research_capital.get(f,0))*c.capital_output_per_unit,recipe_limit)
@@ -1083,14 +1089,14 @@ class Simulation:
         if c.equity_market_policy is not None:
             from civitas.equity_market import settle as settle_equity
             equity_events,equity_household_delta,equity_firm_delta=settle_equity(s,c)
-        if s.deposit_bridge is not None:s.deposit_bridge.provision_period(s,c.loan_loss_provision_bps)
+        if s.deposit_bridge is not None:s.deposit_bridge.provision_period(s,c.loan_loss_provision_bps,c.loan_valuation_marks)
         if c.deposit_funding is not None:
             from civitas.engine_funding import period as funding_period
             funding_period(s.deposit_bridge,s,c.deposit_funding)
         resolution_firm_delta=[0]*nf
         resolution_government_delta=0
         if c.deposit_resolution is not None:
-            resolution_firm_delta,resolution_government_delta=s.deposit_bridge.resolve_period(s,c.deposit_resolution,bank_flows)
+            resolution_firm_delta,resolution_government_delta=s.deposit_bridge.resolve_period(s,c.deposit_resolution,bank_flows,c.contagion_resolution_rounds)
         if bank_config is not None:finish_period(s,bank_config,bank_flows)
         macro_mark("resolution")
         # Verify each household and each firm's period cash-flow identities,
@@ -1443,6 +1449,9 @@ class Simulation:
                 metrics["bank_resolutions_count"]=sum(e["kind"]=="bank_resolution" for e in s.bank_events)
                 metrics["bank_protection_paid_cents"]=sum(e["paid"] for e in s.bank_events if e["kind"]=="funded_deposit_protection")
                 metrics["bank_protected_loss_cents"]=sum(sum(e["protected"].values()) for e in s.bank_events if e["kind"]=="bank_resolution")
+            if c.contagion_resolution_rounds is not None or c.loan_valuation_marks is not None:
+                from civitas.financial_network import observations as financial_observations
+                metrics["financial_network"]=financial_observations(s.deposit_bridge,c,s.step-1,s.bank_events)
             if c.deposit_prudential is not None:
                 metrics["bank_prudential_books"]=s.deposit_bridge.risk_observations(s,s.step-1)
             if s.deposit_bridge.network is not None:
@@ -1529,6 +1538,10 @@ class Simulation:
                         firm_period_ids=([s.firm_registry.id_at_period(f,s.step) for f in range(nf)] if s.firm_registry is not None else None),governance_transactions=organization_distributions,social_transactions=peer_events)
         if monetary_start is not None:
             period.monetary_transactions=s.deposit_bridge.event_slice(monetary_start)
+        if c.crisis_protocol is not None:
+            from civitas.crisis_protocol import observations as crisis_observations,audit as audit_crisis
+            period.metrics["crisis_protocol"]=crisis_observations(c,s.step-1,period)
+            audit_crisis(c,s.step-1,period)
         if s.trace_enabled:
             from civitas.ledger_audit import audit_period
             audit_period(opening_ledger, s, period)
