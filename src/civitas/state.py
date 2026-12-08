@@ -250,6 +250,8 @@ class State:
             self.bank.validate(self,BankConfig.from_dict(scenario.banking))
             if self.deposit_bridge is not None:
                 network=self.deposit_bridge.network
+                if self.deposit_bridge.ledger.schema_version!=(3 if scenario.firm_reentry_enabled else 2):
+                    raise ValueError("deposit legal registration mode differs from scenario")
                 if self.deposit_bridge.central_bank_enabled!=scenario.central_bank_enabled:
                     raise ValueError("central bank mode differs from scenario")
                 if scenario.central_bank_enabled:
@@ -350,7 +352,8 @@ class State:
                     not 1<=contract.term_periods<=I64_MAX or not 0<=contract.rate_bps<=10000 or
                     not 0<=contract.interest_cents<=I64_MAX or not 0<=contract.interest_remainder<10000 or
                     contract.last_accrual_step!=max(contract.opened_step,self.step-1) or
-                    self.step-contract.opened_step>contract.term_periods):
+                    (self.step-contract.opened_step>contract.term_periods and not
+                     (self.deposit_bridge is not None and self.deposit_bridge.cross_bank_credit))):
                     raise ValueError("invalid interest contract or duplicate instrument")
                 ids.add(contract.instrument_id)
             elif (contract.instrument_id is not None or any((contract.original_cents,contract.term_periods,contract.rate_bps,

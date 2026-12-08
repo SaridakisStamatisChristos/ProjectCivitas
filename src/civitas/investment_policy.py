@@ -69,7 +69,7 @@ def audit(period,c,opening_physical,opening_book):
     for f,row in plans.items():
         f=int(f);n=row['expected_output'];target=math.ceil(n*(1+c.capital_target_buffer)/c.capital_output_per_unit)
         current=opening_physical.capital[f]-dep[f]
-        # Endogenous deposit mode forbids reentry, so opening stock is authoritative.
+        # Reentry starts with zero physical stock; opening stock is authoritative.
         surplus=revenue[f]-(cost[f] if produced[f] else wages[f])-interest[f]
         expansion=(sold[f]*10000>=policy['min_sales_bps']*max(1,produced[f]) and (not policy['require_operating_surplus'] or surplus>=0))
         gap=max(0,target-current);wanted=gap if expansion else min(gap,dep[f])

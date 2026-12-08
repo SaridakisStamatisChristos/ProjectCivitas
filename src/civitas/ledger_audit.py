@@ -231,6 +231,9 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
         from civitas.resolution_audit import deltas
         for ident,delta in deltas(period.bank_transactions):
             kind,idx=ident.split(":");idx=int(idx)
+            if kind=='firm':
+                if idx not in period.firm_period_ids:raise LedgerAuditError("unknown legal resolution debtor")
+                idx=period.firm_period_ids.index(idx)
             if kind not in ("household","savings","firm","government") or not 0<=idx<len(accounts[kind]):
                 raise LedgerAuditError("invalid bank resolution account")
             accounts[kind][idx]+=delta

@@ -31,17 +31,14 @@ def settle(state,loans,budget,flows,*,extinguish,stage,scheduled=False):
         if amount:
             eligible.append(loan)
             claims.append(Claim(loan.lender_household,loan.opened_step,amount))
+    bridge=state.deposit_bridge
+    if eligible and bridge is not None and bridge.cross_bank_credit:
+        feasible=bridge.loan_service_bound(state,eligible[0].borrower_firm,min(budget,sum(x.outstanding_cents for x in claims)))
+        if extinguish and feasible<min(budget,sum(x.outstanding_cents for x in claims)):
+            raise ValueError('cannot extinguish claims while a funded payment is blocked by reserves')
+        budget=feasible
     for loan,paid in zip(eligible,settlement_plan(claims,budget,rule="seniority_pro_rata_v1"),strict=True):
         f,h=loan.borrower_firm,loan.lender_household
-        # A deposit at another bank is not a reserve asset. Voluntary and
-        # scheduled non-extinguishing service cannot overdraw settlement reserves.
-        bridge=state.deposit_bridge
-        if not extinguish and bridge is not None and bridge.cross_bank_credit:
-            local=bridge.deposit_adapter(bridge._checked_deposit(state,"firm",f)).bank
-            lender=bridge.loan_adapter(bridge._loan_id(state,loan)).bank
-            if local!=lender:
-                reserves=bridge.network.reserve_balances()
-                paid=min(paid,reserves[local],I64_MAX-reserves[lender])
         interest=min(paid,loan.interest_cents)
         principal=paid-interest
         if interest:
@@ -101,6 +98,16 @@ def service_interest(state,flows,repayment_fraction,reserve_cents):
         flows.maturity_due_cents+=principal
         flows.maturity_total_due_cents+=total
         flows.maturity_total_gap_cents+=max(0,total-cash)
+        payable=min(cash,total)
+        feasible=state.deposit_bridge.loan_service_bound(state,f,payable) if mature and state.deposit_bridge is not None else payable
+        blocked=payable-feasible
+        if blocked:
+            # Deposits remain assets; a settlement failure is not a credit loss.
+            # Retain original maturity and claims in arrears, ahead of junior service.
+            settle(state,mature,feasible,flows,extinguish=False,stage="maturity")
+            flows.maturity_settlement_blocked_cents+=blocked
+            flows.maturity_arrears_cents+=total-feasible
+            continue
         loss=settle(state,mature,cash,flows,extinguish=True,stage="maturity")
         flows.maturity_default_cents+=loss
         # Principal-specific shortfall after contractual interest priority.

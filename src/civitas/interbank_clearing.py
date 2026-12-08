@@ -30,7 +30,7 @@ class ClearingNetwork:
     """
 
     def __init__(self, ledger, currency, policies):
-        if not isinstance(ledger, MonetaryLedger) or ledger.schema_version != 2:
+        if not isinstance(ledger, MonetaryLedger) or ledger.schema_version not in (2,3):
             raise ValueError("schema 2 monetary ledger required")
         if type(policies) is not dict or not policies:
             raise ValueError("explicit bank policies required")
@@ -58,14 +58,14 @@ class ClearingNetwork:
         return reserves
 
     @classmethod
-    def opening_book(cls, *, entities, issuer, currency, precision, deposits, policies):
+    def opening_book(cls, *, entities, issuer, currency, precision, deposits, policies, schema_version=2):
         """One matched reserve endowment, allocated to actual funded accounts.
 
         deposits: (stable account ID, owner, bank, minor units). Each bank
         opens with reserves equal to its own deposits and zero book equity.
         Actual paid capital subscriptions may follow via that bank's adapter.
         """
-        ledger=MonetaryLedger(entities,{currency:precision},{currency:issuer})
+        ledger=MonetaryLedger(entities,{currency:precision},{currency:issuer},schema_version=schema_version)
         totals={b:0 for b in policies}
         opened=[];postings=[]
         def post(a,v):

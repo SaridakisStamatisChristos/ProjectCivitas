@@ -39,8 +39,7 @@ def audit_resolution(replay,contracts,period):
     cap=policy["protected_cap_minor"];budget=policy["protection_budget_minor"]
     cursor=0;haircuts=protected_loss=paid=count=0
     def bank(ident):
-        k,i=ident.split(":")
-        return replay.bank_for(k,int(i))
+        return replay.bank_for_account(ident)
     def bank_equity(b):
         loans=[x for x in contracts if replay.lender_for(x[1])==b]
         from civitas.funding_audit import net_value

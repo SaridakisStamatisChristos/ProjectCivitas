@@ -90,9 +90,9 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
         raise PhysicalAuditError("opening price list differs from firm count")
     prices=list(opening.prices)
     for event in period.firm_identity_transactions:
-        if event["kind"]=="identity_open" and event["record"]["origin"]=="incorporation":
+        if event["kind"]=="identity_open" and (event["record"]["origin"]=="incorporation" or scenario.monetary_regime=='endogenous_deposit_v1'):
             f=event["record"]["slot"]
-            if scenario.firm_entry_mode!="incorporation_v1" or not 0<=f<nf or any(a[f] for a in (inventory,inv_basis,capital,cap_basis)):
+            if (event["record"]["origin"]=="incorporation" and scenario.firm_entry_mode!="incorporation_v1") or not 0<=f<nf or any(a[f] for a in (inventory,inv_basis,capital,cap_basis)):
                 raise PhysicalAuditError("invalid new firm quote reset")
             prices[f]=scenario.sectors[f//scenario.firms_per_sector].price_cents
     produced = consumed = extracted = regenerated = added = depreciated = 0
@@ -236,7 +236,8 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
             # Identify the legal entity occupying each slot before liquidation.
             if period.firm_period_ids is None or any(period.firm_period_ids[f] is None for f in (seller,buyer)):
                 raise PhysicalAuditError("salvage references vacant legal entity slot")
-            if seller not in {e["firm"] for e in period.lifecycle_transactions if e["kind"]=="firm_liquidation"}:
+            if seller not in ({e["firm"] for e in period.lifecycle_transactions if e["kind"]=="firm_liquidation"}
+                              | {e['firm'] for e in period.metrics.get('firm_liquidation_blocked',[])}):
                 raise PhysicalAuditError("salvage seller is not a liquidated estate")
             salvage_pairs.add((seller,buyer,asset))
             if asset=="inventory":

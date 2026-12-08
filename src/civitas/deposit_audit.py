@@ -21,6 +21,8 @@ def audit_monetary_period(opening,book,closing,period,start):
         for idx in range(n):
             deposit_ids[kind,idx]=f"{kind}:{bridge.firm_ids[idx] if kind=='firm' else idx}"
     deposit_accounts={claim(ident,"asset"):key for key,ident in deposit_ids.items()}
+    expected_enrollment=[e['record'] for e in period.firm_identity_transactions if e['kind']=='identity_open']
+    seen_enrollment=[]
     loan_accounts={};funding_accounts={};funding_rows={};issuer_accounts={}
     for row in bridge.ledger.positions():
         if row["kind"]=="loan" and row["id"].startswith("funding:"):
@@ -64,7 +66,7 @@ def audit_monetary_period(opening,book,closing,period,start):
     resolved=set()
     funding_events={e["sequence"]:e for e in period.bank_transactions if e["kind"] in ("funding_open","funding_accrual","funding_payment") and e.get("sequence") is not None}
     funding_seen=set()
-    known={"deposit_interest_credit","deposit_payment","rtgs_payment","loan_origination","principal_repayment","interest_payment","interest_accrual","loan_writeoff","loan_provision","bank_resolution","funded_deposit_protection","interbank_funding","interbank_repayment"}
+    known={"firm_entity_registration","deposit_interest_credit","deposit_payment","rtgs_payment","loan_origination","principal_repayment","interest_payment","interest_accrual","loan_writeoff","loan_provision","bank_resolution","funded_deposit_protection","interbank_funding","interbank_repayment"}
     issuer_settled=[r for r in period.metrics.get("central_bank_operations",[]) if r["status"]=="settled"]
     issuer_rows={r["sequence"]:r for r in issuer_settled}
     require(len(issuer_rows)==len(issuer_settled),"duplicate issuer event sequence")
@@ -81,6 +83,16 @@ def audit_monetary_period(opening,book,closing,period,start):
         require(not issuer_seen,"ordinary event after final issuer settlement phase")
         require(e["sequence"]==start+i and e["step"]==book.step and e["kind"] in known,
                 "unexpected monetary event sequence, step or type")
+        if e['kind']=='firm_entity_registration':
+            require(len(seen_enrollment)<len(expected_enrollment),'unexpected legal enrollment')
+            r=expected_enrollment[len(seen_enrollment)];ident=f"firm:{r['firm_id']}"
+            bank=f"bank:{r['slot']%len(book.deposit_banks)}" if book.deposit_banks is not None else 'bank'
+            require(e['reference']==f"f:{r['firm_id']}" and len(e['opened'])==1 and e['opened'][0]['id']==ident
+                    and e['opened'][0]['creditor']==e['reference'] and e['opened'][0]['debtor']==bank
+                    and e['opened'][0]['opened_step']==r['opened_step'] and not e['postings'] and not e['closed'] and not e['money_delta'],
+                    'legal enrollment does not match dated identity')
+            seen_enrollment.append(r)
+            continue
         delta=defaultdict(int)
         for posting in e["postings"]:
             a=posting["account"];v=posting["delta"]
@@ -168,6 +180,7 @@ def audit_monetary_period(opening,book,closing,period,start):
                      if a.endswith("|allowance|contra_asset") and v]
             require(len(changes)==1,"provision requires one exact allowance leg")
             actual_provision.extend(changes)
+    require(seen_enrollment==expected_enrollment,'missing legal enrollment journal event')
     require(funding_seen==set(funding_events),"funding journal event missing")
     require(resolved==set(resolution_events),"resolution journal event missing")
     require(actual_pay==expected_pay,"deposit payment postings disagree with engine transfers")

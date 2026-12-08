@@ -1344,6 +1344,9 @@ class Simulation:
                 "firm_liquidation_capital_units": lifecycle_flows.capital_scrapped,
                 "firm_liquidation_basis_cents": exact_sum(lifecycle_flows.firm_asset_writeoffs)
             })
+        if c.firm_reentry_enabled and s.deposit_bridge is not None or lifecycle_flows.settlement_blocked:
+            metrics['firm_liquidation_blocked']=lifecycle_flows.settlement_blocked
+            metrics['bankruptcy_job_losses']=sum(int((s.last_employment==e['firm']).sum()) for e in s.lifecycle_events if e['kind']=='firm_liquidation')
         if c.firm_entry_mode=="incorporation_v1":
             metrics["firm_incorporations"]=lifecycle_flows.incorporations
         if c.firm_salvage_enabled:
@@ -1381,6 +1384,9 @@ class Simulation:
                 "matured_total_due_cents":credit_flows.maturity_total_due_cents,
                 "maturity_total_liquidity_gap_cents":credit_flows.maturity_total_gap_cents,
                 "base_money_cents":s.total_money(),"broad_money_cents":s.total_money()-s.gov_cash-(s.bank.reserves-sum(s.bank.deposits) if s.bank is not None else 0)})
+        if credit_flows.maturity_settlement_blocked_cents or c.firm_reentry_enabled and s.deposit_bridge is not None:
+            metrics.update(maturity_settlement_blocked_cents=credit_flows.maturity_settlement_blocked_cents,
+                           maturity_arrears_cents=credit_flows.maturity_arrears_cents)
         if fiscal_config is not None:
             metrics.update(fiscal_metrics(s,fiscal_flows,fiscal_config))
             metrics.update({'base_money_cents':s.total_money(),'broad_money_cents':s.total_money()-s.gov_cash-(s.bank.reserves-sum(s.bank.deposits) if s.bank is not None else 0)})

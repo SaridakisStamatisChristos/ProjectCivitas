@@ -442,8 +442,8 @@ class Scenario:
         if self.monetary_regime == "endogenous_deposit_v1":
             if (self.integrated_macro_version != 1 or self.banking is None
                     or self.fiscal is not None or self.world_genesis is not None
-                    or self.firm_reentry_enabled or self.firm_identity_mode != "legal_entity_v1"):
-                raise ValueError("deposit v1 requires traced deposit-funded legal firms without fiscal bonds, world genesis or reentry")
+                    or self.firm_identity_mode != "legal_entity_v1"):
+                raise ValueError("deposit v1 requires traced deposit-funded legal firms without fiscal bonds or world genesis")
             from civitas.banking import BankConfig
             deposit_cfg=BankConfig.from_dict(self.banking)
             from civitas.deposit_settlement import CreditPolicy

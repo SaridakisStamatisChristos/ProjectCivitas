@@ -42,7 +42,7 @@ def test_actual_endogenous_economy_and_checkpoint(tmp_path):
 
 def test_explicit_mode_and_sdk_replay(tmp_path):
     c=config()
-    for changes in ({"monetary_regime":"unknown"},{"firm_reentry_enabled":True},
+    for changes in ({"monetary_regime":"unknown"},{"firm_reentry_enabled":True,"firm_lifecycle_enabled":False},
                     {"integrated_macro_version":None},{"banking":None}):
         with pytest.raises(ValueError):replace(c,**changes).validate()
     out=tmp_path/"run";sdk.run(c,out,steps=4)

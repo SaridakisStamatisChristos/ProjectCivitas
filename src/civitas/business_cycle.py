@@ -152,11 +152,12 @@ def audit_period(c, state, period, opening, history, rows, funded_demand):
     dep=Counter()
     for e in period.physical_transactions:
         if e['kind']=='depreciate': dep[e['firm']]+=e['units']
+    entry_slots={e['record']['slot'] for e in period.firm_identity_transactions if e['kind']=='identity_open'}
     seen=set()
     for e in funded_demand:
         key=e['household'],e['sector']
         if (key in seen or e['firm']//c.firms_per_sector!=e['sector'] or
-                e['quote']!=opening.prices[e['firm']] or e['budget']<e['quote']):
+                e['quote']!=(c.sectors[e['sector']].price_cents if e['firm'] in entry_slots else opening.prices[e['firm']]) or e['budget']<e['quote']):
             raise AssertionError('cycle funded demand record mismatch')
         seen.add(key)
     if len(seen)>period.metrics['unmet_stock_demand_units']:

@@ -37,6 +37,8 @@ class CreditFlows:
     discarded_interest_remainder: int = 0
     maturity_total_due_cents: int = 0
     maturity_total_gap_cents: int = 0
+    maturity_settlement_blocked_cents: int = 0
+    maturity_arrears_cents: int = 0
 
     @classmethod
     def empty(cls, state: State) -> CreditFlows:

@@ -130,7 +130,7 @@ class EngineDepositBridge:
         for bank,adapter in sorted(policies.items()):
             positions=self.ledger.positions()
             loans=[l for l in state.loans if self.loan_adapter(f"loan:{l.instrument_id}").bank==bank]
-            weighted=sum(l.outstanding_cents*adapter.policy.weight(f"f:{l.borrower_legal_id}") for l in loans)
+            weighted=sum(l.outstanding_cents*adapter.risk_weight(f"f:{l.borrower_legal_id}") for l in loans)
             eq=self.ledger.sector_book(bank,CURRENCY)["equity_minor"]
             reserves=sum(r["principal_minor"] for r in positions if r["kind"]=="reserve" and r["creditor"]==bank)
             deposits=sum(r["principal_minor"] for r in positions if r["kind"]=="deposit" and r["debtor"]==bank)
@@ -198,7 +198,8 @@ class EngineDepositBridge:
             deposits.append((f"firm:{legal}",owner,int(state.firm_cash[slot])))
         policy = CreditPolicy.from_scenario(scenario,cfg)
         s = SingleBankSettlement.opening_book(entities=entities,bank="bank",issuer="issuer",
-                     currency=CURRENCY,precision=2,deposits=deposits,policy=policy)
+                     currency=CURRENCY,precision=2,deposits=deposits,policy=policy,
+                     schema_version=3 if scenario.firm_reentry_enabled else 2)
         owners = tuple(sorted(sorted(range(h),key=lambda i:(-int(state.household_cash[i]),i))[:cfg.owner_count]))
         q,r = divmod(cfg.initial_capital_cents,len(owners))
         costs = [q+int(i<r) for i in range(len(owners))]
@@ -238,7 +239,8 @@ class EngineDepositBridge:
             deposits.append((f"firm:{legal}",owner,banks[legal%count],int(state.firm_cash[f])))
         policy=CreditPolicy.from_scenario(scenario,cfg)
         network=ClearingNetwork.opening_book(entities=entities,issuer="issuer",currency=CURRENCY,
-                     precision=2,deposits=deposits,policies={b:policy for b in banks})
+                     precision=2,deposits=deposits,policies={b:policy for b in banks},
+                     schema_version=3 if scenario.firm_reentry_enabled else 2)
         q,r=divmod(cfg.owner_count,count)
         local={}
         for i,b in enumerate(banks):
@@ -262,6 +264,36 @@ class EngineDepositBridge:
         state.bank.reserves=state.initial_total_money;state.bank.owners=list(owners)
         state.bank.capitalized=True;state.deposit_bridge=result
         return result
+
+    def configure_firm_slots(self,state):
+        if self.ledger.schema_version==3:
+            slots={r.firm_id:r.slot for r in state.firm_registry.records}
+            for adapter in (self.network.banks.values() if self.network is not None else (self.settlement,)):
+                adapter.firm_slots=slots
+
+    def firm_bank(self,slot):
+        return f"bank:{slot%len(self.network.banks)}" if self.network is not None else "bank"
+
+    def entry_fundable(self,state,slot,contributions):
+        """Detached preflight: all subscriptions, or no new identity/account."""
+        if self.ledger.schema_version!=3:raise ValueError("dynamic firm registration requires ledger v3")
+        bank=self.firm_bank(slot)
+        reserves=self.network.reserve_balances() if self.network is not None else None
+        total=0
+        for h,n in contributions:
+            src=self._checked_deposit(state,'household',h)
+            if n>int(state.household_cash[h]) or total>I64_MAX-n:return False
+            total+=n
+            payer=self.deposit_adapter(src).bank
+            if reserves is not None and payer!=bank:
+                if reserves[payer]<n or reserves[bank]>I64_MAX-n:return False
+                reserves[payer]-=n;reserves[bank]+=n
+        return True
+
+    def enroll_firm(self,state,record):
+        self.ledger.enroll_firm(record.firm_id,self.firm_bank(record.slot),CURRENCY,step=state.step)
+        ids=list(self.firm_ids);ids[record.slot]=record.firm_id;self.firm_ids=tuple(ids)
+        self.configure_firm_slots(state)
 
     def _deposit_id(self,state,kind,idx):
         idx = integer(idx,label="deposit account id")
@@ -363,6 +395,22 @@ class EngineDepositBridge:
                 total+=o.amount
         return total
 
+    def payment_bound(self,state,source,sid,dest,did):
+        src=self._checked_deposit(state,source,sid);dst=self._checked_deposit(state,dest,did)
+        n=min(self.ledger.position(src)['principal_minor'],I64_MAX-self.ledger.position(dst)['principal_minor'])
+        if self.network is not None:
+            a,b=self.deposit_adapter(src).bank,self.deposit_adapter(dst).bank
+            if a!=b:
+                r=self.network.reserve_balances();n=min(n,r[a],I64_MAX-r[b])
+        return n
+
+    def loan_service_bound(self,state,firm,budget):
+        if not self.cross_bank_credit:return budget
+        ident=self._checked_deposit(state,'firm',firm)
+        a,b=self.deposit_adapter(ident).bank,self.credit_bank(ident)
+        r=self.network.reserve_balances()
+        return min(budget,r[a],I64_MAX-r[b]) if a!=b else budget
+
     def credit_bank(self,ident):
         local=self.deposit_adapter(ident).bank
         if not self.cross_bank_credit:return local
@@ -430,14 +478,24 @@ class EngineDepositBridge:
         report=self.ledger.audit()
         if self.network is not None:self.network.audit()
         funding_count=validate(self,state)
-        if (len(self.firm_ids)!=len(state.firm_cash) or self.firm_ids!=tuple(range(len(state.firm_cash)))
-                or len(state.firm_registry.records)!=len(self.firm_ids)
+        records=state.firm_registry.records
+        last={r.slot:r.firm_id for r in records}
+        if (len(self.firm_ids)!=len(state.firm_cash) or self.firm_ids!=tuple(last[i] for i in range(len(state.firm_cash)))
                 or self.ledger.issuer(CURRENCY)!="issuer"):
-            raise ValueError("deposit genesis identity or issuer mismatch")
+            raise ValueError("deposit legal identity or issuer mismatch")
+        if self.ledger.schema_version==3:
+            enrolled=[(e.step,e.reference,e.opened[0].debtor) for e in self.ledger.events if e.kind=='firm_entity_registration']
+            expected=[(r.opened_step,f"f:{r.firm_id}",self.firm_bank(r.slot)) for r in records if r.origin!='genesis']
+            if enrolled!=expected:raise ValueError("deposit enrollment differs from legal registry")
+            for r in records:
+                if r.closed_step is not None and self.ledger.position(f"firm:{r.firm_id}")["principal_minor"]:
+                    raise ValueError("closed legal firm retains deposits")
+            self.configure_firm_slots(state)
+        elif len(records)!=len(self.firm_ids):raise ValueError("legacy deposit registry cannot contain reentry")
         expected_deposits={"government:0":"treasury"}
         expected_deposits.update({f"{kind}:{i}":f"h:{i}" for kind in ("household","savings")
                                   for i in range(len(state.household_cash))})
-        expected_deposits.update({f"firm:{i}":f"f:{i}" for i in self.firm_ids})
+        expected_deposits.update({f"firm:{r.firm_id}":f"f:{r.firm_id}" for r in records})
         positions=self.ledger.positions()
         actual_deposits={r["id"]:r["creditor"] for r in positions if r["kind"]=="deposit"
                          and r["debtor"] in (self.network.banks if self.network is not None else ("bank",)) and r["currency"]==CURRENCY and r["status"]=="open"}
@@ -458,7 +516,8 @@ class EngineDepositBridge:
                     raise ValueError("invalid local bank owners")
             for ident in expected_deposits:
                 k,i=ident.split(":")
-                expected=f"bank:{(int(i)+int(k=='savings' and self.cross_bank_savings))%count}" if k!="government" else "bank:0"
+                index=records[int(i)].slot if k=='firm' else int(i)
+                expected=f"bank:{(index+int(k=='savings' and self.cross_bank_savings))%count}" if k!="government" else "bank:0"
                 if self.ledger.position(ident)["debtor"]!=expected:raise ValueError("deposit bank assignment mismatch")
             self.bank_books()
             pending_households=set()
@@ -529,6 +588,7 @@ class EngineDepositBridge:
         def adjust(ident,delta):
             nonlocal government
             kind,idx=ident.split(":");idx=int(idx)
+            if kind=="firm":idx=state.firm_registry.resolve(idx)
             if kind not in ("household","savings","firm","government"):raise ValueError("invalid resolution account")
             if self._projected(state,kind,idx)+delta!=self.ledger.position(ident)["principal_minor"]:
                 raise ValueError("resolution projection differs")

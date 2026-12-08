@@ -73,12 +73,18 @@ def liability(ident, component="principal"):
 
 class SingleBankSettlement:
     def __init__(self, ledger, bank, currency, policy):
-        if not isinstance(ledger, MonetaryLedger) or ledger.schema_version != 2:
-            raise ValueError("settlement requires monetary ledger schema 2")
+        if not isinstance(ledger, MonetaryLedger) or ledger.schema_version not in (2,3):
+            raise ValueError("settlement requires monetary ledger schema 2 or 3")
         if ledger.entity_kind(bank) != "bank" or not isinstance(policy, CreditPolicy):
             raise ValueError("commercial bank and explicit credit policy required")
         ledger.issuer(currency)
         self.ledger, self.bank, self.currency, self.policy = ledger, bank, currency, policy
+        self.firm_slots = {}
+
+    def risk_weight(self, owner):
+        if owner.startswith("f:") and self.firm_slots:
+            owner = f"f:{self.firm_slots[int(owner[2:])]}"
+        return self.policy.weight(owner)
 
     def _tx(self, step, kind, reference, pairs, opened=(), closed=()):
         # Skip exact zero accounting legs; never round fractional minor units.
@@ -87,7 +93,7 @@ class SingleBankSettlement:
             kind=kind, reference=reference, postings=postings, opened=opened, closed=closed)
 
     @classmethod
-    def opening_book(cls, *, entities, bank, issuer, currency, precision, deposits, policy):
+    def opening_book(cls, *, entities, bank, issuer, currency, precision, deposits, policy, schema_version=2):
         """One explicitly balanced opening endowment, not a recurrent bailout.
 
         deposits: iterable of (stable deposit instrument ID, owner ID, minor units).
@@ -96,7 +102,7 @@ class SingleBankSettlement:
         This opening issuer counterpart is a synthetic endowment, not a claim
         about a real central bank or its statutory issuance authority.
         """
-        ledger = MonetaryLedger(entities, {currency: precision}, {currency: issuer})
+        ledger = MonetaryLedger(entities, {currency: precision}, {currency: issuer}, schema_version=schema_version)
         obj = cls(ledger, bank, currency, policy)
         reserve_id = "opening-reserve"
         instruments = [Instrument(reserve_id, "reserve", currency, bank, issuer, 0, provenance="opening_endowment")]
@@ -180,8 +186,8 @@ class SingleBankSettlement:
         net_equity = self.ledger.sector_book(self.bank,self.currency)["equity_minor"]
         if net_equity <= 0:
             return 0
-        weighted=sum(x["principal_minor"]*self.policy.weight(x["debtor"]) for x in loans)
-        weight=self.policy.weight(borrower)
+        weighted=sum(x["principal_minor"]*self.risk_weight(x["debtor"]) for x in loans)
+        weight=self.risk_weight(borrower)
         capital = ((net_equity*100000000//self.policy.capital_bps-weighted)//weight
                    if self.policy.capital_bps else I64_MAX)
         free=reserves-self.policy.reserve_buffer_minor

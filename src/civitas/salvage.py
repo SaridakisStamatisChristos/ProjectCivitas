@@ -41,6 +41,8 @@ def sell_assets(state: State, seller: int, scenario: Scenario, flows: LifecycleF
             if equity<0:
                 continue
             budget=max(0,int(state.firm_cash[buyer])-scenario.salvage_buyer_cash_reserve_cents)
+            if state.deposit_bridge is not None:
+                budget=min(budget,state.deposit_bridge.payment_bound(state,'firm',buyer,'firm',seller))
             units=min(int(stock[seller]),scenario.salvage_max_units_per_buyer,budget//unit_price,
                       I64_MAX-int(stock[buyer]),(I64_MAX-int(basis[buyer]))//unit_price,
                       (I64_MAX-int(state.firm_cash[seller]))//unit_price)

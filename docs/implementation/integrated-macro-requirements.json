@@ -1050,7 +1050,7 @@
       "implementation": "Endogenous firm demand/inventory planning, utilization, investment lags, hiring adjustments and heterogeneous expectations.",
       "acceptance": "Inventory/capital causality, oscillation and contraction fixtures; no artificial cycle generator masquerading as endogenous dynamics.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "local-execution",
@@ -1062,6 +1062,17 @@
           ],
           "results": "Three seed 10-period fixtures, independent physical flow and recurrence checks, exact deterministic restart, zero-demand no oscillator fixture, reserve-starved 12-period no-funding fixture, zero money/goods/loan/environment discrepancies. All ten changed source/test blob SHAs independently matched remote candidate tree to locally executed bytes.",
           "remaining": "Scoped CI and M6 campaign closure; further maturity/liquidation reserve and legal reentry integration under M6.2."
+        },
+        {
+          "type": "scoped-ci-and-local-reverification",
+          "source": "5df1de9cbb7438bef087615d382a3364dbbcab24",
+          "run": 48011437734,
+          "job": 147290066798,
+          "tests": 695,
+          "artifact": 16146557483,
+          "provider_digest": "sha256:daa411088220d9d46683fdeb6563a5ee5fb386acf50a0cc5aafe11646228faff",
+          "artifact_digest_independently_matched": true,
+          "results": "All scoped stages passed, including compatibility migration and integrated banking. Original M6.1 acceptance satisfied; 6/6 business cycle tests re-executed on successor candidate tree 2f7124bc1a6681e4cacc1f49337f24b0360cb054. M6 campaign closure pending."
         }
       ],
       "depends_on": [
@@ -1085,6 +1096,18 @@
           ],
           "results": "Opt-in ledger v3 atomic zero-deposit legal firm registration, monotonic IDs, explicit genesis registry plus replay, no creation of money or transfer of old claims. Both changed blobs exactly match local execution. Existing ledger v1/v2 format and default remain unchanged.",
           "remaining": "Not yet activated in integrated engine; deposit bridge and lifecycle/independent replay must resolve active legal IDs, funded entry and settlement, restructuring/refinancing and exact creditor losses before gate closure."
+        },
+        {
+          "type": "local-execution",
+          "candidate_tree": "2f7124bc1a6681e4cacc1f49337f24b0360cb054",
+          "base": "5df1de9cbb7438bef087615d382a3364dbbcab24",
+          "tests": [
+            "test_integrated_reentry.py test_engine_bank_resolution.py test_creditor_priority.py test_firm_lifecycle.py test_interest_credit.py test_endogenous_deposit_scenario.py test_legal_entity_enrollment.py: 47 passed in 10.80s",
+            "test_business_cycle.py: 6 passed in 24.25s",
+            "test_firm_claims_audit.py test_ledger_audit.py test_physical_audit.py test_deposit_settlement.py test_engine_deposit_bridge.py test_nominal_economy.py test_equity_market.py test_portfolio_investment.py test_engine_cross_bank_credit.py: 81 passed in 31.13s"
+          ],
+          "results": "20 changed/new source/test blobs match exact locally executed bytes; funded single/multibank reentry, fresh deposit account and loans, retained historical identities/claims, unfunded skip, stale mapping rejection, restart equality, reserve-constrained total maturity service and creditor-first liquidation, delayed closure, recovery without base money creation, 2,000-cent exact estate loss. Existing schema v2 remains default. Slot bank assignment remains fixed; legal entity IDs are fresh. Failed tests exposed missing I64_MAX import and invalid test-only payment classifications; repaired, retained legitimate funded wage classification. Insolvent-bank origination fixture rejected as designed. No gate weakened.",
+          "remaining": "Explicit independently replayed restructuring/refinancing contracts; qualify combined reentry with business cycle, asset sale/actual job loss, bank resolution after multiple reentries and migration; delayed blocked liquidation remains active, not a frozen estate. Remote CI pending on candidate commit. M6.2 PARTIAL; do not advance to M6.3."
         }
       ],
       "depends_on": [

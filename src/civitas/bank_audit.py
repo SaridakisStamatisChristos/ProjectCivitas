@@ -242,7 +242,7 @@ class DepositReplay:
             capital=-(-weighted*self.raw["capital_bps"]//100000000)
             liquid=-(-deposits*self.raw["reserve_bps"]//10000)+raw["reserve_buffer_minor"]
             borrower={}
-            for x in loans:borrower[f"f:{x[1]}"]=borrower.get(f"f:{x[1]}",0)+x[2]
+            for x in loans:borrower[f"f:{x[4]}"]=borrower.get(f"f:{x[4]}",0)+x[2]
             if getattr(self,"funding",None) is not None:
                 for x in self.funding["contracts"].values():
                     if x["lender"]==b:borrower[x["borrower"]]=borrower.get(x["borrower"],0)+x["principal"]
@@ -282,6 +282,19 @@ class MultiDepositReplay(DepositReplay):
         require(all(self.local[b]==r["deposits"] for b,r in self.rows.items()),"opening local deposits differ")
         require(sum(self.reserve.values())==self.data["reserves"],"opening reserve aggregate differs")
         self.contract_bank={}
+        self.firm_ids=tuple(range(len(book.firm_cash)))
+
+    def bind_firm_ids(self,ids):
+        self.firm_ids=tuple(ids)
+        if self.accounts is not None:
+            old={i:self.accounts.pop(f"firm:{i}") for i in range(len(ids))}
+            for i,ident in enumerate(ids):
+                if ident is not None:self.accounts[f"firm:{ident}"]=old[i]
+                else:require(not old[i],"vacant slot has deposits")
+
+    def bank_for_account(self,ident):
+        k,i=ident.split(":");i=int(i)
+        return self.bank_for(k,self.firm_ids.index(i) if k=='firm' else i)
 
     def bank_for(self,kind,idx):
         require(kind in ("household","savings","firm","government"),"unknown account type")
@@ -301,7 +314,7 @@ class MultiDepositReplay(DepositReplay):
             for side,sign in (("source",-1),("destination",1)):
                 k=tx[side]
                 if k!="bank":
-                    ident=f"{k}:{tx[side+'_id']}"
+                    idx=tx[side+'_id'];ident=f"{k}:{self.firm_ids[idx] if k=='firm' else idx}"
                     self.accounts[ident]+=sign*n
                     require(self.accounts[ident]>=0,"negative deposit during resolution replay")
         if reason=="bank_loan_origination":

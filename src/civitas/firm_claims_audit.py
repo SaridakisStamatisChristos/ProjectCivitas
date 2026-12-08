@@ -60,18 +60,29 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
         from civitas.bank_audit import Replay, DepositReplay, MultiDepositReplay
         cls=MultiDepositReplay if book.deposit_banks is not None else DepositReplay if book.deposit_mode else Replay
         bank=cls(book,c,closing.active_households())
+        if isinstance(bank,MultiDepositReplay):bank.bind_firm_ids(period.firm_period_ids)
     quotes=None
     if c.market_rate_policy is not None:
         from civitas.market_rates import audit_rows
         quotes=audit_rows(book,c)
         _require(quotes==period.metrics.get("market_lending_quotes"),"opening lending quote differs")
     accrued=interest_paid=interest_lost=discarded=total_due=total_gap=0
+    blocked_maturity=arrears=0
+    households=list(book.household_cash);government=book.government_cash
+    def service_capacity(f,amount):
+        if not book.cross_bank_credit:return amount
+        a,b=bank.bank_for('firm',f),bank.lender_for(f)
+        return min(amount,bank.reserve[a],2**63-1-bank.reserve[b]) if a!=b else amount
 
     def record(x,kind,**extra):
         financial.append(dict(kind=kind,contract_id=x[5],lender_household=x[0],borrower_firm=x[1],borrower_legal_id=x[4],**extra))
 
     def apply(tx):
+        nonlocal government
         if bank is not None:bank.apply(tx)
+        for side,sign in (('source',-1),('destination',1)):
+            if tx[side]=='household':households[tx[side+'_id']]+=sign*tx['cents']
+            elif tx[side]=='government':government+=sign*tx['cents']
         if tx["source"] == "firm":
             cash[tx["source_id"]] -= tx["cents"]
         if tx["destination"] == "firm":
@@ -100,11 +111,13 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
                 if w:
                     eligible.append(x);weights.append([x[0],x[1],w,x[3]])
             losses=0
+            if eligible and book.cross_bank_credit:
+                intended=min(budget,sum(x[2] for x in weights))
+                possible=service_capacity(eligible[0][1],intended)
+                _require(not extinguish or possible==intended,'creditor settlement blocked but claim extinguished')
+                budget=possible
             for x,paid in zip(eligible,_allocation(weights,budget),strict=True):
                 h,f=x[:2]
-                if not extinguish and book.cross_bank_credit:
-                    payer=bank.bank_for("firm",f);lender=bank.lender_for(f)
-                    if payer!=lender:paid=min(paid,bank.reserve[payer],2**63-1-bank.reserve[lender])
                 ip=min(x[9],paid);pp=paid-ip
                 if ip:
                     expect("firm",f,"bank" if h==-1 else "savings",0 if h==-1 else h,ip,"bank_interest_payment" if h==-1 else "loan_interest_payment")
@@ -142,7 +155,7 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
             r = event["record"]
             f = r["slot"]
             owners[f] = tuple(r["owners"])
-            if r["origin"] == "incorporation":
+            if r["origin"] == "incorporation" or book.deposit_mode:
                 prices[f] = c.sectors[f // c.firms_per_sector].price_cents
     while cursor<len(transfers) and transfers[cursor]["reason"] in ("fiscal_bond_issue","fiscal_coupon_payment","fiscal_principal_payment"):
         apply(transfers[cursor]);cursor+=1
@@ -167,6 +180,11 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
             due += principal
             if interest:
                 total=principal+sum(x[9] for x in mature);total_due+=total;total_gap+=max(0,total-cash[f])
+                payable=min(total,cash[f]);possible=service_capacity(f,payable)
+                if possible<payable:
+                    settle(mature,possible,False,stage='maturity')
+                    blocked_maturity+=payable-possible;arrears+=total-possible
+                    continue
                 loss=settle(mature,cash[f],True,stage='maturity');gap+=loss;maturity_losses+=loss
             else:
                 gap += max(0, principal - cash[f])
@@ -237,7 +255,7 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
         else:
             _require(k == "regenerate", "unknown pre-liquidation physical event")
 
-    expected_physical, exits = [], []
+    expected_physical, exits, blocked = [], [], []
     insolvent = exhausted = 0
     max_i64 = 2**63 - 1
     def debt(f):
@@ -251,8 +269,6 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
         empty = cash[f] == inv[f] == cap[f] == 0 and (logistics is None or logistics.owned_basis(f)==0)
         if not (bad or empty):
             continue
-        insolvent += int(bad)
-        exhausted += int(empty and not bad)
         if c.firm_salvage_enabled:
             assets = [("inventory", inv, ib, prices[f])]
             if c.capital_enabled:
@@ -268,6 +284,9 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
                     if kind == "inventory" and buyer // c.firms_per_sector != f // c.firms_per_sector:
                         continue
                     budget = max(0, cash[buyer] - c.salvage_buyer_cash_reserve_cents)
+                    if book.deposit_banks is not None:
+                        a,b=bank.bank_for('firm',buyer),bank.bank_for('firm',f)
+                        if a!=b:budget=min(budget,bank.reserve[a],max_i64-bank.reserve[b])
                     n = min(stock[f], c.salvage_max_units_per_buyer, budget // price,
                             max_i64-stock[buyer], (max_i64-basis[buyer])//price,
                             (max_i64-cash[f])//price)
@@ -282,6 +301,28 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
                     stock[buyer] += n
                     basis[f] -= removed
                     basis[buyer] += paid
+        if book.deposit_banks is not None:
+            local=bank.bank_for('firm',f);lender=bank.lender_for(f);reserve=dict(bank.reserve)
+            owed=min(cash[f],debt(f));issue=None
+            if local!=lender:
+                available=min(reserve[local],max_i64-reserve[lender])
+                if available<owed:issue=('creditor_reserves',owed,available)
+                else:reserve[local]-=owed;reserve[lender]+=owed
+            if issue is None:
+                residue=cash[f]-owed
+                q,r=divmod(residue,len(owners[f])) if owners[f] else (residue,0)
+                recipients=[('household',h,q+int(i<r)) for i,h in enumerate(owners[f])] if owners[f] else [('government',0,residue)]
+                for kind,h,n in recipients:
+                    dst=bank.bank_for(kind,h);available=max_i64-(households[h] if kind=='household' else government)
+                    if dst!=local:available=min(available,reserve[local],max_i64-reserve[dst])
+                    if n>available:issue=('residual_settlement',n,available);break
+                    if dst!=local:reserve[local]-=n;reserve[dst]+=n
+            if issue is not None:
+                reason,required,available=issue
+                blocked.append(dict(firm=f,legal_id=period.firm_period_ids[f],reason=reason,required=required,available=available))
+                continue
+        insolvent += int(bad)
+        exhausted += int(empty and not bad)
         if logistics is not None:
             for e in period.physical_transactions:
                 if e['kind'] in {'input_disposal','shipment_disposal'} and e['buyer']==f:logistics.apply(e)
@@ -312,7 +353,7 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
             from civitas.resolution_audit import deltas
             for ident,delta in deltas(period.bank_transactions):
                 k,i=ident.split(":")
-                if k=="firm":cash[int(i)]+=delta
+                if k=="firm":cash[period.firm_period_ids.index(int(i))]+=delta
     else:_require(not period.bank_transactions,'unexpected bank event')
     if interest:
         _require(financial==period.financial_transactions,'instrument event stream differs')
@@ -326,6 +367,10 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
             'broad_money_cents':(bank.deposits-closing.gov_cash+sum(closing.deposit_bridge.household_notes(len(book.household_cash))) if book.deposit_mode else closing.total_money()-closing.gov_cash-(bank.data['reserves']-sum(bank.data['deposits']) if bank is not None else 0))}.items():
             _require(period.metrics.get(key)==value,'interest metric differs: '+key)
     else:_require(not period.financial_transactions,'unexpected financial event')
+    _require(period.metrics.get('firm_liquidation_blocked',[])==blocked,'blocked estate settlement differs')
+    _require(period.metrics.get('maturity_settlement_blocked_cents',0)==blocked_maturity and period.metrics.get('maturity_arrears_cents',0)==arrears,'maturity settlement arrears differ')
+    if 'bankruptcy_job_losses' in period.metrics:
+        _require(period.metrics['bankruptcy_job_losses']==sum(int((closing.last_employment==e['firm']).sum()) for e in exits),'bankruptcy job losses differ')
     _require(cursor == len(transfers), "unconsumed priority/liquidation transfer")
     _require(noncash == period.noncash_transactions, "contract-specific writeoffs differ")
     _require(physical == expected_physical, "funded salvage bid or disposal sequence differs")
