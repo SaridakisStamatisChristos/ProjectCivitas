@@ -404,5 +404,15 @@
       "python": "3.13.5",
       "numpy": "2.3.5"
     }
+  },
+  "remote_ci": {
+    "source": "7294e898ba30bded80bd298d719f1272055571d0",
+    "run": 47917759650,
+    "job": 146972246858,
+    "tests": 686,
+    "seconds": 365.17,
+    "artifact": 16104976014,
+    "sha256": "b9554419094e76c6f4e1a9682726cc4c628c4989cb7a219fa64f642af708e2a8",
+    "scope": "All scoped stages passed; artifact SHA256 independently matched; embedded source SHA confirmed. Local 686 regression, 26 targeted, 21 matched portfolio cases, additional stress and exact replay evidence preserved in closure results."
   }
 }

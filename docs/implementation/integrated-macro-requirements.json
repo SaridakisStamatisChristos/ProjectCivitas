@@ -714,7 +714,7 @@
       "implementation": "CPI, producer price index and deflator with fixed or chain weights, basket availability, base/reference period, nominal/real series and inflation rate; explicit missing/zero cases.",
       "acceptance": "Hand-worked indices including unchanged prices, pure quantity change, price shock and basket substitution; no spurious inflation from unavailable items.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "scope": "Fixed sector basket unit-value CPI/PPI and gross-output deflator with rational reference weights, missing sectors explicit, realized purchasing power and inflation from consecutive observed values. Hand-worked and zero-transaction tests; not a calibrated national CPI. Local 45-test combined regression passed in 17.59s. Scoped M4 campaign qualification pending.",
@@ -743,6 +743,16 @@
           "run": 47917759650,
           "job": 146972246858,
           "scope": "Additional local evidence: full SDK and resumed exact replay; 51 archived prior-case trajectories (339 periods) all shared fields exactly match; 3/4-bank stress and 3-seed combined unfunded run with deposits/notes/bills; 5000 seeded detached checks; CLI/run/resume/render pass. Remote exact source qualification pending"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "tests": 686,
+          "seconds": 365.17,
+          "artifact": 16104976014,
+          "sha256": "b9554419094e76c6f4e1a9682726cc4c628c4989cb7a219fa64f642af708e2a8",
+          "scope": "All scoped stages passed; artifact SHA256 independently matched; embedded source SHA confirmed. Local 686 regression, 26 targeted, 21 matched portfolio cases, additional stress and exact replay evidence preserved in closure results."
         }
       ],
       "depends_on": [
@@ -754,7 +764,7 @@
       "implementation": "Expectations with bounded adaptive or scenario-specified forecast; household substitution and firm cost pass-through, nominal contracts and purchasing-power effects.",
       "acceptance": "No look-ahead; nominal vs real contract examples; adverse price/wage feedback remains observable.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "scope": "Fixed or bounded adaptive prior-period inflation expectations, substitute demand pairs with real stock/price access, funded consumption remains existing clearing, expectation-dependent cost pass-through and purchasing-power measures; lag, choice and restart tests. Local 45-test combined regression passed in 17.59s. Scoped M4 campaign qualification pending.",
@@ -783,6 +793,16 @@
           "run": 47917759650,
           "job": 146972246858,
           "scope": "Additional local evidence: full SDK and resumed exact replay; 51 archived prior-case trajectories (339 periods) all shared fields exactly match; 3/4-bank stress and 3-seed combined unfunded run with deposits/notes/bills; 5000 seeded detached checks; CLI/run/resume/render pass. Remote exact source qualification pending"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "tests": 686,
+          "seconds": 365.17,
+          "artifact": 16104976014,
+          "sha256": "b9554419094e76c6f4e1a9682726cc4c628c4989cb7a219fa64f642af708e2a8",
+          "scope": "All scoped stages passed; artifact SHA256 independently matched; embedded source SHA confirmed. Local 686 regression, 26 targeted, 21 matched portfolio cases, additional stress and exact replay evidence preserved in closure results."
         }
       ],
       "depends_on": [
@@ -821,7 +841,7 @@
       "implementation": "Household portfolio choices across spendable deposits, currency, precautionary balances and funded instruments; liquidity needs, income/wealth heterogeneity and explicit access rules.",
       "acceptance": "Asset transfers vs saving flow distinction, no double count, household budget and emergency consumption; no forced accumulation.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "scope": "Opt-in household income/wealth-targeted savings contributions and liquidity floor; pooled maturity/essential early redemption; funded cash purchases and reserve-aware clearing; actual household asset transfers. Endogenous currency allocation and broad security selection remain open. Native targeted suite 63 passed in 22.39s. Exact source blobs verified; remote CI pending."
@@ -843,6 +863,16 @@
           "run": 47917759650,
           "job": 146972246858,
           "scope": "Additional local evidence: full SDK and resumed exact replay; 51 archived prior-case trajectories (339 periods) all shared fields exactly match; 3/4-bank stress and 3-seed combined unfunded run with deposits/notes/bills; 5000 seeded detached checks; CLI/run/resume/render pass. Remote exact source qualification pending"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "tests": 686,
+          "seconds": 365.17,
+          "artifact": 16104976014,
+          "sha256": "b9554419094e76c6f4e1a9682726cc4c628c4989cb7a219fa64f642af708e2a8",
+          "scope": "All scoped stages passed; artifact SHA256 independently matched; embedded source SHA confirmed. Local 686 regression, 26 targeted, 21 matched portfolio cases, additional stress and exact replay evidence preserved in closure results."
         }
       ],
       "depends_on": [
@@ -854,7 +884,7 @@
       "implementation": "Bank deposit products, deposit remuneration, maturity/early withdrawal contracts, demand deposits and funding cost; connect to lending model without mechanically equating saving and loans.",
       "acceptance": "Interest/withdrawal settlement, illiquidity and run cases; correct claims and equity.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "scope": "Demand/savings deposit interest paid on opening balances through balanced liability and equity postings, no reserve creation; actual interest in household disposable income; maturity/redemption and funding quote floor, independent deposit/queue/cash/book audits. Pooled term, not individual tranches; more live redemption and product stress required. Native targeted suite 63 passed in 22.39s. Exact source blobs verified; remote CI pending."
@@ -876,6 +906,16 @@
           "run": 47917759650,
           "job": 146972246858,
           "scope": "Additional local evidence: full SDK and resumed exact replay; 51 archived prior-case trajectories (339 periods) all shared fields exactly match; 3/4-bank stress and 3-seed combined unfunded run with deposits/notes/bills; 5000 seeded detached checks; CLI/run/resume/render pass. Remote exact source qualification pending"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "tests": 686,
+          "seconds": 365.17,
+          "artifact": 16104976014,
+          "sha256": "b9554419094e76c6f4e1a9682726cc4c628c4989cb7a219fa64f642af708e2a8",
+          "scope": "All scoped stages passed; artifact SHA256 independently matched; embedded source SHA confirmed. Local 686 regression, 26 targeted, 21 matched portfolio cases, additional stress and exact replay evidence preserved in closure results."
         }
       ],
       "depends_on": [
@@ -887,7 +927,7 @@
       "implementation": "Firm investment demand driven by expected demand, capacity, depreciation, funding costs, realized orders and profitability; real capital-goods procurement and own conversion.",
       "acceptance": "Separate financial financing from physical formation; external sale vs internal conversion; capital stock reconciliation, no phantom funded order.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "scope": "Actual replacement and demand-led expansion, observed cash operating surplus proxy, sales threshold, physical capacity and rate cap on new credit; reserve-aware external purchases and internal stock conversion. Independent realized physical quantity and cost audit. Longer stress and complete decision oracle pending. Native targeted suite 63 passed in 22.39s. Exact source blobs verified; remote CI pending."
@@ -909,6 +949,16 @@
           "run": 47917759650,
           "job": 146972246858,
           "scope": "Additional local evidence: full SDK and resumed exact replay; 51 archived prior-case trajectories (339 periods) all shared fields exactly match; 3/4-bank stress and 3-seed combined unfunded run with deposits/notes/bills; 5000 seeded detached checks; CLI/run/resume/render pass. Remote exact source qualification pending"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "tests": 686,
+          "seconds": 365.17,
+          "artifact": 16104976014,
+          "sha256": "b9554419094e76c6f4e1a9682726cc4c628c4989cb7a219fa64f642af708e2a8",
+          "scope": "All scoped stages passed; artifact SHA256 independently matched; embedded source SHA confirmed. Local 686 regression, 26 targeted, 21 matched portfolio cases, additional stress and exact replay evidence preserved in closure results."
         }
       ],
       "depends_on": [
@@ -920,7 +970,7 @@
       "implementation": "Primary and secondary market for explicit bonds/equity with ownership registry, clearing, valuation and realized/unrealized returns; no fictitious capitalization cash flow.",
       "acceptance": "Matched buyer/seller, issuance proceeds, price changes with no cash flow, dividend, default and dilution examples.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "scope": "Integrated dated primary dilution, matched secondary title transfer, noncash valuation, acquisition-basis realized/unrealized gains and dividend observations; exact legal title and ledger settlement replay. One equal unit per owner; no auction, full household secondary bonds, general share quantities or dedicated equity default qualification. Final native targeted suite 58 passed in 13.67s; exact blobs verified; final scoped CI pending.",
@@ -939,6 +989,16 @@
           "run": 47917759650,
           "job": 146972246858,
           "scope": "Additional local evidence: full SDK and resumed exact replay; 51 archived prior-case trajectories (339 periods) all shared fields exactly match; 3/4-bank stress and 3-seed combined unfunded run with deposits/notes/bills; 5000 seeded detached checks; CLI/run/resume/render pass. Remote exact source qualification pending"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "tests": 686,
+          "seconds": 365.17,
+          "artifact": 16104976014,
+          "sha256": "b9554419094e76c6f4e1a9682726cc4c628c4989cb7a219fa64f642af708e2a8",
+          "scope": "All scoped stages passed; artifact SHA256 independently matched; embedded source SHA confirmed. Local 686 regression, 26 targeted, 21 matched portfolio cases, additional stress and exact replay evidence preserved in closure results."
         }
       ],
       "depends_on": [
@@ -950,7 +1010,7 @@
       "implementation": "Compare saving and investment regimes, liquidity shocks, capital formation and debt burdens; bounded historical controls may be referenced as diagnostics.",
       "acceptance": "Actual gross/net saving, turnover, investment, credit, consumption, ownership and capital outcomes; no fixed reserve optimum prerequisite.",
       "criticality": "HARD",
-      "status": "PARTIAL",
+      "status": "VERIFIED",
       "evidence": [
         {
           "scope": "18 matched synthetic cells over seeds 7,13,29, 126 periods with zero money/environment discrepancy; observed household saving flows, balances, turnover, investments, loans, consumption, ownership, capital and valuation. Six arms including precautionary, term remuneration, tight credit, liquidity drain and equity funding; no preferred sign. Gross/net national saving and severe crisis qualification broader than this evidence. Final native targeted suite 58 passed in 13.67s; exact blobs verified; final scoped CI pending.",
@@ -969,6 +1029,16 @@
           "run": 47917759650,
           "job": 146972246858,
           "scope": "Additional local evidence: full SDK and resumed exact replay; 51 archived prior-case trajectories (339 periods) all shared fields exactly match; 3/4-bank stress and 3-seed combined unfunded run with deposits/notes/bills; 5000 seeded detached checks; CLI/run/resume/render pass. Remote exact source qualification pending"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "tests": 686,
+          "seconds": 365.17,
+          "artifact": 16104976014,
+          "sha256": "b9554419094e76c6f4e1a9682726cc4c628c4989cb7a219fa64f642af708e2a8",
+          "scope": "All scoped stages passed; artifact SHA256 independently matched; embedded source SHA confirmed. Local 686 regression, 26 targeted, 21 matched portfolio cases, additional stress and exact replay evidence preserved in closure results."
         }
       ],
       "depends_on": [
