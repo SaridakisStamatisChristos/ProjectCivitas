@@ -1050,8 +1050,20 @@
       "implementation": "Endogenous firm demand/inventory planning, utilization, investment lags, hiring adjustments and heterogeneous expectations.",
       "acceptance": "Inventory/capital causality, oscillation and contraction fixtures; no artificial cycle generator masquerading as endogenous dynamics.",
       "criticality": "HARD",
-      "status": "UNVERIFIED",
-      "evidence": [],
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "type": "local-execution",
+          "candidate_tree": "fde162f25523739f0e7f98f81a35e8a37df61962",
+          "base": "91602b5b2b8de30c4300bda2d3c9bf3ee9875787",
+          "tests": [
+            "tests/test_business_cycle.py: 6 passed in 24.31s",
+            "test_portfolio_investment.py, test_engine_cross_bank_credit.py, test_nominal_economy.py, test_firm_claims_audit.py, test_checkpoint_safety.py: 40 passed in 25.83s"
+          ],
+          "results": "Three seed 10-period fixtures, independent physical flow and recurrence checks, exact deterministic restart, zero-demand no oscillator fixture, reserve-starved 12-period no-funding fixture, zero money/goods/loan/environment discrepancies. All ten changed source/test blob SHAs independently matched remote candidate tree to locally executed bytes.",
+          "remaining": "Scoped CI and M6 campaign closure; further maturity/liquidation reserve and legal reentry integration under M6.2."
+        }
+      ],
       "depends_on": [
         "M5.5"
       ]

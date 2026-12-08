@@ -1,7 +1,7 @@
 """Versioned bilateral amortizing contracts; exact cents and fixed terms."""
 from dataclasses import dataclass
 from fractions import Fraction
-from civitas.numeric import checked_i64
+from civitas.numeric import checked_i64, I64_MAX
 from civitas.claims import settlement_plan
 from civitas.finance import pay_principal, writeoff_principal
 
@@ -33,6 +33,15 @@ def settle(state,loans,budget,flows,*,extinguish,stage,scheduled=False):
             claims.append(Claim(loan.lender_household,loan.opened_step,amount))
     for loan,paid in zip(eligible,settlement_plan(claims,budget,rule="seniority_pro_rata_v1"),strict=True):
         f,h=loan.borrower_firm,loan.lender_household
+        # A deposit at another bank is not a reserve asset. Voluntary and
+        # scheduled non-extinguishing service cannot overdraw settlement reserves.
+        bridge=state.deposit_bridge
+        if not extinguish and bridge is not None and bridge.cross_bank_credit:
+            local=bridge.deposit_adapter(bridge._checked_deposit(state,"firm",f)).bank
+            lender=bridge.loan_adapter(bridge._loan_id(state,loan)).bank
+            if local!=lender:
+                reserves=bridge.network.reserve_balances()
+                paid=min(paid,reserves[local],I64_MAX-reserves[lender])
         interest=min(paid,loan.interest_cents)
         principal=paid-interest
         if interest:

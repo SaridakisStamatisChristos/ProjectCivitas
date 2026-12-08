@@ -102,6 +102,9 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
             losses=0
             for x,paid in zip(eligible,_allocation(weights,budget),strict=True):
                 h,f=x[:2]
+                if not extinguish and book.cross_bank_credit:
+                    payer=bank.bank_for("firm",f);lender=bank.lender_for(f)
+                    if payer!=lender:paid=min(paid,bank.reserve[payer],2**63-1-bank.reserve[lender])
                 ip=min(x[9],paid);pp=paid-ip
                 if ip:
                     expect("firm",f,"bank" if h==-1 else "savings",0 if h==-1 else h,ip,"bank_interest_payment" if h==-1 else "loan_interest_payment")

@@ -59,6 +59,7 @@ class Simulation:
         self.state = state if state is not None else self._initialize()
         from civitas.nominal_economy import enabled as nominal_enabled
         if state is None and nominal_enabled(scenario):self.state.nominal_history=[]
+        if state is None and scenario.business_cycle_policy is not None:self.state.business_cycle_history=[]
         if state is None and scenario.monetary_regime=="endogenous_deposit_v1":
             from civitas.deposit_bridge import EngineDepositBridge
             self.state.trace_enabled=scenario.transaction_trace
@@ -388,7 +389,9 @@ class Simulation:
         wage_offers=opening_wages(c,nominal_history)
         forecast=opening_forecast(c,nominal_history)
         funded_slots=[0]*len(s.firm_cash) if wage_offers is not None else None
-        funded_unmet=[0]*len(s.firm_cash) if c.quote_policy is not None else None
+        cycle_history=s.business_cycle_history
+        cycle_rows={} if cycle_history is not None else None
+        funded_unmet=[0]*len(s.firm_cash) if c.quote_policy is not None or cycle_rows is not None else None
         funded_demand=[]
         quote_decisions=None
         substitutions=[]
@@ -577,6 +580,15 @@ class Simulation:
             if network is not None:
                 need=min(need,select_recipe(c,network,f,tech).capacity_units)
             elif tech is not None:need=min(need,tech["capacity_units"])
+            if cycle_rows is not None:
+                from civitas.business_cycle import plan,baseline_units
+                base=expected_demand[sec]/nfirm_sector+(network_forecast[sec]/nfirm_sector if network is not None else 0)
+                recipe_limit=select_recipe(c,network,f,tech).capacity_units if network is not None else (tech['capacity_units'] if tech is not None else 2**63-1)
+                row=plan(c.business_cycle_policy,cycle_history,f,s.firm_registry.active_id(f),
+                         baseline_units(base,c.business_cycle_policy['forecast_cap_units']),int(s.inventory[f]),
+                         max(0,int(s.firm_capital[f])-research_capital.get(f,0))*c.capital_output_per_unit,recipe_limit)
+                cycle_rows[str(f)]=row
+                need=row['desired_output']
             desired_output[f] = need
             if c.capital_enabled:
                 cap=max(0,int(s.firm_capital[f])-research_capital.get(f,0))
@@ -586,11 +598,12 @@ class Simulation:
                 continue
             expected_units_per_worker = labor_multiplier(c,f,tech,automation)
             wage=sector.wage_cents if wage_offers is None else wage_offers[f]
+            slots=math.ceil(need / expected_units_per_worker)
+            if cycle_rows is not None:slots=min(slots,cycle_rows[str(f)]['worker_ceiling'])
             if funded_slots is not None:
-                slots=math.ceil(need / expected_units_per_worker)
                 funded_slots[f]=min(slots,int(s.firm_cash[f])//wage) if wage else slots
             worker_count = min(exact_sum(candidate),
-                               math.ceil(need / expected_units_per_worker),
+                               slots,
                                int(s.firm_cash[f]) // wage if wage else exact_sum(candidate))
             if worker_count <= 0:
                 continue
@@ -602,7 +615,8 @@ class Simulation:
                 from civitas.nominal_economy import reservation
                 available=np.array([i for i in available if wage>=reservation(c.wage_policy,s.skills[i,sec])],dtype=np.int64)
             ranked = available[np.argsort(-s.skills[available, sec], kind="stable")]
-            selected = ranked[:worker_count]
+            from civitas.payroll_settlement import affordable_workers
+            selected = affordable_workers(s,f,ranked,worker_count,wage)
             candidate[selected] = False
             s.last_employment[selected] = f
             if wage:
@@ -889,7 +903,8 @@ class Simulation:
                 f = (s.step + offset) % nf
                 if not bool(s.firm_active[f]):
                     continue
-                target = math.ceil(int(desired_output[f]) * (1 + c.capital_target_buffer)
+                investment_output=int(desired_output[f]) if cycle_rows is None else cycle_rows.get(str(f),{}).get("investment_output",0)
+                target = math.ceil(investment_output * (1 + c.capital_target_buffer)
                                    / c.capital_output_per_unit)
                 need = max(0, target - int(s.firm_capital[f]))
                 budget = floor_fraction(int(s.firm_cash[f]), c.capital_investment_budget_share)
@@ -899,7 +914,7 @@ class Simulation:
                     realized=int(sold[f])+int(procurement.sold[f])
                     need=investment_need(c.investment_policy,int(s.firm_capital[f]),target,int(capital_depreciation_losses[f]),int(production[f]),realized,surplus)
                     rate=c.credit_rate_at(s.step) if market_quotes is None else market_quotes[s.deposit_bridge.credit_bank(f"firm:{s.deposit_bridge.firm_ids[f]}")]["rate_bps"]
-                    investment_plans[str(f)]=dict(expected_output=int(desired_output[f]),target=target,opening_after_depreciation=int(s.firm_capital[f]),depreciated=int(capital_depreciation_losses[f]),produced=int(production[f]),sold=realized,operating_surplus=surplus,rate_bps=rate,requested_units=need,acquired_units=0,acquisition_value=0)
+                    investment_plans[str(f)]=dict(expected_output=investment_output,target=target,opening_after_depreciation=int(s.firm_capital[f]),depreciated=int(capital_depreciation_losses[f]),produced=int(production[f]),sold=realized,operating_surplus=surplus,rate_bps=rate,requested_units=need,acquired_units=0,acquisition_value=0)
                 for supplier in suppliers:
                     from civitas.societies import firm_trade
                     if not firm_trade(c,supplier,f,s.step):continue
@@ -1180,7 +1195,7 @@ class Simulation:
         s.step = checked_i64(s.step + 1, nonnegative=True, label="step")
         if s.firm_registry is not None:
             s.firm_registry.validate(s,c)
-        if nominal_history is None and (network is not None or bank_config is not None or fiscal_config is not None):s.validate_dimensions(c)
+        if nominal_history is None and cycle_history is None and (network is not None or bank_config is not None or fiscal_config is not None):s.validate_dimensions(c)
         s.validate(expected_resources=(s.initial_resource + s.cumulative_resource_regenerated - s.cumulative_resource_extracted))
         expected_stock = (s.cumulative_output.astype(object) - s.cumulative_consumption -
                           s.cumulative_capital_goods_converted -
@@ -1543,6 +1558,13 @@ class Simulation:
                 if (audit_decision(c,opening_book.step,opening_book.policy_history)!=policy_decision
                         or s.deposit_bridge.policy_history[-1]["output"]!=period.metrics["macro_reference_net_output_cents"]):
                     raise AssertionError("monetary rule decision or observation differs")
+        if cycle_rows is not None:
+            from civitas.business_cycle import observations,audit_period as audit_cycle
+            observations(period,cycle_rows,funded_demand,s)
+            period.metrics['business_cycle_plans']=deepcopy(cycle_rows)
+            period.metrics['business_cycle_funded_unmet']=deepcopy(funded_demand)
+            audit_cycle(c,s,period,opening_physical,cycle_history,cycle_rows,funded_demand)
+            cycle_history.append(deepcopy(cycle_rows))
         if nominal_history is not None:
             from civitas.nominal_economy import indices,audit_period as audit_nominal
             observed_indices=indices(c,period,old_prices,nominal_history)
@@ -1554,7 +1576,7 @@ class Simulation:
             nominal_history.append(deepcopy(dict(step=s.step-1,wages=wage_offers,vacancies=vacancies if wage_offers is not None else None,
                 hires=hires if wage_offers is not None else None,workforce=workforce_count,employed=employee_count,forecast=forecast,
                 indices=observed_indices,closing_prices=[int(x) for x in s.prices])))
-            s.validate_dimensions(c)
+        if nominal_history is not None or cycle_history is not None:s.validate_dimensions(c)
         return period
 
     def run(self, steps: int | None = None) -> list[Period]:
