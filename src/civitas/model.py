@@ -103,6 +103,7 @@ class Scenario:
     credit_interest_bps: int | None = None
     credit_rate_shock_step: int | None = None
     credit_rate_shock_bps: int | None = None
+    refinancing_orders: list[dict[str, Any]] | None = None
     integrated_macro_version: int | None = None
     monetary_regime: str = 'fixed_base'
     central_bank_enabled: bool = False
@@ -251,6 +252,7 @@ class Scenario:
             del data["integrated_macro_version"]
         if data["banking"] is None:
             del data["banking"]
+        if data["refinancing_orders"] is None:del data["refinancing_orders"]
         if data["credit_rate_shock_step"] is None:
             del data["credit_rate_shock_step"];del data["credit_rate_shock_bps"]
         if data["credit_interest_bps"] is None:
@@ -461,6 +463,8 @@ class Scenario:
             bank=BankConfig.from_dict(self.banking)
             if self.credit_interest_bps is None or bank.owner_count>(self.population+self.household_size-1)//self.household_size:
                 raise ValueError("banking requires interest credit and funded household investors")
+        from civitas.refinancing import validate as validate_refinancing
+        validate_refinancing(self)
         if (self.credit_rate_shock_step is None)!=(self.credit_rate_shock_bps is None):
             raise ValueError("rate shock requires step and rate")
         if self.credit_rate_shock_step is not None:

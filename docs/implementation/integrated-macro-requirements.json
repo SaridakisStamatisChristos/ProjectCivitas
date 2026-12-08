@@ -1108,6 +1108,17 @@
           ],
           "results": "20 changed/new source/test blobs match exact locally executed bytes; funded single/multibank reentry, fresh deposit account and loans, retained historical identities/claims, unfunded skip, stale mapping rejection, restart equality, reserve-constrained total maturity service and creditor-first liquidation, delayed closure, recovery without base money creation, 2,000-cent exact estate loss. Existing schema v2 remains default. Slot bank assignment remains fixed; legal entity IDs are fresh. Failed tests exposed missing I64_MAX import and invalid test-only payment classifications; repaired, retained legitimate funded wage classification. Insolvent-bank origination fixture rejected as designed. No gate weakened.",
           "remaining": "Explicit independently replayed restructuring/refinancing contracts; qualify combined reentry with business cycle, asset sale/actual job loss, bank resolution after multiple reentries and migration; delayed blocked liquidation remains active, not a frozen estate. Remote CI pending on candidate commit. M6.2 PARTIAL; do not advance to M6.3."
+        },
+        {
+          "type": "local-execution",
+          "candidate_tree": "75bd509c50086d14e85b15c867b7cc9b25e1d382",
+          "base": "ff361fec1ff78531c9e02353b44039bc6e83eb80",
+          "tests": [
+            "test_integrated_reentry.py test_refinancing.py test_engine_bank_resolution.py test_prudential_policy.py test_legal_entity_enrollment.py: 32 passed in 7.89s",
+            "test_portfolio_investment.py test_nominal_economy.py test_engine_cross_bank_credit.py test_firm_claims_audit.py test_interest_credit.py test_creditor_priority.py test_firm_lifecycle.py: 58 passed in 26.55s"
+          ],
+          "results": "Dated lender-authorized exact shortfall refinancing, funded replacement instrument with independent claim replay, explicit rejection for rate/principal cap, borrower capacity, wrong lender, stale legal ID and insufficient settlement reserves. Example: 2,900 cash against 3,030 matured obligation, 130 new principal, old 3,000 principal and 30 interest actually retired; no base creation; exact restart. Integrated nominal and cycle case includes paid salvage, real bankruptcy job losses and fresh legal identity with reset investment history. Repeated reentry plus funded bank resolution and restart passed. Fixed bank-resolution journal prefix incorrectly using expanded rather than genesis entities. All ten source/test blobs match exact locally executed bytes. Existing term and rate remain immutable; no automatic rollover or arbitrary revival.",
+          "remaining": "Original M6.2 acceptance satisfied locally under bounded contracts. Final scoped CI/campaign evidence pending. Blocked liquidation is delayed, not a separately frozen estate; refinancing is replacement rather than in-place term amendments. Continue M6.3 after local dependency qualification, retain PARTIAL until observed remote campaign qualification."
         }
       ],
       "depends_on": [

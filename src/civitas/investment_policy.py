@@ -78,7 +78,7 @@ def audit(period,c,opening_physical,opening_book):
         if (units[f],spent[f])!=(row['acquired_units'],row['acquisition_value']) or units[f]>wanted:
             raise AssertionError('investment plan exceeds funded physical acquisition')
     for e in period.financial_transactions:
-        if e['kind']=='originate':
+        if e['kind']=='originate' and e.get('purpose')!='refinancing':
             f=str(e['borrower_firm'])
             if f not in plans or e['rate_bps']!=plans[f]['rate_bps'] or e['rate_bps']>policy['max_credit_rate_bps']:
                 raise AssertionError('investment borrowing exceeds rate authorization')

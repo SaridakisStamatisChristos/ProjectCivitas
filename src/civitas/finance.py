@@ -6,7 +6,7 @@ assets. Repayment returns existing firm cash to lenders' savings; at maturity,
 any remaining principal is written off symmetrically, without a cash transfer.
 """
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from fractions import Fraction
 import numpy as np
 
@@ -39,6 +39,7 @@ class CreditFlows:
     maturity_total_gap_cents: int = 0
     maturity_settlement_blocked_cents: int = 0
     maturity_arrears_cents: int = 0
+    refinancing_decisions: list = field(default_factory=list)
 
     @classmethod
     def empty(cls, state: State) -> CreditFlows:
@@ -51,7 +52,7 @@ class CreditFlows:
 
 def service_loans(state: State, *, repayment_fraction: float, term: int,
                   reserve_cents: int, flows: CreditFlows,
-                  priority_rule: str = 'legacy_fifo') -> None:
+                  priority_rule: str = 'legacy_fifo', scenario=None, bank_config=None, quotes=None) -> None:
     """Repay from current firm cash above reserve, then write off matured debt.
 
     Operates at beginning of a period, prior to labor expenditures. A contract
@@ -60,7 +61,7 @@ def service_loans(state: State, *, repayment_fraction: float, term: int,
     """
     if state.next_loan_id is not None:
         from civitas.interest import service_interest
-        service_interest(state,flows,repayment_fraction,reserve_cents)
+        service_interest(state,flows,repayment_fraction,reserve_cents,scenario,bank_config,quotes)
         return
     if priority_rule == "seniority_pro_rata_v1":
         _service_priority(state,repayment_fraction,term,reserve_cents,flows)
@@ -177,7 +178,7 @@ def available_credit(state: State, firm: int, caps: np.ndarray,
 
 
 def originate(state: State, firm: int, cents: int, caps: np.ndarray,
-              flows: CreditFlows, *, rate_bps: int | None = None, term_periods: int | None = None, bank_config=None) -> int:
+              flows: CreditFlows, *, rate_bps: int | None = None, term_periods: int | None = None, bank_config=None, purpose=None) -> int:
     """Fund an exact capital-goods cash shortfall, or fail before any transfer.
 
     caps is a per-lender, per-period budget initialized by the caller. The
@@ -214,7 +215,7 @@ def originate(state: State, firm: int, cents: int, caps: np.ndarray,
         loan=LoanContract(-1,firm,cents,state.step,legal_id,state.next_loan_id,cents,term_periods,rate_bps,0,0,state.step)
         state.next_loan_id+=1;state.loans.append(loan)
         from civitas.interest import record
-        record(state,loan,'originate',cents=cents,rate_bps=rate_bps,term_periods=term_periods,opened_step=state.step)
+        record(state,loan,'originate',cents=cents,rate_bps=rate_bps,term_periods=term_periods,opened_step=state.step,**({'purpose':purpose} if purpose is not None else {}))
         return cents
     remaining = cents
     if not remaining:

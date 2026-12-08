@@ -71,7 +71,7 @@ def settle(state,loans,budget,flows,*,extinguish,stage,scheduled=False):
             loan.interest_remainder=0
     return principal_loss
 
-def service_interest(state,flows,repayment_fraction,reserve_cents):
+def service_interest(state,flows,repayment_fraction,reserve_cents,scenario=None,bank_config=None,quotes=None):
     for loan in state.loans:
         if state.step<=loan.opened_step:continue
         if loan.last_accrual_step!=state.step-1:
@@ -89,12 +89,18 @@ def service_interest(state,flows,repayment_fraction,reserve_cents):
     groups={}
     for loan in state.loans:groups.setdefault(loan.borrower_firm,[]).append(loan)
     rate=Fraction(str(repayment_fraction))
+    orders={r['legal_id']:r for r in (scenario.refinancing_orders or []) if r['step']==state.step} if scenario is not None else {}
     for f,group in sorted(groups.items()):
         mature=[l for l in group if state.step-l.opened_step>=l.term_periods]
         current=[l for l in group if l not in mature]
         principal=sum(l.outstanding_cents for l in mature)
         total=principal+sum(l.interest_cents for l in mature)
         cash=int(state.firm_cash[f])
+        order=orders.pop(group[0].borrower_legal_id,None)
+        if order is not None:
+            from civitas.refinancing import execute
+            execute(state,flows,scenario,bank_config,quotes,f,mature,order)
+            cash=int(state.firm_cash[f])
         flows.maturity_due_cents+=principal
         flows.maturity_total_due_cents+=total
         flows.maturity_total_gap_cents+=max(0,total-cash)
@@ -119,6 +125,8 @@ def service_interest(state,flows,repayment_fraction,reserve_cents):
         remaining=budget-(before-int(state.firm_cash[f]))
         settle(state,[l for l in current if l.outstanding_cents],remaining,flows,
                extinguish=False,stage="prepayment")
+    for legal in sorted(orders):
+        flows.refinancing_decisions.append(dict(legal_id=legal,status="no_live_claim",principal_cents=0))
     state.loans=[l for l in state.loans if l.outstanding_cents]
 
 def delinquent_principal(state,step):

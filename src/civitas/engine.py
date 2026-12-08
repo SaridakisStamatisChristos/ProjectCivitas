@@ -478,7 +478,7 @@ class Simulation:
             service_loans(s, repayment_fraction=c.credit_repayment_fraction,
                           term=c.credit_term_periods,
                           reserve_cents=c.credit_firm_cash_reserve_cents,
-                          flows=credit_flows,priority_rule=c.creditor_priority_rule)
+                          flows=credit_flows,priority_rule=c.creditor_priority_rule,scenario=c,bank_config=bank_config,quotes=market_quotes)
         if bank_config is not None:resolve(s,bank_flows,'service')
         macro_mark("debt_service")
         if network is not None and network.logistics is not None:
@@ -1384,6 +1384,8 @@ class Simulation:
                 "matured_total_due_cents":credit_flows.maturity_total_due_cents,
                 "maturity_total_liquidity_gap_cents":credit_flows.maturity_total_gap_cents,
                 "base_money_cents":s.total_money(),"broad_money_cents":s.total_money()-s.gov_cash-(s.bank.reserves-sum(s.bank.deposits) if s.bank is not None else 0)})
+        if c.refinancing_orders is not None:
+            metrics["refinancing_decisions"]=credit_flows.refinancing_decisions
         if credit_flows.maturity_settlement_blocked_cents or c.firm_reentry_enabled and s.deposit_bridge is not None:
             metrics.update(maturity_settlement_blocked_cents=credit_flows.maturity_settlement_blocked_cents,
                            maturity_arrears_cents=credit_flows.maturity_arrears_cents)

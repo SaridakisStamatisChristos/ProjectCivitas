@@ -165,6 +165,8 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
 
     if bank is not None:bank.start(expect)
     due = gap = maturity_losses = liquidation_losses = 0
+    orders={r["legal_id"]:r for r in c.refinancing_orders or [] if r["step"]==book.step}
+    refinancing=[]
     if interest:
         for x in contracts:
             if book.step<=x[3]:continue
@@ -179,7 +181,31 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
             principal = sum(x[2] for x in mature)
             due += principal
             if interest:
-                total=principal+sum(x[9] for x in mature);total_due+=total;total_gap+=max(0,total-cash[f])
+                total=principal+sum(x[9] for x in mature)
+                legal=period.firm_period_ids[f]
+                live=any(x[1]==f for x in contracts)
+                order=orders.pop(legal,None) if live else None
+                if order is not None:
+                    lender=bank.lender_for(f) if book.deposit_banks is not None else 'bank'
+                    rate=c.credit_rate_at(book.step) if quotes is None else quotes[lender]['rate_bps']
+                    short=max(0,total-cash[f]);max_i64=2**63-1
+                    row=dict(legal_id=legal,firm=f,lender=lender,due_cents=total,shortfall_cents=short,rate_bps=rate,
+                             term_periods=order['term_periods'],principal_cents=0,retired_contracts=[],new_contract=None)
+                    if lender!=order['lender']:reason='lender_mismatch'
+                    elif not short:reason='no_mature_shortfall'
+                    elif short>order['max_principal_cents'] or rate>order['max_rate_bps']:reason='authorization_limit'
+                    elif short>min(bank.capacity(contracts,f),max(0,c.credit_max_principal_per_firm_cents-sum(x[2] for x in contracts if x[1]==f))):reason='credit_capacity'
+                    elif total>max_i64:reason='numeric_limit'
+                    elif book.cross_bank_credit and (lambda a,b,r: total>r[a]+short or r[a]+short>max_i64 or r[b]-short+total>max_i64)(bank.bank_for('firm',f),lender,bank.reserve):reason='settlement_capacity'
+                    else:
+                        expect('bank',0,'firm',f,short,'bank_loan_origination')
+                        x=[-1,f,short,book.step,legal,next_id,short,order['term_periods'],rate,0,0,book.step]
+                        row.update(principal_cents=short,new_contract=next_id,retired_contracts=[m[5] for m in mature])
+                        next_id+=1;contracts.append(x)
+                        record(x,'originate',cents=short,rate_bps=rate,term_periods=x[7],opened_step=book.step,purpose='refinancing')
+                        reason='funded'
+                    row['status']=reason;refinancing.append(row)
+                total_due+=total;total_gap+=max(0,total-cash[f])
                 payable=min(total,cash[f]);possible=service_capacity(f,payable)
                 if possible<payable:
                     settle(mature,possible,False,stage='maturity')
@@ -195,6 +221,8 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
                 before=cash[f];settle(current,budget,False,stage='scheduled',scheduled_only=True)
                 settle([x for x in current if x[2]],budget-(before-cash[f]),False,stage='prepayment')
             else:settle(current, budget, False)
+    for legal in sorted(orders):refinancing.append(dict(legal_id=legal,status="no_live_claim",principal_cents=0))
+    _require(period.metrics.get("refinancing_decisions",[])==refinancing,"refinancing authorization or outcome differs")
     contracts = [x for x in contracts if x[2]]
     if bank is not None:bank.resolve(contracts,'service')
     liquidation_reasons = {"loan_repayment","loan_interest_payment","bank_loan_repayment","bank_interest_payment","bank_distribution", "firm_salvage_inventory", "firm_salvage_capital",

@@ -184,7 +184,7 @@ def resolve_bank(network,bank,*,protected_cap,step):
 def _replay_prefix(ledger,stop):
     # Independent rebuild from journal, not mutable snapshots at resolution time.
     data=ledger.to_dict()
-    result=MonetaryLedger(data["entities"],data["currencies"],data["issuers"],schema_version=data["schema_version"])
+    result=MonetaryLedger(data.get("genesis_entities",data["entities"]),data["currencies"],data["issuers"],schema_version=data["schema_version"])
     for e in ledger.events[:stop]:
         result.transact(sequence=e.sequence,step=e.step,kind=e.kind,reference=e.reference,
                         postings=e.postings,opened=e.opened,closed=e.closed)

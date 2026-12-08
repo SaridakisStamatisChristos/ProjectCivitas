@@ -117,3 +117,53 @@ def test_reserve_starved_insolvent_estate_blocks_junior_distribution():
     assert p.metrics['liquidation_default_cents']==2000
     assert p.metrics['firm_liquidation_distributions_cents']==0
     assert b.ledger.position('loan:0')['status']=='closed'
+
+
+def test_integrated_salvage_and_actual_job_loss_with_cycle_and_nominal_policy():
+    from test_business_cycle import config as cycle_config
+    from test_nominal_economy import config as nominal_config
+    c=cycle_config(base=replace(nominal_config(),firm_reentry_enabled=True,
+        firm_reentry_contribution_cents=600,credit_repayment_fraction=0,credit_interest_bps=0,
+        firm_salvage_enabled=True,salvage_buyer_cash_reserve_cents=0,salvage_max_units_per_buyer=100,
+        household_savings_rate=0))
+    s=Simulation(c);s.step();st=s.state;b=st.deposit_bridge
+    originate(st,0,3000,np.zeros_like(st.household_savings),CreditFlows.empty(st),
+              rate_bps=0,term_periods=4,bank_config=BankConfig.from_dict(c.banking))
+    st.transfer('firm',0,'household',0,int(st.firm_cash[0])-500,'wages')
+    p=s.step();assert p.metrics['firm_liquidations']>=1 and not st.firm_active[0]
+    assert p.metrics['bankruptcy_job_losses']==int((st.last_employment==0).sum())>0
+    sales=[e for e in p.physical_transactions if e['kind'].startswith('salvage_') and e['seller']==0]
+    assert sales and sum(e['cash_cents'] for e in sales)>0
+    assert sum(e['cents'] for e in p.transactions if e['reason']=='bank_loan_repayment' and e['source_id']==0)+p.metrics['liquidation_default_cents']==3000
+    old=b.ledger.position('loan:0');assert old['status']=='closed'
+    p=s.step();assert p.metrics['firm_reentries']>=1
+    legal=st.firm_registry.active_id(0);assert legal!=0
+    row=p.metrics['business_cycle_plans']['0'];assert row['legal_id']==legal and row['investment_output']==0
+    assert b.ledger.position('loan:0')==old
+    for _ in range(3):
+        p=s.step();assert p.metrics['money_discrepancy_cents']==p.metrics['goods_discrepancy_units']==0
+
+
+def test_multiple_legal_reentries_survive_funded_bank_resolution(tmp_path):
+    from test_engine_bank_resolution import config as resolution_config
+    base=resolution_config();c=replace(base,banking={**base.banking,'initial_capital_cents':10000,'owner_count':10},
+                    firm_reentry_enabled=True,firm_reentry_contribution_cents=600)
+    s=distressed(c);st=s.state;b=st.deposit_bridge
+    assert s.step().metrics['firm_liquidations']==1
+    assert s.step().metrics['firm_reentries']==1
+    first=st.firm_registry.active_id(1);assert first!=1
+    old=b.ledger.position('loan:0')
+    st.transfer('household',0,'government',0,100,'wage_tax')
+    originate(st,1,20000,np.zeros_like(st.household_savings),CreditFlows.empty(st),
+              rate_bps=0,term_periods=4,bank_config=BankConfig.from_dict(c.banking))
+    for f in (1,3,5):st.transfer('firm',f,'household',1,int(st.firm_cash[f]),'wages')
+    p=s.step();assert p.metrics['firm_liquidations']==1 and p.metrics['bank_resolutions_count']==1
+    assert p.metrics['bank_protection_paid_cents']>0
+    assert b.ledger.position('loan:1')['debtor']==f'f:{first}' and b.ledger.position('loan:1')['status']=='closed'
+    assert s.step().metrics['firm_reentries']==1
+    second=st.firm_registry.active_id(1);assert second>first
+    assert b.ledger.position('loan:0')==old
+    assert b.ledger.position(f'firm:{first}')['principal_minor']==0
+    path=tmp_path/'second-entry.npz';checkpoint_save(path,c,st,s.rng.bit_generator.state)
+    cfg,state,rng=checkpoint_load(path);other=Simulation(cfg,state=state,rng_state=rng)
+    assert s.step().metrics==other.step().metrics
