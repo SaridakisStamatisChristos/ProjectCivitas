@@ -23,7 +23,7 @@ civitas = "civitas.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-civitas = ["workstation.html"]
+civitas = ["workstation.html", "euro_area_targets_v1.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

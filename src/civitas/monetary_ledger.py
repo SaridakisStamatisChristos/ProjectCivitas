@@ -6,7 +6,7 @@ This module is not yet a replacement for the legacy Simulation cash engine.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 import json
 import re
 from collections import defaultdict
@@ -66,6 +66,9 @@ class Instrument:
     rate_bps: int = 0
     priority: int = 0
     provenance: str = "scenario"
+
+
+_INSTRUMENT_FIELDS = tuple(f.name for f in fields(Instrument))
 
 
 @dataclass(frozen=True)
@@ -177,7 +180,11 @@ class MonetaryLedger:
 
     def position(self, ident):
         inst = self._instruments[ident]
-        row = dict(asdict(inst), status="closed" if ident in self._closed else "open",
+        # Instrument fields are immutable scalars, so reading them directly equals
+        # asdict(inst) (same keys, order and values) without its recursive deepcopy,
+        # which dominated integrated-mode runtime. Equality is tested.
+        row = {name: getattr(inst, name) for name in _INSTRUMENT_FIELDS}
+        row.update(status="closed" if ident in self._closed else "open",
                    principal_minor=self.balance(claim(ident, "asset")),
                    interest_minor=self.balance(claim(ident, "asset", "interest"))
                    if inst.kind in INTEREST_KINDS else 0)

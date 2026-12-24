@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "economy": "euro_area",
+  "compiled": "2026-12-24",
+  "purpose": "Observed euro-area aggregates used to measure how far a CIVITAS run is from a real economy. Targets are diagnostics, not acceptance gates: a run outside a band is reported, never forced into it.",
+  "band_policy": "Bands were declared on 2026-12-24 before any CIVITAS run was compared with them. A band may be narrowed with new evidence; it must never be widened so that a run passes. Every change needs a new schema_version and a changelog entry.",
+  "time_unit_policy": "CIVITAS periods are abstract. Stock-to-flow ratios need a declared mapping; the default comparison maps one model period to one calendar quarter. Annual flows are the quarterly seasonally adjusted value times four (an approximation, stated as such).",
+  "open_economy_note": "CIVITAS is closed until M11. Expenditure shares are therefore compared as shares of domestic absorption (C + G + GFCF + inventory change), which excludes net exports. Euro-area exports are about half of GDP gross, so this is a material simplification.",
+  "sources": {
+    "ecb_keyind": {
+      "title": "ECB, Overview of key euro area indicators",
+      "url": "https://www.ecb.europa.eu/stats/keyind/html/index.en.html",
+      "retrieved": "2026-11-07 stored copy, read 2026-12-24",
+      "license": "ECB statistics; reproduction permitted with source acknowledged"
+    },
+    "ecb_sector_q2_2026": {
+      "title": "ECB, Euro area economic and financial developments by institutional sector: second quarter of 2026 (28 October 2026)",
+      "url": "https://www.ecb.europa.eu/press/stats/ffi/html/ecb.eaefd_full2026q2~b2bd701420.en.html",
+      "retrieved": "2026-12-24"
+    },
+    "ecb_hh_q1_2026": {
+      "title": "ECB, Households and non-financial corporations in the euro area: first quarter of 2026 (3 July 2026)",
+      "url": "https://ecb.europa.eu/press/stats/ffi/html/ecb.eaefd_early2026q1~af06811912.en.html",
+      "retrieved": "2026-12-24"
+    },
+    "ecb_mp_2026_12_17": {
+      "title": "ECB, Monetary policy decisions, 17 December 2026",
+      "url": "https://www.bancaditalia.it/media/bce-comunicati/documenti/2026/ecb-mp261217-en.pdf?language_id=1",
+      "retrieved": "2026-12-24"
+    },
+    "agresti_mojon_2001": {
+      "title": "Agresti and Mojon (2001), Some stylised facts on the euro area business cycle, ECB Working Paper 95",
+      "url": "https://econpapers.repec.org/RePEc:ecb:ecbwps:200195",
+      "retrieved": "2026-12-24"
+    },
+    "stock_watson_1999": {
+      "title": "Stock and Watson (1999), Business cycle fluctuations in US macroeconomic time series (Handbook of Macroeconomics); cited for the volatility ordering, which Agresti and Mojon report is very similar in the euro area",
+      "url": "https://arxiv.org/pdf/2501.19168",
+      "retrieved": "2026-12-24"
+    }
+  },
+  "raw": {
+    "gdp_q2_2026_eur_bn": {"value": 4125.8, "source": "ecb_keyind", "period": "2026Q2", "unit": "EUR bn, current prices, SA, quarterly"},
+    "household_consumption_q2_2026_eur_bn": {"value": 2193.5, "source": "ecb_keyind", "period": "2026Q2", "unit": "EUR bn, current prices, SA, quarterly"},
+    "government_consumption_q2_2026_eur_bn": {"value": 891.9, "source": "ecb_keyind", "period": "2026Q2", "unit": "EUR bn, current prices, SA, quarterly"},
+    "gfcf_q2_2026_eur_bn": {"value": 882.2, "source": "ecb_keyind", "period": "2026Q2", "unit": "EUR bn, current prices, SA, quarterly"},
+    "inventory_change_q2_2026_eur_bn": {"value": 10.5, "source": "ecb_keyind", "period": "2026Q2", "unit": "EUR bn, current prices, SA, quarterly"},
+    "exports_q2_2026_eur_bn": {"value": 2086.0, "source": "ecb_keyind", "period": "2026Q2", "unit": "EUR bn, current prices, SA, quarterly"},
+    "imports_q2_2026_eur_bn": {"value": 1938.2, "source": "ecb_keyind", "period": "2026Q2", "unit": "EUR bn, current prices, SA, quarterly"},
+    "m3_sep_2026_eur_bn": {"value": 17717.3, "source": "ecb_keyind", "period": "2026-09", "unit": "EUR bn, SA, stock"},
+    "currency_in_circulation_sep_2026_eur_bn": {"value": 1671.2, "source": "ecb_keyind", "period": "2026-09", "unit": "EUR bn, not SA, stock"},
+    "eurosystem_mfi_deposits_sep_2026_eur_bn": {"value": 5250.7, "source": "ecb_keyind", "period": "2026-09", "unit": "EUR bn, not SA, stock (bank reserves and deposit facility)"}
+  },
+  "targets": {
+    "consumption_share_of_absorption": {
+      "derive": ["household_consumption_q2_2026_eur_bn", "absorption"], "band": [0.45, 0.65],
+      "model": "sum reference consumption / sum (reference consumption + government consumption + capital formation + inventory change)"
+    },
+    "government_consumption_share_of_absorption": {
+      "derive": ["government_consumption_q2_2026_eur_bn", "absorption"], "band": [0.15, 0.30],
+      "model": "sum reference government consumption / same absorption"
+    },
+    "investment_share_of_absorption": {
+      "derive": ["gfcf_q2_2026_eur_bn", "absorption"], "band": [0.15, 0.30],
+      "model": "sum reference capital formation (private and public) / same absorption"
+    },
+    "unemployment_rate": {
+      "value": 0.065, "source": "ecb_keyind", "period": "2026-09", "band": [0.03, 0.12],
+      "model": "mean over window of total_unemployed / labor_force"
+    },
+    "government_revenue_share": {
+      "value": 0.468, "source": "ecb_keyind", "period": "2026Q2", "band": [0.30, 0.60],
+      "model": "sum public cash receipts / sum nominal final use excluding inventories"
+    },
+    "government_expenditure_share": {
+      "value": 0.501, "source": "ecb_keyind", "period": "2026Q2", "band": [0.30, 0.60],
+      "model": "sum public cash expenses and interest paid / sum nominal final use excluding inventories"
+    },
+    "government_balance_share": {
+      "value": -0.032, "source": "ecb_keyind", "period": "2026Q2", "band": [-0.08, 0.02],
+      "model": "sum overall public cash balance / sum nominal final use excluding inventories"
+    },
+    "government_debt_to_annual_output": {
+      "value": 0.873, "source": "ecb_keyind", "period": "2025", "band": [0.40, 1.30],
+      "model": "final gross public debt / (periods per year x mean nominal final use per period)"
+    },
+    "nfc_debt_to_annual_output": {
+      "value": 0.661, "source": "ecb_sector_q2_2026", "period": "2026Q2", "band": [0.30, 1.00],
+      "model": "final firm loan liabilities / annual nominal final use"
+    },
+    "household_debt_to_income": {
+      "value": 0.803, "source": "ecb_sector_q2_2026", "period": "2026Q2", "band": [0.40, 1.20],
+      "model": "not modelled: households do not borrow in current CIVITAS scenarios"
+    },
+    "household_gross_saving_rate": {
+      "value": 0.145, "source": "ecb_hh_q1_2026", "period": "2026Q1", "band": [0.05, 0.25],
+      "model": "sum (disposable income less consumption) / sum disposable income, engine's limited income definition"
+    },
+    "household_wealth_gini": {
+      "value": 0.73, "source": "ecb_sector_q2_2026", "period": "2025Q4", "band": [0.60, 0.85],
+      "model": "final modeled_net_worth_gini"
+    },
+    "broad_money_to_annual_output": {
+      "derive": ["m3_sep_2026_eur_bn", "annual_gdp"], "band": [0.70, 1.50],
+      "model": "final broad money / annual nominal final use (CIVITAS broad money is not M3; see docs)"
+    },
+    "bank_reserves_to_annual_output": {
+      "derive": ["eurosystem_mfi_deposits_sep_2026_eur_bn", "annual_gdp"], "band": [0.10, 0.50],
+      "model": "final commercial bank reserves / annual nominal final use"
+    },
+    "annual_consumer_inflation": {
+      "value": 0.040, "source": "ecb_keyind", "period": "2026-10", "band": [-0.01, 0.08],
+      "model": "compounded CPI inflation over the last periods-per-year periods; undefined if any CPI period is missing"
+    },
+    "policy_rate_deposit_facility": {
+      "value": 0.0275, "source": "ecb_mp_2026_12_17", "period": "effective 2026-12-23", "band": [0.0, 0.06],
+      "model": "not comparable until the per-period CIVITAS policy rate has a declared annual mapping (R1)"
+    },
+    "labour_share": {
+      "value": null, "reason": "No sourced euro-area compensation-of-employees figure was retrieved; R1 must add one from Eurostat nama_10_gdp before comparing."
+    }
+  },
+  "stylized_facts": {
+    "source": ["agresti_mojon_2001", "stock_watson_1999"],
+    "minimum_periods": 20,
+    "facts": {
+      "investment_more_volatile_than_output": "std(d investment) / std(d output) > 1",
+      "consumption_less_volatile_than_output": "std(d consumption) / std(d output) < 1",
+      "employment_procyclical": "corr(d output, d employment) > 0",
+      "unemployment_countercyclical_okun": "corr(d output, d unemployment rate) < 0",
+      "investment_procyclical": "corr(d output, d investment) > 0"
+    }
+  }
+}
