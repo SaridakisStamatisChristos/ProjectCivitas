@@ -43,7 +43,7 @@ def settlement_bound(state,buyer,seller,budget,headroom):
     return min(total,budget+headroom,limit)
 
 
-def audit(period,c,opening_physical,opening_book):
+def audit(period,c,opening_physical,opening_book,cash_cut=None):
     """Independent executed-flow and decision oracle, in integer units."""
     from collections import Counter
     import math
@@ -58,11 +58,16 @@ def audit(period,c,opening_physical,opening_book):
         elif k in ('consumer_sale','public_purchase'):sold[e['firm']]+=e['units']
         elif k in ('intermediate_use','input_dispatch'):sold[e['supplier']]+=e['units']
     actual=Counter()
-    for e in period.transactions:
+    # Interest enters the decision only if paid before the investment phase: the
+    # plan is formed at that point and cannot use later payments (for example a
+    # liquidation or resolution later in the same period). The cut-off is the
+    # engine's recorded position of the first investment-phase cash event.
+    cut=cash_cut
+    for i,e in enumerate(period.transactions):
         k=e['reason'];n=e['cents']
         if k in ('sale','intermediate_purchase','fiscal_procurement','fiscal_capital_purchase'):revenue[e['destination_id']]+=n
         if k in ('wages','resource_fee'):wages[e['source_id']]+=n
-        if k=='bank_interest_payment':interest[e['source_id']]+=n
+        if k=='bank_interest_payment' and (cut is None or i<cut):interest[e['source_id']]+=n
         if k=='capital_purchase':actual[e['source_id'],e['destination_id']]+=n
     if actual!=cash_purchases:raise AssertionError('investment settlement differs from physical capital purchase')
     policy=c.investment_policy

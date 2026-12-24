@@ -47,7 +47,7 @@ def run(c, warmup):
     post = sizes[warmup:]
     skews = [skewness(row) for row in post if len(row) > 2]
     skews = [x for x in skews if x is not None]
-    return dict(counts=rep["counts"], targets={k: dict(model=v["model"], target=v["target"], status=v["status"])
+    return dict(counts=rep["counts"], data_moments=rep["data_moments"], targets={k: dict(model=v["model"], target=v["target"], status=v["status"])
                                               for k, v in rep["targets"].items()},
                 facts=rep["stylized_facts"],
                 micro=dict(mean_firm_employment_skewness=fmean(skews) if skews else None,
@@ -72,6 +72,10 @@ if __name__ == "__main__":
     params = json.loads(a.calibration.read_text())["best"] if a.calibration else None
     out = dict(schema_version=1, params=params, households=a.households, firms_per_sector=a.firms_per_sector,
                steps=a.steps, warmup=a.warmup, runs={})
+    if a.output.exists():  # resume: keep finished runs with identical settings
+        old = json.loads(a.output.read_text())
+        if all(old.get(k) == out[k] for k in ("params", "households", "firms_per_sector", "steps", "warmup")):
+            out["runs"] = old["runs"]
     for seed in a.seeds:
         c = scenario(seed=seed, households=a.households, firms_per_sector=a.firms_per_sector, steps=a.steps, params=params)
         variants = {"calibrated": c}
@@ -81,6 +85,8 @@ if __name__ == "__main__":
             # The engine requires a positive per-firm limit; 1 cent switches new credit off in practice.
             variants["no_new_credit"] = replace(c, credit_max_principal_per_firm_cents=1)
         for name, v in variants.items():
+            if f"{seed}:{name}" in out["runs"]:
+                continue
             try:
                 out["runs"][f"{seed}:{name}"] = run(v, a.warmup)
             except Exception as exc:

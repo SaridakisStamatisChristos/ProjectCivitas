@@ -971,6 +971,9 @@ class Simulation:
         capital_purchases = 0
         investment_imputed_value = 0
         investment_plans={} if c.investment_policy is not None else None
+        # Position of the first cash event of the investment phase: interest paid
+        # after it cannot inform this period's investment decisions.
+        investment_cash_start=len(s.transaction_events)
         if c.credit_enabled:
             from fractions import Fraction
             limit = Fraction(str(c.credit_lender_savings_share))
@@ -1658,7 +1661,7 @@ class Simulation:
             audit_physical_period(opening_physical, s, period, c)
             if investment_plans is not None:
                 from civitas.investment_policy import audit as audit_investment
-                audit_investment(period,c,opening_physical,opening_book)
+                audit_investment(period,c,opening_physical,opening_book,cash_cut=investment_cash_start)
             from civitas.balance_sheet import audit_book_period
             period.book_balance_report = audit_book_period(opening_book, s, period, c)
             from civitas.firm_lifecycle_audit import audit_firm_lifecycle

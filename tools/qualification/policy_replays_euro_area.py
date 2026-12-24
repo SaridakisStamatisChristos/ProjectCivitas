@@ -122,10 +122,22 @@ if __name__ == "__main__":
     a = p.parse_args()
     params = json.loads(a.calibration.read_text())["best"] if a.calibration else None
     records, deltas = {}, {}
+    cache = a.output.with_suffix(".runs.jsonl")
+    done = {}
+    if cache.exists():
+        for line in cache.read_text().splitlines():
+            r = json.loads(line)
+            done[(r["seed"], r["family"], r["name"], r["households"], r["steps"])] = r["result"]
     for seed in a.seeds:
         group = {}
         for family, name, c in arms(seed, a.households, a.steps, params):
-            group[(family, name)] = run(c)
+            key = (seed, family, name, a.households, a.steps)
+            if key not in done:
+                done[key] = run(c)
+                with cache.open("a") as handle:
+                    handle.write(json.dumps(dict(seed=seed, family=family, name=name, households=a.households,
+                                                 steps=a.steps, result=done[key])) + "\n")
+            group[(family, name)] = done[key]
         for family in ("fiscal", "monetary"):
             control = group[(family, "control")]
             for (fam, name), r in group.items():
