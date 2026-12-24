@@ -202,7 +202,7 @@ def audit_history(bridge,scenario,closing_step):
     if raw is None:
         require(not any(e.kind.startswith('cb_facility_') or any(i.id.startswith(PREFIX) for i in e.opened) for e in bridge.ledger.events),'facility forbidden without explicit policy')
         return
-    events=bridge.event_slice(0)
+    events=getattr(bridge,'shared_event_slice',bridge.event_slice)(0)
     banks=sorted(bridge.network.banks) if bridge.network is not None else ['bank']
     balances=defaultdict(int);registry={};closed=set();step=0;expected=None;cursor=0
     def begin():

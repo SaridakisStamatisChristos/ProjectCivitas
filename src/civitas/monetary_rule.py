@@ -103,4 +103,6 @@ def validate_history(state,c):
     if h and h[-1]['basket']!=sum(int(v) for v in state.prices):raise ValueError('policy history closing basket differs')
     total=sum(int(v)*s.price_cents for v,s in zip(state.cumulative_output,c.sectors,strict=True))
     if len(state.network_inputs_used):total-=sum(int(v)*s.price_cents for v,s in zip(state.network_inputs_used,c.sectors,strict=True))
+    from civitas.macro_behaviour import genesis_output_value
+    total-=genesis_output_value(c)  # declared pre-genesis stock is not period output
     if sum(r['output'] for r in h)!=total:raise ValueError('policy history cumulative reference output differs')

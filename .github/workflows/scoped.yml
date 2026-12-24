@@ -5,6 +5,7 @@ on:
       - feature/civitas-master-a-j
       - fix/k1-audit-replay
       - feature/integrated-macroeconomy
+      - feature/euro-area-calibration
     paths:
       - 'src/**'
       - 'tests/**'

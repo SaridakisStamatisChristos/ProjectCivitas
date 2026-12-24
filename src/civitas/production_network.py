@@ -89,7 +89,7 @@ class ProductionNetwork:
         environment=EnvironmentalContract.from_scenario(c) if 'environment' in raw else None
         return cls(catalog,tuple(recipes[x] for x in catalog.sector_outputs),logistics,environment)
 
-    def forecasts(self,c:Scenario,households:int,state=None)->list[int]:
+    def forecasts(self,c:Scenario,households:int,state=None,base_units=None)->list[int]:
         """Bounded planning forecast, not guaranteed sales or demand creation.
 
         Start with exogenous household requests. Back-propagate anticipated
@@ -100,7 +100,7 @@ class ProductionNetwork:
             from civitas.deployment import enabled,forecast
             if enabled(c):return forecast(state,c,self,households)
         nf=c.firms_per_sector
-        base=[int(np.ceil(households*s.demand_probability)) for s in c.sectors]
+        base=[int(np.ceil(households*s.demand_probability)) for s in c.sectors] if base_units is None else [int(x) for x in base_units]
         targets=[min(v,r.capacity_units*nf) for v,r in zip(base,self.recipes)]
         extra=[0]*len(base)
         for _ in self.recipes:

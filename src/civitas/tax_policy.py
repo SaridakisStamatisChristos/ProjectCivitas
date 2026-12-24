@@ -84,10 +84,13 @@ def audit(c,p,s):
         elif k=='fiscal_unemployment_benefit':paid[e['destination_id']]+=n
     brackets=r['brackets'];rates=[b['rate_bps'] for b in brackets];thresholds=[b['lower_cents'] for b in brackets]
     decisions=[];benefit_rows=[];public=set(s.public_assets['workers'])
+    # Same predicate as before, counted in one pass over agents instead of once per household.
+    unemployed_by_household=Counter(int(s.household_of_agent[i]) for i in range(len(s.participation))
+                                    if s.participation[i] and s.last_employment[i]<0 and i not in public)
     for h in range(len(s.household_cash)):
         gross=wages[h];due=sum(max(0,gross-start)*(rates[i]-(rates[i-1] if i else 0)) for i,start in enumerate(thresholds))//10000
         contribution=gross*r['social_contribution_bps']//10000
-        unemployed=sum(1 for i in range(len(s.participation)) if int(s.household_of_agent[i])==h and s.participation[i] and s.last_employment[i]<0 and i not in public)
+        unemployed=unemployed_by_household[h]
         entitlement=unemployed*r['benefit_per_worker_cents']
         if not (0<=tax[h]<=due and 0<=social[h]<=contribution and 0<=paid[h]<=entitlement):raise AssertionError('tax or benefit exceeds dated legal assessment')
         decisions.append(dict(household=h,gross_wages=gross,tax_due=due,tax_paid=tax[h],contribution_due=contribution,contribution_paid=social[h],effective_step=r['step']))

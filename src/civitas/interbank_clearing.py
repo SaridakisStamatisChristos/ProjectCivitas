@@ -40,10 +40,23 @@ class ClearingNetwork:
         self._orders = {}
         self._settled = {}
         self._cancelled = {}
-        self._clock = ledger.events[-1].step if ledger.events else 0
+        self._clock = ledger.last_event_step() or 0
         self._reserve_registry()
 
     def _reserve_registry(self):
+        # The registry depends only on instrument terms (immutable) and on which
+        # instruments are open; instruments are never removed and closure only
+        # grows, so (instrument count, closed count) identifies its inputs exactly.
+        ledger=self.ledger
+        key=(len(ledger._instruments),len(ledger._closed))
+        cached=self.__dict__.get("_registry_cache")
+        if cached is not None and cached[0] is ledger and cached[1]==key:
+            return dict(cached[2])
+        reserves=self._scan_reserve_registry()
+        self._registry_cache=(ledger,key,dict(reserves))
+        return reserves
+
+    def _scan_reserve_registry(self):
         reserves={}
         for row in self.ledger.positions():
             if row["kind"]=="reserve" and row["currency"]==self.currency:
@@ -96,7 +109,7 @@ class ClearingNetwork:
 
     def _time(self,step):
         bounded(step,"clearing step")
-        last=self.ledger.events[-1].step if self.ledger.events else 0
+        last=self.ledger.last_event_step();last=0 if last is None else last
         if step<max(last,self._clock):
             raise ValueError("clearing time cannot move backwards")
 
@@ -152,7 +165,7 @@ class ClearingNetwork:
     def submit(self,order):
         self._validate_order(order)
         self._time(order.submitted_step)
-        if order.id in self._orders or any(e.reference=="rtgs:"+order.id for e in self.ledger.events):
+        if order.id in self._orders or self.ledger.has_reference("rtgs:"+order.id):
             raise ValueError("payment identity already used")
         self._orders[order.id]=order
         self._clock=order.submitted_step
@@ -227,8 +240,7 @@ class ClearingNetwork:
         local=adapter.credit_headroom(d["creditor"])
         if lender==d["debtor"]:return local
         p=self.policies[lender]
-        dep=sum(r["principal_minor"] for r in self.ledger.positions()
-                if r["kind"]=="deposit" and r["debtor"]==lender and r["currency"]==self.currency)
+        dep=self.ledger.principal_by("deposit",self.currency,"debtor").get(lender,0)
         reserve=self.reserve_balances()[lender]
         surplus=reserve-(dep*p.reserve_bps+9999)//10000-p.reserve_buffer_minor
         return max(0,min(local,surplus))

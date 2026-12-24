@@ -154,8 +154,15 @@ def audit_period(c, state, period, opening, history, rows, funded_demand):
         if e['kind']=='depreciate': dep[e['firm']]+=e['units']
     entry_slots={e['record']['slot'] for e in period.firm_identity_transactions if e['kind']=='identity_open'}
     seen=set()
+    # Legacy demand is at most one unit per (household, sector); the R2 budget
+    # rule (macro_behaviour_policy.consumption) plans several units, so a key may
+    # repeat there and the bound applies to the record count instead.
+    multi=bool((c.macro_behaviour_policy or {}).get('consumption'))
+    records=0
     for e in funded_demand:
         key=e['household'],e['sector']
+        records+=1
+        if multi:key=key+(records,)
         if (key in seen or e['firm']//c.firms_per_sector!=e['sector'] or
                 e['quote']!=(c.sectors[e['sector']].price_cents if e['firm'] in entry_slots else opening.prices[e['firm']]) or e['budget']<e['quote']):
             raise AssertionError('cycle funded demand record mismatch')

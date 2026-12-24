@@ -103,7 +103,11 @@ class Simulation:
         for _ in range(nf):
             k = min(h, max(1, round(h * c.ownership_fraction))) if h else 0
             owners.append(np.sort(owner_rng.choice(h, k, replace=False)).astype(np.int64))
-        hh = np.full(h, c.initial_household_cash_cents, dtype=np.int64)
+        if c.macro_behaviour_policy is None:
+            hh = np.full(h, c.initial_household_cash_cents, dtype=np.int64)
+        else:
+            from civitas.macro_behaviour import opening_household_cash
+            hh = opening_household_cash(c, h)
         ff = np.full(nf, c.initial_firm_cash_cents, dtype=np.int64)
         initial_capital_basis = 0
         if c.capital_enabled and c.cost_basis_accounting_enabled:
@@ -134,6 +138,24 @@ class Simulation:
             cumulative_consumption=np.zeros(ns, dtype=np.int64),
             cumulative_capital_goods_converted=np.zeros(ns, dtype=np.int64),
         )
+        opening_capital=(c.macro_behaviour_policy or {}).get("opening_capital_units")
+        if opening_capital is not None:
+            # Declared per-sector opening capital replaces the uniform scalar.
+            quote=next(sec.price_cents for sec in c.sectors if sec.name==c.capital_input_sector)
+            for k,units in enumerate(opening_capital):
+                for f in range(k*c.firms_per_sector,(k+1)*c.firms_per_sector):
+                    state.firm_capital[f]=units
+                    if c.cost_basis_accounting_enabled:state.firm_capital_basis_cents[f]=units*quote
+            state.initial_capital_total=int(state.firm_capital.sum())
+        opening_stock=(c.macro_behaviour_policy or {}).get("opening_inventory_units")
+        if opening_stock is not None:
+            # Declared genesis endowment of finished goods: recorded as pre-genesis
+            # output so every stock/flow identity holds, valued at opening quotes.
+            for k,units in enumerate(opening_stock):
+                for f in range(k*c.firms_per_sector,(k+1)*c.firms_per_sector):
+                    state.inventory[f]=units
+                    if c.cost_basis_accounting_enabled:state.firm_inventory_basis_cents[f]=units*c.sectors[k].price_cents
+                state.cumulative_output[k]+=units*c.firms_per_sector
         if c.world_genesis is not None:
             # Independent substreams preserve legacy market RNG consumption.
             from civitas.world_genesis import apply_initialization
@@ -424,7 +446,10 @@ class Simulation:
         from civitas.production_network import ProductionNetwork, Procurement, procure
         network=ProductionNetwork.from_scenario(c) if c.production_network is not None else None
         procurement=Procurement.empty(nf,ns)
-        network_forecast=network.forecasts(demand_config,active_H,s) if network else None
+        planning_baseline=(c.macro_behaviour_policy or {}).get("planning_baseline_units")
+        if planning_baseline is not None:
+            expected_demand=[float(x) for x in planning_baseline]
+        network_forecast=(network.forecasts(demand_config,active_H,s,base_units=planning_baseline) if network else None)
         s.journal = {}
         s.transaction_events = []
         s.noncash_events = []
@@ -597,6 +622,10 @@ class Simulation:
                 cycle_rows[str(f)]=row
                 need=row['desired_output']
             desired_output[f] = need
+            if (c.macro_behaviour_policy or {}).get("input_aware_hiring"):
+                from civitas.macro_behaviour import feasible_input_units
+                sourceable=feasible_input_units(c,s,f,cycle_history or [])
+                if sourceable is not None:need=min(need,sourceable)
             if c.capital_enabled:
                 cap=max(0,int(s.firm_capital[f])-research_capital.get(f,0))
                 if tech is not None and cap<tech["capital_min_units"]:continue
@@ -620,7 +649,14 @@ class Simulation:
             if tech is not None:available=available[s.skills[available,sec]*10000>=tech["skill_floor_bps"]]
             if wage_offers is not None:
                 from civitas.nominal_economy import reservation
-                available=np.array([i for i in available if wage>=reservation(c.wage_policy,s.skills[i,sec])],dtype=np.int64)
+                # Reservation wages depend only on (policy, skill); skills do not
+                # change during hiring, so compute each sector's vector once per period.
+                cache=self.__dict__.setdefault('_reservation_cache',{})
+                key=(s.step,sec,id(s.skills))
+                if key not in cache:
+                    cache.clear()
+                    cache[key]=np.array([reservation(c.wage_policy,x) for x in s.skills[:,sec]],dtype=np.int64)
+                available=available[wage>=cache[key][available]].astype(np.int64)
             ranked = available[np.argsort(-s.skills[available, sec], kind="stable")]
             from civitas.payroll_settlement import affordable_workers
             selected = affordable_workers(s,f,ranked,worker_count,wage)
@@ -766,6 +802,11 @@ class Simulation:
             nominal_draws=[((self.rng.random(H)<(sector.demand_probability if needs is None else needs[k]))&active_mask,
                             self.rng.random(H)<c.buyer_cheapest_probability,self.rng.permutation(H)) for k,sector in enumerate(demand_config.sectors)]
             substitutions=substitute(c,s,nominal_draws)
+        behaviour=(c.macro_behaviour_policy or {}).get("consumption")
+        if behaviour is not None:
+            from civitas.macro_behaviour import budgets as behaviour_budgets, planned_units, purchase_order
+            behaviour_budget,behaviour_from_income,behaviour_from_wealth=behaviour_budgets(c,s,household_income)
+            behaviour_remaining=behaviour_budget.copy()
         for k, sector in enumerate(c.sectors):
             would_buy = ((self.rng.random(H) < (demand_config.sectors[k].demand_probability if needs is None else needs[k])) & active_mask) if nominal_draws is None else nominal_draws[k][0]
             prefers_cheapest = (self.rng.random(H) < c.buyer_cheapest_probability) if nominal_draws is None else nominal_draws[k][1]
@@ -773,6 +814,15 @@ class Simulation:
             # across treatment arms isolates order without shifting future draws.
             randomized_order = self.rng.permutation(H) if nominal_draws is None else nominal_draws[k][2]
             order = randomized_order if c.rationing_order_rule == "random" else range(H)
+            if behaviour is not None:
+                # Same RNG draws as above (stream positions unchanged); demand now
+                # comes from income- and wealth-based budgets, one unit per round.
+                quotes=[int(s.prices[f]) for f in range(k*nfirm_sector,(k+1)*nfirm_sector) if bool(s.firm_active[f])]
+                from civitas.macro_behaviour import tolerance as behaviour_tolerance
+                behaviour_slack=behaviour_tolerance(min(quotes) if quotes else None)
+                planned=planned_units(c,behaviour_remaining,k,min(quotes) if quotes else None)*active_mask
+                would_buy=planned>0
+                order=purchase_order(order,planned)
             sector_ids = [f for f in range(k * nfirm_sector, (k + 1) * nfirm_sector)
                           if bool(s.firm_active[f])]
             # Price lists are local only when household-to-firm access is gated.
@@ -831,6 +881,8 @@ class Simulation:
                     if all(int(s.prices[f]) > purchasing_power for f in ids) and any(
                             int(s.prices[f]) <= original_power for f in ids):
                         reserve_blocked += 1
+                if behaviour is not None:
+                    purchasing_power=max(0,min(purchasing_power,int(behaviour_remaining[h])+behaviour_slack))
                 if all(int(s.prices[f]) > purchasing_power for f in ids):
                     add_at(budget_unmet, k, 1)
                     if len(eligible_ids) > len(ids) and any(
@@ -864,6 +916,7 @@ class Simulation:
                             purchasing_power = int(s.household_cash[h])
                         s.transfer("household", int(h), "firm", f, price, "sale")
                         add_at(household_purchase_spending, h, price)
+                        if behaviour is not None:behaviour_remaining[h]-=price
                         taken = 0
                         if c.cost_basis_accounting_enabled:
                             taken = allocated_basis(stock_units=int(s.inventory[f]),
@@ -886,7 +939,7 @@ class Simulation:
                         for f in eligible_ids if f not in ids
                     ):
                         add_at(missed_quote_opportunities, k, 1)
-                    classification_budget = purchasing_power if c.discretionary_cash_reserve_cents or portfolio is not None else int(s.household_cash[h])
+                    classification_budget = purchasing_power if c.discretionary_cash_reserve_cents or portfolio is not None or behaviour is not None else int(s.household_cash[h])
                     if settlement_blocked:
                         portfolio_liquidity_blocked+=1
                         add_at(budget_unmet,k,1)
@@ -918,6 +971,9 @@ class Simulation:
         capital_purchases = 0
         investment_imputed_value = 0
         investment_plans={} if c.investment_policy is not None else None
+        # Position of the first cash event of the investment phase: interest paid
+        # after it cannot inform this period's investment decisions.
+        investment_cash_start=len(s.transaction_events)
         if c.credit_enabled:
             from fractions import Fraction
             limit = Fraction(str(c.credit_lender_savings_share))
@@ -1448,6 +1504,11 @@ class Simulation:
             from civitas.equity_market import observations as equity_observations
             metrics.update(equity_market_events=equity_events,equity_market=equity_observations(s,c),equity_primary_subscription_cents=s.journal.get("equity_primary_subscription",{}).get("cents",0),equity_secondary_trade_cents=s.journal.get("equity_secondary_trade",{}).get("cents",0))
         if investment_plans is not None:metrics["investment_plans"]=investment_plans
+        if behaviour is not None:
+            metrics.update(household_consumption_budget_cents=exact_sum(behaviour_budget),
+                           household_budget_from_income_cents=exact_sum(behaviour_from_income),
+                           household_budget_from_wealth_cents=exact_sum(behaviour_from_wealth),
+                           household_budget_unspent_cents=exact_sum(behaviour_remaining))
         if portfolio is not None or portfolio_liquidity_blocked:
             metrics["settlement_blocked_consumer_purchases"]=portfolio_liquidity_blocked
         if portfolio is not None:
@@ -1600,7 +1661,7 @@ class Simulation:
             audit_physical_period(opening_physical, s, period, c)
             if investment_plans is not None:
                 from civitas.investment_policy import audit as audit_investment
-                audit_investment(period,c,opening_physical,opening_book)
+                audit_investment(period,c,opening_physical,opening_book,cash_cut=investment_cash_start)
             from civitas.balance_sheet import audit_book_period
             period.book_balance_report = audit_book_period(opening_book, s, period, c)
             from civitas.firm_lifecycle_audit import audit_firm_lifecycle

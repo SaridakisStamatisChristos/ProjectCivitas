@@ -6,9 +6,10 @@ This module is not yet a replacement for the legacy Simulation cash engine.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass, fields
 import json
 import re
+from copy import deepcopy
 from collections import defaultdict
 from civitas.numeric import I64_MAX
 
@@ -68,6 +69,9 @@ class Instrument:
     provenance: str = "scenario"
 
 
+_INSTRUMENT_FIELDS = tuple(f.name for f in fields(Instrument))
+
+
 @dataclass(frozen=True)
 class Account:
     owner: str
@@ -95,7 +99,69 @@ class JournalEvent:
     money_delta: tuple[tuple[str, int, int], ...]  # currency, base, broad
 
 
+_FROZEN = (Instrument, Account, Posting, JournalEvent)
+_SCALARS = (str, int, bool, type(None))
+_FIELD_NAMES = {}
+
+
+def _immutable(value):
+    kind = type(value)
+    if kind in _SCALARS or kind in _FROZEN:
+        return True
+    return kind is tuple and all(_immutable(item) for item in value)
+
+
+def event_record(event):
+    """Specialised ``asdict`` for a JournalEvent (equality with asdict is tested)."""
+    return {"sequence": event.sequence, "step": event.step, "kind": event.kind, "reference": event.reference,
+            "postings": tuple({"account": p.account, "delta": p.delta} for p in event.postings),
+            "opened": tuple({name: getattr(i, name) for name in _INSTRUMENT_FIELDS} for i in event.opened),
+            "closed": tuple(event.closed),
+            "money_delta": tuple(tuple(m) for m in event.money_delta)}
+
+
+def record(obj):
+    """``dataclasses.asdict`` for ledger records without its deepcopy of scalars.
+
+    Same keys, order, container types and values as ``asdict`` for dataclasses
+    whose leaves are str/int/bool/None (tested against asdict on real journals).
+    """
+    kind = type(obj)
+    names = _FIELD_NAMES.get(kind)
+    if names is None and hasattr(kind, "__dataclass_fields__"):
+        names = _FIELD_NAMES[kind] = tuple(f.name for f in fields(kind))
+    if names is not None:
+        return {name: record(getattr(obj, name)) for name in names}
+    if kind is tuple or kind is list:
+        return kind(record(item) for item in obj)
+    if kind is dict:
+        return {record(k): record(v) for k, v in obj.items()}
+    if kind in _SCALARS:
+        return obj
+    return deepcopy(obj)
+
+
 class MonetaryLedger:
+    def __deepcopy__(self, memo):
+        """Copy containers; share immutable frozen records (journal events,
+        instruments, accounts) instead of recursively duplicating them. Any
+        attribute holding a mutable value falls back to ordinary deepcopy."""
+        new = object.__new__(type(self))
+        memo[id(self)] = new
+        for name, value in self.__dict__.items():
+            if name.startswith("_derived"):
+                continue  # recomputed on demand; never part of ledger state
+            kind = type(value)
+            if kind is dict and all(type(k) in _SCALARS for k in value) and all(_immutable(v) for v in value.values()):
+                new.__dict__[name] = dict(value)
+            elif kind is list and all(_immutable(v) for v in value):
+                new.__dict__[name] = list(value)
+            elif kind is set and all(type(v) in _SCALARS for v in value):
+                new.__dict__[name] = set(value)
+            else:
+                new.__dict__[name] = deepcopy(value, memo)
+        return new
+
     def __init__(self, entities: dict[str, str], currencies: dict[str, int], issuers: dict[str, str],
                  *, schema_version=SCHEMA_VERSION):
         if type(schema_version) is not int or schema_version not in (1, 2, 3):
@@ -142,6 +208,37 @@ class MonetaryLedger:
     def events(self):
         return tuple(self._events)
 
+    def shared_records(self, start=0):
+        """``event_record`` of each event from ``start``, cached and shared.
+
+        For read-only audit replays only: the dicts are reused across calls and
+        must never be modified. Extended incrementally (the journal is append-only).
+        """
+        cached = self.__dict__.get("_derived_records")
+        if cached is None or len(cached) > len(self._events):
+            cached = []
+        cached.extend(event_record(e) for e in self._events[len(cached):])
+        self._derived_records = cached
+        return cached[start:]
+
+    def last_event_step(self):
+        """Step of the latest journal event, or None (no copy of the journal)."""
+        return self._events[-1].step if self._events else None
+
+    def has_reference(self, reference):
+        """Whether any journal event carries ``reference``.
+
+        Same answer as scanning ``events``; the index is extended incrementally
+        because the journal is append-only.
+        """
+        count, refs = self.__dict__.get("_derived_references", (0, set()))
+        if count > len(self._events):
+            count, refs = 0, set()
+        for event in self._events[count:]:
+            refs.add(event.reference)
+        self._derived_references = (len(self._events), refs)
+        return reference in refs
+
     def balance(self, account):
         return self._balances[account]
 
@@ -154,12 +251,68 @@ class MonetaryLedger:
     def issuer(self, currency):
         return self._issuers[currency]
 
+    def principal_totals(self, kind, currency):
+        """Summed asset principal per (creditor, debtor) for one instrument kind.
+
+        Same instruments and values that ``positions()`` would sum. Balances change
+        only inside ``transact``, which always appends one event, so the cache is
+        keyed exactly on (event count, instrument count).
+        """
+        key = (len(self._events), len(self._instruments))
+        cache = self.__dict__.get("_derived_cache")
+        if cache is None or cache[0] != key:
+            cache = self._derived_cache = (key, {})
+        totals = cache[1].get((kind, currency))
+        if totals is None:
+            totals = {}
+            for ident, inst in self._instruments.items():
+                if inst.kind == kind and inst.currency == currency:
+                    pair = (inst.creditor, inst.debtor)
+                    totals[pair] = totals.get(pair, 0) + self._balances[claim(ident, "asset")]
+            cache[1][(kind, currency)] = totals
+        return totals
+
+    def principal_by(self, kind, currency, side):
+        """Summed principal per creditor (side="creditor") or debtor (side="debtor")."""
+        if side not in ("creditor", "debtor"):
+            raise ValueError("side must be creditor or debtor")
+        self.principal_totals(kind, currency)  # refreshes the cache key
+        store = self._derived_cache[1]
+        out = store.get((kind, currency, side))
+        if out is None:
+            out = {}
+            index = 0 if side == "creditor" else 1
+            for pair, value in self.principal_totals(kind, currency).items():
+                out[pair[index]] = out.get(pair[index], 0) + value
+            store[(kind, currency, side)] = out
+        return out
+
     def positions(self):
-        return tuple(self.position(ident) for ident in sorted(self._instruments))
+        # Cached on (event count, instrument count): positions change only in
+        # transact. Callers receive fresh dict copies, never the cached rows.
+        self.principal_totals("deposit", next(iter(self._currencies)))
+        store = self._derived_cache[1]
+        rows = store.get("positions")
+        if rows is None:
+            rows = store["positions"] = tuple(self.position(ident) for ident in sorted(self._instruments))
+        return tuple(dict(row) for row in rows)
 
     def sector_book(self, owner, currency):
         if owner not in self._entities or currency not in self._currencies:
             raise ValueError("unknown institution or currency")
+        # Balances and accounts change only inside transact (one event each), so
+        # the per-owner book is cached on (event count, account count).
+        key = (len(self._events), len(self._accounts))
+        cache = self.__dict__.get("_derived_cache")
+        if cache is None or cache[0][0] != key[0] or cache[0][1] != len(self._instruments):
+            self.principal_totals("deposit", currency)
+            cache = self._derived_cache
+        books = cache[1].setdefault(("sector_books", len(self._accounts)), {})
+        if (owner, currency) not in books:
+            books[(owner, currency)] = self._sector_book(owner, currency)
+        return dict(books[(owner, currency)])
+
+    def _sector_book(self, owner, currency):
         assets, liabilities, residual = 0, 0, 0
         for ident, account in self._accounts.items():
             if account.owner != owner or account.currency != currency:
@@ -177,7 +330,11 @@ class MonetaryLedger:
 
     def position(self, ident):
         inst = self._instruments[ident]
-        row = dict(asdict(inst), status="closed" if ident in self._closed else "open",
+        # Instrument fields are immutable scalars, so reading them directly equals
+        # asdict(inst) (same keys, order and values) without its recursive deepcopy,
+        # which dominated integrated-mode runtime. Equality is tested.
+        row = {name: getattr(inst, name) for name in _INSTRUMENT_FIELDS}
+        row.update(status="closed" if ident in self._closed else "open",
                    principal_minor=self.balance(claim(ident, "asset")),
                    interest_minor=self.balance(claim(ident, "asset", "interest"))
                    if inst.kind in INTEREST_KINDS else 0)
@@ -401,7 +558,7 @@ class MonetaryLedger:
     def to_dict(self):
         return json.loads(canonical({"schema_version": self.schema_version, "entities": self._entities,
             "currencies": self._currencies, "issuers": self._issuers,
-            "events": [asdict(e) for e in self._events], "balances": self._balances,
+            "events": [event_record(e) for e in self._events], "balances": self._balances,
             **({"genesis_entities": self._genesis_entities} if self.schema_version == 3 else {}),
             "positions": {i: self.position(i) for i in sorted(self._instruments)}, "money": self.money()}))
 
