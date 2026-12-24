@@ -153,3 +153,23 @@ def test_ledger_copy_and_records_match_reference_semantics():
     with pytest.raises(ValueError):
         state_fingerprint(clone)
     assert state_fingerprint(s.state) == before
+
+
+def test_policy_rate_comparable_only_with_declared_scenario():
+    from types import SimpleNamespace
+    rows = [period() for _ in range(4)]
+    assert report(rows)["targets"]["policy_rate_deposit_facility"]["status"] == "not_comparable"
+    rep = report(rows, scenario=SimpleNamespace(central_bank_rate_bps=68, central_bank_enabled=True))
+    assert rep["targets"]["policy_rate_deposit_facility"]["model"] == pytest.approx(1.0068 ** 4 - 1)
+    assert rep["targets"]["policy_rate_deposit_facility"]["status"] == "inside"
+
+
+def test_nominal_shares_count_public_wages_in_government_consumption():
+    row = period()
+    row.update(macro_nominal_consumption_cents=550, macro_nominal_government_consumption_cents=100,
+               fiscal_public_wages_cents=120, macro_external_capital_purchase_cents=150,
+               macro_own_capital_conversion_quote_cents=30, macro_nominal_government_investment_cents=50)
+    m = measure([row])
+    assert m["government_consumption_share_of_absorption"] == (220 / 1000, None)
+    assert m["investment_share_of_absorption"] == (230 / 1000, None)
+    assert m["consumption_share_of_absorption"] == (0.55, None)

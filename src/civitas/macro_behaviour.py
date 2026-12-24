@@ -16,7 +16,7 @@ checkpoint state and never touches the simulation RNG.
 The budget is split across sectors by declared weights and converted to units
 at the cheapest active quote seen when consumption opens. Each unit is still an
 ordinary engine purchase: actual inventory, actual settlement and actual audits.
-A household never spends more than its budget or its cash; unspent budget stays
+A household never spends more than its budget plus half a unit, or its cash; unspent budget stays
 in the household (it is saving, not destroyed).
 
 Optional ``opening_inventory_units`` (per firm, by sector) endows each firm with
@@ -117,8 +117,16 @@ def planned_units(c, budget: np.ndarray, sector: int, reference_price: int | Non
     con = c.macro_behaviour_policy["consumption"]
     if reference_price is None or reference_price <= 0:
         return np.zeros(len(budget), dtype=np.int64)
-    share = (budget * con["sector_weights_bps"][sector]) // 10000
-    return np.minimum(share // reference_price, con["max_units_per_sector"])
+    share = (np.maximum(budget, 0) * con["sector_weights_bps"][sector]) // 10000
+    # Nearest whole unit (not floor): goods are discrete, and always rounding down
+    # would silently drop up to one unit of intended spending per household and
+    # sector each period. Spending may exceed the budget by at most half the
+    # reference quote (see ``tolerance``) and never exceeds cash.
+    return np.minimum((share + reference_price // 2) // reference_price, con["max_units_per_sector"])
+
+
+def tolerance(reference_price: int | None) -> int:
+    return 0 if not reference_price else reference_price // 2
 
 
 def purchase_order(randomized_order, units: np.ndarray) -> list[int]:
@@ -128,3 +136,11 @@ def purchase_order(randomized_order, units: np.ndarray) -> list[int]:
     for r in range(int(units.max(initial=0))):
         out.extend(h for h in base if units[h] > r)
     return out
+
+
+def genesis_output_value(c) -> int:
+    """Reference value of declared opening stock, recorded as pre-genesis output."""
+    units = (c.macro_behaviour_policy or {}).get("opening_inventory_units")
+    if units is None:
+        return 0
+    return sum(u * c.firms_per_sector * sec.price_cents for u, sec in zip(units, c.sectors, strict=True))

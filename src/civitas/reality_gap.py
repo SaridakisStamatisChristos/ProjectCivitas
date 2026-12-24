@@ -51,7 +51,7 @@ def validate_targets(data: dict) -> None:
             continue
         if "derive" in row:
             for part in row["derive"]:
-                if part not in raw and part not in ("absorption", "annual_gdp"):
+                if part not in raw and part not in ("absorption", "annual_gdp", "gdp_percent"):
                     raise ValueError(f"target {name} derives from unknown {part}")
         elif row.get("source") not in sources:
             raise ValueError(f"target {name} lacks a source")
@@ -72,6 +72,7 @@ def target_value(data: dict, name: str):
     raw["absorption"] = (raw["household_consumption_q2_2026_eur_bn"] + raw["government_consumption_q2_2026_eur_bn"]
                          + raw["gfcf_q2_2026_eur_bn"] + raw["inventory_change_q2_2026_eur_bn"])
     raw["annual_gdp"] = 4 * raw["gdp_q2_2026_eur_bn"]
+    raw["gdp_percent"] = 100.0
     num, den = row["derive"]
     return raw[num] / raw[den]
 
@@ -97,9 +98,25 @@ def measure(periods: list[dict], *, periods_per_year: int = 4) -> dict:
     if type(periods_per_year) is not int or periods_per_year <= 0:
         raise ValueError("periods_per_year must be a positive integer")
     out = {}
+    nominal_keys = ("macro_nominal_consumption_cents", "macro_nominal_government_consumption_cents",
+                    "fiscal_public_wages_cents", "macro_external_capital_purchase_cents",
+                    "macro_own_capital_conversion_quote_cents", "macro_nominal_government_investment_cents")
     need = ("macro_reference_consumption_cents", "macro_reference_capital_formation_cents",
             "macro_reference_inventory_change_cents")
-    if all(k in periods[0] for k in need):
+    if all(k in periods[0] for k in nominal_keys):
+        # National-accounts convention: government final consumption includes the
+        # compensation of public employees (non-market output), not only purchased
+        # goods. Nominal values; inventory change is excluded (no nominal measure;
+        # euro-area inventory change is about 0.3% of absorption).
+        c = _sum(periods, "macro_nominal_consumption_cents")
+        g = _sum(periods, "macro_nominal_government_consumption_cents") + _sum(periods, "fiscal_public_wages_cents")
+        i = (_sum(periods, "macro_external_capital_purchase_cents") + _sum(periods, "macro_own_capital_conversion_quote_cents")
+             + _sum(periods, "macro_nominal_government_investment_cents"))
+        absorption = c + g + i
+        out["consumption_share_of_absorption"] = _ratio(c, absorption)
+        out["government_consumption_share_of_absorption"] = _ratio(g, absorption)
+        out["investment_share_of_absorption"] = _ratio(i, absorption)
+    elif all(k in periods[0] for k in need):
         c, i, inv = (_sum(periods, k) for k in need)
         # Scenarios without public purchases report no government-consumption key:
         # their government final consumption is genuinely zero, not missing.
@@ -135,9 +152,11 @@ def measure(periods: list[dict], *, periods_per_year: int = 4) -> dict:
         out["government_balance_share"] = _ratio(balance, nominal)
         debt = int(final["fiscal_monetary_regime"]["indicators"]["gross_debt"])
         out["government_debt_to_annual_output"] = _ratio(debt, annual)
+        # Banks are the only modelled holders of sovereign bonds.
+        out["government_debt_held_by_mfis_to_annual_output"] = out["government_debt_to_annual_output"]
     else:
         for k in ("government_revenue_share", "government_expenditure_share", "government_balance_share",
-                  "government_debt_to_annual_output"):
+                  "government_debt_to_annual_output", "government_debt_held_by_mfis_to_annual_output"):
             out[k] = (None, "not modelled")
 
     if annual is not None:
@@ -240,13 +259,22 @@ def stylized_facts(periods: list[dict], minimum_periods: int = 20) -> dict:
     return out
 
 
-def report(periods: list[dict], *, targets=None, periods_per_year: int = 4, warmup: int = 0) -> dict:
-    """Full gap report for one run. ``warmup`` leading periods are excluded."""
+def report(periods: list[dict], *, targets=None, periods_per_year: int = 4, warmup: int = 0,
+           scenario=None) -> dict:
+    """Full gap report for one run. ``warmup`` leading periods are excluded.
+
+    With ``scenario`` given, the per-period central-bank remuneration rate is
+    annualised by compounding over ``periods_per_year`` and compared with the
+    deposit facility rate; without it that row stays ``not_comparable``.
+    """
     data = load_targets() if targets is None else targets
     if type(warmup) is not int or warmup < 0 or warmup >= len(periods):
         raise ValueError("warmup must leave at least one period")
     window = periods[warmup:]
     measured = measure(window, periods_per_year=periods_per_year)
+    rate = None if scenario is None else getattr(scenario, "central_bank_rate_bps", None)
+    if rate is not None and getattr(scenario, "central_bank_enabled", False):
+        measured["policy_rate_deposit_facility"] = ((1 + rate / 10000) ** periods_per_year - 1, None)
     rows = {}
     for name, spec in data["targets"].items():
         observed = target_value(data, name)

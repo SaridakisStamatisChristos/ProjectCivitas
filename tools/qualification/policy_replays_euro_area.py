@@ -1,0 +1,125 @@
+"""R6: matched policy replays on the calibrated euro-area genesis (diagnostic).
+
+Each policy arm shares its seed, initial state and every rule with its control
+until the shock quarter, then changes exactly one declared policy input. Pre-shock
+trajectories are checked to be identical; every period passes all accounting
+checks. Directions of response are findings, never requirements.
+
+Not replayed: an imported-energy shock needs the R3 rest-of-world sector and
+imported energy input, which are not implemented; the arm is reported as
+not run rather than approximated.
+"""
+import argparse
+import json
+from dataclasses import replace
+from pathlib import Path
+from statistics import median
+
+from civitas.engine import Simulation
+from civitas.euro_area_genesis import quarterly_rate_bps, scenario
+from civitas.experiments import atomic_json
+from civitas.persistence import config_digest
+
+SHOCK = 16
+CHECKS = ('money_discrepancy_cents', 'goods_discrepancy_units', 'loan_discrepancy_cents', 'resource_discrepancy_units')
+MARKET = dict(reserve_target_bps=10000, liquidity_premium_bps=50, loss_premium_bps=40, markup_bps=20, cap_bps=1000)
+
+
+def scale_budget(budget, factor):
+    orders = [dict(o, units=max(0, round(o["units"] * factor)), budget_cents=max(0, round(o["budget_cents"] * factor)))
+              if o["step"] >= SHOCK else o for o in budget["orders"]]
+    payroll = [dict(p, max_workers=max(0, round(p["max_workers"] * factor)), budget_cents=max(0, round(p["budget_cents"] * factor)))
+               if p["step"] >= SHOCK else p for p in budget["payroll"]]
+    return dict(budget, orders=orders, payroll=payroll)
+
+
+def tax_from(c, **change):
+    row = dict(c.tax_policy["schedule"][0])
+    row.update(step=SHOCK, **change)
+    return dict(schema_version=1, schedule=[c.tax_policy["schedule"][0], row])
+
+
+def arms(seed, households, steps, params):
+    c = scenario(seed=seed, households=households, firms_per_sector=5, steps=steps, params=params)
+    base_tax = c.tax_policy["schedule"][0]
+    neutral = c.central_bank_rate_bps
+    hike = quarterly_rate_bps(0.0275 + 0.0025) - neutral
+    yield "fiscal", "control", c
+    yield "fiscal", "tax_cut", replace(c, tax_policy=tax_from(
+        c, brackets=[dict(b, rate_bps=b["rate_bps"] - 500) for b in base_tax["brackets"]]))
+    yield "fiscal", "spending_up", replace(c, public_budget=scale_budget(c.public_budget, 1.2))
+    yield "fiscal", "austerity", replace(c, public_budget=scale_budget(c.public_budget, 0.8))
+    yield "fiscal", "unemployment_support", replace(c, tax_policy=tax_from(
+        c, benefit_per_worker_cents=round(base_tax["benefit_per_worker_cents"] * 1.5)))
+    # In the monetary pair the fixed scenario loan rate would act as a floor above
+    # the policy rate and block transmission; set it to the policy rate so new
+    # lending is priced by the market-rate rule (policy rate plus premia).
+    rates = replace(c, market_rate_policy=MARKET, credit_interest_bps=neutral,
+                    central_bank_rule=dict(mode="scheduled", floor_bps=0, cap_bps=500, schedule=[]))
+    yield "monetary", "control", rates
+    yield "monetary", "three_hikes", replace(rates, central_bank_rule=dict(
+        mode="scheduled", floor_bps=0, cap_bps=500,
+        schedule=[dict(step=SHOCK + i, rate_bps=neutral + (i + 1) * hike) for i in range(3)]))
+
+
+def run(c):
+    s = Simulation(c)
+    rows = []
+    for t in range(c.steps):
+        m = s.step().metrics
+        if any(m.get(k, 0) for k in CHECKS):
+            raise AssertionError(f"accounting discrepancy at {t}")
+        ind = m["fiscal_monetary_regime"]["indicators"]
+        rows.append(dict(step=t, output=m["macro_reference_net_output_cents"], unemployed=m["total_unemployed"],
+                         labour=m["labor_force"], consumption=m["consumption_units"], cpi_bps=m["price_indices"]["cpi_inflation_bps"],
+                         balance=ind["overall_cash_balance"], debt=ind["gross_debt"], loans=m["bank_loan_assets_cents"],
+                         new_credit_rate=m["macro_chronology"]["new_credit_rate_bps"],
+                         market_loan_rate=(min(q["rate_bps"] for q in m["market_lending_quotes"].values())
+                                           if m.get("market_lending_quotes") else None),
+                         gini=m["modeled_net_worth_gini"],
+                         household_liquid=int(s.state.household_cash.sum() + s.state.household_savings.sum())))
+    return dict(config_sha256=config_digest(c), trajectory=rows)
+
+
+def summary(rows):
+    post = rows[SHOCK:]
+    return dict(output_after_shock=sum(r["output"] for r in post),
+                final_unemployment_rate=post[-1]["unemployed"] / post[-1]["labour"],
+                mean_unemployment_after=sum(r["unemployed"] / r["labour"] for r in post) / len(post),
+                cumulative_balance_after=sum(r["balance"] for r in post), final_debt=post[-1]["debt"],
+                final_loans=post[-1]["loans"], final_household_liquid=post[-1]["household_liquid"],
+                missing_cpi_after=sum(r["cpi_bps"] is None for r in post))
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--calibration", type=Path)
+    p.add_argument("--seeds", type=int, nargs="+", default=[301, 302, 303])
+    p.add_argument("--households", type=int, default=600)
+    p.add_argument("--steps", type=int, default=36)
+    a = p.parse_args()
+    params = json.loads(a.calibration.read_text())["best"] if a.calibration else None
+    records, deltas = {}, {}
+    for seed in a.seeds:
+        group = {}
+        for family, name, c in arms(seed, a.households, a.steps, params):
+            group[(family, name)] = run(c)
+        for family in ("fiscal", "monetary"):
+            control = group[(family, "control")]
+            for (fam, name), r in group.items():
+                if fam != family or name == "control":
+                    continue
+                assert r["trajectory"][:SHOCK] == control["trajectory"][:SHOCK], f"{name} differs before shock"
+                cs, rs = summary(control["trajectory"]), summary(r["trajectory"])
+                deltas.setdefault(f"{family}:{name}", []).append({k: rs[k] - cs[k] for k in cs})
+        records[str(seed)] = {f"{f}:{n}": v for (f, n), v in group.items()}
+    ranges = {arm: {k: dict(min=min(d[k] for d in rows), median=median(d[k] for d in rows), max=max(d[k] for d in rows))
+                    for k in rows[0]} for arm, rows in deltas.items()}
+    result = dict(schema_version=1, shock_quarter=SHOCK, seeds=a.seeds, households=a.households, steps=a.steps,
+                  params=params, paired_delta_ranges=ranges, records=records,
+                  not_run={"energy_shock": "needs R3 imported energy and rest-of-world sector (not implemented)"},
+                  limitations="Synthetic matched replays; seed ranges are descriptive, not probabilities or "
+                              "empirical multipliers. Directions are findings, not requirements.")
+    atomic_json(a.output, result)
+    print(json.dumps(ranges, indent=1))

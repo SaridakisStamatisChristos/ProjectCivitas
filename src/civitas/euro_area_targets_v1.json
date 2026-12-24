@@ -40,88 +40,260 @@
     }
   },
   "raw": {
-    "gdp_q2_2026_eur_bn": {"value": 4125.8, "source": "ecb_keyind", "period": "2026Q2", "unit": "EUR bn, current prices, SA, quarterly"},
-    "household_consumption_q2_2026_eur_bn": {"value": 2193.5, "source": "ecb_keyind", "period": "2026Q2", "unit": "EUR bn, current prices, SA, quarterly"},
-    "government_consumption_q2_2026_eur_bn": {"value": 891.9, "source": "ecb_keyind", "period": "2026Q2", "unit": "EUR bn, current prices, SA, quarterly"},
-    "gfcf_q2_2026_eur_bn": {"value": 882.2, "source": "ecb_keyind", "period": "2026Q2", "unit": "EUR bn, current prices, SA, quarterly"},
-    "inventory_change_q2_2026_eur_bn": {"value": 10.5, "source": "ecb_keyind", "period": "2026Q2", "unit": "EUR bn, current prices, SA, quarterly"},
-    "exports_q2_2026_eur_bn": {"value": 2086.0, "source": "ecb_keyind", "period": "2026Q2", "unit": "EUR bn, current prices, SA, quarterly"},
-    "imports_q2_2026_eur_bn": {"value": 1938.2, "source": "ecb_keyind", "period": "2026Q2", "unit": "EUR bn, current prices, SA, quarterly"},
-    "m3_sep_2026_eur_bn": {"value": 17717.3, "source": "ecb_keyind", "period": "2026-09", "unit": "EUR bn, SA, stock"},
-    "currency_in_circulation_sep_2026_eur_bn": {"value": 1671.2, "source": "ecb_keyind", "period": "2026-09", "unit": "EUR bn, not SA, stock"},
-    "eurosystem_mfi_deposits_sep_2026_eur_bn": {"value": 5250.7, "source": "ecb_keyind", "period": "2026-09", "unit": "EUR bn, not SA, stock (bank reserves and deposit facility)"}
+    "gdp_q2_2026_eur_bn": {
+      "value": 4125.8,
+      "source": "ecb_keyind",
+      "period": "2026Q2",
+      "unit": "EUR bn, current prices, SA, quarterly"
+    },
+    "household_consumption_q2_2026_eur_bn": {
+      "value": 2193.5,
+      "source": "ecb_keyind",
+      "period": "2026Q2",
+      "unit": "EUR bn, current prices, SA, quarterly"
+    },
+    "government_consumption_q2_2026_eur_bn": {
+      "value": 891.9,
+      "source": "ecb_keyind",
+      "period": "2026Q2",
+      "unit": "EUR bn, current prices, SA, quarterly"
+    },
+    "gfcf_q2_2026_eur_bn": {
+      "value": 882.2,
+      "source": "ecb_keyind",
+      "period": "2026Q2",
+      "unit": "EUR bn, current prices, SA, quarterly"
+    },
+    "inventory_change_q2_2026_eur_bn": {
+      "value": 10.5,
+      "source": "ecb_keyind",
+      "period": "2026Q2",
+      "unit": "EUR bn, current prices, SA, quarterly"
+    },
+    "exports_q2_2026_eur_bn": {
+      "value": 2086.0,
+      "source": "ecb_keyind",
+      "period": "2026Q2",
+      "unit": "EUR bn, current prices, SA, quarterly"
+    },
+    "imports_q2_2026_eur_bn": {
+      "value": 1938.2,
+      "source": "ecb_keyind",
+      "period": "2026Q2",
+      "unit": "EUR bn, current prices, SA, quarterly"
+    },
+    "m3_sep_2026_eur_bn": {
+      "value": 17717.3,
+      "source": "ecb_keyind",
+      "period": "2026-09",
+      "unit": "EUR bn, SA, stock"
+    },
+    "currency_in_circulation_sep_2026_eur_bn": {
+      "value": 1671.2,
+      "source": "ecb_keyind",
+      "period": "2026-09",
+      "unit": "EUR bn, not SA, stock"
+    },
+    "eurosystem_mfi_deposits_sep_2026_eur_bn": {
+      "value": 5250.7,
+      "source": "ecb_keyind",
+      "period": "2026-09",
+      "unit": "EUR bn, not SA, stock (bank reserves and deposit facility)"
+    },
+    "government_debt_held_by_mfis_pct_gdp_2025": {
+      "value": 31.2,
+      "source": "ecb_keyind",
+      "period": "2025",
+      "unit": "percent of GDP, general government debt held by euro-area MFIs"
+    }
   },
   "targets": {
     "consumption_share_of_absorption": {
-      "derive": ["household_consumption_q2_2026_eur_bn", "absorption"], "band": [0.45, 0.65],
-      "model": "sum reference consumption / sum (reference consumption + government consumption + capital formation + inventory change)"
+      "derive": [
+        "household_consumption_q2_2026_eur_bn",
+        "absorption"
+      ],
+      "band": [
+        0.45,
+        0.65
+      ],
+      "model": "nominal household consumption / nominal absorption (C + G incl. public wages + gross capital formation); reference-price shares when nominal series are absent"
     },
     "government_consumption_share_of_absorption": {
-      "derive": ["government_consumption_q2_2026_eur_bn", "absorption"], "band": [0.15, 0.30],
-      "model": "sum reference government consumption / same absorption"
+      "derive": [
+        "government_consumption_q2_2026_eur_bn",
+        "absorption"
+      ],
+      "band": [
+        0.15,
+        0.3
+      ],
+      "model": "nominal government purchases of final goods plus public wages / same absorption"
     },
     "investment_share_of_absorption": {
-      "derive": ["gfcf_q2_2026_eur_bn", "absorption"], "band": [0.15, 0.30],
-      "model": "sum reference capital formation (private and public) / same absorption"
+      "derive": [
+        "gfcf_q2_2026_eur_bn",
+        "absorption"
+      ],
+      "band": [
+        0.15,
+        0.3
+      ],
+      "model": "nominal private and public capital formation / same absorption"
     },
     "unemployment_rate": {
-      "value": 0.065, "source": "ecb_keyind", "period": "2026-09", "band": [0.03, 0.12],
+      "value": 0.065,
+      "source": "ecb_keyind",
+      "period": "2026-09",
+      "band": [
+        0.03,
+        0.12
+      ],
       "model": "mean over window of total_unemployed / labor_force"
     },
     "government_revenue_share": {
-      "value": 0.468, "source": "ecb_keyind", "period": "2026Q2", "band": [0.30, 0.60],
+      "value": 0.468,
+      "source": "ecb_keyind",
+      "period": "2026Q2",
+      "band": [
+        0.3,
+        0.6
+      ],
       "model": "sum public cash receipts / sum nominal final use excluding inventories"
     },
     "government_expenditure_share": {
-      "value": 0.501, "source": "ecb_keyind", "period": "2026Q2", "band": [0.30, 0.60],
+      "value": 0.501,
+      "source": "ecb_keyind",
+      "period": "2026Q2",
+      "band": [
+        0.3,
+        0.6
+      ],
       "model": "sum public cash expenses and interest paid / sum nominal final use excluding inventories"
     },
     "government_balance_share": {
-      "value": -0.032, "source": "ecb_keyind", "period": "2026Q2", "band": [-0.08, 0.02],
+      "value": -0.032,
+      "source": "ecb_keyind",
+      "period": "2026Q2",
+      "band": [
+        -0.08,
+        0.02
+      ],
       "model": "sum overall public cash balance / sum nominal final use excluding inventories"
     },
     "government_debt_to_annual_output": {
-      "value": 0.873, "source": "ecb_keyind", "period": "2025", "band": [0.40, 1.30],
+      "value": 0.873,
+      "source": "ecb_keyind",
+      "period": "2025",
+      "band": [
+        0.4,
+        1.3
+      ],
       "model": "final gross public debt / (periods per year x mean nominal final use per period)"
     },
     "nfc_debt_to_annual_output": {
-      "value": 0.661, "source": "ecb_sector_q2_2026", "period": "2026Q2", "band": [0.30, 1.00],
+      "value": 0.661,
+      "source": "ecb_sector_q2_2026",
+      "period": "2026Q2",
+      "band": [
+        0.3,
+        1.0
+      ],
       "model": "final firm loan liabilities / annual nominal final use"
     },
     "household_debt_to_income": {
-      "value": 0.803, "source": "ecb_sector_q2_2026", "period": "2026Q2", "band": [0.40, 1.20],
+      "value": 0.803,
+      "source": "ecb_sector_q2_2026",
+      "period": "2026Q2",
+      "band": [
+        0.4,
+        1.2
+      ],
       "model": "not modelled: households do not borrow in current CIVITAS scenarios"
     },
     "household_gross_saving_rate": {
-      "value": 0.145, "source": "ecb_hh_q1_2026", "period": "2026Q1", "band": [0.05, 0.25],
+      "value": 0.145,
+      "source": "ecb_hh_q1_2026",
+      "period": "2026Q1",
+      "band": [
+        0.05,
+        0.25
+      ],
       "model": "sum (disposable income less consumption) / sum disposable income, engine's limited income definition"
     },
     "household_wealth_gini": {
-      "value": 0.73, "source": "ecb_sector_q2_2026", "period": "2025Q4", "band": [0.60, 0.85],
+      "value": 0.73,
+      "source": "ecb_sector_q2_2026",
+      "period": "2025Q4",
+      "band": [
+        0.6,
+        0.85
+      ],
       "model": "final modeled_net_worth_gini"
     },
     "broad_money_to_annual_output": {
-      "derive": ["m3_sep_2026_eur_bn", "annual_gdp"], "band": [0.70, 1.50],
+      "derive": [
+        "m3_sep_2026_eur_bn",
+        "annual_gdp"
+      ],
+      "band": [
+        0.7,
+        1.5
+      ],
       "model": "final broad money / annual nominal final use (CIVITAS broad money is not M3; see docs)"
     },
     "bank_reserves_to_annual_output": {
-      "derive": ["eurosystem_mfi_deposits_sep_2026_eur_bn", "annual_gdp"], "band": [0.10, 0.50],
+      "derive": [
+        "eurosystem_mfi_deposits_sep_2026_eur_bn",
+        "annual_gdp"
+      ],
+      "band": [
+        0.1,
+        0.5
+      ],
       "model": "final commercial bank reserves / annual nominal final use"
     },
     "annual_consumer_inflation": {
-      "value": 0.040, "source": "ecb_keyind", "period": "2026-10", "band": [-0.01, 0.08],
+      "value": 0.04,
+      "source": "ecb_keyind",
+      "period": "2026-10",
+      "band": [
+        -0.01,
+        0.08
+      ],
       "model": "compounded CPI inflation over the last periods-per-year periods; undefined if any CPI period is missing"
     },
     "policy_rate_deposit_facility": {
-      "value": 0.0275, "source": "ecb_mp_2026_12_17", "period": "effective 2026-12-23", "band": [0.0, 0.06],
+      "value": 0.0275,
+      "source": "ecb_mp_2026_12_17",
+      "period": "effective 2026-12-23",
+      "band": [
+        0.0,
+        0.06
+      ],
       "model": "not comparable until the per-period CIVITAS policy rate has a declared annual mapping (R1)"
     },
     "labour_share": {
-      "value": null, "reason": "No sourced euro-area compensation-of-employees figure was retrieved; R1 must add one from Eurostat nama_10_gdp before comparing."
+      "value": null,
+      "reason": "No sourced euro-area compensation-of-employees figure was retrieved; R1 must add one from Eurostat nama_10_gdp before comparing."
+    },
+    "government_debt_held_by_mfis_to_annual_output": {
+      "derive": [
+        "government_debt_held_by_mfis_pct_gdp_2025",
+        "gdp_percent"
+      ],
+      "band": [
+        0.15,
+        0.5
+      ],
+      "model": "not modelled separately: banks are the only modelled bond holders, so it equals government_debt_to_annual_output"
     }
   },
   "stylized_facts": {
-    "source": ["agresti_mojon_2001", "stock_watson_1999"],
+    "source": [
+      "agresti_mojon_2001",
+      "stock_watson_1999"
+    ],
     "minimum_periods": 20,
     "facts": {
       "investment_more_volatile_than_output": "std(d investment) / std(d output) > 1",

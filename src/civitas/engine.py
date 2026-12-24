@@ -805,6 +805,8 @@ class Simulation:
                 # Same RNG draws as above (stream positions unchanged); demand now
                 # comes from income- and wealth-based budgets, one unit per round.
                 quotes=[int(s.prices[f]) for f in range(k*nfirm_sector,(k+1)*nfirm_sector) if bool(s.firm_active[f])]
+                from civitas.macro_behaviour import tolerance as behaviour_tolerance
+                behaviour_slack=behaviour_tolerance(min(quotes) if quotes else None)
                 planned=planned_units(c,behaviour_remaining,k,min(quotes) if quotes else None)*active_mask
                 would_buy=planned>0
                 order=purchase_order(order,planned)
@@ -867,7 +869,7 @@ class Simulation:
                             int(s.prices[f]) <= original_power for f in ids):
                         reserve_blocked += 1
                 if behaviour is not None:
-                    purchasing_power=min(purchasing_power,int(behaviour_remaining[h]))
+                    purchasing_power=max(0,min(purchasing_power,int(behaviour_remaining[h])+behaviour_slack))
                 if all(int(s.prices[f]) > purchasing_power for f in ids):
                     add_at(budget_unmet, k, 1)
                     if len(eligible_ids) > len(ids) and any(
