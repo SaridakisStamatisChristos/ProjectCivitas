@@ -48,14 +48,18 @@ def validate(c) -> None:
     if type(p) is not dict or p.get("schema_version") != 1:
         raise ValueError("macro_behaviour_policy schema_version 1 required")
     allowed = {"schema_version", "consumption", "initial_household_wealth_cents",
-               "opening_inventory_units", "planning_baseline_units"}
+               "opening_inventory_units", "planning_baseline_units", "opening_capital_units",
+               "input_aware_hiring"}
     if set(p) - allowed:
         raise ValueError(f"unknown macro_behaviour_policy keys {sorted(set(p) - allowed)}")
     con = p.get("consumption")
     if con is not None:
         keys = {"mpc_income_bps", "mpc_wealth_bps", "sector_weights_bps", "max_units_per_sector"}
-        if type(con) is not dict or set(con) != keys:
-            raise ValueError(f"consumption requires exactly {sorted(keys)}")
+        if type(con) is not dict or not keys <= set(con) <= keys | {"income_smoothing_bps"}:
+            raise ValueError(f"consumption requires {sorted(keys)} (optional income_smoothing_bps)")
+        sm = con.get("income_smoothing_bps")
+        if sm is not None and (type(sm) is not int or not 1 <= sm <= 10000):
+            raise ValueError("income_smoothing_bps must be an integer in 1..10000")
         for name in ("mpc_income_bps", "mpc_wealth_bps"):
             lo, hi = con[name]
             if any(type(x) is not int for x in (lo, hi)) or not 0 <= lo <= hi <= 10000:
@@ -66,7 +70,11 @@ def validate(c) -> None:
             raise ValueError("sector_weights_bps must give one nonnegative integer per sector summing to 10000")
         if type(con["max_units_per_sector"]) is not int or not 1 <= con["max_units_per_sector"] <= 1000:
             raise ValueError("max_units_per_sector must be an integer in 1..1000")
-    for name in ("opening_inventory_units", "planning_baseline_units"):
+    if "input_aware_hiring" in p and (type(p["input_aware_hiring"]) is not bool or c.production_network is None):
+        raise ValueError("input_aware_hiring must be a boolean and requires a production network")
+    if p.get("opening_capital_units") is not None and not c.capital_enabled:
+        raise ValueError("opening_capital_units requires the capital model")
+    for name in ("opening_inventory_units", "planning_baseline_units", "opening_capital_units"):
         v = p.get(name)
         if v is not None and (type(v) is not list or len(v) != len(c.sectors)
                               or any(type(x) is not int or not 0 <= x < 2**40 for x in v)):
@@ -102,11 +110,36 @@ def propensities(c, households: int) -> tuple[np.ndarray, np.ndarray]:
     return np.minimum(income, con["mpc_income_bps"][1]), np.minimum(wealth, con["mpc_wealth_bps"][1])
 
 
+def smoothing(c):
+    con = (c.macro_behaviour_policy or {}).get("consumption") or {}
+    return con.get("income_smoothing_bps")
+
+
+def remembered_income(c, s, income: np.ndarray) -> np.ndarray:
+    """Smoothed (permanent) income: m_t = (k*y_t + (10000-k)*m_{t-1}) // 10000.
+
+    The first observation initialises the memory. State lives in
+    ``s.behaviour_income_memory`` (checkpointed). Without smoothing this is the
+    current income, exactly as before.
+    """
+    k = smoothing(c)
+    inc = np.maximum(np.asarray(income, dtype=np.int64), 0)
+    if k is None:
+        return inc
+    prev = s.behaviour_income_memory
+    if prev is None or len(prev) != len(inc):
+        memory = inc.copy()
+    else:
+        memory = (inc * k + np.asarray(prev, dtype=np.int64) * (10000 - k)) // 10000
+    s.behaviour_income_memory = [int(x) for x in memory]
+    return memory
+
+
 def budgets(c, s, income: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Consumption budgets, income component and wealth component (all int64 cents)."""
     H = len(s.household_cash)
     mpc_y, mpc_w = propensities(c, H)
-    inc = np.maximum(np.asarray(income, dtype=np.int64), 0)
+    inc = remembered_income(c, s, income)
     liquid = s.household_cash.astype(np.int64) + s.household_savings.astype(np.int64)
     from_income = (inc * mpc_y) // 10000
     from_wealth = (np.maximum(liquid, 0) * mpc_w) // 10000
@@ -144,3 +177,31 @@ def genesis_output_value(c) -> int:
     if units is None:
         return 0
     return sum(u * c.firms_per_sector * sec.price_cents for u, sec in zip(units, c.sectors, strict=True))
+
+
+def feasible_input_units(c, s, f, history) -> int | None:
+    """Units firm ``f`` can expect to source this period (input-aware hiring).
+
+    For each recipe input: its equal share of the upstream sector's opening
+    inventory plus that sector's production in the previous period (observed,
+    no look-ahead), converted by the recipe ratio. None means unconstrained.
+    """
+    from civitas.production_network import ProductionNetwork
+    if not (c.macro_behaviour_policy or {}).get("input_aware_hiring"):
+        return None
+    net = ProductionNetwork.from_scenario(c)
+    nf = c.firms_per_sector
+    recipe = net.recipes[f // nf]
+    if not recipe.inputs:
+        return None
+    last = history[-1] if history else {}
+    best = None
+    for inp in recipe.inputs:
+        k = net.catalog.sector_outputs.index(inp.commodity)
+        firms = range(k * nf, (k + 1) * nf)
+        stock = sum(int(s.inventory[g]) for g in firms)
+        flow = sum(int(last.get(str(g), {}).get("production", 0)) for g in firms)
+        share = (stock + flow) // nf
+        units = share * inp.denominator // inp.numerator
+        best = units if best is None else min(best, units)
+    return best

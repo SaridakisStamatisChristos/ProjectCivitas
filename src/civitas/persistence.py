@@ -176,6 +176,7 @@ def _write_checkpoint(path: str | Path, scenario: Scenario, state: State, rng_st
         target, checkpoint_version=np.array(18 if state.deposit_bridge is not None else 17 if state.social is not None else technology_version,dtype=np.int64),
         **({"public_assets_json":np.array(canonical_json(state.public_assets))} if state.public_assets is not None else {}),
         **({"business_cycle_history_json":np.array(canonical_json(state.business_cycle_history))} if state.business_cycle_history is not None else {}),
+        **({"behaviour_income_memory_json":np.array(canonical_json(state.behaviour_income_memory))} if state.behaviour_income_memory is not None else {}),
         **({"nominal_history_json":np.array(canonical_json(state.nominal_history))} if state.nominal_history is not None else {}),
         **({"deposit_bridge_json":np.array(canonical_json(state.deposit_bridge.to_dict()))} if state.deposit_bridge is not None else {}),
         **({"social_base_version":np.array(technology_version,dtype=np.int64),"social_json":np.array(canonical_json(state.social.to_dict()))} if state.social is not None else {}),
@@ -398,10 +399,14 @@ def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
         nominal_history=_strict_json(_scalar_string(z,"nominal_history_json")) if nominal_enabled(scenario) else None
         if (scenario.business_cycle_policy is not None)!=("business_cycle_history_json" in z.files):raise ValueError("cycle checkpoint mode mismatch")
         cycle_history=_strict_json(_scalar_string(z,"business_cycle_history_json")) if scenario.business_cycle_policy is not None else None
+        income_memory=_strict_json(_scalar_string(z,"behaviour_income_memory_json")) if "behaviour_income_memory_json" in z.files else None
+        from civitas.macro_behaviour import smoothing as behaviour_smoothing
+        if income_memory is not None and behaviour_smoothing(scenario) is None:raise ValueError("income memory without smoothing policy")
+        if income_memory is not None and (type(income_memory) is not list or any(type(v) is not int or v<0 for v in income_memory)):raise ValueError("invalid income memory")
         if (scenario.public_budget is not None)!=("public_assets_json" in z.files):raise ValueError("public budget checkpoint mode mismatch")
         public_assets=_strict_json(_scalar_string(z,"public_assets_json")) if scenario.public_budget is not None else None
         state = State(
-            public_assets=public_assets,business_cycle_history=cycle_history,nominal_history=nominal_history,loans=loans, demography=demography, governance=governance, technology=technology, social=social, deposit_bridge=deposit_bridge, **lifecycle,
+            public_assets=public_assets,business_cycle_history=cycle_history,behaviour_income_memory=income_memory,nominal_history=nominal_history,loans=loans, demography=demography, governance=governance, technology=technology, social=social, deposit_bridge=deposit_bridge, **lifecycle,
             step=_scalar_int(z, "step"), gov_cash=_scalar_int(z, "gov_cash"), resource=_scalar_int(z, "resource"),
             initial_total_money=_scalar_int(z, "initial_total_money"),
             initial_resource=_scalar_int(z, "initial_resource"),

@@ -116,3 +116,42 @@ def test_disabled_rule_keeps_legacy_serialisation():
     legacy = replace(c, macro_behaviour_policy=None)
     assert "macro_behaviour_policy" not in legacy.to_dict()
     assert "macro_behaviour_policy" in c.to_dict()
+
+
+def test_income_memory_is_checkpointed_and_smooths():
+    from civitas.macro_behaviour import remembered_income
+    c = scenario(households=10, steps=2)
+    k = c.macro_behaviour_policy["consumption"]["income_smoothing_bps"]
+
+    class S:
+        behaviour_income_memory = None
+    s = S()
+    assert remembered_income(c, s, np.array([100, 0])).tolist() == [100, 0]
+    assert remembered_income(c, s, np.array([0, 100])).tolist() == [100 * (10000 - k) // 10000, 100 * k // 10000]
+    sim = Simulation(scenario(households=30, firms_per_sector=2, steps=3))
+    sim.step()
+    assert sim.state.behaviour_income_memory is not None and len(sim.state.behaviour_income_memory) == 30
+
+
+def test_opening_capital_is_per_sector_and_conserved():
+    c = scenario(households=40, firms_per_sector=2, steps=2)
+    s = Simulation(c)
+    caps = c.macro_behaviour_policy["opening_capital_units"]
+    assert s.state.firm_capital.tolist() == [u for u in caps for _ in range(2)]
+    assert s.state.initial_capital_total == 2 * sum(caps)
+    m = s.step().metrics
+    assert m["capital_discrepancy_units"] == 0
+
+
+def test_data_moments_from_frozen_fixture():
+    from civitas.reality_gap import data_moments, load_timeseries, model_moments
+    d = load_timeseries()
+    assert len(d["periods"]) == 107 and d["periods"][0] == "2000-Q1" and d["periods"][-1] == "2026-Q3"
+    m = data_moments("train")
+    assert 0.4 < m["consumption_rel_vol"] < 0.8 and 3 < m["investment_rel_vol"] < 5
+    rows = [{"macro_reference_net_output_cents": 100 + t % 2, "macro_reference_consumption_cents": 60,
+             "macro_reference_capital_formation_cents": 20 + 3 * (t % 2)} for t in range(10)]
+    mm = model_moments(rows)
+    assert mm["consumption_rel_vol"] == 0 and mm["investment_rel_vol"] > 1
+    rows[3]["macro_reference_consumption_cents"] = 0
+    assert model_moments(rows)["consumption_rel_vol"] is None

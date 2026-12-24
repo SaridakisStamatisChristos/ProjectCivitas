@@ -37,6 +37,16 @@
       "title": "Stock and Watson (1999), Business cycle fluctuations in US macroeconomic time series (Handbook of Macroeconomics); cited for the volatility ordering, which Agresti and Mojon report is very similar in the euro area",
       "url": "https://arxiv.org/pdf/2501.19168",
       "retrieved": "2026-12-24"
+    },
+    "ecb_md_2026_10": {
+      "title": "ECB, Monetary developments in the euro area: October 2026, annex table (MFI balance sheet)",
+      "url": "https://www.ecb.europa.eu/press/pdf/md/ecb.md2610_annex~2133b3a55e.en.pdf",
+      "retrieved": "2026-12-24"
+    },
+    "eurostat_2026_04_09": {
+      "title": "Eurostat euro indicators, 9 April 2026: profit share of non-financial corporations, Q4 2025",
+      "url": "https://ec.europa.eu/eurostat/web/products-euro-indicators/w/2-09042026-ap",
+      "retrieved": "2026-12-24"
     }
   },
   "raw": {
@@ -105,6 +115,12 @@
       "source": "ecb_keyind",
       "period": "2025",
       "unit": "percent of GDP, general government debt held by euro-area MFIs"
+    },
+    "mfi_capital_and_reserves_oct_2026_eur_bn": {
+      "value": 3788,
+      "source": "ecb_md_2026_10",
+      "period": "2026-10",
+      "unit": "EUR bn, MFI capital and reserves, stock"
     }
   },
   "targets": {
@@ -275,7 +291,7 @@
     },
     "labour_share": {
       "value": null,
-      "reason": "No sourced euro-area compensation-of-employees figure was retrieved; R1 must add one from Eurostat nama_10_gdp before comparing."
+      "reason": "Replaced by nfc_profit_share (the sourced firm-side split of value added); an economy-wide compensation share was not retrieved."
     },
     "government_debt_held_by_mfis_to_annual_output": {
       "derive": [
@@ -287,6 +303,27 @@
         0.5
       ],
       "model": "not modelled separately: banks are the only modelled bond holders, so it equals government_debt_to_annual_output"
+    },
+    "bank_capital_to_annual_output": {
+      "derive": [
+        "mfi_capital_and_reserves_oct_2026_eur_bn",
+        "annual_gdp"
+      ],
+      "band": [
+        0.1,
+        0.4
+      ],
+      "model": "final commercial bank book equity / annual nominal final use"
+    },
+    "nfc_profit_share": {
+      "value": 0.395,
+      "source": "eurostat_2026_04_09",
+      "period": "2025Q4",
+      "band": [
+        0.25,
+        0.55
+      ],
+      "model": "(firm value added - private wages - per-unit production taxes) / firm value added, value added = gross output at quotes - intermediate purchases"
     }
   },
   "stylized_facts": {

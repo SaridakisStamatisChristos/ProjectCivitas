@@ -30,7 +30,10 @@ from civitas.reality_gap import report
 # moments only; it was superseded because genesis changed (banks now hold only the
 # sourced MFI share of debt and deficits are financed quarterly), which made fiscal
 # solvency a binding constraint that the fit must see.
-CALIBRATION_VERSION = 2
+# Version 3 (declared 2026-12-24 before its runs): genesis gained per-sector
+# capital, scaled bank capital and credit, income smoothing and social transfers,
+# so corporate debt became a modelled outcome and joins the moments.
+CALIBRATION_VERSION = 3
 MOMENTS = {  # name: weight
     "unemployment_rate": 3.0,
     "consumption_share_of_absorption": 1.0,
@@ -40,6 +43,7 @@ MOMENTS = {  # name: weight
     "annual_consumer_inflation": 1.0,
     "government_revenue_share": 1.0,
     "government_balance_share": 1.0,
+    "nfc_debt_to_annual_output": 1.0,
 }
 UNDEFINED_PENALTY = 4.0  # per moment, in band-half-width units squared
 TRAIN, HOLDOUT = (101, 102), (201, 202, 203)
@@ -82,6 +86,22 @@ def evaluate(job):
                     seconds=round(time.perf_counter() - started, 1))
 
 
+def cached_map(pool, jobs, cache):
+    """Map jobs, appending each result to a JSON-lines cache and reusing it on restart."""
+    done = {}
+    if cache is not None and cache.exists():
+        for line in cache.read_text().splitlines():
+            r = json.loads(line)
+            done[json.dumps([r["params"], r["seed"]], sort_keys=True)] = r
+    todo = [j for j in jobs if json.dumps([j[0], j[1]], sort_keys=True) not in done]
+    for r in pool.map(evaluate, todo):
+        done[json.dumps([r["params"], r["seed"]], sort_keys=True)] = r
+        if cache is not None:
+            with cache.open("a") as handle:
+                handle.write(json.dumps(r, sort_keys=True) + "\n")
+    return [done[json.dumps([j[0], j[1]], sort_keys=True)] for j in jobs]
+
+
 def candidates(n, seed=2026):
     rng = np.random.default_rng(seed)
     names = sorted(FREE_PARAMETERS)
@@ -117,17 +137,18 @@ if __name__ == "__main__":
     p.add_argument("--steps", type=int, default=28)
     p.add_argument("--warmup", type=int, default=8)
     p.add_argument("--workers", type=int, default=2)
+    p.add_argument("--cache", type=Path, help="JSON-lines cache of finished evaluations (resumable)")
     a = p.parse_args()
     cands = candidates(a.candidates)
     jobs = [(c, s, a.households, a.steps, a.warmup) for c in cands for s in TRAIN]
     with ProcessPoolExecutor(a.workers) as pool:
-        train = list(pool.map(evaluate, jobs))
+        train = cached_map(pool, jobs, a.cache)
     by_candidate = [[r for r in train if r["params"] == c] for c in cands]
     scored = sorted(range(len(cands)), key=lambda i: rank_key(i, by_candidate))
     best = cands[scored[0]]
     with ProcessPoolExecutor(a.workers) as pool:
-        holdout = list(pool.map(evaluate, [(best, s, a.households, a.steps, a.warmup) for s in HOLDOUT]))
-        default_holdout = list(pool.map(evaluate, [(cands[0], s, a.households, a.steps, a.warmup) for s in HOLDOUT]))
+        holdout = cached_map(pool, [(best, s, a.households, a.steps, a.warmup) for s in HOLDOUT], a.cache)
+        default_holdout = cached_map(pool, [(cands[0], s, a.households, a.steps, a.warmup) for s in HOLDOUT], a.cache)
     result = dict(schema_version=1, calibration_version=CALIBRATION_VERSION, method=__doc__.strip(), moments=MOMENTS, undefined_penalty=UNDEFINED_PENALTY,
                   train_seeds=TRAIN, holdout_seeds=HOLDOUT, households=a.households, steps=a.steps, warmup=a.warmup,
                   free_parameters={k: dict(default=v[0], low=v[1], high=v[2], meaning=v[3]) for k, v in FREE_PARAMETERS.items()},

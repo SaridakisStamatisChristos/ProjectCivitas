@@ -5,9 +5,9 @@ until the shock quarter, then changes exactly one declared policy input. Pre-sho
 trajectories are checked to be identical; every period passes all accounting
 checks. Directions of response are findings, never requirements.
 
-Not replayed: an imported-energy shock needs the R3 rest-of-world sector and
-imported energy input, which are not implemented; the arm is reported as
-not run rather than approximated.
+The energy arm is a domestic energy-cost shock (cost-push only): CIVITAS has no
+rest-of-world sector, so the higher cost is paid to the Treasury rather than
+leaking abroad. The bank-run arm uses the existing M6 deposit-run mechanism.
 """
 import argparse
 import json
@@ -39,6 +39,12 @@ def tax_from(c, **change):
     return dict(schema_version=1, schedule=[c.tax_policy["schedule"][0], row])
 
 
+def energy_arm(c):
+    """Continue the control's state from the shock quarter under a 50% higher
+    per-unit production cost (a dated regime switch, so pre-shock paths match)."""
+    return ("switch", c, replace(c, resource_extraction_fee_cents_per_unit=round(c.resource_extraction_fee_cents_per_unit * 1.5)))
+
+
 def arms(seed, households, steps, params):
     c = scenario(seed=seed, households=households, firms_per_sector=5, steps=steps, params=params)
     base_tax = c.tax_policy["schedule"][0]
@@ -56,6 +62,16 @@ def arms(seed, households, steps, params):
     # lending is priced by the market-rate rule (policy rate plus premia).
     rates = replace(c, market_rate_policy=MARKET, credit_interest_bps=neutral,
                     central_bank_rule=dict(mode="scheduled", floor_bps=0, cap_bps=500, schedule=[]))
+    # Domestic energy-cost shock: the per-unit production cost on all output rises
+    # 50% from the shock quarter. Cost-push only: the engine has no rest-of-world
+    # sector, so the payment stays domestic (it reaches the Treasury), unlike a
+    # real imported-energy shock.
+    yield "fiscal", "energy_cost_shock", energy_arm(c)
+    # Banking crisis: a run on bank 0 plus a 50% valuation haircut on its first
+    # loan at the shock quarter, through the existing M6 crisis mechanisms.
+    yield "fiscal", "bank_run", replace(c, deposit_run=dict(step=SHOCK, bank_index=0, share_bps=5000),
+                                        contagion_resolution_rounds=4,
+                                        deposit_resolution=dict(protected_cap_minor=10**12, protection_budget_minor=0))
     yield "monetary", "control", rates
     yield "monetary", "three_hikes", replace(rates, central_bank_rule=dict(
         mode="scheduled", floor_bps=0, cap_bps=500,
@@ -63,9 +79,14 @@ def arms(seed, households, steps, params):
 
 
 def run(c):
+    switch = None
+    if isinstance(c, tuple):
+        _, c, switch = c
     s = Simulation(c)
     rows = []
     for t in range(c.steps):
+        if switch is not None and t == SHOCK:
+            s = Simulation(switch, state=s.state, rng_state=s.rng.bit_generator.state)
         m = s.step().metrics
         if any(m.get(k, 0) for k in CHECKS):
             raise AssertionError(f"accounting discrepancy at {t}")
@@ -78,7 +99,7 @@ def run(c):
                                            if m.get("market_lending_quotes") else None),
                          gini=m["modeled_net_worth_gini"],
                          household_liquid=int(s.state.household_cash.sum() + s.state.household_savings.sum())))
-    return dict(config_sha256=config_digest(c), trajectory=rows)
+    return dict(config_sha256=config_digest(c), switched_config_sha256=config_digest(switch) if switch else None, trajectory=rows)
 
 
 def summary(rows):
@@ -118,7 +139,8 @@ if __name__ == "__main__":
                     for k in rows[0]} for arm, rows in deltas.items()}
     result = dict(schema_version=1, shock_quarter=SHOCK, seeds=a.seeds, households=a.households, steps=a.steps,
                   params=params, paired_delta_ranges=ranges, records=records,
-                  not_run={"energy_shock": "needs R3 imported energy and rest-of-world sector (not implemented)"},
+                  not_run={"imported_energy_shock": "needs a rest-of-world sector (not implemented); a domestic "
+                                                    "energy-cost arm is run instead"},
                   limitations="Synthetic matched replays; seed ranges are descriptive, not probabilities or "
                               "empirical multipliers. Directions are findings, not requirements.")
     atomic_json(a.output, result)

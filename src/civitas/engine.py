@@ -138,6 +138,15 @@ class Simulation:
             cumulative_consumption=np.zeros(ns, dtype=np.int64),
             cumulative_capital_goods_converted=np.zeros(ns, dtype=np.int64),
         )
+        opening_capital=(c.macro_behaviour_policy or {}).get("opening_capital_units")
+        if opening_capital is not None:
+            # Declared per-sector opening capital replaces the uniform scalar.
+            quote=next(sec.price_cents for sec in c.sectors if sec.name==c.capital_input_sector)
+            for k,units in enumerate(opening_capital):
+                for f in range(k*c.firms_per_sector,(k+1)*c.firms_per_sector):
+                    state.firm_capital[f]=units
+                    if c.cost_basis_accounting_enabled:state.firm_capital_basis_cents[f]=units*quote
+            state.initial_capital_total=int(state.firm_capital.sum())
         opening_stock=(c.macro_behaviour_policy or {}).get("opening_inventory_units")
         if opening_stock is not None:
             # Declared genesis endowment of finished goods: recorded as pre-genesis
@@ -613,6 +622,10 @@ class Simulation:
                 cycle_rows[str(f)]=row
                 need=row['desired_output']
             desired_output[f] = need
+            if (c.macro_behaviour_policy or {}).get("input_aware_hiring"):
+                from civitas.macro_behaviour import feasible_input_units
+                sourceable=feasible_input_units(c,s,f,cycle_history or [])
+                if sourceable is not None:need=min(need,sourceable)
             if c.capital_enabled:
                 cap=max(0,int(s.firm_capital[f])-research_capital.get(f,0))
                 if tech is not None and cap<tech["capital_min_units"]:continue

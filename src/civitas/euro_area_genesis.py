@@ -44,7 +44,15 @@ ASSUMPTIONS = {
                                             "not yet sourced"),
     "liquid_wealth_gini_equals_net_wealth_gini": (True, "the sourced 0.73 is a net-wealth Gini; it is applied "
                                                         "to opening deposits as an approximation"),
-    "capital_depreciation_per_quarter": (0.02, "capital-goods depreciation; not yet sourced"),
+    "bank_capital_ratio_bps": (1050, "minimum book-capital ratio for lending (Basel-style 10.5%); assumption"),
+    "bank_reserve_ratio_bps": (100, "minimum reserve ratio 1% (ECB minimum reserve requirement); assumption"),
+    "capital_output_per_unit": (1, "smallest integer capital-output ratio the engine allows; capital is therefore "
+                                   "cheaper relative to output than in national accounts, which is why depreciation "
+                                   "is a calibrated free parameter"),
+    "loan_terms": ("40-quarter term, 2.5% of principal repaid per quarter", "long-term corporate credit; assumption"),
+    "input_aware_hiring_off": (True, "input-aware hiring is implemented and tested but off: in a matched test it "
+                                     "raised unemployment (0.40 to 0.53) and created a two-quarter supply-chain cycle"),
+    "transfer_recipients": (0.3, "social transfers go to the 30% of households with the lowest wages; assumption"),
     "loan_rate_bps_per_quarter": (110, "about 4.5% a year; NFC lending rate not yet sourced"),
     "wage_tax_wedge": ("income tax 25%/40% (household wages above 1000 cents) plus 10% social contribution, "
                        "about 42% for a two-earner household", "engine taxes wages only; VAT, corporate and "
@@ -116,6 +124,10 @@ FREE_PARAMETERS = {
     "dividend_share": (0.5, 0.1, 0.95, "share of operating surplus paid to owners"),
     "wage_unemployment_gain_bps": (1000, 0, 3000, "wage response to the unemployment rate"),
     "benefit_replacement": (0.4, 0.1, 0.7, "unemployment benefit per worker as share of the wage"),
+    "capital_depreciation_per_quarter": (0.05, 0.01, 0.12, "physical depreciation of capital goods per quarter"),
+    "income_smoothing_bps": (3000, 1000, 10000, "weight of current income in households' permanent-income "
+                                                "memory (10000 = no smoothing)"),
+    "social_transfer_share": (0.2, 0.0, 0.5, "share of wage-tax revenue paid as social transfers"),
     "indirect_tax_cents_per_unit": (22, 0, 60, "per-unit tax on all output (VAT/production-tax proxy) through the "
                                                "engine's audited per-unit resource fee; 22 is about 13% of the "
                                                "final-good price across the three production stages"),
@@ -146,13 +158,24 @@ def scenario(*, seed: int = 7, households: int = 1000, firms_per_sector: int = 5
     head = _free(params, "capacity_headroom")
     outputs = (p["raw_output_units"], p["part_output_units"], p["final_output_units"])
     per_firm = [math.ceil(head * o / firms_per_sector) for o in outputs]
-    cpu = 2
-    capital_units = math.ceil(max(per_firm) / cpu)
+    cpu = ASSUMPTIONS["capital_output_per_unit"][0]
+    capital_by_sector = [math.ceil(x / cpu) for x in per_firm]
     annual = PERIODS_PER_YEAR * p["absorption_cents"]
     broad = round(target_value(t, "broad_money_to_annual_output") * annual)
     hh_share = ASSUMPTIONS["household_share_of_broad_money"][0]
     wealth = wealth_vector(seed, households, round(hh_share * broad), target_value(t, "household_wealth_gini"))
     firm_cash = round((1 - hh_share) * broad / nf)
+    # Bank capital (sourced MFI capital/GDP) is paid in at genesis by the richest
+    # households, split equally. Their opening wealth is topped up by that amount,
+    # so the subscription converts deposits into bank equity without failing.
+    bank_capital = round(target_value(t, "bank_capital_to_annual_output") * annual)
+    owner_count = max(10, households // 10)
+    share = -(-bank_capital // owner_count) + 1
+    banks = 2  # the template's deposit_bank_count; owners are chosen per bank group
+    for i in range(banks):
+        n = owner_count // banks + int(i < owner_count % banks)
+        for h in sorted(range(i, households, banks), key=lambda j: (-wealth[j], j))[:n]:
+            wealth[h] += share
 
     sectors = [replace(sec, price_cents=prices[i], wage_cents=w, productivity=q,
                        demand_probability=(0.0, 0.0, 1.0)[i], resource_per_unit=1)
@@ -204,13 +227,15 @@ def scenario(*, seed: int = 7, households: int = 1000, firms_per_sector: int = 5
     sweeps = [dict(step=1, kind="treasury_sweep_out", cents=min(planned_spending, opening_face))] + [
         dict(step=k, kind="treasury_sweep_out", cents=deficit_face) for k in range(2, steps)]
     behaviour = dict(schema_version=1, initial_household_wealth_cents=wealth,
+                     opening_capital_units=capital_by_sector, input_aware_hiring=False,
                      opening_inventory_units=[math.ceil(o / firms_per_sector / 2) for o in outputs],
                      planning_baseline_units=[0, p["investment_part_units"], p["final_output_units"]])
     if consumption_rule:
         mi, mw = _free(params, "mpc_income_mid_bps"), _free(params, "mpc_wealth_mid_bps")
         behaviour["consumption"] = dict(mpc_income_bps=[max(0, round(mi) - 1400), min(10000, round(mi) + 1400)],
                                         mpc_wealth_bps=[max(0, round(mw) - 175), min(10000, round(mw) + 175)],
-                                        sector_weights_bps=[0, 0, 10000], max_units_per_sector=50)
+                                        sector_weights_bps=[0, 0, 10000], max_units_per_sector=50,
+                                        income_smoothing_bps=round(_free(params, "income_smoothing_bps")))
     # Rule parameters follow the M4/M6 qualification scenarios, rescaled to this unit system.
     qp = dict(markup_bps=[3000] * nf, stickiness_bps=[5000] * nf,
               inventory_target_units=[max(1, per_firm[f // firms_per_sector] // 4) for f in range(nf)],
@@ -227,16 +252,23 @@ def scenario(*, seed: int = 7, households: int = 1000, firms_per_sector: int = 5
                    household_size=ASSUMPTIONS["household_size"][0], firms_per_sector=firms_per_sector,
                    labor_participation=1, sectors=sectors, production_network=network,
                    initial_household_cash_cents=0, initial_firm_cash_cents=firm_cash,
-                   initial_capital_units_per_firm=capital_units, capital_output_per_unit=cpu,
-                   capital_depreciation_rate=ASSUMPTIONS["capital_depreciation_per_quarter"][0],
+                   initial_capital_units_per_firm=max(capital_by_sector), capital_output_per_unit=cpu,
+                   capital_target_buffer=round(head - 1, 4),
+                   capital_depreciation_rate=_free(params, "capital_depreciation_per_quarter"),
+                   banking=dict(base.banking, initial_capital_cents=bank_capital, owner_count=owner_count,
+                                capital_bps=ASSUMPTIONS["bank_capital_ratio_bps"][0],
+                                reserve_bps=ASSUMPTIONS["bank_reserve_ratio_bps"][0]),
+                   credit_max_principal_per_firm_cents=round(2 * annual / nf), credit_repayment_fraction=0.025,
+                   redistribution_share=_free(params, "social_transfer_share"),
+                   transfer_recipient_fraction=ASSUMPTIONS["transfer_recipients"][0],
                    initial_resource=10**15, resource_capacity=10**15, regeneration_rate=0,
-                   credit_interest_bps=ASSUMPTIONS["loan_rate_bps_per_quarter"][0], credit_term_periods=8,
+                   credit_interest_bps=ASSUMPTIONS["loan_rate_bps_per_quarter"][0], credit_term_periods=40,
                    resource_extraction_fee_cents_per_unit=round(_free(params, "indirect_tax_cents_per_unit")),
                    central_bank_enabled=True,
                    central_bank_rate_bps=quarterly_rate_bps(target_value(t, "policy_rate_deposit_facility")),
                    central_bank_operations=sweeps, open_market_policy=market, dividend_share=_free(params, "dividend_share"),
                    public_budget=dict(schema_version=1, orders=orders, payroll=payroll),
-                   tax_policy=dict(schema_version=1, schedule=[tax]), redistribution_share=0,
+                   tax_policy=dict(schema_version=1, schedule=[tax]),
                    fiscal_monetary_regime=dict(schema_version=1, mode="independent_market_finance",
                                                primary_financing="market_only", facilities_permitted=False),
                    quote_policy=qp, wage_policy=wp,

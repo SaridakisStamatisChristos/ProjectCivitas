@@ -89,6 +89,7 @@ class State:
     deposit_bridge: object | None = field(default=None, repr=False)
     nominal_history: list | None = field(default=None, repr=False)
     business_cycle_history: list | None = field(default=None, repr=False)
+    behaviour_income_memory: list | None = field(default=None, repr=False)
     public_assets: dict | None = field(default=None, repr=False)
 
     def active_households(self):

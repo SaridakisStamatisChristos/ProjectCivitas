@@ -162,12 +162,22 @@ def measure(periods: list[dict], *, periods_per_year: int = 4) -> dict:
     if annual is not None:
         out["nfc_debt_to_annual_output"] = _ratio(int(final.get("firm_loan_liabilities_cents", 0)), annual)
         out["broad_money_to_annual_output"] = _ratio(int(final["broad_money_cents"]), annual)
+        equity = final.get("bank_book_equity_cents")
+        out["bank_capital_to_annual_output"] = (None, "not modelled") if equity is None else _ratio(int(equity), annual)
         reserves = final.get("bank_reserves_cents")
         out["bank_reserves_to_annual_output"] = (None, "not modelled") if reserves is None else _ratio(int(reserves), annual)
     else:
-        for k in ("nfc_debt_to_annual_output", "broad_money_to_annual_output", "bank_reserves_to_annual_output"):
+        for k in ("nfc_debt_to_annual_output", "broad_money_to_annual_output", "bank_reserves_to_annual_output",
+                  "bank_capital_to_annual_output"):
             out[k] = (None, "not modelled")
 
+    keys = ("macro_nominal_gross_output_quote_cents", "macro_intermediate_purchase_cents", "wages_cents")
+    if all(k in final for k in keys):
+        va = _sum(periods, keys[0]) - _sum(periods, keys[1])
+        taxes = sum(int(r.get("government_resource_fee_cents", 0)) for r in periods)
+        out["nfc_profit_share"] = _ratio(va - _sum(periods, "wages_cents") - taxes, va) if va > 0 else (None, "nonpositive value added")
+    else:
+        out["nfc_profit_share"] = (None, "not modelled")
     out["household_debt_to_income"] = (None, "not modelled")
     if "macro_disposable_income_less_consumption_cents" in final:
         saving = _sum(periods, "macro_disposable_income_less_consumption_cents")
@@ -298,9 +308,10 @@ def report(periods: list[dict], *, targets=None, periods_per_year: int = 4, warm
         rows[name] = row
     counts = {s: sum(r["status"] == s for r in rows.values()) for s in STATUSES}
     facts = stylized_facts(window, data["stylized_facts"]["minimum_periods"])
+    moments = moment_comparison(window)
     return {"schema_version": 1, "economy": data["economy"], "periods_per_year": periods_per_year,
             "warmup": warmup, "periods": len(window), "targets": rows, "counts": counts,
-            "stylized_facts": facts,
+            "stylized_facts": facts, "data_moments": moments,
             "limits": "Diagnostic comparison of a synthetic run with observed aggregates. A gap is a finding, "
                       "not a failure; no row is an empirical validation of CIVITAS."}
 
@@ -320,3 +331,62 @@ def markdown(rep: dict) -> str:
     for name, f in rep["stylized_facts"].items():
         lines.append(f"| {name} | {fmt(f.get('value'))} | {f['status']} |")
     return "\n".join(lines) + "\n"
+
+
+# Bands for model-versus-data time-series moments, declared 2026-12-24 before any
+# model comparison: roughly half to twice the pre-pandemic data value.
+MOMENT_BANDS = {"consumption_rel_vol": (0.3, 1.0), "investment_rel_vol": (2.0, 8.0),
+                "corr_y_c": (0.3, 1.0), "corr_y_i": (0.1, 1.0)}
+
+
+def load_timeseries(path=None) -> dict:
+    if path is None:
+        text = resources.files("civitas").joinpath("euro_area_timeseries_v1.json").read_text("utf-8")
+    else:
+        with open(path, encoding="utf-8") as handle:
+            text = handle.read()
+    data = json.loads(text)
+    n = len(data["periods"])
+    if data.get("schema_version") != 1 or any(len(v) != n or min(v) <= 0 for v in data["series"].values()):
+        raise ValueError("invalid time-series fixture")
+    return data
+
+
+def data_moments(window: str = "train", data=None) -> dict:
+    """Moments of quarterly log growth of observed GDP, consumption and investment."""
+    d = load_timeseries() if data is None else data
+    a, b = d["windows"][window]
+    i, j = d["periods"].index(a), d["periods"].index(b)
+    g = {k: [math.log(v[t] / v[t - 1]) for t in range(i, j + 1)] for k, v in d["series"].items()}
+    y = g["B1GQ"]
+    return dict(consumption_rel_vol=pstdev(g["P31_S14"]) / pstdev(y), investment_rel_vol=pstdev(g["P51G"]) / pstdev(y),
+                corr_y_c=_corr(y, g["P31_S14"]), corr_y_i=_corr(y, g["P51G"]))
+
+
+def model_moments(periods: list[dict]) -> dict:
+    """Same moments from a run: growth of reference-price output, consumption, capital formation.
+
+    Log growth needs positive levels; a period with a nonpositive level makes the
+    moment undefined (None) rather than silently dropped.
+    """
+    series = {k: [int(r[f"macro_reference_{k}_cents"]) for r in periods]
+              for k in ("net_output", "consumption", "capital_formation")}
+    if len(periods) < 3 or any(min(v) <= 0 for v in series.values()):
+        return dict.fromkeys(MOMENT_BANDS)
+    g = {k: [math.log(v[t] / v[t - 1]) for t in range(1, len(v))] for k, v in series.items()}
+    y = g["net_output"]
+    if pstdev(y) == 0:
+        return dict.fromkeys(MOMENT_BANDS)
+    return dict(consumption_rel_vol=pstdev(g["consumption"]) / pstdev(y),
+                investment_rel_vol=pstdev(g["capital_formation"]) / pstdev(y),
+                corr_y_c=_corr(y, g["consumption"]), corr_y_i=_corr(y, g["capital_formation"]))
+
+
+def moment_comparison(periods: list[dict]) -> dict:
+    model, train, holdout = model_moments(periods), data_moments("train"), data_moments("holdout")
+    out = {}
+    for k, (lo, hi) in MOMENT_BANDS.items():
+        v = model[k]
+        out[k] = dict(model=v, data_train=train[k], data_holdout=holdout[k], band=[lo, hi],
+                      status="undefined" if v is None else ("inside" if lo <= v <= hi else "outside"))
+    return out
