@@ -21,6 +21,7 @@ Reality gap vs euro_area: 32 periods after 8 warmup, 4 periods per year.
 | annual_consumer_inflation | 0.040 | -0.01–0.08 | — | not_modelled (not modelled) |
 | policy_rate_deposit_facility | 0.028 | 0.0–0.06 | — | not_comparable (not comparable) |
 | labour_share | — | — | — | unsourced |
+| government_debt_held_by_mfis_to_annual_output | 0.312 | 0.15–0.5 | — | not_modelled (not modelled) |
 
 | Stylized fact | Value | Status |
 |---|---|---|

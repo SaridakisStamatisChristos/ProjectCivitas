@@ -4,7 +4,7 @@
 **Date:** 2026-12-24
 **Repository:** https://github.com/SaridakisStamatisChristos/ProjectCivitas
 **Development branch:** `feature/euro-area-calibration`, from `feature/integrated-macroeconomy` at `d304ec3`
-**Status:** R0.1–R0.2 and R4.1 measurement harness implemented on this branch; everything else not started.
+**Status (2026-12-24):** first end-to-end pass done; see [realistic-macro-checkpoint.md](realistic-macro-checkpoint.md) for per-subcampaign status, evidence and gaps.
 **Authority:** Owner request (2026-12-24): make the integrated macro behave like a real society's macroeconomy, calibrated to the euro area, covering real starting balance sheets, real behaviour rules, validation against observed patterns, and larger scale.
 
 ---

@@ -22,10 +22,14 @@ sys.path.insert(0, str(ROOT / 'tools' / 'qualification'))
 CHECKS = ('money_discrepancy_cents', 'goods_discrepancy_units', 'loan_discrepancy_cents', 'resource_discrepancy_units')
 
 
-def scenarios(seed):
+def scenarios(seed, steps):
     import fiscal_transmission
     yield 'fiscal_control_two_bank', dict(fiscal_transmission.cases(seed))['control']
     yield 'integrated_funded_economy_v1', Scenario.from_file(ROOT / 'scenarios/integrated_funded_economy_v1.json')
+    from civitas.euro_area_genesis import scenario as genesis
+    evidence = ROOT / 'docs/implementation/realistic-macro-evidence/calibration_v2.json'
+    params = json.loads(evidence.read_text())['best'] if evidence.exists() else None
+    yield 'euro_area_genesis_calibrated', genesis(seed=seed, households=600, steps=steps, params=params)
 
 
 def run(c, steps):
@@ -51,10 +55,10 @@ if __name__ == '__main__':
     a = p.parse_args()
     a.output.mkdir(parents=True, exist_ok=True)
     summary = {}
-    for name, c in scenarios(a.seed):
+    for name, c in scenarios(a.seed, a.steps):
         c = replace(c, seed=a.seed)
         c, periods, seconds = run(c, a.steps)
-        rep = report(periods, periods_per_year=a.periods_per_year, warmup=a.warmup)
+        rep = report(periods, periods_per_year=a.periods_per_year, warmup=a.warmup, scenario=c)
         rep.update(scenario=name, config_sha256=config_digest(c), seed=a.seed, steps=a.steps,
                    runtime_seconds_not_benchmark=round(seconds, 2))
         atomic_json(a.output / f'{name}.json', rep)
