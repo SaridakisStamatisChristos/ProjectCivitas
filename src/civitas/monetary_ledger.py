@@ -149,6 +149,8 @@ class MonetaryLedger:
         new = object.__new__(type(self))
         memo[id(self)] = new
         for name, value in self.__dict__.items():
+            if name == "_derived_cache":
+                continue  # recomputed on demand; never part of ledger state
             kind = type(value)
             if kind is dict and all(type(k) in _SCALARS for k in value) and all(_immutable(v) for v in value.values()):
                 new.__dict__[name] = dict(value)
@@ -218,12 +220,68 @@ class MonetaryLedger:
     def issuer(self, currency):
         return self._issuers[currency]
 
+    def principal_totals(self, kind, currency):
+        """Summed asset principal per (creditor, debtor) for one instrument kind.
+
+        Same instruments and values that ``positions()`` would sum. Balances change
+        only inside ``transact``, which always appends one event, so the cache is
+        keyed exactly on (event count, instrument count).
+        """
+        key = (len(self._events), len(self._instruments))
+        cache = self.__dict__.get("_derived_cache")
+        if cache is None or cache[0] != key:
+            cache = self._derived_cache = (key, {})
+        totals = cache[1].get((kind, currency))
+        if totals is None:
+            totals = {}
+            for ident, inst in self._instruments.items():
+                if inst.kind == kind and inst.currency == currency:
+                    pair = (inst.creditor, inst.debtor)
+                    totals[pair] = totals.get(pair, 0) + self._balances[claim(ident, "asset")]
+            cache[1][(kind, currency)] = totals
+        return totals
+
+    def principal_by(self, kind, currency, side):
+        """Summed principal per creditor (side="creditor") or debtor (side="debtor")."""
+        if side not in ("creditor", "debtor"):
+            raise ValueError("side must be creditor or debtor")
+        self.principal_totals(kind, currency)  # refreshes the cache key
+        store = self._derived_cache[1]
+        out = store.get((kind, currency, side))
+        if out is None:
+            out = {}
+            index = 0 if side == "creditor" else 1
+            for pair, value in self.principal_totals(kind, currency).items():
+                out[pair[index]] = out.get(pair[index], 0) + value
+            store[(kind, currency, side)] = out
+        return out
+
     def positions(self):
-        return tuple(self.position(ident) for ident in sorted(self._instruments))
+        # Cached on (event count, instrument count): positions change only in
+        # transact. Callers receive fresh dict copies, never the cached rows.
+        self.principal_totals("deposit", next(iter(self._currencies)))
+        store = self._derived_cache[1]
+        rows = store.get("positions")
+        if rows is None:
+            rows = store["positions"] = tuple(self.position(ident) for ident in sorted(self._instruments))
+        return tuple(dict(row) for row in rows)
 
     def sector_book(self, owner, currency):
         if owner not in self._entities or currency not in self._currencies:
             raise ValueError("unknown institution or currency")
+        # Balances and accounts change only inside transact (one event each), so
+        # the per-owner book is cached on (event count, account count).
+        key = (len(self._events), len(self._accounts))
+        cache = self.__dict__.get("_derived_cache")
+        if cache is None or cache[0][0] != key[0] or cache[0][1] != len(self._instruments):
+            self.principal_totals("deposit", currency)
+            cache = self._derived_cache
+        books = cache[1].setdefault(("sector_books", len(self._accounts)), {})
+        if (owner, currency) not in books:
+            books[(owner, currency)] = self._sector_book(owner, currency)
+        return dict(books[(owner, currency)])
+
+    def _sector_book(self, owner, currency):
         assets, liabilities, residual = 0, 0, 0
         for ident, account in self._accounts.items():
             if account.owner != owner or account.currency != currency:

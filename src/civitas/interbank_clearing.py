@@ -240,8 +240,7 @@ class ClearingNetwork:
         local=adapter.credit_headroom(d["creditor"])
         if lender==d["debtor"]:return local
         p=self.policies[lender]
-        dep=sum(r["principal_minor"] for r in self.ledger.positions()
-                if r["kind"]=="deposit" and r["debtor"]==lender and r["currency"]==self.currency)
+        dep=self.ledger.principal_by("deposit",self.currency,"debtor").get(lender,0)
         reserve=self.reserve_balances()[lender]
         surplus=reserve-(dep*p.reserve_bps+9999)//10000-p.reserve_buffer_minor
         return max(0,min(local,surplus))

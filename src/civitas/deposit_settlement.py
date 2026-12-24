@@ -175,18 +175,17 @@ class SingleBankSettlement:
     def credit_headroom(self, borrower):
         if self.ledger.entity_kind(borrower) not in {"firm", "household"}:
             return 0
-        p = self.ledger.positions()
-        loans = [x for x in p if x["kind"]=="loan" and x["creditor"]==self.bank and x["currency"]==self.currency]
-        total = sum(x["principal_minor"] for x in loans)
-        own = sum(x["principal_minor"] for x in loans if x["debtor"]==borrower)
-        reserves = sum(x["principal_minor"] for x in p if x["kind"]=="reserve"
-                       and x["creditor"]==self.bank and x["currency"]==self.currency)
-        deposits = sum(x["principal_minor"] for x in p if x["kind"]=="deposit"
-                       and x["debtor"]==self.bank and x["currency"]==self.currency)
+        # Aggregates over the same instruments positions() would scan (exact ints).
+        ledger = self.ledger
+        loans = [(d, v) for (c, d), v in ledger.principal_totals("loan", self.currency).items() if c == self.bank]
+        total = sum(v for _, v in loans)
+        own = sum(v for d, v in loans if d == borrower)
+        reserves = ledger.principal_by("reserve", self.currency, "creditor").get(self.bank, 0)
+        deposits = ledger.principal_by("deposit", self.currency, "debtor").get(self.bank, 0)
         net_equity = self.ledger.sector_book(self.bank,self.currency)["equity_minor"]
         if net_equity <= 0:
             return 0
-        weighted=sum(x["principal_minor"]*self.risk_weight(x["debtor"]) for x in loans)
+        weighted=sum(v*self.risk_weight(d) for d, v in loans)
         weight=self.risk_weight(borrower)
         capital = ((net_equity*100000000//self.policy.capital_bps-weighted)//weight
                    if self.policy.capital_bps else I64_MAX)

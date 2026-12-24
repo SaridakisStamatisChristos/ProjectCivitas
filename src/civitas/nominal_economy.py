@@ -5,6 +5,7 @@ Only opt-in integrated modes use these rules. Price indices are fixed-sector
 unit-value proxies; no missing observations are imputed.
 """
 from fractions import Fraction
+from functools import lru_cache
 from math import ceil, floor
 from collections import Counter, defaultdict
 from civitas.monetary_ledger import bounded
@@ -152,7 +153,14 @@ def opening_wages(c,history,step=None):
 
 def reservation(p,skill):
     # Skills are existing finite floats; convert to a stable decimal rational.
-    return ceil(Fraction(p['reservation_cents'])*(1+Fraction(p['reservation_skill_bps'],10000)*max(0,Fraction(str(float(skill)))-1)))
+    return _reservation(p['reservation_cents'],p['reservation_skill_bps'],float(skill))
+
+
+@lru_cache(maxsize=65536)
+def _reservation(cents,skill_bps,skill):
+    # Pure function of immutable scalars; cached because it is evaluated per
+    # worker per vacancy. Identical result to the uncached exact-rational form.
+    return ceil(Fraction(cents)*(1+Fraction(skill_bps,10000)*max(0,Fraction(str(skill))-1)))
 
 
 def substitute(c,state,draws):

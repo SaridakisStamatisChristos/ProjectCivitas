@@ -620,7 +620,14 @@ class Simulation:
             if tech is not None:available=available[s.skills[available,sec]*10000>=tech["skill_floor_bps"]]
             if wage_offers is not None:
                 from civitas.nominal_economy import reservation
-                available=np.array([i for i in available if wage>=reservation(c.wage_policy,s.skills[i,sec])],dtype=np.int64)
+                # Reservation wages depend only on (policy, skill); skills do not
+                # change during hiring, so compute each sector's vector once per period.
+                cache=self.__dict__.setdefault('_reservation_cache',{})
+                key=(s.step,sec,id(s.skills))
+                if key not in cache:
+                    cache.clear()
+                    cache[key]=np.array([reservation(c.wage_policy,x) for x in s.skills[:,sec]],dtype=np.int64)
+                available=available[wage>=cache[key][available]].astype(np.int64)
             ranked = available[np.argsort(-s.skills[available, sec], kind="stable")]
             from civitas.payroll_settlement import affordable_workers
             selected = affordable_workers(s,f,ranked,worker_count,wage)
