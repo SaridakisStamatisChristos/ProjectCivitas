@@ -696,3 +696,7 @@ class EngineDepositBridge:
 
     def event_slice(self,start):
         return [event_record(event) for event in self.ledger.events[start:]]
+
+    def shared_event_slice(self,start):
+        """Cached read-only records for history audits (never modify them)."""
+        return self.ledger.shared_records(start)

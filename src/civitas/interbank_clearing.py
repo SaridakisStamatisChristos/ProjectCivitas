@@ -40,7 +40,7 @@ class ClearingNetwork:
         self._orders = {}
         self._settled = {}
         self._cancelled = {}
-        self._clock = ledger.events[-1].step if ledger.events else 0
+        self._clock = ledger.last_event_step() or 0
         self._reserve_registry()
 
     def _reserve_registry(self):
@@ -109,7 +109,7 @@ class ClearingNetwork:
 
     def _time(self,step):
         bounded(step,"clearing step")
-        last=self.ledger.events[-1].step if self.ledger.events else 0
+        last=self.ledger.last_event_step();last=0 if last is None else last
         if step<max(last,self._clock):
             raise ValueError("clearing time cannot move backwards")
 
@@ -165,7 +165,7 @@ class ClearingNetwork:
     def submit(self,order):
         self._validate_order(order)
         self._time(order.submitted_step)
-        if order.id in self._orders or any(e.reference=="rtgs:"+order.id for e in self.ledger.events):
+        if order.id in self._orders or self.ledger.has_reference("rtgs:"+order.id):
             raise ValueError("payment identity already used")
         self._orders[order.id]=order
         self._clock=order.submitted_step

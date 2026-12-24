@@ -179,7 +179,7 @@ def audit_note_history(bridge,c,closing_step):
         if t>step+1:
             step+=1;expected=None;finish()
         step=t;expected=None
-    for e in bridge.event_slice(0):
+    for e in getattr(bridge,'shared_event_slice',bridge.event_slice)(0):
         t=e['step'];require(t<=closing_step,'future portfolio allocation');advance(t)
         k=e['kind'];ref=e['reference'].split(':')
         generated=k in ('currency_issue','currency_redemption') and len(ref)==3 and ref[0]=='cb' and ref[2].isdecimal() and int(ref[2])>=offset

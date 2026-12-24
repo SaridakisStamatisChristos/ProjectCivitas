@@ -118,7 +118,7 @@ def observations(bridge,count,step):
     not automatically valued at zero or forgiven.
     """
     positions={};prices={};realized=[0]*count
-    for e in bridge.event_slice(0):
+    for e in getattr(bridge,'shared_event_slice',bridge.event_slice)(0):
         kind=e['kind']
         if kind not in KINDS:continue
         deltas={p['account']:p['delta'] for p in e['postings']}

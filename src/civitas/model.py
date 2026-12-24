@@ -70,6 +70,7 @@ class Scenario:
     portfolio_policy: dict[str, Any] | None = None
     investment_policy: dict[str, Any] | None = None
     business_cycle_policy: dict[str, Any] | None = None
+    macro_behaviour_policy: dict[str, Any] | None = None
     equity_market_policy: dict[str, Any] | None = None
     quote_policy: dict[str, Any] | None = None
     wage_policy: dict[str, Any] | None = None
@@ -225,6 +226,7 @@ class Scenario:
             del data["fiscal"]
         if data["open_market_policy"] is None:
             del data["open_market_policy"]
+        if data["macro_behaviour_policy"] is None:del data["macro_behaviour_policy"]
         for field in ("portfolio_policy","investment_policy","business_cycle_policy","equity_market_policy","quote_policy","wage_policy","price_indices","expectation_policy","nominal_shocks"):
             if data[field] is None:del data[field]
         if data["central_bank_rule"] is None:
@@ -377,6 +379,8 @@ class Scenario:
         validate_investment(self)
         from civitas.business_cycle import validate as validate_cycle
         validate_cycle(self)
+        from civitas.macro_behaviour import validate as validate_behaviour
+        validate_behaviour(self)
         from civitas.equity_market import validate as validate_equity
         validate_equity(self)
         if self.integrated_macro_version is not None:

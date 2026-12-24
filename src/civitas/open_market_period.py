@@ -293,7 +293,7 @@ def audit_history(bridge,scenario,closing_step):
         for m in sorted(x for x in milestones if step<x<t):
             step=m;expected=None;finish()
         step=t;expected=None
-    for e in bridge.event_slice(0):
+    for e in getattr(bridge,'shared_event_slice',bridge.event_slice)(0):
         t=e['step'];require(t<=closing_step,'future market history');advance(t);kind=e['kind']
         if kind in KINDS:
             require(t<closing_step,'market event at uncompleted period');begin();require(cursor<len(expected),'unauthorized market event');audit_postings(e,expected[cursor],step);cursor+=1

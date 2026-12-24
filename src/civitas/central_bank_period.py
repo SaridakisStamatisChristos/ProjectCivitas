@@ -236,7 +236,7 @@ def audit_history(state,scenario):
     audit_market_history(b,scenario,state.step)
     from civitas.portfolio import audit_note_history
     audit_note_history(b,scenario,state.step)
-    for event in b.event_slice(0):
+    for event in getattr(b,'shared_event_slice',b.event_slice)(0):
         kind=event['kind']
         special=any(p['account'].startswith(('i|notes:','i|treasury:issuer|')) for p in event['postings']) or any(
             inst['kind'] in ('currency','treasury_deposit') for inst in event['opened'])

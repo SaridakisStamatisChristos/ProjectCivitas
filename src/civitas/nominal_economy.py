@@ -245,10 +245,11 @@ def audit_period(c,state,period,old_prices,history):
         if not ok:raise AssertionError(message)
     if c.quote_policy is not None:
         q=m['firm_quote_decisions'];demand=m['funded_unmet_quotes'];unmet=Counter();seen=set();sold=Counter();produced={}
-        for d in demand:
+        multi=bool((c.macro_behaviour_policy or {}).get('consumption'))  # R2 multi-unit budgets
+        for i,d in enumerate(demand):
             h,k,f=d['household'],d['sector'],d['firm']
-            require((h,k) not in seen and f//nf==k and d['quote']==old_prices[f] and d['budget']>=d['quote'],'invalid funded unmet quote')
-            seen.add((h,k));unmet[f]+=1
+            require(((h,k,i) if multi else (h,k)) not in seen and f//nf==k and d['quote']==old_prices[f] and d['budget']>=d['quote'],'invalid funded unmet quote')
+            seen.add((h,k,i) if multi else (h,k));unmet[f]+=1
         require(len(demand)<=m['unmet_stock_demand_units'],'unmet quote exceeds funded stock shortages')
         for e in period.physical_transactions:
             if e['kind'] in ('consumer_sale','public_purchase'):sold[e['firm']]+=e['units']

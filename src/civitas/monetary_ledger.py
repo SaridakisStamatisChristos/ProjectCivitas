@@ -149,7 +149,7 @@ class MonetaryLedger:
         new = object.__new__(type(self))
         memo[id(self)] = new
         for name, value in self.__dict__.items():
-            if name == "_derived_cache":
+            if name.startswith("_derived"):
                 continue  # recomputed on demand; never part of ledger state
             kind = type(value)
             if kind is dict and all(type(k) in _SCALARS for k in value) and all(_immutable(v) for v in value.values()):
@@ -207,6 +207,37 @@ class MonetaryLedger:
     @property
     def events(self):
         return tuple(self._events)
+
+    def shared_records(self, start=0):
+        """``event_record`` of each event from ``start``, cached and shared.
+
+        For read-only audit replays only: the dicts are reused across calls and
+        must never be modified. Extended incrementally (the journal is append-only).
+        """
+        cached = self.__dict__.get("_derived_records")
+        if cached is None or len(cached) > len(self._events):
+            cached = []
+        cached.extend(event_record(e) for e in self._events[len(cached):])
+        self._derived_records = cached
+        return cached[start:]
+
+    def last_event_step(self):
+        """Step of the latest journal event, or None (no copy of the journal)."""
+        return self._events[-1].step if self._events else None
+
+    def has_reference(self, reference):
+        """Whether any journal event carries ``reference``.
+
+        Same answer as scanning ``events``; the index is extended incrementally
+        because the journal is append-only.
+        """
+        count, refs = self.__dict__.get("_derived_references", (0, set()))
+        if count > len(self._events):
+            count, refs = 0, set()
+        for event in self._events[count:]:
+            refs.add(event.reference)
+        self._derived_references = (len(self._events), refs)
+        return reference in refs
 
     def balance(self, account):
         return self._balances[account]
