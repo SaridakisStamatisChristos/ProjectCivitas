@@ -53,6 +53,28 @@ def stylized(d):
         out.append(f"| {key} | " + " | ".join(cells) +
                    f" | {fmt(mi['mean_firm_employment_skewness'], 2)} | {mi['firm_exits']} | "
                    f"{fmt(mi['wealth_gini_start'], 2)}→{fmt(mi['wealth_gini_end'], 2)} | {fmt(sum(u) / len(u))} |")
+    first = next((r for r in d["runs"].values() if "data_moments" in r), None)
+    if first:
+        out += ["", "Model versus euro-area data moments (quarterly log growth; data 2000–2019 train, 2022–2026 holdout):", "",
+                "| Run | " + " | ".join(first["data_moments"]) + " |", "|---|" + "---|" * len(first["data_moments"])]
+        out.append("| data train | " + " | ".join(fmt(v["data_train"], 2) for v in first["data_moments"].values()) + " |")
+        out.append("| data holdout | " + " | ".join(fmt(v["data_holdout"], 2) for v in first["data_moments"].values()) + " |")
+        for key, run in d["runs"].items():
+            if "data_moments" in run:
+                out.append(f"| {key} | " + " | ".join(f"{fmt(v['model'], 2)} ({v['status']})" for v in run["data_moments"].values()) + " |")
+    return "\n".join(out)
+
+
+def sensitivity(d):
+    out = [f"Morris screening: {len(d['trajectories'])} trajectories, {d['households']} households, {d['steps']} quarters; "
+           f"{d['errors']} failed runs. mu* = mean absolute elementary effect over the full parameter range.", "",
+           "| Parameter | loss mu* | loss sigma | unemployment mu* | investment share mu* |", "|---|---|---|---|---|"]
+    for n in d["loss_ranking"]:
+        row = d["summary"][n]
+
+        def m(o, k="mu_star"):
+            return fmt(row[o][k], 2) if row.get(o) else "—"
+        out.append(f"| {n} | {m('loss')} | {m('loss', 'sigma')} | {m('unemployment_rate')} | {m('investment_share_of_absorption')} |")
     return "\n".join(out)
 
 
@@ -76,7 +98,10 @@ if __name__ == "__main__":
     p.add_argument("--calibration", type=Path, required=True)
     p.add_argument("--stylized", type=Path, required=True)
     p.add_argument("--replays", type=Path, required=True)
+    p.add_argument("--sensitivity", type=Path)
     a = p.parse_args()
     print("### R4 calibration\n\n" + calibration(json.loads(a.calibration.read_text())))
     print("\n### R5 stylized facts\n\n" + stylized(json.loads(a.stylized.read_text())))
     print("\n### R6 policy replays\n\n" + replays(json.loads(a.replays.read_text())))
+    if a.sensitivity:
+        print("\n### R4.3 sensitivity\n\n" + sensitivity(json.loads(a.sensitivity.read_text())))

@@ -56,7 +56,7 @@ if __name__ == '__main__':
         cfg = scenario(seed=a.seed, households=a.households, firms_per_sector=a.firms_per_sector, steps=a.steps, params=params)
         sim = Simulation(cfg)
         log.write_text('')
-    timings = []
+    timings, checkpoint_failures = [], []
     while sim.state.step < cfg.steps:
         started = time.perf_counter()
         m = sim.step().metrics
@@ -66,11 +66,14 @@ if __name__ == '__main__':
         with log.open('a') as handle:
             handle.write(json.dumps(slim(m), sort_keys=True) + '\n')
         if sim.state.step % a.every == 0 or sim.state.step == cfg.steps:
-            checkpoint_save(ckpt, cfg, sim.state, sim.rng.bit_generator.state)
+            try:
+                checkpoint_save(ckpt, cfg, sim.state, sim.rng.bit_generator.state)
+            except ValueError as exc:  # e.g. the engine's 512 MiB checkpoint safety bound
+                checkpoint_failures.append(dict(step=sim.state.step, error=str(exc)))
         print(sim.state.step, timings[-1], flush=True)
     periods = [json.loads(line) for line in log.read_text().splitlines()]
     rep = report(periods, warmup=min(8, len(periods) - 1), scenario=cfg)
     rep.update(households=a.households, firms=3 * a.firms_per_sector, steps=cfg.steps, seed=a.seed,
-               recent_step_seconds_not_benchmark=timings)
+               recent_step_seconds_not_benchmark=timings, checkpoint_failures=checkpoint_failures)
     (a.output / 'report.json').write_text(json.dumps(rep, indent=1, sort_keys=True))
     (a.output / 'report.md').write_text(markdown(rep))
