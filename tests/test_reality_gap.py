@@ -129,3 +129,27 @@ def test_ledger_position_fast_path_equals_asdict():
         assert fast == dataclasses.asdict(inst)
         assert list(fast) == list(dataclasses.asdict(inst))
     assert ml._INSTRUMENT_FIELDS == tuple(f.name for f in dataclasses.fields(ml.Instrument))
+
+
+def test_ledger_copy_and_records_match_reference_semantics():
+    import copy as _copy
+    import sys
+    sys.path.insert(0, 'tools/qualification')
+    import fiscal_transmission as F
+    from civitas.engine import Simulation
+    from civitas.world_genesis import state_fingerprint
+    s = Simulation(dict(F.cases(13, 5))['control'])
+    for _ in range(5):
+        s.step()
+    ledger = s.state.deposit_bridge.ledger
+    for e in ledger.events:
+        assert ml.event_record(e) == dataclasses.asdict(e) == ml.record(e)
+    clone = _copy.deepcopy(s.state)
+    assert state_fingerprint(clone) == state_fingerprint(s.state)
+    copied = clone.deposit_bridge.ledger
+    assert copied is not ledger and copied._events is not ledger._events and copied._balances is not ledger._balances
+    before = state_fingerprint(s.state)
+    copied._balances[next(iter(copied._balances))] += 1
+    with pytest.raises(ValueError):
+        state_fingerprint(clone)
+    assert state_fingerprint(s.state) == before

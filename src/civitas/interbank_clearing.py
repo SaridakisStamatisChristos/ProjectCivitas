@@ -44,6 +44,19 @@ class ClearingNetwork:
         self._reserve_registry()
 
     def _reserve_registry(self):
+        # The registry depends only on instrument terms (immutable) and on which
+        # instruments are open; instruments are never removed and closure only
+        # grows, so (instrument count, closed count) identifies its inputs exactly.
+        ledger=self.ledger
+        key=(len(ledger._instruments),len(ledger._closed))
+        cached=self.__dict__.get("_registry_cache")
+        if cached is not None and cached[0] is ledger and cached[1]==key:
+            return dict(cached[2])
+        reserves=self._scan_reserve_registry()
+        self._registry_cache=(ledger,key,dict(reserves))
+        return reserves
+
+    def _scan_reserve_registry(self):
         reserves={}
         for row in self.ledger.positions():
             if row["kind"]=="reserve" and row["currency"]==self.currency:

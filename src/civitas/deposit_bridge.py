@@ -4,7 +4,7 @@ Existing monetary arrays are checked projections, not extra currency.
 from dataclasses import dataclass, replace, asdict
 from civitas.banking import BankConfig
 from civitas.deposit_settlement import CreditPolicy, SingleBankSettlement
-from civitas.monetary_ledger import bounded, MonetaryLedger, claim
+from civitas.monetary_ledger import bounded, MonetaryLedger, claim, event_record
 from civitas.numeric import integer, I64_MAX
 
 CURRENCY = "CIV"
@@ -695,4 +695,4 @@ class EngineDepositBridge:
         return cls(SingleBankSettlement(ledger,"bank",CURRENCY,policy),tuple(ids),tuple(owners),central_bank_enabled=scenario.central_bank_enabled,policy_history=raw.get("policy_history"))
 
     def event_slice(self,start):
-        return [asdict(event) for event in self.ledger.events[start:]]
+        return [event_record(event) for event in self.ledger.events[start:]]

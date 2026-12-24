@@ -6,9 +6,10 @@ This module is not yet a replacement for the legacy Simulation cash engine.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, fields
+from dataclasses import dataclass, fields
 import json
 import re
+from copy import deepcopy
 from collections import defaultdict
 from civitas.numeric import I64_MAX
 
@@ -98,7 +99,67 @@ class JournalEvent:
     money_delta: tuple[tuple[str, int, int], ...]  # currency, base, broad
 
 
+_FROZEN = (Instrument, Account, Posting, JournalEvent)
+_SCALARS = (str, int, bool, type(None))
+_FIELD_NAMES = {}
+
+
+def _immutable(value):
+    kind = type(value)
+    if kind in _SCALARS or kind in _FROZEN:
+        return True
+    return kind is tuple and all(_immutable(item) for item in value)
+
+
+def event_record(event):
+    """Specialised ``asdict`` for a JournalEvent (equality with asdict is tested)."""
+    return {"sequence": event.sequence, "step": event.step, "kind": event.kind, "reference": event.reference,
+            "postings": tuple({"account": p.account, "delta": p.delta} for p in event.postings),
+            "opened": tuple({name: getattr(i, name) for name in _INSTRUMENT_FIELDS} for i in event.opened),
+            "closed": tuple(event.closed),
+            "money_delta": tuple(tuple(m) for m in event.money_delta)}
+
+
+def record(obj):
+    """``dataclasses.asdict`` for ledger records without its deepcopy of scalars.
+
+    Same keys, order, container types and values as ``asdict`` for dataclasses
+    whose leaves are str/int/bool/None (tested against asdict on real journals).
+    """
+    kind = type(obj)
+    names = _FIELD_NAMES.get(kind)
+    if names is None and hasattr(kind, "__dataclass_fields__"):
+        names = _FIELD_NAMES[kind] = tuple(f.name for f in fields(kind))
+    if names is not None:
+        return {name: record(getattr(obj, name)) for name in names}
+    if kind is tuple or kind is list:
+        return kind(record(item) for item in obj)
+    if kind is dict:
+        return {record(k): record(v) for k, v in obj.items()}
+    if kind in _SCALARS:
+        return obj
+    return deepcopy(obj)
+
+
 class MonetaryLedger:
+    def __deepcopy__(self, memo):
+        """Copy containers; share immutable frozen records (journal events,
+        instruments, accounts) instead of recursively duplicating them. Any
+        attribute holding a mutable value falls back to ordinary deepcopy."""
+        new = object.__new__(type(self))
+        memo[id(self)] = new
+        for name, value in self.__dict__.items():
+            kind = type(value)
+            if kind is dict and all(type(k) in _SCALARS for k in value) and all(_immutable(v) for v in value.values()):
+                new.__dict__[name] = dict(value)
+            elif kind is list and all(_immutable(v) for v in value):
+                new.__dict__[name] = list(value)
+            elif kind is set and all(type(v) in _SCALARS for v in value):
+                new.__dict__[name] = set(value)
+            else:
+                new.__dict__[name] = deepcopy(value, memo)
+        return new
+
     def __init__(self, entities: dict[str, str], currencies: dict[str, int], issuers: dict[str, str],
                  *, schema_version=SCHEMA_VERSION):
         if type(schema_version) is not int or schema_version not in (1, 2, 3):
@@ -408,7 +469,7 @@ class MonetaryLedger:
     def to_dict(self):
         return json.loads(canonical({"schema_version": self.schema_version, "entities": self._entities,
             "currencies": self._currencies, "issuers": self._issuers,
-            "events": [asdict(e) for e in self._events], "balances": self._balances,
+            "events": [event_record(e) for e in self._events], "balances": self._balances,
             **({"genesis_entities": self._genesis_entities} if self.schema_version == 3 else {}),
             "positions": {i: self.position(i) for i in sorted(self._instruments)}, "money": self.money()}))
 
