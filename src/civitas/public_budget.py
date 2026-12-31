@@ -172,7 +172,9 @@ def cash_statement(p):
     for r in p.metrics.get('central_bank_operations',[]):
         if r['status']!='settled':continue
         k=r['kind']
-        if k in ('omo_issue','omo_household_issue'):issued+=r['cash']
+        if k in ('omo_issue','omo_household_issue'):
+            # A discount is interest paid in advance on the face value borrowed.
+            discount=r['face']-r['cash'];issued+=r['face'];interest_paid+=discount;accrued+=discount
         elif k in ('omo_redeem','omo_household_redeem'):redeemed+=r['cash']
         elif k=='omo_coupon_accrue':accrued+=r['accrued']
         elif k=='omo_coupon_service':redeemed+=r['principal_paid'];interest_paid+=r['coupon_paid']

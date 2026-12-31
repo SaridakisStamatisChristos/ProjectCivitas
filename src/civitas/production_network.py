@@ -130,9 +130,11 @@ class Procurement:
 def _plan(state:State,c:Scenario,network:ProductionNetwork,buyer:int,output:int):
     """Pure purchase feasibility and cheapest-first allocations at current stock."""
     from civitas.deployment import slot_technique,recipe as select_recipe,resource_intensity
-    from civitas.macro_closure import rank_sellers,unit_fee
+    from civitas.macro_closure import input_quota,rank_sellers,unit_fee
     tech=slot_technique(state,c,buyer);recipe=select_recipe(c,network,buyer,tech)
-    budget=int(state.firm_cash[buyer])-output*resource_intensity(c,buyer,tech)*unit_fee(c,state.step)
+    from civitas.foreign import import_cost
+    imports=output*resource_intensity(c,buyer,tech)*import_cost(c,state.step)
+    budget=int(state.firm_cash[buyer])-output*resource_intensity(c,buyer,tech)*unit_fee(c,state.step)-imports
     if budget<0:return None
     plan=[]
     bridge=state.deposit_bridge
@@ -144,19 +146,27 @@ def _plan(state:State,c:Scenario,network:ProductionNetwork,buyer:int,output:int)
         if source_bank!=treasury_bank:
             if reserves[source_bank]<fee or reserves[treasury_bank]>I64_MAX-fee:return None
             reserves[source_bank]-=fee;reserves[treasury_bank]+=fee
+        if imports:
+            foreign_bank=bridge.deposit_adapter(bridge._checked_deposit(state,'foreign',0)).bank
+            if source_bank!=foreign_bank:
+                if reserves[source_bank]<imports or reserves[foreign_bank]>I64_MAX-imports:return None
+                reserves[source_bank]-=imports;reserves[foreign_bank]+=imports
     for inp in recipe.inputs:
         sector=network.catalog.sector_outputs.index(inp.commodity)
         remaining=inp.required(output)
         suppliers=sorted(range(sector*c.firms_per_sector,(sector+1)*c.firms_per_sector),
                          key=lambda f:(int(state.prices[f]),f))
         suppliers=rank_sellers(c,state,suppliers) or suppliers
-        for seller in suppliers:
+        quota=input_quota(c,state,suppliers,buyer,remaining)
+        for seller in suppliers if quota is None else [f for f in suppliers if f in quota]+suppliers:
             from civitas.societies import firm_trade
             if not firm_trade(c,seller,buyer,state.step):continue
             if seller==buyer or not state.firm_active[seller] or not remaining:continue
             price=int(state.prices[seller])
-            units=min(remaining,int(state.inventory[seller]),budget//price,
+            taken=sum(q[2] for q in plan if q[1]==seller) if quota is not None else 0
+            units=min(remaining,int(state.inventory[seller])-taken,budget//price,
                       (I64_MAX-int(state.firm_cash[seller]))//price)
+            if quota is not None:units=min(units,quota.pop(seller,I64_MAX))
             if reserves is not None:
                 destination_bank=bridge.deposit_adapter(bridge._checked_deposit(state,'firm',seller)).bank
                 if source_bank!=destination_bank:

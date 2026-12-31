@@ -55,7 +55,7 @@ def audit(period,c,opening_physical,opening_book,cash_cut=None):
             if e['supplier']!=f:cash_purchases[f,e['supplier']]+=e['price_cents']
         elif k=='depreciate':dep[e['firm']]+=e['units']
         elif k=='manufacture':produced[e['firm']]+=e['units'];cost[e['firm']]+=e['basis_cents']
-        elif k in ('consumer_sale','public_purchase'):sold[e['firm']]+=e['units']
+        elif k in ('consumer_sale','public_purchase','export_sale'):sold[e['firm']]+=e['units']
         elif k in ('intermediate_use','input_dispatch'):sold[e['supplier']]+=e['units']
     actual=Counter()
     # Interest enters the decision only if paid before the investment phase: the
@@ -65,8 +65,8 @@ def audit(period,c,opening_physical,opening_book,cash_cut=None):
     cut=cash_cut
     for i,e in enumerate(period.transactions):
         k=e['reason'];n=e['cents']
-        if k in ('sale','intermediate_purchase','fiscal_procurement','fiscal_capital_purchase'):revenue[e['destination_id']]+=n
-        if k in ('wages','resource_fee'):wages[e['source_id']]+=n
+        if k in ('sale','intermediate_purchase','fiscal_procurement','fiscal_capital_purchase','export_sale'):revenue[e['destination_id']]+=n
+        if k in ('wages','resource_fee','import_payment'):wages[e['source_id']]+=n
         if k=='bank_interest_payment' and (cut is None or i<cut):interest[e['source_id']]+=n
         if k=='capital_purchase':actual[e['source_id'],e['destination_id']]+=n
     if actual!=cash_purchases:raise AssertionError('investment settlement differs from physical capital purchase')

@@ -187,6 +187,8 @@ class EngineDepositBridge:
         h = len(state.household_cash)
         entities = {"issuer":"central_bank", "bank":"bank", "treasury":"treasury"}
         deposits = [("government:0","treasury",int(state.gov_cash))]
+        if state.foreign_cash is not None:
+            entities["abroad"]="external";deposits.append(("foreign:0","abroad",state.foreign_cash))
         for i in range(h):
             owner = f"h:{i}"
             entities[owner] = "household"
@@ -230,6 +232,8 @@ class EngineDepositBridge:
         ids=tuple(state.firm_registry.active_id(i) for i in range(len(state.firm_cash)))
         entities={"issuer":"central_bank","treasury":"treasury",**{b:"bank" for b in banks}}
         deposits=[("government:0","treasury",banks[0],int(state.gov_cash))]
+        if state.foreign_cash is not None:
+            entities["abroad"]="external";deposits.append(("foreign:0","abroad",banks[-1],state.foreign_cash))
         for h in range(len(state.household_cash)):
             owner=f"h:{h}";entities[owner]="household"
             deposits.extend([(f"household:{h}",owner,banks[h%count],int(state.household_cash[h])),
@@ -309,6 +313,9 @@ class EngineDepositBridge:
         elif kind == "government":
             if idx != 0:
                 raise ValueError("unknown treasury")
+        elif kind == "foreign" and state.foreign_cash is not None:
+            if idx != 0:
+                raise ValueError("unknown external account")
         else:
             raise ValueError("generic reserve transfers forbidden in deposit bridge")
         return f"{kind}:{idx}"
@@ -317,12 +324,16 @@ class EngineDepositBridge:
     def _projected(state,kind,idx):
         if kind == "government":
             return int(state.gov_cash)
+        if kind == "foreign":
+            return int(state.foreign_cash)
         return int(getattr(state,{"household":"household_cash","savings":"household_savings","firm":"firm_cash"}[kind])[idx])
 
     @staticmethod
     def _set(state,kind,idx,value):
         if kind == "government":
             state.gov_cash = value
+        elif kind == "foreign":
+            state.foreign_cash = value
         else:
             getattr(state,{"household":"household_cash","savings":"household_savings","firm":"firm_cash"}[kind])[idx] = value
 
@@ -493,6 +504,7 @@ class EngineDepositBridge:
             self.configure_firm_slots(state)
         elif len(records)!=len(self.firm_ids):raise ValueError("legacy deposit registry cannot contain reentry")
         expected_deposits={"government:0":"treasury"}
+        if state.foreign_cash is not None:expected_deposits["foreign:0"]="abroad"
         expected_deposits.update({f"{kind}:{i}":f"h:{i}" for kind in ("household","savings")
                                   for i in range(len(state.household_cash))})
         expected_deposits.update({f"firm:{r.firm_id}":f"f:{r.firm_id}" for r in records})
@@ -517,7 +529,7 @@ class EngineDepositBridge:
             for ident in expected_deposits:
                 k,i=ident.split(":")
                 index=records[int(i)].slot if k=='firm' else int(i)
-                expected=f"bank:{(index+int(k=='savings' and self.cross_bank_savings))%count}" if k!="government" else "bank:0"
+                expected=f"bank:{(index+int(k=='savings' and self.cross_bank_savings))%count}" if k not in ("government","foreign") else "bank:0" if k=="government" else f"bank:{count-1}"
                 if self.ledger.position(ident)["debtor"]!=expected:raise ValueError("deposit bank assignment mismatch")
             self.bank_books()
             pending_households=set()
@@ -554,7 +566,7 @@ class EngineDepositBridge:
                 or len(positions)!=len(expected_deposits)+len(reserves)+state.next_loan_id+funding_count+int(self.central_bank_enabled)+len(wallets)+facility_count+bill_count):
             raise ValueError("unexpected monetary instrument or reserve registry")
         for kind,n in (("household",len(state.household_cash)),("savings",len(state.household_savings)),
-                       ("firm",len(state.firm_cash)),("government",1)):
+                       ("firm",len(state.firm_cash)),("government",1),("foreign",int(state.foreign_cash is not None))):
             for idx in range(n):
                 if kind=="firm" and not state.firm_active[idx]:
                     ident=f"firm:{self.firm_ids[idx]}"

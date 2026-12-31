@@ -1,4 +1,4 @@
-"""Household Treasury bills: dated par issuance, funded secondary DvP and redemption.
+"""Household Treasury bills: dated issuance at par or at a declared discount (their yield), funded secondary DvP and redemption.
 
 Each fragment carries nominal face value. Secondary prices are explicit dated
 orders; no auctions or sovereign bailout. Unfunded maturity remains overdue.
@@ -25,9 +25,9 @@ def household(holder):return int(holder.split(':')[1])
 def plan_order(raw,i,r,bills,reserves,cash,floor,treasury):
     ident='ombill:'+str(i);n=r['face'];h=r['buyer'];b=bank(h,reserves)
     if r['kind']==ISSUE:
-        price=n;ok=(n<=max(0,cash[h]-floor) and n<=reserves[b] and n<=I64_MAX-treasury and n<=raw['max_face_minor']-sum(x['face'] for x in bills.values()))
+        price=n*r.get('price_bps',10000)//10000;ok=(0<price<=max(0,cash[h]-floor) and price<=reserves[b] and price<=I64_MAX-treasury and n<=raw['max_face_minor']-sum(x['face'] for x in bills.values()))
         row=dict(kind=ISSUE,id=ident,index=i,buyer=h,buyer_bank=b,face=n,cash=price,maturity=r['maturity'],series='omseries:'+ident)
-        if ok:cash[h]-=n;reserves[b]-=n;bills[ident]=dict(holder=f'h:{h}',face=n,maturity=r['maturity'],series=row['series'])
+        if ok:cash[h]-=price;reserves[b]-=price;bills[ident]=dict(holder=f'h:{h}',face=n,maturity=r['maturity'],series=row['series'])
     else:
         seller=r['seller'];sb=bank(seller,reserves);source='ombill:'+str(r['source']);old=bills.get(source);price=n*r['price_bps']//10000
         ok=bool(old and old['holder']==f'h:{seller}' and old['maturity']>r['step'] and old['face']>=n and
@@ -76,7 +76,9 @@ def settle(m,row,step):
     else:
         opened=(Instrument(ident,'bond',m.currency,holder,m.owner,step,row['maturity'],provenance=row['series']),)
         pairs+=m._pair(ident,face)
-        if kind==ISSUE:pairs+=m._pair(m.treasury,n)
+        if kind==ISSUE:
+            pairs+=m._pair(m.treasury,n)
+            if n!=face:pairs.extend([(equity(m.owner,m.currency),face-n),(equity(holder,m.currency),n-face)])
         else:
             pairs+=m._pair(row['source'],-face)
             if not row['source_remaining']:closed=(row['source'],)
@@ -100,7 +102,9 @@ def audit_postings(event,row,step):
     else:
         pair(ident,face)
         opened=[asdict(Instrument(ident,'bond','CIV',buyer,'treasury',step,row['maturity'],provenance=row['series']))]
-        if kind==ISSUE:pair('treasury:issuer',n)
+        if kind==ISSUE:
+            pair('treasury:issuer',n)
+            if n!=face:expected.extend([(equity('treasury','CIV'),face-n),(equity(buyer,'CIV'),n-face)])
         else:
             pair(row['source'],-face)
             if row['source_remaining']==0:closed=[row['source']]

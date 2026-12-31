@@ -30,7 +30,7 @@ def audit_commodity_balances(opening,closing,period,c):
         if kind=="manufacture":
             changes[outputs[e["firm"]//nf]]+=e["units"];changes[primary]-=e["resource_units"]
         elif kind=="regenerate":changes[primary]+=e["units"]
-        elif kind in ("consumer_sale","public_purchase"):
+        elif kind in ("consumer_sale","public_purchase","export_sale"):
             changes[outputs[e["firm"]//nf]]-=e["units"]
             if kind=="public_purchase" and e["purpose"]=="investment":changes[capital]+=e["units"]
         elif kind=="convert_capital":

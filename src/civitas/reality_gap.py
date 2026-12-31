@@ -108,10 +108,11 @@ def measure(periods: list[dict], *, periods_per_year: int = 4) -> dict:
         # compensation of public employees (non-market output), not only purchased
         # goods. Nominal values; inventory change is excluded (no nominal measure;
         # euro-area inventory change is about 0.3% of absorption).
-        c = _sum(periods, "macro_nominal_consumption_cents")
+        homes = sum(int(r.get("housing_purchases_cents", 0)) for r in periods)  # investment in national accounts
+        c = _sum(periods, "macro_nominal_consumption_cents") - homes
         g = _sum(periods, "macro_nominal_government_consumption_cents") + _sum(periods, "fiscal_public_wages_cents")
         i = (_sum(periods, "macro_external_capital_purchase_cents") + _sum(periods, "macro_own_capital_conversion_quote_cents")
-             + _sum(periods, "macro_nominal_government_investment_cents"))
+             + _sum(periods, "macro_nominal_government_investment_cents")) + homes
         absorption = c + g + i
         out["consumption_share_of_absorption"] = _ratio(c, absorption)
         out["government_consumption_share_of_absorption"] = _ratio(g, absorption)
@@ -162,8 +163,9 @@ def measure(periods: list[dict], *, periods_per_year: int = 4) -> dict:
         out["government_balance_share"] = _ratio(balance, nominal)
         debt = int(final["fiscal_monetary_regime"]["indicators"]["gross_debt"])
         out["government_debt_to_annual_output"] = _ratio(debt, annual)
-        # Banks are the only modelled holders of sovereign bonds.
-        out["government_debt_held_by_mfis_to_annual_output"] = out["government_debt_to_annual_output"]
+        # Banks hold what households (standing in for all other holders) do not.
+        others = sum(final.get("household_bill_market", {}).get("face_by_household", ()))
+        out["government_debt_held_by_mfis_to_annual_output"] = _ratio(debt - others, annual)
     else:
         for k in ("government_revenue_share", "government_expenditure_share", "government_balance_share",
                   "government_debt_to_annual_output", "government_debt_held_by_mfis_to_annual_output"):
@@ -183,14 +185,15 @@ def measure(periods: list[dict], *, periods_per_year: int = 4) -> dict:
 
     keys = ("macro_nominal_gross_output_quote_cents", "macro_intermediate_purchase_cents", "wages_cents")
     if all(k in final for k in keys):
-        va = _sum(periods, keys[0]) - _sum(periods, keys[1])
+        va = _sum(periods, keys[0]) - _sum(periods, keys[1]) - sum(int(r.get("import_payments_cents", 0)) for r in periods)
         taxes = sum(int(r.get("government_resource_fee_cents", 0)) for r in periods)
         out["nfc_profit_share"] = _ratio(va - _sum(periods, "wages_cents") - taxes, va) if va > 0 else (None, "nonpositive value added")
     else:
         out["nfc_profit_share"] = (None, "not modelled")
     out["household_debt_to_income"] = (None, "not modelled")
     if "macro_disposable_income_less_consumption_cents" in final:
-        saving = _sum(periods, "macro_disposable_income_less_consumption_cents")
+        saving = _sum(periods, "macro_disposable_income_less_consumption_cents") + sum(
+            int(r.get("housing_purchases_cents", 0)) for r in periods)  # buying a home is saving
         income = _sum(periods, "disposable_income_total_cents")
         out["household_gross_saving_rate"] = _ratio(saving, income) if income > 0 else (None, "nonpositive disposable income")
     else:
@@ -224,6 +227,19 @@ def _corr(a, b):
     return fmean((x - ma) * (y - mb) for x, y in zip(a, b)) / (sa * sb)
 
 
+def real_gdp(row):
+    """Output at reference prices, net of intermediate goods and imported inputs."""
+    return int(row["macro_reference_net_output_cents"]) - int(row.get("macro_reference_imports_cents", 0))
+
+
+def real_consumption(row):
+    return int(row["macro_reference_consumption_cents"]) - int(row.get("housing_reference_cents", 0))
+
+
+def real_investment(row):
+    return int(row["macro_reference_capital_formation_cents"]) + int(row.get("housing_reference_cents", 0))
+
+
 def stylized_facts(periods: list[dict], minimum_periods: int = 20) -> dict:
     """Business-cycle regularities from reference-price series.
 
@@ -239,15 +255,15 @@ def stylized_facts(periods: list[dict], minimum_periods: int = 20) -> dict:
 
     def diff(xs):
         return [b - a for a, b in zip(xs, xs[1:])]
-    y = diff([int(r["macro_reference_net_output_cents"]) for r in periods])
-    i = diff([int(r["macro_reference_capital_formation_cents"]) for r in periods])
+    y = diff([real_gdp(r) for r in periods])
+    i = diff([real_investment(r) for r in periods])
     e = diff([int(r.get("total_employed", r["employed"])) for r in periods])
     u = diff([int(r.get("total_unemployed", int(r["labor_force"]) - int(r["employed"]))) / int(r["labor_force"])
               for r in periods])
 
-    levels = {"output": [int(r["macro_reference_net_output_cents"]) for r in periods],
-              "consumption": [int(r["macro_reference_consumption_cents"]) for r in periods],
-              "investment": [int(r["macro_reference_capital_formation_cents"]) for r in periods]}
+    levels = {"output": [real_gdp(r) for r in periods],
+              "consumption": [real_consumption(r) for r in periods],
+              "investment": [real_investment(r) for r in periods]}
 
     def relative(name):
         # Volatility facts concern percentage changes: changes are scaled by the
@@ -381,6 +397,8 @@ def model_moments(periods: list[dict]) -> dict:
     """
     series = {k: [int(r[f"macro_reference_{k}_cents"]) for r in periods]
               for k in ("net_output", "consumption", "capital_formation")}
+    series.update(net_output=[real_gdp(r) for r in periods], consumption=[real_consumption(r) for r in periods],
+                  capital_formation=[real_investment(r) for r in periods])
     if len(periods) < 3 or any(min(v) <= 0 for v in series.values()):
         return dict.fromkeys(MOMENT_BANDS)
     g = {k: [math.log(v[t] / v[t - 1]) for t in range(1, len(v))] for k, v in series.items()}

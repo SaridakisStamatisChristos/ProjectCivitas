@@ -8,6 +8,7 @@ import pytest
 
 from civitas import macro_closure as mc
 from civitas.engine import Simulation
+import civitas.euro_area_genesis as genesis
 from civitas.euro_area_genesis import CLOSURE_RULES, closed_parameters, plan, quarterly_rate_bps, scenario
 from civitas.persistence import checkpoint_load, checkpoint_save, config_digest
 from civitas.reality_gap import load_targets, target_value
@@ -75,12 +76,20 @@ def test_opening_money_is_declared_and_redistributed_not_added_to_firms():
 
 
 def test_budget_income_uses_net_pay_and_last_dividends():
-    c = small()
+    c = small(closure={"household_bonds": None})
 
     class S:
         behaviour_dividend_memory = [5, 0]
         step = 1
     assert mc.budget_income(c, S, np.array([100, 50]), np.array([40, 10])).tolist() == [65, 40]
+    # Holders of discount bonds also count the yield they earn each quarter, before any is paid.
+    saver = small()
+    base = np.zeros(60, dtype=np.int64)
+    S.behaviour_dividend_memory = [0] * 60
+    earned = mc.budget_income(saver, S, base, base)
+    held = {r["buyer"] for r in saver.open_market_policy["requests"] if r["kind"] == "omo_household_issue"}
+    assert held and {h for h in range(60) if earned[h]} == held
+    S.behaviour_dividend_memory = [5, 0]
     legacy = scenario(households=60, firms_per_sector=3, steps=2)
     assert mc.budget_income(legacy, S, np.array([100, 50]), np.array([40, 10])).tolist() == [100, 50]
 
@@ -185,14 +194,38 @@ def test_audit_rejects_tampered_decisions():
 
 def test_restored_history_with_altered_treasury_transfer_is_rejected():
     from civitas.central_bank_period import audit_history
-    c = small(steps=6)
+    c = small(steps=8)
     s = Simulation(c)
-    for _ in range(3):
+    while not any(e["kind"] == "treasury_sweep_out" for e in s.state.deposit_bridge.event_slice(0)):
         s.step()
     audit_history(s.state, c)
     rows = [dict(r, target_cents=r["target_cents"] - 1) for r in c.central_bank_operations]
     with pytest.raises(AssertionError):
         audit_history(s.state, replace(c, central_bank_operations=rows))
+
+
+def test_opening_loans_have_mixed_ages_and_carry_the_sourced_debt():
+    c = small()
+    o = c.macro_closure_policy["opening_credit"]
+    rows = mc.opening_tranches(c, 1_000_003)
+    assert sum(n for _, n in rows) == 1_000_003 and [t for t, _ in rows] == [r["term"] for r in o["tranches"]]
+    # On trend, new lending equal to the solved share of investment keeps the debt ratio constant.
+    rate = 0.0075
+    lent = 1 / genesis.loan_ages(80, rate)[1]
+    repaid = sum(r["weight"] / r["term"] for r in o["tranches"]) / sum(r["weight"] for r in o["tranches"])
+    assert lent - repaid == pytest.approx(rate, abs=0.001)
+    s = Simulation(c)
+    s.step()
+    assert {x.term_periods for x in s.state.loans} >= {t for t, _ in rows}
+
+
+def test_planned_thrift_is_the_thrift_households_actually_have():
+    from civitas.macro_behaviour import propensities
+    c = scenario(households=400, steps=2, closure=True)
+    lo, hi = c.macro_behaviour_policy["consumption"]["mpc_income_bps"]
+    mpc, _ = propensities(c, 400)
+    assert hi == 10000 and abs(mpc.mean() - (lo + hi) / 2) < 100
+    assert c.macro_behaviour_policy["consumption"]["mpc_income_bps"][0] > 6200
 
 
 def test_scarce_inputs_are_shared_in_proportion_whatever_the_firm_number():
@@ -283,7 +316,7 @@ def test_smaller_goods_leave_the_opening_economy_the_same_size():
 
 
 def test_firms_read_the_survey_relative_to_what_their_forecast_already_holds():
-    c = small(steps=40)
+    c = small(steps=40, closure={"trade": None})
     path = [mc.outlook(c, t, 8) for t in range(40)]
     assert path[0] == 10000 and len(set(path)) > 10  # nothing new in the first quarter
     mood = [mc.sentiment_factor(c, t, "consumption") for t in range(40)]

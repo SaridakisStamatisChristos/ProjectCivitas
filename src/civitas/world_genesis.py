@@ -393,6 +393,7 @@ def state_fingerprint(state: State) -> str:
     if state.business_cycle_history is not None:sha.update(canonical(state.business_cycle_history).encode())
     if getattr(state,'behaviour_income_memory',None) is not None:sha.update(b'income-memory\0'+canonical(state.behaviour_income_memory).encode())
     if getattr(state,'behaviour_dividend_memory',None) is not None:sha.update(b'dividend-memory\0'+canonical(state.behaviour_dividend_memory).encode())
+    if getattr(state,'foreign_cash',None) is not None:sha.update(b'foreign\0'+canonical(state.foreign_cash).encode())
     if state.public_assets is not None:sha.update(canonical(state.public_assets).encode())
     return sha.hexdigest()
 

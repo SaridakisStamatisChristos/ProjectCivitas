@@ -17,7 +17,7 @@ def audit_monetary_period(opening,book,closing,period,start):
     require(events==bridge.event_slice(start),"monetary period suffix differs")
     deposit_ids={}
     for kind,n in (("household",len(opening.household)),("savings",len(opening.savings)),
-                   ("firm",len(opening.firm)),("government",1)):
+                   ("firm",len(opening.firm)),("government",1),("foreign",len(opening.foreign))):
         for idx in range(n):
             deposit_ids[kind,idx]=f"{kind}:{bridge.firm_ids[idx] if kind=='firm' else idx}"
     deposit_accounts={claim(ident,"asset"):key for key,ident in deposit_ids.items()}
@@ -105,7 +105,7 @@ def audit_monetary_period(opening,book,closing,period,start):
             count=len(book.deposit_banks)
             for a,v in deposit.items():
                 k,idx=deposit_accounts[a]
-                bank=f"bank:{0 if k=='government' else (idx+int(k=='savings' and book.cross_bank_savings))%count}"
+                bank=f"bank:{0 if k=='government' else count-1 if k=='foreign' else (idx+int(k=='savings' and book.cross_bank_savings))%count}"
                 reserve=claim("reserve:"+bank,"asset")
                 expected_reserves[reserve]=expected_reserves.get(reserve,0)+v
             expected_reserves={a:v for a,v in expected_reserves.items() if v}
@@ -165,7 +165,7 @@ def audit_monetary_period(opening,book,closing,period,start):
             require(deposit=={a:v for a,v in expected.items() if v},"resolution deposit postings differ")
             resolved.add(e["sequence"])
         else:require(not deposit,"noncash monetary event changed deposit")
-        d=sum(v for a,v in deposit.items() if deposit_accounts[a][0]!="government")
+        d=sum(v for a,v in deposit.items() if deposit_accounts[a][0] not in ("government","foreign"))
         require(tuple(tuple(x) for x in e["money_delta"])==((("CIV",0,d),) if d else ()),
                 "monetary event broad/base bridge differs")
         broad+=d

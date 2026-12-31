@@ -220,12 +220,19 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
                          max(0, cash[f] - c.credit_firm_cash_reserve_cents))
             if interest:
                 before=cash[f];settle(current,budget,False,stage='scheduled',scheduled_only=True)
-                settle([x for x in current if x[2]],budget-(before-cash[f]),False,stage='prepayment')
+                from civitas.macro_closure import get as closure_rule
+                settle([x for x in current if x[2]],0 if closure_rule(c,'no_prepayment') else budget-(before-cash[f]),False,stage='prepayment')
             else:settle(current, budget, False)
     for legal in sorted(orders):refinancing.append(dict(legal_id=legal,status="no_live_claim",principal_cents=0))
     _require(period.metrics.get("refinancing_decisions",[])==refinancing,"refinancing authorization or outcome differs")
     contracts = [x for x in contracts if x[2]]
     if bank is not None:bank.resolve(contracts,'service')
+    from civitas.macro_closure import get as closure_rule, opening_tranches
+    opening_terms = {}  # staggered genesis loans come first in the period, in declared order
+    if book.step == 0 and closure_rule(c, "opening_credit"):
+        for f in range(len(period.firm_period_ids)):
+            n = closure_rule(c, "opening_credit")["loan_cents_by_sector"][f // c.firms_per_sector]
+            opening_terms[f] = opening_tranches(c, n) if n else []
     liquidation_reasons = {"loan_repayment","loan_interest_payment","bank_loan_repayment","bank_interest_payment","bank_distribution", "firm_salvage_inventory", "firm_salvage_capital",
                            "firm_liquidation_distribution", "firm_liquidation_escheat","equity_primary_subscription","equity_secondary_trade"}
     while cursor < len(transfers) and transfers[cursor]["reason"] not in liquidation_reasons:
@@ -242,7 +249,11 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
             f = tx["destination_id"]
             x=[-1 if tx["reason"]=="bank_loan_origination" else tx["source_id"], f, tx["cents"], book.step,period.firm_period_ids[f]]
             if interest:
-                x.extend([next_id,tx["cents"],c.credit_term_periods,(c.credit_rate_shock_bps if c.credit_rate_shock_step is not None and book.step>=c.credit_rate_shock_step else c.credit_interest_bps),0,0,book.step])
+                term = c.credit_term_periods
+                if opening_terms.get(f):
+                    term, declared = opening_terms[f].pop(0)
+                    _require(declared == tx["cents"], "opening loan differs from the declared schedule")
+                x.extend([next_id,tx["cents"],term,(c.credit_rate_shock_bps if c.credit_rate_shock_step is not None and book.step>=c.credit_rate_shock_step else c.credit_interest_bps),0,0,book.step])
                 if quotes is not None:
                     x[8]=quotes[bank.lender_for(f) if book.deposit_banks is not None else "bank"]["rate_bps"]
                 next_id+=1;record(x,"originate",cents=x[2],rate_bps=x[8],term_periods=x[7],opened_step=x[3])
@@ -266,7 +277,7 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
         elif k == "manufacture":
             inv[e["firm"]] += e["units"]
             ib[e["firm"]] += e["basis_cents"]
-        elif k in ("consumer_sale","public_purchase"):
+        elif k in ("consumer_sale","public_purchase","export_sale"):
             inv[e["firm"]] -= e["units"]
             ib[e["firm"]] -= e["basis_cents"]
         elif k == "depreciate":
@@ -393,7 +404,7 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
             'household_interest_assets_cents':sum(x[9] for x in contracts if x[0]>=0),'firm_interest_liabilities_cents':stock,'interest_discrepancy_cents':0,
             'delinquent_principal_cents':sum(scheduled(x) for x in contracts),'matured_total_due_cents':total_due,
             'maturity_total_liquidity_gap_cents':total_gap,'base_money_cents':closing.total_money(),
-            'broad_money_cents':(bank.deposits-closing.gov_cash+sum(closing.deposit_bridge.household_notes(len(book.household_cash))) if book.deposit_mode else closing.total_money()-closing.gov_cash-(bank.data['reserves']-sum(bank.data['deposits']) if bank is not None else 0))}.items():
+            'broad_money_cents':(bank.deposits-closing.gov_cash-(closing.foreign_cash or 0)+sum(closing.deposit_bridge.household_notes(len(book.household_cash))) if book.deposit_mode else closing.total_money()-closing.gov_cash-(bank.data['reserves']-sum(bank.data['deposits']) if bank is not None else 0))}.items():
             _require(period.metrics.get(key)==value,'interest metric differs: '+key)
     else:_require(not period.financial_transactions,'unexpected financial event')
     _require(period.metrics.get('firm_liquidation_blocked',[])==blocked,'blocked estate settlement differs')

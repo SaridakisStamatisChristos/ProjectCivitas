@@ -188,7 +188,7 @@ def metrics(state,flows,cfg):
     household_deposits=deposits
     if state.deposit_bridge is not None:
         household_deposits=sum(map(int,state.household_cash))+sum(map(int,state.household_savings))
-        deposits=household_deposits+sum(map(int,state.firm_cash))+state.gov_cash
+        deposits=household_deposits+sum(map(int,state.firm_cash))+state.gov_cash+(state.foreign_cash or 0)
     return dict(bank_reserves_cents=b.reserves,bank_deposit_liabilities_cents=deposits,
         household_deposit_assets_cents=household_deposits,bank_loan_assets_cents=principal,
         bank_interest_assets_cents=interest,bank_book_equity_cents=b.equity(state),

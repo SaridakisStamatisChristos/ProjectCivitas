@@ -32,6 +32,8 @@ TRANSFER_RULES = {
     "capital_purchase": ("firm", "firm"),
     "intermediate_purchase": ("firm","firm"),
     "resource_fee": ("firm", "government"),
+    "import_payment": ("firm", "foreign"),
+    "export_sale": ("foreign", "firm"),
     "dividend": ("firm", "household"),
     "firm_public_dividend": ("firm","government"),
     "firm_opening_distribution": ("firm","household"),
@@ -78,6 +80,8 @@ REASON_METRICS = {
     "capital_purchase": "capital_interfirm_purchases_cents",
     "intermediate_purchase": "intermediate_purchases_cents",
     "resource_fee": "government_resource_fee_cents",
+    "import_payment": "import_payments_cents",
+    "export_sale": "export_sales_cents",
     "dividend": "dividends_cents",
     "firm_public_dividend": "firm_public_dividends_cents",
     "firm_opening_distribution": "firm_opening_distribution_cents",
@@ -133,6 +137,7 @@ class OpeningLedger:
     deposit_mode: bool = False
     household_notes: tuple[int,...] = ()
     issuer_treasury: int = 0
+    foreign: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -159,6 +164,7 @@ def capture_opening(state: State) -> OpeningLedger:
         deposit_mode=state.deposit_bridge is not None,
         household_notes=state.deposit_bridge.household_notes(len(state.household_cash)) if state.deposit_bridge is not None else (),
         issuer_treasury=state.deposit_bridge.treasury_balance() if state.deposit_bridge is not None else 0,
+        foreign=() if state.foreign_cash is None else (int(state.foreign_cash),),
     )
 
 
@@ -183,6 +189,7 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
         "firm": list(opening.firm),
         "government": list(opening.government),
     }
+    if opening.foreign:accounts["foreign"]=list(opening.foreign)
     if opening.bank_reserves is not None:accounts['bank']=[opening.bank_reserves]
     bank_principal=opening.bank_principal
     claims = list(opening.household_claims)
@@ -295,6 +302,7 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
         "household_claims": [int(x) for x in closing.household_loan_assets_cents],
         "firm_debts": [int(x) for x in closing.firm_loan_liabilities_cents],
     }
+    if opening.foreign:actual['foreign']=[int(closing.foreign_cash)]
     if opening.bank_reserves is not None:
         actual['bank']=[closing.bank.reserves]
         if bank_principal!=closing.bank.principal(closing):raise LedgerAuditError('bank loan assets differ')
@@ -323,7 +331,7 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
         if reason in ('loan_origination','loan_repayment'):measured+=transfer_totals['bank_'+reason]
         if reason=='loan_interest_payment':measured+=transfer_totals['bank_interest_payment']
         if (field not in period.metrics and measured == 0 and
-                (reason.startswith('firm_') or reason.startswith('bank_') or reason.startswith('fiscal_') or reason.startswith('equity_') or reason in ('intermediate_purchase','loan_interest_payment'))):
+                (reason.startswith('firm_') or reason.startswith('bank_') or reason.startswith('fiscal_') or reason.startswith('equity_') or reason in ('intermediate_purchase','loan_interest_payment','import_payment','export_sale'))):
             continue
         if type(period.metrics.get(field)) is not int or period.metrics[field] != measured:
             raise LedgerAuditError(f"metric {field} differs from underlying transactions")

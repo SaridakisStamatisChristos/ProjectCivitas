@@ -122,7 +122,8 @@ def service_interest(state,flows,repayment_fraction,reserve_cents,scenario=None,
         # Scheduled dues rank before voluntary prepayment of principal.
         before=int(state.firm_cash[f])
         settle(state,current,budget,flows,extinguish=False,stage="scheduled",scheduled=True)
-        remaining=budget-(before-int(state.firm_cash[f]))
+        from civitas.macro_closure import get as closure_rule
+        remaining=0 if closure_rule(scenario,'no_prepayment') else budget-(before-int(state.firm_cash[f]))
         settle(state,[l for l in current if l.outstanding_cents],remaining,flows,
                extinguish=False,stage="prepayment")
     for legal in sorted(orders):

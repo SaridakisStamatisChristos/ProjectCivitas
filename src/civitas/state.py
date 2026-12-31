@@ -91,6 +91,7 @@ class State:
     business_cycle_history: list | None = field(default=None, repr=False)
     behaviour_income_memory: list | None = field(default=None, repr=False)
     behaviour_dividend_memory: list | None = field(default=None, repr=False)
+    foreign_cash: int | None = field(default=None, repr=False)  # external sector's deposit
     public_assets: dict | None = field(default=None, repr=False)
 
     def active_households(self):
@@ -125,7 +126,7 @@ class State:
         if self.deposit_bridge is not None:
             return self.deposit_bridge.money()["base_minor"]
         return (exact_sum(self.household_cash) + exact_sum(self.household_savings) +
-                exact_sum(self.firm_cash) + int(self.gov_cash)+(self.bank.reserves if self.bank is not None else 0))
+                exact_sum(self.firm_cash) + int(self.gov_cash)+(self.foreign_cash or 0)+(self.bank.reserves if self.bank is not None else 0))
 
     def transfer(self, source: str, source_id: int, dest: str, dest_id: int,
                  amount: int, reason: str) -> None:
@@ -207,6 +208,9 @@ class State:
         validate_public_assets(self,scenario)
         if (self.deposit_bridge is not None)!=(scenario.monetary_regime=="endogenous_deposit_v1"):
             raise ValueError("deposit bridge regime mismatch: experimental attachment requires explicit scenario regime")
+        from civitas.foreign import policy as foreign_policy
+        if (self.foreign_cash is None) != (foreign_policy(scenario) is None):
+            raise ValueError("foreign sector differs from scenario")
         n, ns = scenario.population, len(scenario.sectors)
         h = (n + scenario.household_size - 1) // scenario.household_size
         if (scenario.demography is None) != (self.demography is None):
@@ -310,6 +314,7 @@ class State:
                      "initial_capital_total", "cumulative_capital_added", "cumulative_capital_depreciated",
                      "cumulative_resource_extracted", "cumulative_resource_regenerated", "cumulative_capital_liquidated"):
             checked_i64(getattr(self, name), label=name, nonnegative=True)
+        if self.foreign_cash is not None:checked_i64(self.foreign_cash,label="foreign_cash",nonnegative=True)
         for name in ("household_cash", "household_savings", "firm_cash", "firm_capital",
                      "firm_inventory_basis_cents", "firm_capital_basis_cents", "household_loan_assets_cents",
                      "firm_loan_liabilities_cents", "inventory", "prices", "last_sales", "last_unmet",

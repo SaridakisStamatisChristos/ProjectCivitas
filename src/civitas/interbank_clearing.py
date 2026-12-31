@@ -85,7 +85,7 @@ class ClearingNetwork:
             if v:postings.append(Posting(a,v))
         for ident,owner,bank,amount in sorted(deposits):
             bounded(amount,"opening deposit")
-            if bank not in policies or ledger.entity_kind(owner) not in {"household","firm","treasury"}:
+            if bank not in policies or ledger.entity_kind(owner) not in {"household","firm","treasury","external"}:
                 raise ValueError("invalid opening deposit owner or bank")
             opened.append(Instrument(ident,"deposit",currency,owner,bank,0,provenance="opening_endowment"))
             post(asset(ident),amount);post(liability(ident),-amount);post(equity(owner,currency),-amount)

@@ -115,7 +115,7 @@ class DepositReplay:
     def __init__(self,book,scenario,active=None):
         self.data=deepcopy(book.bank)
         self.raw=scenario.banking
-        self.deposits=sum(book.household_cash)+sum(book.household_savings)+sum(book.firm_cash)+book.government_cash
+        self.deposits=sum(book.household_cash)+sum(book.household_savings)+sum(book.firm_cash)+book.government_cash+sum(book.foreign)
         self.households=sum(book.household_cash)+sum(book.household_savings)
         self.allowances=dict(book.loan_allowances)
         self.provision_bps=scenario.loan_loss_provision_bps
@@ -228,7 +228,7 @@ class DepositReplay:
             bank_capital_shortfall_cents=max(0,(principal*c["capital_bps"]+9999)//10000-eq),
             bank_discrepancy_cents=0,bank_insolvent=int(eq<0),bank_loan_loss_allowance_cents=sum(self.allowances.values()))
         require(all(period.metrics.get(k)==v for k,v in expected.items()),"deposit bank metrics differ")
-        require(dep==sum(map(int,closing.household_cash))+sum(map(int,closing.household_savings))+sum(map(int,closing.firm_cash))+closing.gov_cash,
+        require(dep==sum(map(int,closing.household_cash))+sum(map(int,closing.household_savings))+sum(map(int,closing.firm_cash))+closing.gov_cash+(closing.foreign_cash or 0),
                 "deposit stock differs from independent bank replay")
         if self.scenario.deposit_prudential is not None and not isinstance(self,MultiDepositReplay):
             self._verify_risk({"bank":(contracts,self.data["reserves"],dep,eq)},period)
@@ -278,7 +278,7 @@ class MultiDepositReplay(DepositReplay):
         self.local={b:0 for b in self.rows}
         self.accounts={} if scenario.deposit_resolution is not None else None
         for kind,values in (("household",book.household_cash),("savings",book.household_savings),
-                            ("firm",book.firm_cash),("government",(book.government_cash,))):
+                            ("firm",book.firm_cash),("government",(book.government_cash,)),("foreign",book.foreign)):
             for i,v in enumerate(values):
                 self.local[self.bank_for(kind,i)]+=v
                 if self.accounts is not None:self.accounts[f"{kind}:{i}"]=v
@@ -300,7 +300,8 @@ class MultiDepositReplay(DepositReplay):
         return self.bank_for(k,self.firm_ids.index(i) if k=='firm' else i)
 
     def bank_for(self,kind,idx):
-        require(kind in ("household","savings","firm","government"),"unknown account type")
+        require(kind in ("household","savings","firm","government","foreign"),"unknown account type")
+        if kind=="foreign":return f"bank:{self.count-1}"
         return f"bank:{0 if kind=='government' else (idx+int(kind=='savings' and self.scenario.deposit_cross_bank_savings))%self.count}"
 
     def lender_for(self,firm):

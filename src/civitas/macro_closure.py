@@ -46,6 +46,12 @@ or off separately, so its effect can be measured by ablation:
 ``entry_utilisation_bps``     a new firm enters only where last quarter's orders used at
     least this share of the sector's capacity.
 ``basket_units``              a household buys up to this many units per payment.
+``no_prepayment``             firms pay interest and instalments when due but do not repay
+    loans early. (Originally a fixed share of cash went to creditors every quarter, so
+    company debt melted away and took household income with it.)
+``split_input_orders``        a firm buys inputs from all sellers within the price band, in
+    proportion to their stock. (Originally each buyer took everything from one supplier, so
+    a supplier's income depended on which buyer it drew.)
 ``price_band_bps``            buyers treat quotes within this band above the cheapest
     stocked seller as equivalent and pick the seller with most stock. (Originally all
     buyers queued at the single cheapest firm, ties broken by firm number: identical
@@ -69,6 +75,11 @@ or off separately, so its effect can be measured by ablation:
     read the confidence survey published at the start of the quarter and adjust output to
     how it differs from the average mood already reflected in their sales forecast. The
     weights are the shares of each sector's sales that go to consumers and investors.
+``debt_rule``                 {"reference_bps", "annual_output_cents", "yearly_correction_bps"}:
+    social transfers are cut by this share of the public debt above the reference, as the
+    former EU debt rule asked (one twentieth a year). Debt is compared with declared trend
+    output, so a recession alone does not tighten policy.
+``foreign``, ``credit_spread`` trade and outside shocks; see ``foreign.py``.
 ``opening_treasury_cents``    declared opening Treasury deposit. It is an initial
     condition, part of opening money; nothing is added after genesis.
 
@@ -87,7 +98,7 @@ from math import ceil, floor
 from civitas.monetary_ledger import bounded
 
 BPS = 10000
-FLAGS = ("low_stock_raises_price", "fair_input_rationing", "thrift_by_wealth", "disposable_income_budget", "opening_investment_plan", "unfilled_orders_signal",
+FLAGS = ("split_input_orders", "no_prepayment", "low_stock_raises_price", "fair_input_rationing", "thrift_by_wealth", "disposable_income_budget", "opening_investment_plan", "unfilled_orders_signal",
          "public_goods_priority")
 GROUPS = {"wage_slack": {"normal_unemployment_bps": (0, BPS)},
           "payout": {"liquidity_quarters_bps": (0, 40 * BPS), "excess_payout_bps": (1, BPS), "min_equity_bps": (0, BPS - 1)},
@@ -97,7 +108,7 @@ OPENING = {"loan_cents_by_sector", "firm_cash_cents_by_sector", "household_recei
 GROUPS["confidence"] = {"persistence_bps": (0, BPS - 1), "consumption_sd_bps": (0, BPS), "investment_sd_bps": (0, BPS)}
 GROUPS["trend"] = {"productivity_bps": (0, 500), "inflation_target_bps": (0, 500)}
 GROUPS["bank_payout"] = {"capital_target_bps": (0, BPS), "excess_payout_bps": (1, BPS)}
-KEYS = {"schema_version", "survey", "basket_units", "entry_utilisation_bps", "owner_wealth_share_bps", "opening_dividends_cents", "price_band_bps", "capital_adjustment_bps", "opening_credit", "stock_adjustment_bps", "opening_treasury_cents", *FLAGS, *GROUPS}
+KEYS = {"schema_version", "debt_rule", "foreign", "credit_spread", "survey", "basket_units", "entry_utilisation_bps", "owner_wealth_share_bps", "opening_dividends_cents", "price_band_bps", "capital_adjustment_bps", "opening_credit", "stock_adjustment_bps", "opening_treasury_cents", *FLAGS, *GROUPS}
 
 
 def get(c, key):
@@ -130,9 +141,18 @@ def validate(c) -> None:
         bounded(p["entry_utilisation_bps"], "entry utilisation", 0, 2 * BPS)
         if not c.firm_reentry_enabled:
             raise ValueError("entry_utilisation_bps requires firm entry")
+    from civitas.foreign import validate as validate_foreign
+    validate_foreign(c)
+    if "debt_rule" in p:
+        r = p["debt_rule"]
+        if type(r) is not dict or set(r) != {"reference_bps", "annual_output_cents", "yearly_correction_bps"} or c.open_market_policy is None:
+            raise ValueError("debt_rule needs reference_bps, annual_output_cents, yearly_correction_bps and a bond market")
+        bounded(r["reference_bps"], "debt reference", 0, 10 * BPS)
+        bounded(r["annual_output_cents"], "annual output", 1)
+        bounded(r["yearly_correction_bps"], "debt correction", 0, BPS)
     if "survey" in p:
         s = p["survey"]
-        if type(s) is not dict or set(s) != {"consumption_bps_by_sector", "investment_bps_by_sector"} or any(
+        if type(s) is not dict or set(s) - {"foreign_bps_by_sector"} != {"consumption_bps_by_sector", "investment_bps_by_sector"} or any(
                 type(v) is not list or len(v) != len(c.sectors) for v in s.values()):
             raise ValueError("survey needs consumption and investment weights for every sector")
         for v in s.values():
@@ -158,7 +178,7 @@ def validate(c) -> None:
             bounded(g[k], k, lo, hi)
     o = p.get("opening_credit")
     if o is not None:
-        if type(o) is not dict or set(o) != OPENING or not c.credit_enabled or c.credit_interest_bps is None:
+        if type(o) is not dict or set(o) - {"tranches"} != OPENING or not c.credit_enabled or c.credit_interest_bps is None:
             raise ValueError("opening_credit requires complete terms and interest-bearing credit")
         for k in ("loan_cents_by_sector", "firm_cash_cents_by_sector"):
             if type(o[k]) is not list or len(o[k]) != len(c.sectors):
@@ -166,8 +186,13 @@ def validate(c) -> None:
         households = (c.population + c.household_size - 1) // c.household_size
         if type(o["household_receipts_cents"]) is not list or len(o["household_receipts_cents"]) != households:
             raise ValueError("opening_credit needs one receipt per household")
-        for row in o.values():
-            for x in row:
+        for r in o.get("tranches", []):
+            if type(r) is not dict or set(r) != {"term", "weight"}:
+                raise ValueError("invalid opening loan tranche")
+            bounded(r["term"], "opening loan term", 1, c.credit_term_periods)
+            bounded(r["weight"], "opening loan weight", 1, 2**40)
+        for k in sorted(OPENING):
+            for x in o[k]:
                 bounded(x, "opening credit amount", 0, 2**62)
         own = (c.macro_behaviour_policy or {}).get("opening_firm_cash_cents") or [c.initial_firm_cash_cents] * len(c.sectors)
         if any(a + b < x for a, b, x in zip(own, o["loan_cents_by_sector"], o["firm_cash_cents_by_sector"], strict=True)):
@@ -279,9 +304,9 @@ def owner_pool(c, households):
 # --- sentiment ---------------------------------------------------------------
 
 @lru_cache(maxsize=64)
-def _sentiment_path(seed, persistence, blocks):
+def _sentiment_path(seed, persistence, blocks, stream=0):
     import numpy as np
-    shocks = np.random.default_rng(np.random.SeedSequence([seed, 60317])).standard_normal(256 * blocks)
+    shocks = np.random.default_rng(np.random.SeedSequence([seed, 60317] + ([stream] if stream else []))).standard_normal(256 * blocks)
     rho, x, out = persistence / BPS, 0.0, []
     for e in shocks:
         x = rho * x + (1 - rho * rho) ** 0.5 * float(e)
@@ -299,11 +324,13 @@ def sentiment_factor(c, step, kind):
 
 
 @lru_cache(maxsize=256)
-def _outlook_path(seed, persistence, sizes, weights, gain, steps):
+def _outlook_path(seed, persistence, sizes, weights, gain, steps, abroad):
     """Current mood of a sector's customers relative to its moving average, in bps."""
     x, average, out = _sentiment_path(seed, persistence, (steps - 1) // 256 + 1), None, []
+    z = _sentiment_path(seed, abroad[0], (steps - 1) // 256 + 1, 2) if abroad else None
     for t in range(steps):
         level = BPS + round(x[t] * sum(a * b for a, b in zip(sizes, weights)) / BPS)
+        level += round(z[t] * abroad[1] / BPS) if abroad else 0
         level = max(1, level)
         average = level if average is None else average
         out.append(BPS * level * BPS // max(1, round(average * BPS)))
@@ -316,12 +343,47 @@ def outlook(c, step, f):
     if g is None or s is None:
         return BPS
     k = f // c.firms_per_sector
+    z = get(c, "foreign") if "foreign_bps_by_sector" in s else None
     return _outlook_path(c.seed, g["persistence_bps"], (g["consumption_sd_bps"], g["investment_sd_bps"]),
                          (s["consumption_bps_by_sector"][k], s["investment_bps_by_sector"][k]),
-                         c.business_cycle_policy["expectation_gain_bps"][f], 256 * (step // 256 + 1))[step]
+                         c.business_cycle_policy["expectation_gain_bps"][f], 256 * (step // 256 + 1),
+                         (z["demand_persistence_bps"], z["demand_sd_bps"] * s["foreign_bps_by_sector"][k]) if z else None)[step]
 
 
 # --- household income -------------------------------------------------------
+
+def houses(c):
+    """Whether households buy homes: capital-type goods outside their consumption."""
+    con = (c.macro_behaviour_policy or {}).get("consumption")
+    return bool(con and c.macro_closure_policy is not None and c.capital_enabled and any(
+        w and q.name == c.capital_input_sector for w, q in zip(con["sector_weights_bps"], c.sectors)))
+
+
+def debt_correction(c, s):
+    """Cents by which this quarter's social transfers fall short of their share of revenue."""
+    r = get(c, "debt_rule")
+    if r is None:
+        return 0
+    debt = sum(x["face"] + x.get("interest", 0) for x in s.deposit_bridge.market_book().values())
+    g = get(c, "trend")
+    output = r["annual_output_cents"]
+    if g is not None:
+        output = output * growth(g["productivity_bps"] + g["inflation_target_bps"], s.step) // 10**9
+    return max(0, debt - output * r["reference_bps"] // BPS) * r["yearly_correction_bps"] // (4 * BPS)
+
+
+def bond_income(c, step, households):
+    """This quarter's yield on scheduled discount bonds, by holder; None without any."""
+    rows = [r for r in (c.open_market_policy or {}).get("requests", ())
+            if r["kind"] == "omo_household_issue" and "price_bps" in r
+            and r["step"] < max(1, step) and step <= r["maturity"]]
+    if not rows:
+        return None
+    out = [0] * households
+    for r in rows:
+        out[r["buyer"]] += (r["face"] - r["face"] * r["price_bps"] // BPS) // (r["maturity"] - r["step"])
+    return out
+
 
 def budget_income(c, s, income, taxes):
     """Income that enters the consumption budget this period."""
@@ -329,6 +391,10 @@ def budget_income(c, s, income, taxes):
         return income
     prior = s.behaviour_dividend_memory if s.step else get(c, "opening_dividends_cents")
     out = income - taxes
+    earned = bond_income(c, s.step, len(income))
+    if earned is not None:
+        import numpy as np
+        out = out + np.asarray(earned, dtype=out.dtype)
     if prior is not None:
         import numpy as np
         out = out + np.asarray(prior, dtype=out.dtype)
@@ -518,6 +584,16 @@ def rank_sellers(c, s, sellers, reserved=None):
                   else (1, price[f], (f + s.step) % len(s.prices), f))
 
 
+def input_quota(c, s, sellers, buyer, units):
+    """First-round share of an input order per competitive seller; None when the rule is off."""
+    if not get(c, "split_input_orders"):
+        return None
+    active = [f for f in sellers if s.firm_active[f] and f != buyer and int(s.inventory[f]) > 0]
+    near = competitive(c, s, active) if active else []
+    stock = sum(int(s.inventory[f]) for f in near)
+    return {f: -(-units * int(s.inventory[f]) // stock) for f in near}
+
+
 # --- scarce goods ------------------------------------------------------------
 
 def public_reservation(c, s, sector, household_units):
@@ -547,8 +623,8 @@ def public_reservation(c, s, sector, household_units):
 def payout(c, *, proposed, cash, costs, inventory_basis, capital_basis, principal, interest):
     """Dividend proposal of one firm: (paid, liquidity target)."""
     g = get(c, "payout")
-    term = c.credit_repayment_fraction or 0
-    service = ceil(principal * Fraction(str(term))) + interest
+    share = Fraction(1, c.credit_term_periods) if get(c, "no_prepayment") else Fraction(str(c.credit_repayment_fraction or 0))
+    service = ceil(principal * share) + interest
     liquidity = (costs + service) * g["liquidity_quarters_bps"] // BPS
     excess = max(0, cash - liquidity)
     wanted = max(proposed, excess * g["excess_payout_bps"] // BPS)
@@ -564,6 +640,21 @@ def payout(c, *, proposed, cash, costs, inventory_basis, capital_basis, principa
 
 
 # --- opening credit and bank payouts -----------------------------------------
+
+def opening_tranches(c, cents):
+    """(remaining term, amount) of one firm's opening loans; one new loan without a schedule."""
+    rows = get(c, "opening_credit").get("tranches")
+    if not rows:
+        return [(c.credit_term_periods, cents)]
+    total, out, done, seen = sum(r["weight"] for r in rows), [], 0, 0
+    for r in rows:
+        seen += r["weight"]
+        part = cents * seen // total - done
+        done += part
+        if part:
+            out.append((r["term"], part))
+    return out
+
 
 def opening_settlement(c, firm_cash):
     """(loans per firm, transfers) of the declared opening credit; transfers fill
@@ -641,6 +732,10 @@ def audit(c, s, period, opening_cash, cycle_rows, opening_banks=None) -> None:
     for e in period.lifecycle_transactions:
         if e["kind"] == "firm_reentry":
             require(entry_room(c, s.business_cycle_history, e["firm"]), "entry into a sector with idle capacity")
+    if get(c, "debt_rule"):
+        paid = sum(e["cents"] for e in period.transactions if e["reason"] == "transfer")
+        share = Fraction(str(c.redistribution_share)) * m["government_tax_revenue_cents"]
+        require(paid <= max(0, floor(share) - m["fiscal_debt_correction_cents"]) + 1, "transfers exceed the debt rule")
     rows = m.get("unfilled_orders", [])
     require(not rows or get(c, "unfilled_orders_signal") is not None, "orders recorded while the rule is off")
     seen = set()
@@ -660,6 +755,9 @@ def audit(c, s, period, opening_cash, cycle_rows, opening_banks=None) -> None:
         elif r["source"] == "household":
             require(r["units"] == sum(e["sector"] == r["sector"] for e in m["business_cycle_funded_unmet"]),
                     "household shortages differ from funded demand")
+        elif r["source"] == "export":
+            q = m["export_order"]
+            require(r["units"] == q["unfilled"] and r["made"] == q["delivered"], "export order differs")
         else:
             q = public[r["buyer"]]
             require(r["units"] <= q["unfilled"] and r["made"] == q["delivered"], "government order differs")

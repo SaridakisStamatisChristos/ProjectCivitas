@@ -151,6 +151,11 @@ def budgets(c, s, income: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarra
     mpc_y, mpc_w = propensities(c, H)
     inc = remembered_income(c, s, income)
     liquid = s.household_cash.astype(np.int64) + s.household_savings.astype(np.int64)
+    if s.step == 0 and c.open_market_policy is not None:
+        # Deposits that genesis bond purchases take at the end of the first quarter are not spendable.
+        for r in c.open_market_policy["requests"]:
+            if r["step"] == 0 and r["kind"] == "omo_household_issue":
+                liquid[r["buyer"]] -= r["face"] * r.get("price_bps", 10000) // 10000
     from_income = (inc * mpc_y) // 10000
     from_wealth = (np.maximum(liquid, 0) * mpc_w) // 10000
     from civitas.macro_closure import sentiment_factor
@@ -164,7 +169,11 @@ def planned_units(c, budget: np.ndarray, sector: int, reference_price: int | Non
     con = c.macro_behaviour_policy["consumption"]
     if reference_price is None or reference_price <= 0:
         return np.zeros(len(budget), dtype=np.int64)
-    share = (np.maximum(budget, 0) * con["sector_weights_bps"][sector]) // 10000
+    weight, whole = con["sector_weights_bps"][sector], 10000
+    if c.macro_closure_policy is not None:
+        # ``budget`` is what earlier sectors left over, so weights apply to what remains.
+        whole = max(1, sum(con["sector_weights_bps"][sector:]))
+    share = (np.maximum(budget, 0) * weight) // whole
     # Nearest whole unit (not floor): goods are discrete, and always rounding down
     # would silently drop up to one unit of intended spending per household and
     # sector each period. Spending may exceed the budget by at most half the

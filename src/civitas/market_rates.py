@@ -28,6 +28,7 @@ def validate(scenario):
 
 
 def quote_rows(state,scenario):
+    from civitas.foreign import credit_spread
     p=scenario.market_rate_policy;b=state.deposit_bridge
     from civitas.monetary_rule import effective_rate
     floor=max(effective_rate(scenario,state.step,b.policy_history),scenario.credit_rate_at(state.step),
@@ -43,7 +44,7 @@ def quote_rows(state,scenario):
         liquidity=short*p['liquidity_premium_bps']//max(1,target)
         risk=loss*p['loss_premium_bps']//max(1,principal)
         markup=p['markup_bps']//len(banks)
-        rate=min(p['cap_bps'],floor+liquidity+risk+markup)
+        rate=min(p['cap_bps'],max(floor,floor+liquidity+risk+markup+credit_spread(scenario,state.step)))
         rows[bank]=dict(reserves=r,deposits=d,principal=principal,allowance=loss,reserve_demand=target,
                         reserve_shortfall=short,funding_floor_bps=floor,liquidity_spread_bps=liquidity,
                         risk_spread_bps=risk,markup_bps=markup,rate_bps=rate)
@@ -54,6 +55,7 @@ def audit_rows(book,scenario):
     """Independent rational oracle from opening book rather than ledger positions."""
     from fractions import Fraction
     from math import ceil,floor
+    from civitas.foreign import credit_spread
     p=scenario.market_rate_policy
     base=scenario.credit_rate_shock_bps if scenario.credit_rate_shock_step is not None and book.step>=scenario.credit_rate_shock_step else scenario.credit_interest_bps
     from civitas.monetary_rule import effective_rate
@@ -63,7 +65,7 @@ def audit_rows(book,scenario):
     if scenario.portfolio_policy is not None:rates.extend(scenario.portfolio_policy[k] for k in ("demand_rate_bps","savings_rate_bps"))
     cost=max(rates)
     if book.deposit_banks is not None:books=book.deposit_banks
-    else:books={'bank':{'reserves':book.bank['reserves'],'deposits':sum(book.household_cash)+sum(book.household_savings)+sum(book.firm_cash)+book.government_cash,'principal':book.bank_principal,'allowance':sum(v for _,v in book.loan_allowances)}}
+    else:books={'bank':{'reserves':book.bank['reserves'],'deposits':sum(book.household_cash)+sum(book.household_savings)+sum(book.firm_cash)+book.government_cash+sum(book.foreign),'principal':book.bank_principal,'allowance':sum(v for _,v in book.loan_allowances)}}
     result={}
     for name,b in books.items():
         r,d,n,l=(b[k] for k in ('reserves','deposits','principal','allowance'))
@@ -73,5 +75,5 @@ def audit_rows(book,scenario):
         markup=floor(Fraction(p['markup_bps'],len(books)))
         result[name]=dict(reserves=r,deposits=d,principal=n,allowance=l,reserve_demand=demand,reserve_shortfall=gap,
             funding_floor_bps=cost,liquidity_spread_bps=liq,risk_spread_bps=risk,markup_bps=markup,
-            rate_bps=min(p['cap_bps'],cost+liq+risk+markup))
+            rate_bps=min(p['cap_bps'],max(cost,cost+liq+risk+markup+credit_spread(scenario,book.step))))
     return result

@@ -69,7 +69,7 @@ def sector_accounts(book):
                         + value("household_deposit_assets_cents") + value("household_bond_assets_cents")
                         + value("bank_loan_assets_cents") + value("bank_interest_assets_cents"))
     if book.get("deposit_mode"):
-        financial_assets += value("firm_deposit_assets_cents")+value("treasury_deposit_assets_cents")
+        financial_assets += value("firm_deposit_assets_cents")+value("treasury_deposit_assets_cents")+value("foreign_deposit_assets_cents")
     financial_assets += value("market_bank_bill_assets_cents") + value("market_issuer_bill_assets_cents")+value("market_household_bill_assets_cents")
     financial_liabilities = fd + deposits + treasury_debt
     if financial_assets != financial_liabilities:
@@ -88,7 +88,7 @@ def sector_accounts(book):
         "unassigned_ownership_residual_cents": unowned,
         "consolidated_book_net_worth_cents": consolidated,
         "base_money_cents": value("total_money_cents"),
-        "broad_money_cents": (deposits-value("government_cash_cents")+value("household_currency_cents") if book.get("deposit_mode") else
+        "broad_money_cents": (deposits-value("government_cash_cents")-value("foreign_deposit_assets_cents")+value("household_currency_cents") if book.get("deposit_mode") else
             value("total_money_cents") - government - value("bank_reserves_cents") + deposits),
     }
 
@@ -122,12 +122,14 @@ def reference_quantities(scenario, metrics, opening, closing):
         waste = closing["cumulative_input_waste"][k] - opening["cumulative_input_waste"][k]
         if min(produced, consumed, intermediate, conversion, scrap, waste, op, cl) < 0:
             raise AssertionError("negative physical flow or stock")
-        if produced - intermediate - consumed - government - conversion - scrap - waste != cl - op:
+        exports = metrics.get("export_units", 0) if k == len(scenario.sectors) - 1 else 0
+        if produced - intermediate - consumed - government - exports - conversion - scrap - waste != cl - op:
             raise AssertionError("reference quantity bridge mismatch: " + cid)
         refs[cid] = dict(reference_price_cents=sector.price_cents, production=produced,
                          intermediate_use=intermediate, consumption=consumed, conversion=conversion,
                          inventory_change=cl-op, losses=scrap+waste)
         if scenario.public_budget is not None:refs[cid]["government_consumption"]=government
+        if "export_units" in metrics:refs[cid]["exports"]=exports
     def priced(key):
         return sum(row[key]*row["reference_price_cents"] for row in refs.values())
     gross = priced("production")
@@ -193,11 +195,21 @@ def observe_macro(scenario, period, execution_quotes):
         real["macro_reference_government_investment_cents"]=sum(q.price_cents for q in scenario.sectors if q.name==scenario.capital_input_sector)*m["government_public_capital_added_units"]
         flows["macro_nominal_final_use_ex_inventory_cents"]+=nominal_public+investment
         flows["macro_market_purchase_cash_cents"]+=nominal_public+investment
+    if "export_units" in m:
+        # Net output values goods at reference prices, imported inputs included; subtracting those
+        # at their genesis price gives the volume measure comparable with real GDP.
+        from civitas.foreign import policy as foreign_policy
+        p = foreign_policy(scenario)
+        made = sum(int(e["resource_units"]) for e in period.physical_transactions if e["kind"] == "manufacture")
+        real["macro_reference_exports_cents"] = sum(r["exports"]*r["reference_price_cents"] for r in refs.values())
+        real["macro_reference_imports_cents"] = made*(p["energy_cents_per_unit"]+p["other_cents_per_unit"])
+        flows["macro_nominal_final_use_ex_inventory_cents"] += m["export_sales_cents"]-m["import_payments_cents"]
+        flows["macro_market_purchase_cash_cents"] += m["export_sales_cents"]
     if scenario.portfolio_policy is not None or scenario.investment_policy is not None:
         # Fixed-reference production-account saving proxy. No government final
         # consumption or foreign sector is represented in this regime. Losses
         # of goods are a separate volume adjustment, not consumption.
-        gross=real['macro_reference_net_output_cents']-real['macro_reference_consumption_cents']-real.get('macro_reference_government_consumption_cents',0)
+        gross=real['macro_reference_net_output_cents']-real['macro_reference_consumption_cents']-real.get('macro_reference_government_consumption_cents',0)-real.get('macro_reference_exports_cents',0)
         expected=real['macro_reference_capital_formation_cents']+real['macro_reference_inventory_change_cents']+real['macro_reference_goods_losses_cents']
         if gross!=expected:raise AssertionError('gross reference saving allocation differs')
         ref=next(s.price_cents for s in scenario.sectors if s.name==scenario.capital_input_sector) if scenario.capital_enabled else 0

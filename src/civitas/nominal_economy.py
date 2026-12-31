@@ -259,7 +259,7 @@ def audit_period(c,state,period,old_prices,history):
         unmet.update(price_pressure(m.get('unfilled_orders'),demand))
         require(len(demand)<=m['unmet_stock_demand_units'],'unmet quote exceeds funded stock shortages')
         for e in period.physical_transactions:
-            if e['kind'] in ('consumer_sale','public_purchase'):sold[e['firm']]+=e['units']
+            if e['kind'] in ('consumer_sale','public_purchase','export_sale'):sold[e['firm']]+=e['units']
             elif e['kind'] in ('intermediate_use','input_dispatch'):sold[e['supplier']]+=e['units']
             elif e['kind']=='manufacture':produced[e['firm']]=(e['units'],e['basis_cents'])
         require(set(q)=={str(f) for f in range(len(old_prices)) if state.firm_active[f]},'quote decision identity differs')

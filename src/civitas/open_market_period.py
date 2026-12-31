@@ -40,10 +40,12 @@ def validate(scenario):
             bounded(n+q,'total writeoff',1);sb.validate_source(raw,r,i);continue
         if r['kind'] in hb.KINDS:
             issue=r['kind']==hb.ISSUE
-            if set(r)!={'step','kind','buyer','face'}|({'maturity'} if issue else {'seller','source','price_bps'}):raise ValueError('invalid household bill order fields')
+            if set(r)-({'price_bps'} if issue else set())!={'step','kind','buyer','face'}|({'maturity'} if issue else {'seller','source','price_bps'}):raise ValueError('invalid household bill order fields')
             step=bounded(r['step'],'market step');count=(scenario.population+scenario.household_size-1)//scenario.household_size
             bounded(r['buyer'],'bill buyer',0,count-1);n=bounded(r['face'],'market face',1,p.max_face_minor)
-            if issue:bounded(r['maturity'],'bill maturity',step+1)
+            if issue:
+                bounded(r['maturity'],'bill maturity',step+1)
+                if 'price_bps' in r:bounded(r['price_bps'],'issue price',1,10000)
             else:
                 bounded(r['seller'],'bill seller',0,count-1)
                 if r['buyer']==r['seller']:raise ValueError('same household bill counterparties')

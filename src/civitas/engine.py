@@ -128,6 +128,7 @@ class Simulation:
             initial_capital_basis = c.initial_capital_units_per_firm * initial_quote
         from civitas.macro_closure import get as closure
         opening_treasury=closure(c,"opening_treasury_cents") or 0
+        opening_foreign=closure(c,"foreign")["opening_cents"] if closure(c,"foreign") else None
         state = State(
             step=0,
             household_of_agent=np.arange(n, dtype=np.int64) // c.household_size,
@@ -143,7 +144,8 @@ class Simulation:
             firm_loan_liabilities_cents=np.zeros(nf, dtype=np.int64), loans=[],
             prices=np.array([sector.price_cents for sector in c.sectors for _ in range(c.firms_per_sector)], dtype=np.int64),
             resource=c.initial_resource,
-            initial_total_money=exact_sum(hh) + exact_sum(ff) + opening_treasury,
+            initial_total_money=exact_sum(hh) + exact_sum(ff) + opening_treasury + (opening_foreign or 0),
+            foreign_cash=opening_foreign,
             initial_resource=c.initial_resource,
             firm_owner_households=tuple(owners),
             last_sales=np.zeros(nf, dtype=np.int64),
@@ -461,7 +463,7 @@ class Simulation:
         from civitas.production_network import ProductionNetwork, Procurement, procure
         network=ProductionNetwork.from_scenario(c) if c.production_network is not None else None
         procurement=Procurement.empty(nf,ns)
-        from civitas import macro_closure
+        from civitas import foreign,macro_closure
         unfilled_orders=[] if macro_closure.get(c,"unfilled_orders_signal") else None
         payout_decisions=[] if macro_closure.get(c,"payout") else None
         planning_baseline=(c.macro_behaviour_policy or {}).get("planning_baseline_units")
@@ -506,6 +508,7 @@ class Simulation:
         fiscal_config=FiscalConfig.from_dict(c.fiscal) if c.fiscal is not None else None
         fiscal_flows=FiscalFlows.empty(H)
         government_opening_cash=s.gov_cash
+        foreign_opening_cash=s.foreign_cash
         if c.cost_basis_accounting_enabled:
             firm_opening_book_equity = (s.firm_cash.astype(object) +
                                         s.firm_inventory_basis_cents.astype(object) +
@@ -533,7 +536,8 @@ class Simulation:
             for f,n in enumerate(loans):
                 if n:
                     rate=c.credit_rate_at(s.step) if market_quotes is None else market_quotes[s.deposit_bridge.credit_bank(f"firm:{s.deposit_bridge.firm_ids[f]}")]["rate_bps"]
-                    originate(s,f,n,np.zeros(H,dtype=np.int64),credit_flows,rate_bps=rate,term_periods=c.credit_term_periods,bank_config=bank_config)
+                    for term,part in macro_closure.opening_tranches(c,n):
+                        originate(s,f,part,np.zeros(H,dtype=np.int64),credit_flows,rate_bps=rate,term_periods=term,bank_config=bank_config)
             for f,h,n in transfers:
                 s.transfer("firm",f,"household",h,n,"firm_opening_distribution")
                 opening_distributions[f]+=n;bank_flows.household_cash_delta[h]+=n
@@ -760,6 +764,15 @@ class Simulation:
                 if amount:
                     s.transfer("firm", f, "government", 0, amount, "resource_fee")
                     firm_resource_fees[f] = amount
+        resource_fees_paid=exact_sum(firm_resource_fees)
+        # Imported inputs are paid like the fee and join it in unit costs.
+        import_unit=foreign.import_cost(c,s.step);imports_paid=0
+        if import_unit:
+            for f in range(nf):
+                amount=int(production[f])*int(resource_cost[f])*import_unit
+                if amount:
+                    s.transfer("firm",f,"foreign",0,amount,"import_payment")
+                    add_at(firm_resource_fees,f,amount);imports_paid+=amount
         if c.cost_basis_accounting_enabled:
             for f in range(nf):
                 if production[f] > 0:
@@ -803,7 +816,9 @@ class Simulation:
                     add_at(household_taxes, h, tax)
         transfer_spending = ordinary_transfer_budget = 0
         if active_H and tax_revenue and policy_values.get("transfer_recipient_bps",1)>0:
+            debt_cut=macro_closure.debt_correction(c,s)
             budget = (tax_revenue*policy_values["redistribution_bps"]//10000 if "redistribution_bps" in policy_values else floor_fraction(tax_revenue, c.redistribution_share))
+            budget = max(0,budget-debt_cut)
             eligible = ((active_H*policy_values["transfer_recipient_bps"]+9999)//10000 if "transfer_recipient_bps" in policy_values else max(1, math.ceil(active_H * c.transfer_recipient_fraction)))
             # Bottom ranked households by gross wage, stable household-ID tie-break.
             recipients = active_ids[np.argsort(wages[active_ids], kind="stable")[:eligible]]
@@ -1002,6 +1017,13 @@ class Simulation:
                         add_at(budget_unmet, k, 1)
             add_at(s.cumulative_consumption, k, exact_sum(sold[sector_ids]))
         if unfilled_orders is not None:unfilled_orders.extend(macro_closure.household_orders(s,c,funded_demand))
+        export_sales=np.zeros(nf,dtype=np.int64)
+        export_revenue=np.zeros(nf,dtype=np.int64)
+        export_cogs=np.zeros(nf,dtype=np.int64)
+        export_row=None
+        if foreign.policy(c) is not None:
+            export_row=foreign.sell_abroad(s,c,macro_closure.public_reservation(c,s,ns-1,0),export_sales,export_revenue,export_cogs)
+            if unfilled_orders is not None:unfilled_orders.extend(foreign.export_orders(s,c,export_row))
         macro_mark("household_consumption")
         public_sales=np.zeros(nf,dtype=np.int64)
         public_revenue=np.zeros(nf,dtype=np.int64)
@@ -1012,6 +1034,10 @@ class Simulation:
             public_rows=public_procure(s,c,public_sales,public_revenue,public_cogs)
             if unfilled_orders is not None:unfilled_orders.extend(macro_closure.public_orders(s,c,public_rows))
             macro_mark("government_procurement")
+        government_paid,government_cogs=exact_sum(public_revenue),exact_sum(public_cogs)
+        # From here on "public" sales mean all sales to buyers other than households and firms.
+        if export_row is not None:
+            add_nonnegative(public_sales,export_sales);add_nonnegative(public_revenue,export_revenue);add_nonnegative(public_cogs,export_cogs)
         # Investment is physical conversion of already-produced goods into capital.
         # Monetary purchases are firm-to-firm transfers; own-firm conversion
         # requires a goods stock but never fabricates a cash movement.
@@ -1277,7 +1303,7 @@ class Simulation:
         if firm_flow_discrepancy:
             raise AssertionError("firm cash-flow reconciliation violated")
         if s.gov_cash != (government_opening_cash + tax_revenue + insurance_revenue - benefit_paid +
-                          exact_sum(firm_resource_fees) - transfer_spending - (public_payroll["paid"] if public_payroll is not None else 0) - exact_sum(public_revenue) + fiscal_flows.issued-fiscal_flows.coupon_paid-fiscal_flows.principal_paid-fiscal_flows.transfer_paid +
+                          resource_fees_paid - transfer_spending - (public_payroll["paid"] if public_payroll is not None else 0) - government_paid + fiscal_flows.issued-fiscal_flows.coupon_paid-fiscal_flows.principal_paid-fiscal_flows.transfer_paid +
                           s.journal.get("firm_liquidation_escheat", {}).get("cents", 0)+s.journal.get("firm_public_dividend", {}).get("cents",0)+resolution_government_delta):
             raise AssertionError("government cash-flow reconciliation violated")
 
@@ -1438,7 +1464,7 @@ class Simulation:
             "household_cashflow_discrepancy_cents": household_flow_discrepancy,
             "firm_cashflow_discrepancy_cents": firm_flow_discrepancy,
             "government_tax_revenue_cents": tax_revenue,
-            "government_resource_fee_cents": exact_sum(firm_resource_fees),
+            "government_resource_fee_cents": resource_fees_paid,
             "government_transfer_cents": transfer_spending,
             "government_balance_cents": s.gov_cash,
             "wages_cents": exact_sum(firm_wages), "dividends_cents": dividends,
@@ -1450,7 +1476,7 @@ class Simulation:
             "firm_cost_basis_accounting_enabled": c.cost_basis_accounting_enabled,
             "firm_inventory_historical_cost_cents": exact_sum(s.firm_inventory_basis_cents),
             "firm_capital_historical_cost_cents": exact_sum(s.firm_capital_basis_cents),
-            "firm_resource_input_fees_cents": exact_sum(firm_resource_fees),
+            "firm_resource_input_fees_cents": resource_fees_paid,
             "firm_consumer_cogs_cents": exact_sum(firm_consumption_cogs),
             "firm_capital_goods_cogs_cents": exact_sum(firm_capital_goods_cogs),
             "firm_uncapitalized_labor_cost_cents": exact_sum(firm_uncapitalized_labor_cost),
@@ -1548,9 +1574,15 @@ class Simulation:
         if credit_flows.maturity_settlement_blocked_cents or c.firm_reentry_enabled and s.deposit_bridge is not None:
             metrics.update(maturity_settlement_blocked_cents=credit_flows.maturity_settlement_blocked_cents,
                            maturity_arrears_cents=credit_flows.maturity_arrears_cents)
+        if macro_closure.houses(c):
+            homes=[f for f in range(nf) if c.sectors[f//nfirm_sector].name==c.capital_input_sector]
+            metrics.update(housing_purchases_cents=exact_sum(sale_revenues[homes]),
+                           housing_reference_cents=exact_sum(sold[homes])*c.sectors[homes[0]//nfirm_sector].price_cents)
+        if macro_closure.get(c,"debt_rule"):metrics["fiscal_debt_correction_cents"]=debt_cut
+        if export_row is not None:metrics.update(foreign.measurements(c,s.step-1,export_row,imports_paid))
         if public_rows is not None:
             from civitas.public_budget import measurements
-            metrics.update(measurements(c,s,public_rows,public_payroll,employee_count,workforce_count,exact_sum(public_cogs)))
+            metrics.update(measurements(c,s,public_rows,public_payroll,employee_count,workforce_count,government_cogs))
             metrics.update(fiscal_income_tax_assessed_cents=tax_assessed,fiscal_income_tax_uncollected_cents=tax_assessed-tax_revenue,
                            ordinary_transfer_appropriation_cents=ordinary_transfer_budget,ordinary_transfer_unpaid_cents=ordinary_transfer_budget-transfer_spending)
         if tax_rows is not None:
@@ -1771,6 +1803,7 @@ class Simulation:
             period.metrics['business_cycle_funded_unmet']=deepcopy(funded_demand)
             audit_cycle(c,s,period,opening_physical,cycle_history,cycle_rows,funded_demand)
             macro_closure.audit(c,s,period,closure_opening_cash,cycle_rows,closure_opening_banks)
+            foreign.audit(c,s,period,foreign_opening_cash)
             cycle_history.append(deepcopy(cycle_rows))
         if nominal_history is not None:
             from civitas.nominal_economy import indices,audit_period as audit_nominal
