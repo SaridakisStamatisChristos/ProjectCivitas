@@ -50,7 +50,7 @@ deposit of one quarter of spending, and the sourced company loans.
 
 All four runs have 17 of 20 targets inside. Of the other three, labour share has no source, household debt is not modelled, and
 the bank-held share of government debt cannot fit while banks are the only bondholders. Unemployment stayed between
-3.5% and 9.5%. No firm failed. The bands are wide: government deficit is about twice the target, household saving is under
+3.5% and 9.5%. No firm failed. The bands are wide: government deficit is about one and a half times the target, household saving is under
 half, money is a third above, and all still count as inside.
 
 A run with 1,000 households (seed 805, 60 quarters) gave 7.4% mean unemployment and 17 targets.
