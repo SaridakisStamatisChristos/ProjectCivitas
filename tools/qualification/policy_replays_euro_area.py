@@ -33,10 +33,21 @@ def scale_budget(budget, factor):
     return dict(budget, orders=orders, payroll=payroll)
 
 
-def tax_from(c, **change):
-    row = dict(c.tax_policy["schedule"][0])
-    row.update(step=SHOCK, **change)
-    return dict(schema_version=1, schedule=[c.tax_policy["schedule"][0], row])
+def tax_from(c, change):
+    """Apply ``change(row)`` to the tax schedule in force from the shock quarter on."""
+    rows = c.tax_policy["schedule"]
+    before, after = [r for r in rows if r["step"] < SHOCK], [r for r in rows if r["step"] >= SHOCK]
+    if not after or after[0]["step"] != SHOCK:
+        after = [dict(before[-1], step=SHOCK)] + after
+    return dict(schema_version=1, schedule=before + [dict(r, **change(r)) for r in after])
+
+
+def rate_path(c, extra_bps):
+    """The policy rate fixed at its genesis level except for eight quarters from the shock."""
+    neutral = c.central_bank_rate_bps
+    schedule = [] if not extra_bps else [dict(step=SHOCK, rate_bps=max(0, neutral + extra_bps)),
+                                         dict(step=SHOCK + 8, rate_bps=neutral)]
+    return replace(c, central_bank_rule=dict(mode="scheduled", floor_bps=0, cap_bps=500, schedule=schedule))
 
 
 def energy_arm(c):
@@ -47,16 +58,15 @@ def energy_arm(c):
 
 def arms(seed, households, steps, params, closure=False):
     c = scenario(seed=seed, households=households, firms_per_sector=5, steps=steps, params=params, closure=closure)
-    base_tax = c.tax_policy["schedule"][0]
     neutral = c.central_bank_rate_bps
     hike = quarterly_rate_bps(0.0275 + 0.0025) - neutral
     yield "fiscal", "control", c
     yield "fiscal", "tax_cut", replace(c, tax_policy=tax_from(
-        c, brackets=[dict(b, rate_bps=b["rate_bps"] - 500) for b in base_tax["brackets"]]))
+        c, lambda r: dict(brackets=[dict(b, rate_bps=b["rate_bps"] - 500) for b in r["brackets"]])))
     yield "fiscal", "spending_up", replace(c, public_budget=scale_budget(c.public_budget, 1.2))
     yield "fiscal", "austerity", replace(c, public_budget=scale_budget(c.public_budget, 0.8))
     yield "fiscal", "unemployment_support", replace(c, tax_policy=tax_from(
-        c, benefit_per_worker_cents=round(base_tax["benefit_per_worker_cents"] * 1.5)))
+        c, lambda r: dict(benefit_per_worker_cents=round(r["benefit_per_worker_cents"] * 1.5))))
     # In the monetary pair the fixed scenario loan rate would act as a floor above
     # the policy rate and block transmission; set it to the policy rate so new
     # lending is priced by the market-rate rule (policy rate plus premia).
@@ -72,6 +82,14 @@ def arms(seed, households, steps, params, closure=False):
     yield "fiscal", "bank_run", replace(c, deposit_run=dict(step=SHOCK, bank_index=0, share_bps=5000),
                                         contagion_resolution_rounds=4,
                                         deposit_resolution=dict(protected_cap_minor=10**12, protection_budget_minor=0))
+    if closure:
+        # The closed genesis already prices loans off the policy rate. Its Taylor rule would
+        # undo a shock, so both arms fix the rate path; 100 bps a quarter is about 4 points a year.
+        yield "monetary", "control", rate_path(c, 0)
+        yield "monetary", "rate_up_100", rate_path(c, 100)
+        yield "monetary", "rate_up_200", rate_path(c, 200)
+        yield "monetary", "rate_cut_to_zero", rate_path(c, -c.central_bank_rate_bps)
+        return
     yield "monetary", "control", rates
     yield "monetary", "three_hikes", replace(rates, central_bank_rule=dict(
         mode="scheduled", floor_bps=0, cap_bps=500,
@@ -93,7 +111,7 @@ def run(c):
         ind = m["fiscal_monetary_regime"]["indicators"]
         rows.append(dict(step=t, output=m["macro_reference_net_output_cents"], unemployed=m["total_unemployed"],
                          labour=m["labor_force"], consumption=m["consumption_units"], cpi_bps=m["price_indices"]["cpi_inflation_bps"],
-                         balance=ind["overall_cash_balance"], debt=ind["gross_debt"], loans=m["bank_loan_assets_cents"],
+                         balance=ind["overall_cash_balance"], debt=ind["gross_debt"], loans=m["bank_loan_assets_cents"], capital_added=m["capital_added_units"],
                          new_credit_rate=m["macro_chronology"]["new_credit_rate_bps"],
                          market_loan_rate=(min(q["rate_bps"] for q in m["market_lending_quotes"].values())
                                            if m.get("market_lending_quotes") else None),
@@ -108,6 +126,8 @@ def summary(rows):
                 final_unemployment_rate=post[-1]["unemployed"] / post[-1]["labour"],
                 mean_unemployment_after=sum(r["unemployed"] / r["labour"] for r in post) / len(post),
                 cumulative_balance_after=sum(r["balance"] for r in post), final_debt=post[-1]["debt"],
+                capital_added_after=sum(r["capital_added"] for r in post),
+                mean_unemployment_quarters_5_to_12=sum(r["unemployed"] / r["labour"] for r in post[4:12]) / len(post[4:12]),
                 final_loans=post[-1]["loans"], final_household_liquid=post[-1]["household_liquid"],
                 missing_cpi_after=sum(r["cpi_bps"] is None for r in post))
 

@@ -115,7 +115,7 @@ def test_public_employees_do_not_press_on_wages():
 
 
 def test_payout_keeps_liquidity_and_equity():
-    c = with_rule(small(), payout={"liquidity_quarters_bps": 20000, "excess_payout_bps": 1250})
+    c = with_rule(small(), payout={"liquidity_quarters_bps": 20000, "excess_payout_bps": 1250, "min_equity_bps": 0})
     args = dict(proposed=10, cash=1000, costs=100, inventory_basis=0, capital_basis=0, principal=0, interest=0)
     paid, liquidity = mc.payout(c, **args)
     assert liquidity == 200 and paid == 100
@@ -235,3 +235,22 @@ def test_opening_balance_sheet_has_the_sourced_proportions():
     annual = 4 * plan(60, t, 100)["absorption_cents"]
     assert int(s.state.firm_loan_liabilities_cents.sum()) / annual == pytest.approx(
         target_value(t, "nfc_debt_to_annual_output"), rel=0.15)
+
+
+def test_dividends_stop_at_the_minimum_equity_share():
+    rule = {"liquidity_quarters_bps": 0, "excess_payout_bps": 10000, "min_equity_bps": 2500}
+    c = with_rule(small(), payout=rule)
+    args = dict(proposed=0, cash=1000, costs=1, inventory_basis=0, capital_basis=0, interest=0)
+    paid, _ = mc.payout(c, principal=600, **args)
+    assert paid == 200 and (1000 - paid - 600) / (1000 - paid) == 0.25
+    assert mc.payout(c, principal=800, **args)[0] == 0
+
+
+def test_new_firms_enter_only_where_capacity_is_short():
+    c = small()
+    row = dict(capacity=100, unmet=0)
+    history = lambda sales: [{str(f): dict(row, sales=sales) for f in (3, 4)}]
+    assert not mc.entry_room(c, history(80), 5)
+    assert mc.entry_room(c, history(95), 5)
+    assert mc.entry_room(c, history(80), 0)  # nobody left in that sector
+    assert mc.entry_room(scenario(households=20, steps=2), history(10), 5)

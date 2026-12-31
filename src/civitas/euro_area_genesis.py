@@ -138,7 +138,7 @@ FREE_PARAMETERS = {
 THRIFT_SPREAD_BPS = (2500, 175)  # half-width of income and wealth propensities when thrift follows wealth
 # The propensity is solved for equal wages; transfers, layoffs and whole-unit purchases make
 # actual spending differ a little. This single offset is calibrated (see the checkpoint).
-THRIFT_CORRECTION_BPS = 900
+THRIFT_CORRECTION_BPS = 1300
 
 CLOSURE_RULES = {
     # Declared behaviour of the closed genesis (``closure=True``). None of these is
@@ -156,10 +156,12 @@ CLOSURE_RULES = {
     "stock_adjustment_bps": 2500,
     "capital_adjustment_bps": 1000,
     "firm_entry": True,  # genesis option
+    "entry_utilisation_bps": 9000,
     "monetary_rule": True,  # genesis option: Taylor rule instead of a fixed policy rate
     "trend": {"productivity_bps": 25, "inflation_target_bps": 50},  # about 1% and 2% a year
     "wage_slack": {"normal_unemployment_bps": 650},  # the sourced unemployment rate
-    "payout": {"liquidity_quarters_bps": 20000, "excess_payout_bps": 5000},  # liquidity solved from the plan
+    "payout": {"liquidity_quarters_bps": 20000, "excess_payout_bps": 5000,
+               "min_equity_bps": 2500},  # liquidity solved from the plan
     "bank_payout": {"capital_target_bps": 2000, "excess_payout_bps": 2500},  # target solved from sourced stocks
     "investment_finance": {"debt_share_bps": 5000, "user_cost_elasticity_bps": 5000,
                            "reference_rate_bps": 110, "depreciation_bps": 150},  # about 6% a year; model capital wears
@@ -385,11 +387,14 @@ def scenario(*, seed: int = 7, households: int = 1000, firms_per_sector: int = 5
         cost = [o * (w / q + fee + up) for o, up in zip(outputs, (0, *prices[:2]), strict=True)]
         working = [round(firm_cash * 3 * x / sum(cost)) for x in cost]
         rules = dict(schema_version=1, opening_treasury_cents=spending, **CLOSURE_RULES)
-        # Opening company debt (sourced stock), spread like the capital it financed. With it
+        # Opening company debt (sourced stock), spread like the assets it finances (cash, stock at cost, plant), so
+        # that no sector opens far more indebted than the others. With it
         # the sourced balance sheet closes: reserves + loans + bonds held by banks are about
         # equal to deposits + bank capital, so opening money is mostly bank credit, not reserves.
         debt = target_value(t, "nfc_debt_to_annual_output") * annual / firms_per_sector
-        loans = [round(debt * x / sum(capital_by_sector)) for x in capital_by_sector]
+        assets = [x + (o / firms_per_sector) * y / o + k * prices[1]
+                  for x, o, y, k in zip(working, outputs, cost, capital_by_sector, strict=True)]
+        loans = [round(debt * x / sum(assets)) for x in assets]
         own = [max(0, x - n) for x, n in zip(working, loans, strict=True)]
         passed_on = firms_per_sector * sum(n + o - x for x, n, o in zip(working, loans, own, strict=True))
         # Households receive their target deposits in part through that credit.
@@ -458,6 +463,8 @@ def scenario(*, seed: int = 7, households: int = 1000, firms_per_sector: int = 5
             market_rate_policy=dict(reserve_target_bps=1000, liquidity_premium_bps=50, loss_premium_bps=40,
                                     markup_bps=2 * margin, cap_bps=1000),
             credit_interest_bps=0)
+    if closure is not False and not rules.get("firm_entry"):
+        rules.pop("entry_utilisation_bps", None)
     if closure is not False and rules.pop("firm_entry", None):
         # A vacant market slot can be filled by a new company, one per quarter, funded by the
         # richest households with the opening equity of an average firm. Without entry every

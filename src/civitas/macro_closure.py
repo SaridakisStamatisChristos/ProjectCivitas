@@ -43,6 +43,8 @@ or off separately, so its effect can be measured by ablation:
 ``fair_input_rationing``      scarce inputs are shared in proportion to orders. (Originally
     buyers were served by a rotation over all firms, which put the last firm of each
     sector at the back of the queue in most quarters until it failed.)
+``entry_utilisation_bps``     a new firm enters only where last quarter's orders used at
+    least this share of the sector's capacity.
 ``price_band_bps``            buyers treat quotes within this band above the cheapest
     stocked seller as equivalent and pick the seller with most stock. (Originally all
     buyers queued at the single cheapest firm, ties broken by firm number: identical
@@ -83,14 +85,14 @@ BPS = 10000
 FLAGS = ("low_stock_raises_price", "fair_input_rationing", "thrift_by_wealth", "disposable_income_budget", "opening_investment_plan", "unfilled_orders_signal",
          "public_goods_priority")
 GROUPS = {"wage_slack": {"normal_unemployment_bps": (0, BPS)},
-          "payout": {"liquidity_quarters_bps": (0, 40 * BPS), "excess_payout_bps": (1, BPS)},
+          "payout": {"liquidity_quarters_bps": (0, 40 * BPS), "excess_payout_bps": (1, BPS), "min_equity_bps": (0, BPS - 1)},
           "investment_finance": {"debt_share_bps": (0, BPS), "user_cost_elasticity_bps": (0, 5 * BPS),
                                  "reference_rate_bps": (0, BPS), "depreciation_bps": (0, BPS)}}
 OPENING = {"loan_cents_by_sector", "firm_cash_cents_by_sector", "household_receipts_cents"}
 GROUPS["confidence"] = {"persistence_bps": (0, BPS - 1), "consumption_sd_bps": (0, BPS), "investment_sd_bps": (0, BPS)}
 GROUPS["trend"] = {"productivity_bps": (0, 500), "inflation_target_bps": (0, 500)}
 GROUPS["bank_payout"] = {"capital_target_bps": (0, BPS), "excess_payout_bps": (1, BPS)}
-KEYS = {"schema_version", "owner_wealth_share_bps", "opening_dividends_cents", "price_band_bps", "capital_adjustment_bps", "opening_credit", "stock_adjustment_bps", "opening_treasury_cents", *FLAGS, *GROUPS}
+KEYS = {"schema_version", "entry_utilisation_bps", "owner_wealth_share_bps", "opening_dividends_cents", "price_band_bps", "capital_adjustment_bps", "opening_credit", "stock_adjustment_bps", "opening_treasury_cents", *FLAGS, *GROUPS}
 
 
 def get(c, key):
@@ -119,6 +121,10 @@ def validate(c) -> None:
         bounded(p["owner_wealth_share_bps"], "owner share", 1, BPS)
         if (c.macro_behaviour_policy or {}).get("initial_household_wealth_cents") is None:
             raise ValueError("owner_wealth_share_bps requires an opening wealth distribution")
+    if "entry_utilisation_bps" in p:
+        bounded(p["entry_utilisation_bps"], "entry utilisation", 0, 2 * BPS)
+        if not c.firm_reentry_enabled:
+            raise ValueError("entry_utilisation_bps requires firm entry")
     if "price_band_bps" in p:
         bounded(p["price_band_bps"], "price band", 0, BPS)
         if c.restrict_household_sales or c.societies is not None or c.buyer_price_information != "full":
@@ -219,6 +225,18 @@ def entry_price(c, opening_prices, f):
     return others[(len(others) - 1) // 2]
 
 
+def entry_room(c, history, f):
+    """Whether a vacant slot attracts a new firm: the sector's orders last quarter used
+    enough of its capacity, or nobody is left to serve them."""
+    limit = (c.macro_closure_policy or {}).get("entry_utilisation_bps")
+    if limit is None or not history:
+        return True
+    k = f // c.firms_per_sector
+    rows = [r for slot, r in history[-1].items() if int(slot) // c.firms_per_sector == k]
+    capacity = sum(r["capacity"] for r in rows)
+    return sum(r["sales"] + r["unmet"] for r in rows) * BPS >= capacity * limit
+
+
 def wage_indexation(c, inflation):
     """Wage drift in bps before labour-market pressure."""
     g, k = get(c, "trend"), c.wage_policy["indexation_bps"]
@@ -308,8 +326,8 @@ def capital_order(c, target, current, depreciated, expand, step):
     gap, k = max(0, target - current), get(c, "capital_adjustment_bps")
     if k is None:
         return gap if expand else min(gap, depreciated)
-    if not current and not depreciated:
-        return gap if expand else 0  # a new firm orders its whole plant
+    if expand and 2 * current < target:
+        return -(-target // 4)  # a new or very small firm builds its plant over about a year
     gap = target - current - depreciated
     move = -(-abs(gap) * k // BPS)
     order = depreciated + (move if expand else 0) if gap > 0 else max(0, depreciated - move)
@@ -492,7 +510,12 @@ def payout(c, *, proposed, cash, costs, inventory_basis, capital_basis, principa
     equity = cash + inventory_basis + capital_basis - principal - interest
     if not costs:
         return 0, liquidity  # nothing produced yet: no profit to distribute
-    return max(0, min(wanted, excess, equity)), liquidity
+    # Creditors come first: owners receive nothing that would push equity below the
+    # declared share of what the firm would own afterwards.
+    floor = g["min_equity_bps"]
+    assets = cash + inventory_basis + capital_basis
+    spare = (equity * BPS - floor * assets) // (BPS - floor)
+    return max(0, min(wanted, excess, equity, spare)), liquidity
 
 
 # --- opening credit and bank payouts -----------------------------------------
@@ -570,6 +593,9 @@ def audit(c, s, period, opening_cash, cycle_rows, opening_banks=None) -> None:
         if e["kind"] == "manufacture":
             made[e["firm"]] += e["units"]
     nf = c.firms_per_sector
+    for e in period.lifecycle_transactions:
+        if e["kind"] == "firm_reentry":
+            require(entry_room(c, s.business_cycle_history, e["firm"]), "entry into a sector with idle capacity")
     rows = m.get("unfilled_orders", [])
     require(not rows or get(c, "unfilled_orders_signal") is not None, "orders recorded while the rule is off")
     seen = set()

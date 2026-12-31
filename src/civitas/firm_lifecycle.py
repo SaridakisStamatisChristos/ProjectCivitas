@@ -62,9 +62,9 @@ def reenter(state: State, *, contribution_cents: int, flows: LifecycleFlows,
     """
     if contribution_cents <= 0:
         return
-    from civitas.macro_closure import entry_price
+    from civitas.macro_closure import entry_price,entry_room
     for f, active in enumerate(state.firm_active):
-        if active:
+        if active or scenario is not None and not entry_room(scenario,state.business_cycle_history,f):
             continue
         incorporating=scenario is not None and scenario.firm_entry_mode=="incorporation_v1"
         if incorporating:
