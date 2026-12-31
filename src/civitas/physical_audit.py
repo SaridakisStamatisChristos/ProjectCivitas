@@ -312,17 +312,18 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
             if unit_fee and resource_units:
                 expenses[f] += resource_units * unit_fee
         elif kind == "consumer_sale":
+            from civitas.macro_closure import basket as consumer_basket
             f = firm("firm")
             h = _integer(event, "household")
             basis = _integer(event, "basis_cents")
             cents = _integer(event, "price_cents", positive=True)
-            if units != 1 or h >= len(closing.household_cash):
+            if units > consumer_basket(scenario) or h >= len(closing.household_cash):
                 raise PhysicalAuditError("consumer sale requires one unit and valid household")
             if inventory[f] < units or inv_basis[f] < basis:
                 raise PhysicalAuditError("consumer sale exceeds firm stock/cost")
             if basis != inv_basis[f] * units // inventory[f]:
                 raise PhysicalAuditError("sale historical-cost allocation incorrect")
-            if cents != prices[f]:
+            if cents != units * prices[f]:
                 raise PhysicalAuditError("sale price differs from period opening quote")
             inventory[f] -= units
             inv_basis[f] -= basis

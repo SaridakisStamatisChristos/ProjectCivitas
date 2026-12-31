@@ -8,7 +8,7 @@ from collections import Counter
 from fractions import Fraction
 from math import ceil
 from civitas.monetary_ledger import bounded
-from civitas.macro_closure import desired_output, entry_price, investment_basis, opening_plan, unmet_by_firm
+from civitas.macro_closure import outlook,desired_output, entry_price, investment_basis, opening_plan, unmet_by_firm
 from civitas.numeric import I64_MAX
 
 SCALE = 10000
@@ -54,7 +54,7 @@ def plan(p, history, slot, legal_id, baseline, inventory, capital_capacity, reci
         gain = p['expectation_gain_bps'][slot]
         forecast = min(cap, (prior['forecast'] * (SCALE-gain) + observed*gain)//SCALE)
     target = ceil(Fraction(forecast*(SCALE+p['inventory_buffer_bps'][slot]), SCALE*SCALE))
-    desired = max(0, min(recipe_limit, desired_output(c,forecast,target,inventory,SCALE)))
+    desired = max(0, min(recipe_limit, desired_output(c,forecast,target,inventory,SCALE,outlook(c,len(history),slot))))
     lagged = previous(history, slot, legal_id, p['investment_lag_periods'])
     return dict(legal_id=legal_id, baseline=baseline, forecast=forecast, inventory=inventory,
                 inventory_target=target, desired_output=desired, recipe_limit=recipe_limit,
@@ -94,7 +94,7 @@ def audit_row(c, history, f, row):
         ((SCALE*(prior['sales']+prior['unmet'])-prior['forecast'])*gain)//SCALE)
     x=min(p['forecast_cap_units']*SCALE,x)
     target=(x*(SCALE+p['inventory_buffer_bps'][f])+SCALE*SCALE-1)//(SCALE*SCALE)
-    desired=min(row['recipe_limit'],max(0,desired_output(c,x,target,row['inventory'],SCALE)))
+    desired=min(row['recipe_limit'],max(0,desired_output(c,x,target,row['inventory'],SCALE,outlook(c,len(history),f))))
     lag=previous(history,f,row['legal_id'],p['investment_lag_periods'])
     wanted=(x,target,desired,min(row['capacity'],desired),
             (prior['hired'] if prior is not None else 0)+p['max_new_workers'][f],

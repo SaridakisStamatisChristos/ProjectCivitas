@@ -16,8 +16,8 @@ from civitas.world_genesis import state_fingerprint
 CHECKS = ("money_discrepancy_cents", "goods_discrepancy_units", "loan_discrepancy_cents", "resource_discrepancy_units")
 
 
-def small(**kw):
-    return scenario(households=60, firms_per_sector=3, steps=kw.pop("steps", 8), closure=True, **kw)
+def small(closure=True, **kw):
+    return scenario(households=60, firms_per_sector=3, steps=kw.pop("steps", 8), closure=closure, **kw)
 
 
 def with_rule(c, **rules):
@@ -262,3 +262,40 @@ def test_every_rule_can_be_removed_alone(rule):
     for _ in range(3):
         m = s.step().metrics
         assert not any(m[k] for k in CHECKS)
+
+
+def test_a_basket_is_one_payment_for_several_units():
+    s = Simulation(small())
+    p = s.step()
+    sales = [e for e in p.physical_transactions if e["kind"] == "consumer_sale"]
+    assert max(e["units"] for e in sales) == 8
+    assert len(sales) == sum(t["reason"] == "sale" for t in p.transactions)
+    old = Simulation(scenario(households=60, firms_per_sector=3, steps=2)).step()
+    assert {e["units"] for e in old.physical_transactions if e["kind"] == "consumer_sale"} == {1}
+
+
+def test_smaller_goods_leave_the_opening_economy_the_same_size():
+    t = load_targets()
+    coarse, fine = plan(400, t), plan(400, t, 100)
+    assert fine["household_final_units"] == pytest.approx(8 * coarse["household_final_units"], rel=0.01)
+    assert fine["absorption_cents"] == pytest.approx(100 * coarse["absorption_cents"], rel=0.001)
+    assert fine["private_workers"] == pytest.approx(coarse["private_workers"], abs=2)
+
+
+def test_firms_read_the_survey_relative_to_what_their_forecast_already_holds():
+    c = small(steps=40)
+    path = [mc.outlook(c, t, 8) for t in range(40)]
+    assert path[0] == 10000 and len(set(path)) > 10  # nothing new in the first quarter
+    mood = [mc.sentiment_factor(c, t, "consumption") for t in range(40)]
+    rises = [(a, b) for a, b in zip(zip(mood, mood[1:]), zip(path, path[1:])) if abs(a[1] - a[0]) > 20]
+    assert all((m[1] - m[0]) * (q[1] - q[0]) > 0 for m, q in rises)
+    # A sector selling only to consumers ignores investors; parts firms follow both.
+    assert mc.outlook(c, 20, 8) != mc.outlook(c, 20, 3)
+    quiet = small(steps=4, closure={"confidence": None})
+    assert "survey" not in quiet.macro_closure_policy and mc.outlook(quiet, 3, 8) == 10000
+
+
+def test_scheduled_shocks_do_not_depend_on_the_economy():
+    a, b = small(steps=10), small(steps=10, closure={"payout": None})
+    assert [mc.sentiment_factor(a, t, "investment") for t in range(10)] == [
+        mc.sentiment_factor(b, t, "investment") for t in range(10)]

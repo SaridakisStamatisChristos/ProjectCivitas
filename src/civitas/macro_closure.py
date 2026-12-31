@@ -45,6 +45,7 @@ or off separately, so its effect can be measured by ablation:
     sector at the back of the queue in most quarters until it failed.)
 ``entry_utilisation_bps``     a new firm enters only where last quarter's orders used at
     least this share of the sector's capacity.
+``basket_units``              a household buys up to this many units per payment.
 ``price_band_bps``            buyers treat quotes within this band above the cheapest
     stocked seller as equivalent and pick the seller with most stock. (Originally all
     buyers queued at the single cheapest firm, ties broken by firm number: identical
@@ -64,6 +65,10 @@ or off separately, so its effect can be measured by ablation:
     one common AR(1) sentiment shock, a pure function of the scenario seed, scales
     household budgets and capital orders. It is the only aggregate shock; without it
     the economy settles close to its trend and has no business cycle to measure.
+``survey``                    {"consumption_bps_by_sector", "investment_bps_by_sector"}: firms
+    read the confidence survey published at the start of the quarter and adjust output to
+    how it differs from the average mood already reflected in their sales forecast. The
+    weights are the shares of each sector's sales that go to consumers and investors.
 ``opening_treasury_cents``    declared opening Treasury deposit. It is an initial
     condition, part of opening money; nothing is added after genesis.
 
@@ -92,7 +97,7 @@ OPENING = {"loan_cents_by_sector", "firm_cash_cents_by_sector", "household_recei
 GROUPS["confidence"] = {"persistence_bps": (0, BPS - 1), "consumption_sd_bps": (0, BPS), "investment_sd_bps": (0, BPS)}
 GROUPS["trend"] = {"productivity_bps": (0, 500), "inflation_target_bps": (0, 500)}
 GROUPS["bank_payout"] = {"capital_target_bps": (0, BPS), "excess_payout_bps": (1, BPS)}
-KEYS = {"schema_version", "entry_utilisation_bps", "owner_wealth_share_bps", "opening_dividends_cents", "price_band_bps", "capital_adjustment_bps", "opening_credit", "stock_adjustment_bps", "opening_treasury_cents", *FLAGS, *GROUPS}
+KEYS = {"schema_version", "survey", "basket_units", "entry_utilisation_bps", "owner_wealth_share_bps", "opening_dividends_cents", "price_band_bps", "capital_adjustment_bps", "opening_credit", "stock_adjustment_bps", "opening_treasury_cents", *FLAGS, *GROUPS}
 
 
 def get(c, key):
@@ -125,6 +130,18 @@ def validate(c) -> None:
         bounded(p["entry_utilisation_bps"], "entry utilisation", 0, 2 * BPS)
         if not c.firm_reentry_enabled:
             raise ValueError("entry_utilisation_bps requires firm entry")
+    if "survey" in p:
+        s = p["survey"]
+        if type(s) is not dict or set(s) != {"consumption_bps_by_sector", "investment_bps_by_sector"} or any(
+                type(v) is not list or len(v) != len(c.sectors) for v in s.values()):
+            raise ValueError("survey needs consumption and investment weights for every sector")
+        for v in s.values():
+            for x in v:
+                bounded(x, "survey weight", 0, BPS)
+        if "confidence" not in p:
+            raise ValueError("survey requires the confidence rule")
+    if "basket_units" in p:
+        bounded(p["basket_units"], "basket units", 1, 10000)
     if "price_band_bps" in p:
         bounded(p["price_band_bps"], "price band", 0, BPS)
         if c.restrict_household_sales or c.societies is not None or c.buyer_price_information != "full":
@@ -281,6 +298,29 @@ def sentiment_factor(c, step, kind):
     return max(0, BPS + round(x * g[kind + "_sd_bps"]))
 
 
+@lru_cache(maxsize=256)
+def _outlook_path(seed, persistence, sizes, weights, gain, steps):
+    """Current mood of a sector's customers relative to its moving average, in bps."""
+    x, average, out = _sentiment_path(seed, persistence, (steps - 1) // 256 + 1), None, []
+    for t in range(steps):
+        level = BPS + round(x[t] * sum(a * b for a, b in zip(sizes, weights)) / BPS)
+        level = max(1, level)
+        average = level if average is None else average
+        out.append(BPS * level * BPS // max(1, round(average * BPS)))
+        average += (level - average) * gain / BPS  # the memory of the sales forecast itself
+    return tuple(out)
+
+
+def outlook(c, step, f):
+    g, s = get(c, "confidence"), get(c, "survey")
+    if g is None or s is None:
+        return BPS
+    k = f // c.firms_per_sector
+    return _outlook_path(c.seed, g["persistence_bps"], (g["consumption_sd_bps"], g["investment_sd_bps"]),
+                         (s["consumption_bps_by_sector"][k], s["investment_bps_by_sector"][k]),
+                         c.business_cycle_policy["expectation_gain_bps"][f], 256 * (step // 256 + 1))[step]
+
+
 # --- household income -------------------------------------------------------
 
 def budget_income(c, s, income, taxes):
@@ -297,7 +337,7 @@ def budget_income(c, s, income, taxes):
 
 # --- stocks and investment plans --------------------------------------------
 
-def desired_output(c, forecast, target, inventory, scale):
+def desired_output(c, forecast, target, inventory, scale, mood=BPS):
     """Expected sales plus a partial correction of the stock gap (may be negative)."""
     k = get(c, "stock_adjustment_bps")
     if k is None:
@@ -305,7 +345,7 @@ def desired_output(c, forecast, target, inventory, scale):
     flow = -(-forecast // scale)
     gap = target - flow - inventory
     step = -(-abs(gap) * k // BPS)
-    return flow + (step if gap > 0 else -step)
+    return flow * mood // BPS + (step if gap > 0 else -step)
 
 
 def opening_plan(c, forecast, limit, scale):
@@ -421,6 +461,11 @@ def public_orders(state, c, rows):
             out.append(dict(source="public", near=competitive(c, state, sellers), buyer=r["order"], sector=k, requested=r["units"],
                             made=r["delivered"], units=units, sellers=sellers))
     return out
+
+
+def basket(c):
+    """Most units a household buys in one visit to a shop."""
+    return (c.macro_closure_policy or {}).get("basket_units", 1)
 
 
 def household_orders(state, c, funded_demand):

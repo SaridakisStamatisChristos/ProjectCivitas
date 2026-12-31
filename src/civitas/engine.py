@@ -845,7 +845,9 @@ class Simulation:
                 behaviour_slack=behaviour_tolerance(min(quotes) if quotes else None)
                 planned=planned_units(c,behaviour_remaining,k,min(quotes) if quotes else None)*active_mask
                 would_buy=planned>0
-                order=purchase_order(order,planned)
+                basket=macro_closure.basket(c)
+                order=purchase_order(order,-(-planned//basket))
+                wanted=planned.copy()
             sector_ids = [f for f in range(k * nfirm_sector, (k + 1) * nfirm_sector)
                           if bool(s.firm_active[f])]
             # Price lists are local only when household-to-firm access is gated.
@@ -926,12 +928,17 @@ class Simulation:
                 ranked=macro_closure.rank_sellers(c,s,ids,reserved)
                 if ranked is not None:candidates=ranked
                 bought = False
+                # One visit buys one unit, or up to one declared basket, possibly from several sellers.
+                want=1 if behaviour is None else int(min(basket,wanted[h]))
+                if behaviour is not None:wanted[h]-=want
                 settlement_blocked=False
                 for f in candidates:
                     price = int(s.prices[f])
                     if s.inventory[f] > reserved.get(f,0) and purchasing_power >= price:
-                        shortfall = max(0, price - int(s.household_cash[h]))
-                        if s.deposit_bridge is not None and s.deposit_bridge.network is not None and not can_purchase(s,int(h),f,price,shortfall):
+                        n=min(want,int(s.inventory[f])-reserved.get(f,0),purchasing_power//price)
+                        value=n*price
+                        shortfall = max(0, value - int(s.household_cash[h]))
+                        if s.deposit_bridge is not None and s.deposit_bridge.network is not None and not can_purchase(s,int(h),f,value,shortfall):
                             settlement_blocked=True
                             continue
                         if shortfall:
@@ -940,23 +947,26 @@ class Simulation:
                             s.transfer("savings", int(h), "household", int(h), shortfall, "savings_withdrawal")
                             if redemption is not None:redemption[h]-=shortfall
                             purchasing_power = int(s.household_cash[h])
-                        s.transfer("household", int(h), "firm", f, price, "sale")
-                        add_at(household_purchase_spending, h, price)
-                        if behaviour is not None:behaviour_remaining[h]-=price
+                        s.transfer("household", int(h), "firm", f, value, "sale")
+                        purchasing_power-=value
+                        add_at(household_purchase_spending, h, value)
+                        if behaviour is not None:behaviour_remaining[h]-=value
                         taken = 0
                         if c.cost_basis_accounting_enabled:
                             taken = allocated_basis(stock_units=int(s.inventory[f]),
                                                     stock_cost_cents=int(s.firm_inventory_basis_cents[f]),
-                                                    withdrawn_units=1)
+                                                    withdrawn_units=n)
                             s.firm_inventory_basis_cents[f] -= taken
                             add_at(firm_consumption_cogs, f, taken)
                         if s.trace_enabled:
                             s.physical_events.append({"kind": "consumer_sale", "firm": f,
-                                                      "household": int(h), "units": 1,
-                                                      "basis_cents": int(taken), "price_cents": price})
-                        s.inventory[f] -= 1
-                        add_at(sold, f, 1)
-                        add_at(sale_revenues, f, price)
+                                                      "household": int(h), "units": n,
+                                                      "basis_cents": int(taken), "price_cents": value})
+                        s.inventory[f] -= n
+                        add_at(sold, f, n)
+                        add_at(sale_revenues, f, value)
+                        want-=n
+                        if want:continue
                         bought = True
                         break
                 if not bought:
@@ -973,11 +983,12 @@ class Simulation:
                     if any(int(s.inventory[f])>reserved.get(f,0) and int(s.prices[f]) <= classification_budget for f in ids):
                         raise AssertionError("affordable inventory failed to clear")
                     if any(int(s.prices[f]) <= classification_budget for f in ids):
-                        add_at(stock_unmet, k, 1)
+                        add_at(stock_unmet, k, want)
                         if funded_unmet is not None:
                             f=next(f for f in candidates if int(s.prices[f])<=classification_budget)
-                            funded_unmet[f]+=1
-                            funded_demand.append(dict(household=int(h),sector=k,firm=f,budget=classification_budget,quote=int(s.prices[f])))
+                            for _ in range(min(want,classification_budget//int(s.prices[f]))):
+                                funded_unmet[f]+=1
+                                funded_demand.append(dict(household=int(h),sector=k,firm=f,budget=classification_budget,quote=int(s.prices[f])))
                     else:
                         add_at(budget_unmet, k, 1)
             add_at(s.cumulative_consumption, k, exact_sum(sold[sector_ids]))
