@@ -197,7 +197,7 @@ class State:
                                             "destination": dest, "destination_id": dest_id,
                                             "cents": amount, "reason": reason})
 
-    def validate_dimensions(self, scenario) -> None:
+    def validate_dimensions(self, scenario, *, history: bool = True) -> None:
         """Check every persisted array and all ID domains against the schema."""
         from civitas.nominal_economy import validate_history
         validate_history(self,scenario)
@@ -262,8 +262,9 @@ class State:
                 if scenario.central_bank_enabled:
                     from civitas.monetary_rule import validate_history
                     validate_history(self,scenario)
-                    from civitas.central_bank_period import audit_history
-                    audit_history(self,scenario)
+                    if history:  # replays the whole journal; see Simulation.history_audit_every
+                        from civitas.central_bank_period import audit_history
+                        audit_history(self,scenario)
                 if (self.deposit_bridge.funding_state is not None)!=(scenario.deposit_funding is not None):
                     raise ValueError("interbank funding policy mismatch")
                 if self.deposit_bridge.cross_bank_credit!=scenario.deposit_cross_bank_credit:

@@ -52,7 +52,16 @@ class Period:
 
 class Simulation:
     def __init__(self, scenario: Scenario, *, state: State | None = None,
-                 rng_state: dict | None = None):
+                 rng_state: dict | None = None, history_audit_every: int = 1):
+        """``history_audit_every``: quarters between full replays of the central-bank journal.
+
+        The default replays it before and after every quarter. Each replay starts at genesis,
+        so long experiments may use a larger interval and call ``verify_history`` at the end:
+        that single replay covers every quarter. All other audits still run every quarter.
+        """
+        if type(history_audit_every) is not int or history_audit_every < 1:
+            raise ValueError("history_audit_every must be a positive integer")
+        self.history_audit_every = history_audit_every
         scenario.validate()
         self.scenario = scenario
         self.rng = np.random.default_rng(scenario.seed)
@@ -224,7 +233,7 @@ class Simulation:
         its array references on rollback; prior returned Periods remain intact.
         """
         state = self.state
-        state.validate_dimensions(self.scenario)
+        state.validate_dimensions(self.scenario, history=state.step % self.history_audit_every == 0)
         state.validate()
         before = deepcopy(state)
         rng_before = deepcopy(self.rng.bit_generator.state)
@@ -1774,8 +1783,13 @@ class Simulation:
             nominal_history.append(deepcopy(dict(step=s.step-1,wages=wage_offers,vacancies=vacancies if wage_offers is not None else None,
                 hires=hires if wage_offers is not None else None,workforce=workforce_count,employed=employee_count,**({'public_employed':len(public_payroll['workers'])} if macro_closure.get(c,"wage_slack") else {}),forecast=forecast,
                 indices=observed_indices,closing_prices=[int(x) for x in s.prices])))
-        if nominal_history is not None or cycle_history is not None:s.validate_dimensions(c)
+        if nominal_history is not None or cycle_history is not None:s.validate_dimensions(c,history=self.history_audit_every==1)
         return period
+
+    def verify_history(self) -> None:
+        """Full validation, including the replay of the journal from genesis."""
+        self.state.validate_dimensions(self.scenario)
+        self.state.validate()
 
     def run(self, steps: int | None = None) -> list[Period]:
         count = self.scenario.steps if steps is None else steps

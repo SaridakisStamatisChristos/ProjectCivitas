@@ -100,11 +100,11 @@ def run(c):
     switch = None
     if isinstance(c, tuple):
         _, c, switch = c
-    s = Simulation(c)
+    s = Simulation(c, history_audit_every=25)  # the final replay below covers the whole run
     rows = []
     for t in range(c.steps):
         if switch is not None and t == SHOCK:
-            s = Simulation(switch, state=s.state, rng_state=s.rng.bit_generator.state)
+            s = Simulation(switch, state=s.state, rng_state=s.rng.bit_generator.state, history_audit_every=25)
         m = s.step().metrics
         if any(m.get(k, 0) for k in CHECKS):
             raise AssertionError(f"accounting discrepancy at {t}")
@@ -117,6 +117,7 @@ def run(c):
                                            if m.get("market_lending_quotes") else None),
                          gini=m["modeled_net_worth_gini"],
                          household_liquid=int(s.state.household_cash.sum() + s.state.household_savings.sum())))
+    s.verify_history()
     return dict(config_sha256=config_digest(c), switched_config_sha256=config_digest(switch) if switch else None, trajectory=rows)
 
 

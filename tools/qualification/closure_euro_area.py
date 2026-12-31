@@ -20,10 +20,13 @@ from civitas.reality_gap import report
 CHECKS = ('money_discrepancy_cents', 'goods_discrepancy_units', 'loan_discrepancy_cents', 'resource_discrepancy_units')
 
 
+HISTORY = 25  # quarters between full journal replays; the final replay covers the whole run
+
+
 def run(job):
     name, closure, seed, households, steps, warmup = job
     c = scenario(seed=seed, households=households, firms_per_sector=5, steps=steps, closure=closure)
-    s, metrics, path, error = Simulation(c), [], [], None
+    s, metrics, path, error = Simulation(c, history_audit_every=HISTORY), [], [], None
     for _ in range(steps):
         try:
             m = s.step().metrics
@@ -36,6 +39,8 @@ def run(job):
         path.append(dict(unemployment=m["total_unemployed"] / m["labor_force"],
                          government_units=m["government_final_consumption_units"],
                          mean_wage_offer=fmean(m["wage_market"]["offers"])))
+    if error is None:
+        s.verify_history()
     out = dict(name=name, seed=seed, completed=len(path), error=error, path=path)
     if len(path) > warmup:
         rep = report(metrics, warmup=warmup, scenario=c)

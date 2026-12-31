@@ -299,3 +299,17 @@ def test_scheduled_shocks_do_not_depend_on_the_economy():
     a, b = small(steps=10), small(steps=10, closure={"payout": None})
     assert [mc.sentiment_factor(a, t, "investment") for t in range(10)] == [
         mc.sentiment_factor(b, t, "investment") for t in range(10)]
+
+
+def test_sparse_history_audits_change_nothing_and_still_catch_tampering():
+    every, sparse = Simulation(small()), Simulation(small(), history_audit_every=25)
+    for _ in range(6):
+        assert every.step().metrics == sparse.step().metrics
+    sparse.verify_history()
+    bridge = sparse.state.deposit_bridge
+    row = bridge.policy_history[2]["decision"]
+    row["rate_bps"] += 40
+    with pytest.raises(Exception):
+        sparse.verify_history()
+    with pytest.raises(ValueError):
+        Simulation(small(), history_audit_every=0)
