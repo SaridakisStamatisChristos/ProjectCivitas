@@ -463,6 +463,8 @@ def scenario(*, seed: int = 7, households: int = 1000, firms_per_sector: int = 5
             market_rate_policy=dict(reserve_target_bps=1000, liquidity_premium_bps=50, loss_premium_bps=40,
                                     markup_bps=2 * margin, cap_bps=1000),
             credit_interest_bps=0)
+    if closure is not False and not rules.get("disposable_income_budget"):
+        rules.pop("opening_dividends_cents", None)
     if closure is not False and not rules.get("firm_entry"):
         rules.pop("entry_utilisation_bps", None)
     if closure is not False and rules.pop("firm_entry", None):

@@ -8,7 +8,7 @@ import pytest
 
 from civitas import macro_closure as mc
 from civitas.engine import Simulation
-from civitas.euro_area_genesis import closed_parameters, plan, quarterly_rate_bps, scenario
+from civitas.euro_area_genesis import CLOSURE_RULES, closed_parameters, plan, quarterly_rate_bps, scenario
 from civitas.persistence import checkpoint_load, checkpoint_save, config_digest
 from civitas.reality_gap import load_targets, target_value
 from civitas.world_genesis import state_fingerprint
@@ -254,3 +254,11 @@ def test_new_firms_enter_only_where_capacity_is_short():
     assert mc.entry_room(c, history(95), 5)
     assert mc.entry_room(c, history(80), 0)  # nobody left in that sector
     assert mc.entry_room(scenario(households=20, steps=2), history(10), 5)
+
+
+@pytest.mark.parametrize("rule", sorted(CLOSURE_RULES))
+def test_every_rule_can_be_removed_alone(rule):
+    s = Simulation(scenario(households=60, firms_per_sector=3, steps=3, closure={rule: None}))
+    for _ in range(3):
+        m = s.step().metrics
+        assert not any(m[k] for k in CHECKS)
