@@ -41,6 +41,7 @@ def run(job):
         rep = report(metrics, warmup=warmup, scenario=c)
         out.update(targets={k: dict(model=v["model"], target=v["target"], status=v["status"]) for k, v in rep["targets"].items()},
                    facts={k: v["status"] for k, v in rep["stylized_facts"].items()},
+                   cycle_moments=rep["data_moments"],
                    mean_unemployment=fmean(r["unemployment"] for r in path[warmup:]),
                    last10_unemployment=fmean(r["unemployment"] for r in path[-10:]),
                    quarters_without_government_purchases=sum(r["government_units"] == 0 for r in path),
