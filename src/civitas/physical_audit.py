@@ -72,6 +72,8 @@ def _integer(event: dict, key: str, *, positive: bool = False) -> int:
 
 def audit_physical_period(opening: PhysicalOpening, closing: State, period: Period,
                           scenario: Scenario) -> PhysicalReport:
+    from civitas.macro_closure import entry_price, unit_fee as fee_at
+    unit_fee = fee_at(scenario, closing.step - 1)
     if not closing.trace_enabled:
         raise PhysicalAuditError("physical audit requires transaction trace")
     events = period.physical_transactions
@@ -96,7 +98,7 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
             f=event["record"]["slot"]
             if (event["record"]["origin"]=="incorporation" and scenario.firm_entry_mode!="incorporation_v1") or not 0<=f<nf or any(a[f] for a in (inventory,inv_basis,capital,cap_basis)):
                 raise PhysicalAuditError("invalid new firm quote reset")
-            prices[f]=scenario.sectors[f//scenario.firms_per_sector].price_cents
+            prices[f]=entry_price(scenario,prices,f)
     produced = consumed = extracted = regenerated = added = depreciated = 0
     liquidation_inventory = liquidation_capital = liquidation_basis = 0
     prod_sectors = [0] * len(scenario.sectors)
@@ -307,8 +309,8 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
             produced += units
             prod_sectors[sec] += units
             production_basis_by_firm[f] += basis
-            if scenario.resource_extraction_fee_cents_per_unit and resource_units:
-                expenses[f] += resource_units * scenario.resource_extraction_fee_cents_per_unit
+            if unit_fee and resource_units:
+                expenses[f] += resource_units * unit_fee
         elif kind == "consumer_sale":
             f = firm("firm")
             h = _integer(event, "household")

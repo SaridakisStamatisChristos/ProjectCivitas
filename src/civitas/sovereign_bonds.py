@@ -46,22 +46,30 @@ def cash_room(raw,r,treasury):
     return I64_MAX-treasury if ceiling is None or r['step']==0 else max(0,ceiling-treasury)
 
 
+def bid_limit(raw,r,room,face):
+    """With a declared ceiling the need is shared in proportion to bids; otherwise the first
+    bidder would absorb every small issue and drain its own reserves."""
+    if raw.get('treasury_ceiling_minor') is None or r['step']==0:return I64_MAX
+    total=sum(b['face'] for b in r['bids'] if b['coupon_bps']<=r['max_coupon_bps'])
+    return -(-min(room,r['face'])*face//total) if total else 0
+
+
 def execute_auction(m,raw,i,r,record,banks):
     from civitas.open_market_period import bank_name
-    remaining=r['face']
+    remaining=r['face'];room=cash_room(raw,r,m.ledger.position(m.treasury)['principal_minor'])
     for j,b in sorted(enumerate(r['bids']),key=lambda x:(x[1]['coupon_bps'],x[0])):
         bank=bank_name(b['bank_index'],banks);reserve=m.ledger.position(m.cb._reserve(bank))['principal_minor'];treasury=m.ledger.position(m.treasury)['principal_minor']
-        n=min(remaining,b['face'],reserve,cash_room(raw,r,treasury),m.policy.max_face_minor-sum(x['principal_minor'] for x in m.active())) if b['coupon_bps']<=r['max_coupon_bps'] else 0
+        n=min(remaining,b['face'],reserve,bid_limit(raw,r,room,b['face']),cash_room(raw,r,treasury),m.policy.max_face_minor-sum(x['principal_minor'] for x in m.active())) if b['coupon_bps']<=r['max_coupon_bps'] else 0
         row=auction_row(i,j,r,b,bank,n);event=m.issue(row['id'],bank,n,step=r['step'],maturity=r['maturity'],coupon_bps=b['coupon_bps']) if n else None
         remaining-=n;record(row,event)
 
 
 def oracle_auction(raw,i,r,bills,reserves,treasury):
     from civitas.open_market_period import bank_name
-    out=[];sold=0
+    out=[];sold=0;room=cash_room(raw,r,treasury)
     for j in sorted(range(len(r['bids'])),key=lambda k:(r['bids'][k]['coupon_bps'],k)):
         b=r['bids'][j];bank=bank_name(b['bank_index'],reserves)
-        n=max(0,min(r['face']-sold,b['face'],reserves[bank],cash_room(raw,r,treasury),raw['max_face_minor']-sum(x['face'] for x in bills.values()))) if b['coupon_bps']<=r['max_coupon_bps'] else 0
+        n=max(0,min(r['face']-sold,b['face'],reserves[bank],bid_limit(raw,r,room,b['face']),cash_room(raw,r,treasury),raw['max_face_minor']-sum(x['face'] for x in bills.values()))) if b['coupon_bps']<=r['max_coupon_bps'] else 0
         row=auction_row(i,j,r,b,bank,n);row['status']='settled' if n else 'rejected';out.append(row)
         if n:
             sold+=n;reserves[bank]-=n;treasury+=n

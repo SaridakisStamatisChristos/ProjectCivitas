@@ -1,4 +1,5 @@
 """Closure rules: decisions, consistent genesis, audits, exact restart."""
+from copy import deepcopy
 from collections import Counter
 from dataclasses import replace
 
@@ -7,7 +8,7 @@ import pytest
 
 from civitas import macro_closure as mc
 from civitas.engine import Simulation
-from civitas.euro_area_genesis import closed_parameters, plan, scenario
+from civitas.euro_area_genesis import closed_parameters, plan, quarterly_rate_bps, scenario
 from civitas.persistence import checkpoint_load, checkpoint_save, config_digest
 from civitas.reality_gap import load_targets, target_value
 from civitas.world_genesis import state_fingerprint
@@ -48,9 +49,12 @@ def test_closed_plan_is_an_income_expenditure_equilibrium():
     p = plan(2000, t)
     params, b = closed_parameters(p, t, None)
     T = p["absorption_cents"]
-    # Private sector surplus equals the public deficit: Y_d - C = G + transfers - taxes.
+    # Private surplus equals the public deficit plus the interest banks earn on reserves,
+    # which the central bank pays and the plan passes on to households.
     saving = b["disposable_income_cents"] - b["consumption_cents"]
-    assert saving == pytest.approx(b["planned_deficit_cents"], abs=0.005 * T)
+    reserve_interest = 4 * T * target_value(t, "bank_reserves_to_annual_output") * quarterly_rate_bps(
+        target_value(t, "policy_rate_deposit_facility")) / 10000
+    assert saving == pytest.approx(b["planned_deficit_cents"] + reserve_interest, abs=0.005 * T)
     assert b["planned_deficit_cents"] / T == pytest.approx(-target_value(t, "government_balance_share"), abs=1e-3)
     replacement = params["capital_depreciation_per_quarter"] * 1.25 * (
         p["raw_output_units"] + p["part_output_units"] + p["final_output_units"])
@@ -58,10 +62,16 @@ def test_closed_plan_is_an_income_expenditure_equilibrium():
 
 
 def test_opening_money_is_declared_and_redistributed_not_added_to_firms():
-    c, base = small(), scenario(households=60, firms_per_sector=3, steps=8)
+    c = small()
     s = Simulation(c)
     assert s.state.gov_cash == c.macro_closure_policy["opening_treasury_cents"] > 0
-    assert int(s.state.firm_cash.sum()) == pytest.approx(9 * base.initial_firm_cash_cents, abs=9)
+    rule = c.macro_closure_policy["opening_credit"]
+    loans, transfers = mc.opening_settlement(c, [int(x) for x in s.state.firm_cash])
+    # Opening loans are ordinary credit; what firms hold afterwards is their declared working cash.
+    assert sum(loans) == 3 * sum(rule["loan_cents_by_sector"])
+    assert sum(n for *_, n in transfers) == sum(rule["household_receipts_cents"])
+    after = int(s.state.firm_cash.sum()) + sum(loans) - sum(n for *_, n in transfers)
+    assert after == pytest.approx(3 * sum(rule["firm_cash_cents_by_sector"]), abs=9)
 
 
 def test_budget_income_uses_net_pay_and_last_dividends():
@@ -69,6 +79,7 @@ def test_budget_income_uses_net_pay_and_last_dividends():
 
     class S:
         behaviour_dividend_memory = [5, 0]
+        step = 1
     assert mc.budget_income(c, S, np.array([100, 50]), np.array([40, 10])).tolist() == [65, 40]
     legacy = scenario(households=60, firms_per_sector=3, steps=2)
     assert mc.budget_income(legacy, S, np.array([100, 50]), np.array([40, 10])).tolist() == [100, 50]
@@ -90,7 +101,7 @@ def test_user_cost_lowers_desired_capital_when_loans_cost_more():
 
 
 def test_loans_follow_debt_share_but_never_exceed_headroom():
-    c = with_rule(small(), investment_finance=dict(debt_share_bps=5000, user_cost_elasticity_bps=0, reference_rate_bps=110))
+    c = with_rule(small(), investment_finance=dict(debt_share_bps=5000, user_cost_elasticity_bps=0, reference_rate_bps=110, depreciation_bps=150))
     assert mc.loan_amount(c, 1000, 0, 10**6) == 500
     assert mc.loan_amount(c, 1000, 700, 10**6) == 700
     assert mc.loan_amount(c, 1000, 0, 120) == 120
@@ -104,19 +115,21 @@ def test_public_employees_do_not_press_on_wages():
 
 
 def test_payout_keeps_liquidity_and_equity():
-    c = small()
+    c = with_rule(small(), payout={"liquidity_quarters_bps": 20000, "excess_payout_bps": 1250})
     args = dict(proposed=10, cash=1000, costs=100, inventory_basis=0, capital_basis=0, principal=0, interest=0)
     paid, liquidity = mc.payout(c, **args)
     assert liquidity == 200 and paid == 100
     assert mc.payout(c, **{**args, "cash": 150})[0] == 0
+    assert mc.payout(c, **{**args, "costs": 0})[0] == 0  # a firm that has produced nothing pays nothing
     assert mc.payout(c, **{**args, "principal": 990, "proposed": 500})[0] <= 10
 
 
 def test_unmet_demand_reaches_the_whole_sector_exactly():
-    rows = [dict(source="household", buyer=None, sector=2, requested=7, made=0, units=7, sellers=[6, 7, 8])]
+    rows = [dict(source="household", buyer=None, sector=2, requested=7, made=0, units=7, sellers=[6, 7, 8], near=[])]
     assert mc.unmet_by_firm(rows) == Counter({6: 3, 7: 2, 8: 2})
-    rows.append(dict(source="input", buyer=7, sector=1, requested=2, made=0, units=2, sellers=[3, 4]))
-    assert mc.price_pressure(rows, [dict(firm=6)]) == Counter({6: 1, 3: 1, 4: 1})
+    rows.append(dict(source="input", buyer=7, sector=1, requested=2, made=0, units=2, sellers=[3, 4], near=[4]))
+    # Only quotes a buyer would have considered rise; every seller may plan for the order.
+    assert mc.price_pressure(rows, [dict(firm=6)]) == Counter({6: 1, 4: 2})
     assert mc.unmet_by_firm(None, [dict(firm=6), dict(firm=6)]) == Counter({6: 2})
 
 
@@ -141,15 +154,16 @@ def test_full_run_audits_and_restarts_exactly(tmp_path):
 def test_treasury_issues_only_what_it_needs():
     c = small(steps=8)
     s = Simulation(c)
-    target = c.macro_closure_policy["opening_treasury_cents"]
+    targets = {r["step"]: r["target_cents"] for r in c.central_bank_operations if r["kind"] == "treasury_sweep_out"}
+    ceiling = c.open_market_policy["treasury_ceiling_minor"]
     for t in range(8):
         m = s.step().metrics
         for r in m["central_bank_operations"]:
             if r["kind"] == "treasury_sweep_out":
-                assert r["cents"] == max(0, min(target - r["deposit_before"], r["wallet_before"]))
+                assert r["cents"] == max(0, min(targets[t] - r["deposit_before"], r["wallet_before"]))
         issued = sum(r["cash"] for r in m["central_bank_operations"] if r["kind"] == "omo_issue" and r["status"] == "settled")
         wallet = m["macro_accounts"]["closing"]["central_bank"]["treasury_deposits_minor"]
-        assert t == 0 or not issued or wallet <= target
+        assert t == 0 or not issued or wallet <= ceiling
 
 
 def test_audit_rejects_tampered_decisions():
@@ -157,15 +171,16 @@ def test_audit_rejects_tampered_decisions():
     s = Simulation(c)
     for _ in range(3):
         opening = [int(x) for x in s.state.firm_cash]
+        banks = deepcopy(s.state.deposit_bridge.bank_books())
         p = s.step()
-    mc.audit(c, s.state, p, opening, p.metrics["business_cycle_plans"])
+    mc.audit(c, s.state, p, opening, p.metrics["business_cycle_plans"], banks)
     p.metrics["payout_decisions"][0]["paid"] += 1
     with pytest.raises(AssertionError, match="payout"):
-        mc.audit(c, s.state, p, opening, p.metrics["business_cycle_plans"])
+        mc.audit(c, s.state, p, opening, p.metrics["business_cycle_plans"], banks)
     p.metrics["payout_decisions"][0]["paid"] -= 1
-    p.metrics["unfilled_orders"].append(dict(source="household", buyer=None, sector=0, requested=3, made=0, units=3, sellers=[0]))
+    p.metrics["unfilled_orders"].append(dict(source="household", buyer=None, sector=0, requested=3, made=0, units=3, sellers=[0], near=[]))
     with pytest.raises(AssertionError, match="household"):
-        mc.audit(c, s.state, p, opening, p.metrics["business_cycle_plans"])
+        mc.audit(c, s.state, p, opening, p.metrics["business_cycle_plans"], banks)
 
 
 def test_restored_history_with_altered_treasury_transfer_is_rejected():
@@ -178,3 +193,45 @@ def test_restored_history_with_altered_treasury_transfer_is_rejected():
     rows = [dict(r, target_cents=r["target_cents"] - 1) for r in c.central_bank_operations]
     with pytest.raises(AssertionError):
         audit_history(s.state, replace(c, central_bank_operations=rows))
+
+
+def test_scarce_inputs_are_shared_in_proportion_whatever_the_firm_number():
+    from civitas.production_network import ProductionNetwork
+    c = small()
+    s = Simulation(c)
+    network = ProductionNetwork.from_scenario(c)
+    s.state.inventory[0:3] = [10, 20, 30]
+    production = np.array([0, 0, 0, 40, 40, 40, 0, 0, 0])
+    assert mc.input_shares(c, s.state, network, production)[3:6] == [20, 20, 20]
+    s.state.inventory[0:3] = 100
+    assert mc.input_shares(c, s.state, network, production)[3:6] == [40, 40, 40]
+
+
+def test_buyers_do_not_all_choose_the_single_cheapest_seller():
+    c = small()
+    s = Simulation(c)
+    s.state.prices[6:9] = [52000, 52100, 80000]
+    assert mc.competitive(c, s.state, [6, 7, 8]) == [6, 7]
+
+
+def test_low_stock_raises_a_quote_as_excess_stock_lowers_it():
+    c = small()
+    assert mc.quote_policy(c, 1)["low_stock_raises_price"] is True
+    off = with_rule(c)
+    off = replace(off, macro_closure_policy={k: v for k, v in off.macro_closure_policy.items() if k != "low_stock_raises_price"})
+    assert "low_stock_raises_price" not in mc.quote_policy(off, 1)
+
+
+def test_new_firm_quotes_the_going_market_price():
+    s = Simulation(small()).state
+    s.prices[6:9] = [90000, 100000, 1]
+    assert mc.entry_price(small(), s.prices, 8) == 90000
+
+
+def test_opening_balance_sheet_has_the_sourced_proportions():
+    c = small(steps=6)
+    s, t = Simulation(c), load_targets()
+    s.step()
+    annual = 4 * plan(60, t, 100)["absorption_cents"]
+    assert int(s.state.firm_loan_liabilities_cents.sum()) / annual == pytest.approx(
+        target_value(t, "nfc_debt_to_annual_output"), rel=0.15)

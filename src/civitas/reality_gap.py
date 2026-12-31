@@ -140,8 +140,18 @@ def measure(periods: list[dict], *, periods_per_year: int = 4) -> dict:
 
     nominal = _sum(periods, "macro_nominal_final_use_ex_inventory_cents") if \
         "macro_nominal_final_use_ex_inventory_cents" in periods[0] else None
-    annual = None if nominal is None else periods_per_year * nominal / len(periods)
     final = periods[-1]
+    annual = None
+    if nominal is not None:
+        # GDP includes the value added of government, measured by its wage bill (ESA 2010),
+        # as the expenditure shares above already do. Stocks are compared with output of the
+        # latest year, the convention of the sourced ratios; a window mean would overstate
+        # them whenever nominal output grows.
+        def output(rows):
+            return _sum(rows, "macro_nominal_final_use_ex_inventory_cents") + sum(
+                int(r.get("fiscal_public_wages_cents", 0)) for r in rows)
+        nominal, year = output(periods), periods[-periods_per_year:]
+        annual = periods_per_year * output(year) / len(year)
     if nominal is not None and "public_cash_statement" in final:
         stmt = [r["public_cash_statement"] for r in periods]
         receipts = sum(sum(s["receipts"].values()) for s in stmt)

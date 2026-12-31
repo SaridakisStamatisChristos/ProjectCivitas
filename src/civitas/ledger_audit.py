@@ -34,6 +34,8 @@ TRANSFER_RULES = {
     "resource_fee": ("firm", "government"),
     "dividend": ("firm", "household"),
     "firm_public_dividend": ("firm","government"),
+    "firm_opening_distribution": ("firm","household"),
+    "bank_owner_dividend": ("bank","household"),
     "savings_deposit": ("household", "savings"),
     "savings_withdrawal": ("savings", "household"),
     "loan_origination": ("savings", "firm"),
@@ -78,6 +80,8 @@ REASON_METRICS = {
     "resource_fee": "government_resource_fee_cents",
     "dividend": "dividends_cents",
     "firm_public_dividend": "firm_public_dividends_cents",
+    "firm_opening_distribution": "firm_opening_distribution_cents",
+    "bank_owner_dividend": "bank_owner_dividends_cents",
     "savings_deposit": "household_savings_deposited_cents",
     "savings_withdrawal": "household_savings_withdrawn_cents",
     "loan_origination": "loan_origination_cents",
@@ -208,7 +212,7 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
         if reason in ("savings_deposit", "savings_withdrawal") and sid != did:
             raise LedgerAuditError(f"transaction {number}: savings moved to a different household")
         cents = _checked_amount(tx["cents"])
-        creation=opening.deposit_mode and reason in ("bank_loan_origination","bank_demand_interest","bank_savings_interest")
+        creation=opening.deposit_mode and reason in ("bank_loan_origination","bank_demand_interest","bank_savings_interest","bank_owner_dividend")
         destruction=opening.deposit_mode and reason in ("bank_loan_repayment","bank_interest_payment")
         if opening.deposit_mode and (src=="bank" or dst=="bank") and not (creation or destruction):
             raise LedgerAuditError("unexpected legacy reserve transfer in deposit regime")

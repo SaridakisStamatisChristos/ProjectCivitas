@@ -62,6 +62,7 @@ def reenter(state: State, *, contribution_cents: int, flows: LifecycleFlows,
     """
     if contribution_cents <= 0:
         return
+    from civitas.macro_closure import entry_price
     for f, active in enumerate(state.firm_active):
         if active:
             continue
@@ -99,14 +100,14 @@ def reenter(state: State, *, contribution_cents: int, flows: LifecycleFlows,
                 add_at(flows.household_contributions, h, amount)
                 add_at(flows.firm_contributions, f, amount)
         if state.deposit_bridge is not None and scenario is not None:
-            state.prices[f]=scenario.sectors[f//scenario.firms_per_sector].price_cents
+            state.prices[f]=entry_price(scenario,state.prices,f)
             state.last_sales[f]=0
         if incorporating:
             updated=list(state.firm_owner_households)
             updated[f]=owners
             state.firm_owner_households=tuple(updated)
             # No stale operating history or quote from the dissolved legal person.
-            state.prices[f]=scenario.sectors[f//scenario.firms_per_sector].price_cents
+            state.prices[f]=entry_price(scenario,state.prices,f)
             state.last_sales[f]=0
             flows.incorporations+=1
         state.firm_active[f] = True

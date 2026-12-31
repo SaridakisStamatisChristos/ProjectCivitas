@@ -97,20 +97,22 @@ def quote(current,stock,sold,unmet,cost,produced,peer,p,f,floor_cents,forecast=0
     """Integer signed quote transition with hard cap and downward/upward bound."""
     target=p['inventory_target_units'][f]
     shortage=Fraction(p['shortage_gain_bps']*unmet,max(1,sold+unmet))
-    excess=Fraction(p['inventory_gain_bps']*max(0,stock-target),max(1,stock+target))
+    gap=stock-target if p.get('low_stock_raises_price') else max(0,stock-target)
+    excess=Fraction(p['inventory_gain_bps']*gap,max(1,stock+target))
     pressure=Fraction(current,10000)*(shortage-excess)
     pass_bps=p['cost_pass_bps']
     if forecast>0:pass_bps=min(10000,pass_bps+forecast)
     cost_target=Fraction(cost*(10000+p['markup_bps'][f]),10000*produced) if produced else None
     cost_move=Fraction(pass_bps,10000)*(cost_target-current) if cost_target is not None else 0
     compete=Fraction(p['competition_bps']*max(0,current-peer),10000) if peer is not None else 0
-    move=int((pressure+cost_move-compete)*Fraction(10000-p['stickiness_bps'][f],10000))
+    move=int((pressure+cost_move-compete)*Fraction(10000-p['stickiness_bps'][f],10000)+Fraction(current*p.get('drift_bps',0),10000))
     cap=current*p['max_change_bps']//10000
     return max(floor_cents,min(p['cap_cents'],current+max(-cap,min(cap,move))))
 
 
 def quote_rows(c,state,old_prices,sold,unmet,production,manufacture_cost,forecast):
-    p=c.quote_policy;rows={}
+    from civitas.macro_closure import quote_policy
+    p=quote_policy(c,state.step);rows={}
     for f in range(len(old_prices)):
         if not state.firm_active[f]:continue
         k=f//c.firms_per_sector;peers=[int(old_prices[i]) for i in range(k*c.firms_per_sector,(k+1)*c.firms_per_sector) if i!=f and state.firm_active[i]]
@@ -131,7 +133,7 @@ def opening_forecast(c,history):
 
 
 def opening_wages(c,history,step=None):
-    from civitas.macro_closure import slack
+    from civitas.macro_closure import slack,wage_indexation
     p=c.wage_policy
     if p is None:return None
     initial=[s.wage_cents for s in c.sectors for _ in range(c.firms_per_sector)]
@@ -141,7 +143,7 @@ def opening_wages(c,history,step=None):
         prior=history[-1];wages=[];unemployed=slack(c,prior)
         pi=prior['indices']['cpi_inflation_bps'] if prior['indices'] is not None else None
         for w,v,h in zip(prior['wages'],prior['vacancies'],prior['hires'],strict=True):
-            pressure=Fraction(v*p['vacancy_gain_bps'],max(1,v+h))-Fraction(unemployed*p['unemployment_gain_bps'],max(1,prior['workforce']))+Fraction((pi or 0)*p['indexation_bps'],10000)
+            pressure=Fraction(v*p['vacancy_gain_bps'],max(1,v+h))-Fraction(unemployed*p['unemployment_gain_bps'],max(1,prior['workforce']))+wage_indexation(c,pi)
             move=int(Fraction(w,10000)*pressure)
             if move<0:move=int(Fraction(move*(10000-p['downward_rigidity_bps']),10000))
             cap=w*p['max_change_bps']//10000
@@ -261,7 +263,8 @@ def audit_period(c,state,period,old_prices,history):
             elif e['kind'] in ('intermediate_use','input_dispatch'):sold[e['supplier']]+=e['units']
             elif e['kind']=='manufacture':produced[e['firm']]=(e['units'],e['basis_cents'])
         require(set(q)=={str(f) for f in range(len(old_prices)) if state.firm_active[f]},'quote decision identity differs')
-        p=c.quote_policy;forecast=opening_forecast(c,history)
+        from civitas.macro_closure import quote_policy
+        p=quote_policy(c,state.step-1);forecast=opening_forecast(c,history)
         extra=max(0,forecast)*c.expectation_policy['cost_expectation_bps']//10000 if c.expectation_policy is not None else 0
         for key,row in q.items():
             f=int(key);n,cost=produced.get(f,(0,0));k=f//nf
@@ -270,10 +273,10 @@ def audit_period(c,state,period,old_prices,history):
             # Reconstruct the economic target directly from the independent inputs.
             cur=row['current'];stock=row['stock'];t=p['inventory_target_units'][f]
             a=Fraction(p['shortage_gain_bps']*unmet[f]*cur,10000*max(1,sold[f]+unmet[f]))
-            b=Fraction(p['inventory_gain_bps']*max(0,stock-t)*cur,10000*max(1,stock+t))
+            b=Fraction(p['inventory_gain_bps']*max(-t if 'low_stock_raises_price' in p else 0,stock-t)*cur,10000*max(1,stock+t))
             z=Fraction(min(10000,p['cost_pass_bps']+extra)*(cost*(10000+p['markup_bps'][f])-cur*10000*n),100000000*n) if n else 0
             comp=Fraction(p['competition_bps']*max(0,cur-min(peers)),10000) if peers else 0
-            change=int((a-b+z-comp)*Fraction(10000-p['stickiness_bps'][f],10000));limit=cur*p['max_change_bps']//10000
+            change=int((a-b+z-comp)*Fraction(10000-p['stickiness_bps'][f],10000)+Fraction(p.get('drift_bps',0)*cur,10000));limit=cur*p['max_change_bps']//10000
             wanted=min(p['cap_cents'],max(c.price_floor_cents,cur+min(limit,max(-limit,change))))
             require(row['next']==wanted==int(state.prices[f]),'quote transition differs from rational oracle')
     if c.wage_policy is not None:

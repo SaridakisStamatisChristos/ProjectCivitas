@@ -130,8 +130,9 @@ class Procurement:
 def _plan(state:State,c:Scenario,network:ProductionNetwork,buyer:int,output:int):
     """Pure purchase feasibility and cheapest-first allocations at current stock."""
     from civitas.deployment import slot_technique,recipe as select_recipe,resource_intensity
+    from civitas.macro_closure import rank_sellers,unit_fee
     tech=slot_technique(state,c,buyer);recipe=select_recipe(c,network,buyer,tech)
-    budget=int(state.firm_cash[buyer])-output*resource_intensity(c,buyer,tech)*c.resource_extraction_fee_cents_per_unit
+    budget=int(state.firm_cash[buyer])-output*resource_intensity(c,buyer,tech)*unit_fee(c,state.step)
     if budget<0:return None
     plan=[]
     bridge=state.deposit_bridge
@@ -139,7 +140,7 @@ def _plan(state:State,c:Scenario,network:ProductionNetwork,buyer:int,output:int)
     if reserves is not None:
         source_bank=bridge.deposit_adapter(bridge._checked_deposit(state,'firm',buyer)).bank
         treasury_bank=bridge.deposit_adapter(bridge._checked_deposit(state,'government',0)).bank
-        fee=output*resource_intensity(c,buyer,tech)*c.resource_extraction_fee_cents_per_unit
+        fee=output*resource_intensity(c,buyer,tech)*unit_fee(c,state.step)
         if source_bank!=treasury_bank:
             if reserves[source_bank]<fee or reserves[treasury_bank]>I64_MAX-fee:return None
             reserves[source_bank]-=fee;reserves[treasury_bank]+=fee
@@ -148,6 +149,7 @@ def _plan(state:State,c:Scenario,network:ProductionNetwork,buyer:int,output:int)
         remaining=inp.required(output)
         suppliers=sorted(range(sector*c.firms_per_sector,(sector+1)*c.firms_per_sector),
                          key=lambda f:(int(state.prices[f]),f))
+        suppliers=rank_sellers(c,state,suppliers) or suppliers
         for seller in suppliers:
             from civitas.societies import firm_trade
             if not firm_trade(c,seller,buyer,state.step):continue
@@ -175,10 +177,12 @@ def procure(state:State,c:Scenario,network:ProductionNetwork,production:np.ndarr
     part of the buyer's manufactured output. No intermediary stock persists
     in this just-in-time mode (C3 adds buffered logistics).
     """
+    from civitas.macro_closure import get as closure_rule,input_shares
+    shares=input_shares(c,state,network,production) if closure_rule(c,'fair_input_rationing') else None
     for offset in range(len(production)):
         buyer=(state.step+offset)%len(production)
         if not int(production[buyer]):continue
-        lo,hi=0,int(production[buyer])
+        lo,hi=0,int(production[buyer]) if shares is None else shares[buyer]
         while lo<hi:
             mid=(lo+hi+1)//2
             if _plan(state,c,network,buyer,mid) is not None:lo=mid

@@ -71,11 +71,14 @@ def payroll(s,c,wages,income):
 
 
 def procure(s,c,sold,revenue,cogs):
+    from civitas.macro_closure import competitive,rank_sellers
     rows=[];nf=c.firms_per_sector
     for i,r in enumerate(c.public_budget['orders']):
         if r['step']!=s.step:continue
         row=dict(order=i,**r,opening_cash=s.gov_cash,paid=0,delivered=0)
         candidates=sorted((f for f in range(r['sector']*nf,(r['sector']+1)*nf) if s.firm_active[f]),key=lambda f:(int(s.prices[f]),f))
+        shared=competitive(c,s,candidates) if 'price_band_bps' in (c.macro_closure_policy or {}) and candidates else []
+        candidates=rank_sellers(c,s,candidates) or candidates
         investment=r['purpose']=='investment'
         for f in candidates:
             price=int(s.prices[f]);available=int(s.inventory[f])
@@ -83,6 +86,11 @@ def procure(s,c,sold,revenue,cogs):
             limit=(I64_MAX-s.public_assets['capital_units']) if investment else (I64_MAX-int(s.cumulative_consumption[r['sector']]))
             if investment:budget=min(budget,I64_MAX-s.public_assets['capital_basis_cents'])
             n=min(r['units']-row['delivered'],available,budget//price,limit,I64_MAX-int(sold[f]))
+            if f in shared:
+                # Orders are split in proportion to stock instead of emptying one firm.
+                left=sum(int(s.inventory[g]) for g in shared)
+                n=min(n,-(-(r['units']-row['delivered'])*available//left)) if left else n
+                shared.remove(f)
             if not n:continue
             value=n*price;basis=int(s.firm_inventory_basis_cents[f])*n//available
             s.transfer('government',0,'firm',f,value,'fiscal_capital_purchase' if investment else 'fiscal_procurement')

@@ -105,6 +105,14 @@ def propensities(c, households: int) -> tuple[np.ndarray, np.ndarray]:
     con = c.macro_behaviour_policy["consumption"]
     rng = np.random.default_rng(np.random.SeedSequence([c.seed, SUBSTREAM]))
     u = rng.random((households, 2))
+    from civitas.macro_closure import get
+    if get(c, "thrift_by_wealth"):
+        # Same draws, reassigned: the lowest propensities go to the largest opening wealth.
+        opening = opening_household_cash(c, households)
+        rank = np.argsort(-opening, kind="stable")
+        ordered = np.sort(u, axis=0)
+        u = np.empty_like(ordered)
+        u[rank] = ordered
     lo, hi = con["mpc_income_bps"]
     income = lo + np.floor(u[:, 0] * (hi - lo + 1)).astype(np.int64)
     lo, hi = con["mpc_wealth_bps"]
@@ -145,6 +153,10 @@ def budgets(c, s, income: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarra
     liquid = s.household_cash.astype(np.int64) + s.household_savings.astype(np.int64)
     from_income = (inc * mpc_y) // 10000
     from_wealth = (np.maximum(liquid, 0) * mpc_w) // 10000
+    from civitas.macro_closure import sentiment_factor
+    mood = sentiment_factor(c, s.step, "consumption")
+    if mood != 10000:
+        from_income, from_wealth = from_income * mood // 10000, from_wealth * mood // 10000
     return from_income + from_wealth, from_income, from_wealth
 
 

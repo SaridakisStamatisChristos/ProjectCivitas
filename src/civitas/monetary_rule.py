@@ -18,6 +18,8 @@ def validate(c):
     if type(p) is not dict or p.get('mode') not in ('fixed','scheduled','feedback'):
         raise ValueError('invalid monetary rule')
     mode=p['mode'];extra={'fixed':set(),'scheduled':{'schedule'},'feedback':{'inflation_target_bps','output_target_minor','inflation_gain_bps','output_gain_bps'}}[mode]
+    if mode=='feedback' and 'inflation_periods' in p:
+        extra=extra|{'inflation_periods'};bounded(p['inflation_periods'],'inflation averaging window',1,40)
     if set(p)!=common|extra:raise ValueError('invalid monetary rule fields')
     lo=bounded(p['floor_bps'],'rule floor',0,10000);hi=bounded(p['cap_bps'],'rule cap',lo,10000)
     bounded(c.central_bank_rate_bps,'neutral rate',lo,hi)
@@ -34,11 +36,18 @@ def validate(c):
     if mode=='feedback':
         bounded(p['inflation_target_bps'],'inflation target',-10000,10000)
         bounded(p['output_target_minor'],'reference output target',1)
-        for k in ('inflation_gain_bps','output_gain_bps'):bounded(p[k],k,0,10000)
+        for k in ('inflation_gain_bps','output_gain_bps'):bounded(p[k],k,0,30000)
 
 
 def initial_basket(c):
     return sum(s.price_cents*c.firms_per_sector for s in c.sectors)
+
+
+def potential(c,step):
+    """Reference output target, on the declared productivity trend when there is one."""
+    from civitas.macro_closure import get,growth
+    g=get(c,'trend');n=c.central_bank_rule['output_target_minor']
+    return n if g is None else n*growth(g['productivity_bps'],step)//10**9
 
 
 def decision(c,step,history):
@@ -51,9 +60,10 @@ def decision(c,step,history):
             if row['step']>step:break
             rate=row['rate_bps']
     elif p['mode']=='feedback' and history:
-        prev=history[-1];base=history[-2]['basket'] if step>1 else initial_basket(c)
-        inflation=(prev['basket']-base)*10000//base
-        gap=(prev['output']-p['output_target_minor'])*10000//p['output_target_minor']
+        n=min(step,p.get('inflation_periods',1))
+        prev=history[-1];base=history[step-1-n]['basket'] if step>n else initial_basket(c)
+        inflation=(prev['basket']-base)*10000//(base*n)
+        goal=potential(c,step-1);gap=(prev['output']-goal)*10000//goal
         rate+=(p['inflation_gain_bps']*(inflation-p['inflation_target_bps'])+p['output_gain_bps']*gap)//10000
     return dict(step=step,mode=p['mode'],information_step=step-1 if history else None,
                 expected_inflation_bps=inflation,output_gap_bps=gap,unclipped_rate_bps=rate,
@@ -69,9 +79,10 @@ def audit_decision(c,step,history):
         eligible=[r['rate_bps'] for r in p['schedule'] if r['step']<=step]
         if eligible:raw=eligible[-1]
     elif p['mode']=='feedback' and step:
-        old=initial_basket(c) if step==1 else history[step-2]['basket']
-        pi=floor(10000*(Fraction(history[step-1]['basket'],old)-1))
-        y=floor(10000*(Fraction(history[step-1]['output'],p['output_target_minor'])-1))
+        span=min(step,p.get('inflation_periods',1))
+        old=initial_basket(c) if step==span else history[step-1-span]['basket']
+        pi=floor(10000*(Fraction(history[step-1]['basket'],old)-1)/span)
+        y=floor(10000*(Fraction(history[step-1]['output'],potential(c,step-1))-1))
         raw+=floor(Fraction(p['inflation_gain_bps']*(pi-p['inflation_target_bps'])+p['output_gain_bps']*y,10000))
     return dict(step=step,mode=p['mode'],information_step=step-1 if step else None,
                 expected_inflation_bps=pi,output_gap_bps=y,unclipped_rate_bps=raw,

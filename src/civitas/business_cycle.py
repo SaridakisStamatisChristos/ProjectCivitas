@@ -8,7 +8,7 @@ from collections import Counter
 from fractions import Fraction
 from math import ceil
 from civitas.monetary_ledger import bounded
-from civitas.macro_closure import desired_output, opening_plan, unmet_by_firm
+from civitas.macro_closure import desired_output, entry_price, investment_basis, opening_plan, unmet_by_firm
 from civitas.numeric import I64_MAX
 
 SCALE = 10000
@@ -60,7 +60,7 @@ def plan(p, history, slot, legal_id, baseline, inventory, capital_capacity, reci
                 inventory_target=target, desired_output=desired, recipe_limit=recipe_limit,
                 capacity=capital_capacity, planned_output=min(desired,capital_capacity),
                 worker_ceiling=(prior['hired'] if prior is not None else 0)+p['max_new_workers'][slot],
-                investment_output=lagged['desired_output'] if lagged is not None else opening_plan(c,forecast,recipe_limit,SCALE))
+                investment_output=investment_basis(c,lagged,SCALE) if lagged is not None else opening_plan(c,forecast,recipe_limit,SCALE))
 
 
 def baseline_units(expected, cap_units):
@@ -98,7 +98,7 @@ def audit_row(c, history, f, row):
     lag=previous(history,f,row['legal_id'],p['investment_lag_periods'])
     wanted=(x,target,desired,min(row['capacity'],desired),
             (prior['hired'] if prior is not None else 0)+p['max_new_workers'][f],
-            opening_plan(c,x,row['recipe_limit'],SCALE) if lag is None else lag['desired_output'])
+            opening_plan(c,x,row['recipe_limit'],SCALE) if lag is None else investment_basis(c,lag,SCALE))
     got=tuple(row[k] for k in ('forecast','inventory_target','desired_output','planned_output',
                               'worker_ceiling','investment_output'))
     if wanted!=got or row['production']>row['planned_output'] or row['hired']>row['worker_ceiling']:
@@ -164,7 +164,7 @@ def audit_period(c, state, period, opening, history, rows, funded_demand):
         records+=1
         if multi:key=key+(records,)
         if (key in seen or e['firm']//c.firms_per_sector!=e['sector'] or
-                e['quote']!=(c.sectors[e['sector']].price_cents if e['firm'] in entry_slots else opening.prices[e['firm']]) or e['budget']<e['quote']):
+                e['quote']!=(entry_price(c,opening.prices,e['firm']) if e['firm'] in entry_slots else opening.prices[e['firm']]) or e['budget']<e['quote']):
             raise AssertionError('cycle funded demand record mismatch')
         seen.add(key)
     if len(seen)>period.metrics['unmet_stock_demand_units']:

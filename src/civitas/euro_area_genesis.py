@@ -25,6 +25,7 @@ from pathlib import Path
 
 import numpy as np
 
+from civitas.macro_closure import growth
 from civitas.model import Scenario
 from civitas.reality_gap import load_targets, target_value
 
@@ -88,7 +89,7 @@ def wealth_vector(seed: int, households: int, total: int, gini: float) -> list[i
     return [int(x) for x in cents]
 
 
-def plan(households: int, targets: dict | None = None) -> dict:
+def plan(households: int, targets: dict | None = None, unit: int = 1) -> dict:
     """Solve genesis-planned quarterly flows from targets and assumptions."""
     t = load_targets() if targets is None else targets
     labour = households * ASSUMPTIONS["household_size"][0]
@@ -97,8 +98,8 @@ def plan(households: int, targets: dict | None = None) -> dict:
                                                 "government_consumption_share_of_absorption",
                                                 "investment_share_of_absorption"))
     q = ASSUMPTIONS["productivity_units_per_worker"][0]
-    w = ASSUMPTIONS["wage_cents_per_worker_quarter"][0]
-    pr, pp, pf = ASSUMPTIONS["prices_cents"][0]
+    w = unit * ASSUMPTIONS["wage_cents_per_worker_quarter"][0]
+    pr, pp, pf = (unit * x for x in ASSUMPTIONS["prices_cents"][0])
     pub = ASSUMPTIONS["public_wage_share_of_government_consumption"][0]
     # Per unit of absorption T: x final for households, g final for government,
     # k parts for investment, public workers; total employment equals target.
@@ -134,6 +135,11 @@ FREE_PARAMETERS = {
 }
 
 
+THRIFT_SPREAD_BPS = (2500, 175)  # half-width of income and wealth propensities when thrift follows wealth
+# The propensity is solved for equal wages; transfers, layoffs and whole-unit purchases make
+# actual spending differ a little. This single offset is calibrated (see the checkpoint).
+THRIFT_CORRECTION_BPS = 900
+
 CLOSURE_RULES = {
     # Declared behaviour of the closed genesis (``closure=True``). None of these is
     # sourced; each is a round-number assumption, separately removable by passing
@@ -142,11 +148,22 @@ CLOSURE_RULES = {
     "opening_investment_plan": True,
     "unfilled_orders_signal": True,
     "public_goods_priority": True,
+    "owner_wealth_share_bps": 2000,
+    "thrift_by_wealth": True,
+    "price_band_bps": 1000,
+    "low_stock_raises_price": True,
+    "fair_input_rationing": True,
     "stock_adjustment_bps": 2500,
+    "capital_adjustment_bps": 1000,
+    "firm_entry": True,  # genesis option
+    "monetary_rule": True,  # genesis option: Taylor rule instead of a fixed policy rate
+    "trend": {"productivity_bps": 25, "inflation_target_bps": 50},  # about 1% and 2% a year
     "wage_slack": {"normal_unemployment_bps": 650},  # the sourced unemployment rate
-    "payout": {"liquidity_quarters_bps": 20000, "excess_payout_bps": 1250},
+    "payout": {"liquidity_quarters_bps": 20000, "excess_payout_bps": 5000},  # liquidity solved from the plan
+    "bank_payout": {"capital_target_bps": 2000, "excess_payout_bps": 2500},  # target solved from sourced stocks
     "investment_finance": {"debt_share_bps": 5000, "user_cost_elasticity_bps": 5000,
-                           "reference_rate_bps": 110},
+                           "reference_rate_bps": 110, "depreciation_bps": 150},  # about 6% a year; model capital wears
+    # faster only because it is counted in single goods
 }
 
 
@@ -154,12 +171,13 @@ class SolvedParameters(dict):
     """Parameters solved from the plan; calibration bounds do not apply to them."""
 
 
-def closed_parameters(p: dict, t: dict, params: dict | None) -> tuple[dict, dict]:
+def closed_parameters(p: dict, t: dict, params: dict | None, trend: dict | None = None,
+                      unit: int = 1) -> tuple[dict, dict]:
     """Solve the free parameters that make the genesis plan an income-expenditure
     equilibrium, given the others:
 
-    * transfers close the public budget at the sourced balance,
-    * depreciation makes planned private investment equal replacement,
+    * transfers close the public budget, interest included, at the sourced balance,
+    * depreciation makes planned private investment equal replacement plus trend growth,
     * the income propensity makes planned consumption what households choose at
       planned disposable income (all net profit is eventually distributed).
 
@@ -167,35 +185,43 @@ def closed_parameters(p: dict, t: dict, params: dict | None) -> tuple[dict, dict
     economy back to the plan afterwards. Parameters passed explicitly are kept.
     """
     out = SolvedParameters(params or {})
-    w = ASSUMPTIONS["wage_cents_per_worker_quarter"][0]
-    _, pp, pf = ASSUMPTIONS["prices_cents"][0]
+    w = unit * ASSUMPTIONS["wage_cents_per_worker_quarter"][0]
+    _, pp, pf = (unit * x for x in ASSUMPTIONS["prices_cents"][0])
     T = p["absorption_cents"]
     units = p["raw_output_units"] + p["part_output_units"] + p["final_output_units"]
     public_parts = max(1, round(0.17 * p["investment_part_units"]))
     private_parts = p["investment_part_units"] - public_parts
+    growth_rate = trend["productivity_bps"] / 10000 if trend else 0.0  # net investment keeps pace with output
     out.setdefault("capital_depreciation_per_quarter",
-                   round(private_parts / (_free(out, "capacity_headroom") * units), 4))
+                   round(private_parts / (_free(out, "capacity_headroom") * units) - growth_rate, 4))
     wages = p["employment"] * w
     income_tax = round(0.325 * wages)  # 25% and 40% brackets on a two-earner household
     contributions = round(0.1 * wages)
-    fees = round(_free(out, "indirect_tax_cents_per_unit")) * units
+    fees = round(unit * _free(out, "indirect_tax_cents_per_unit")) * units
     benefits = round((p["labour_force"] - p["employment"]) * w * _free(out, "benefit_replacement"))
     purchases = p["government_final_units"] * pf + public_parts * pp + p["public_workers"] * w
     deficit = round(-target_value(t, "government_balance_share") * T)
-    transfers = income_tax + contributions + fees + deficit - purchases - benefits
+    annual = PERIODS_PER_YEAR * T
+    coupons = round(annual * target_value(t, "government_debt_held_by_mfis_to_annual_output") * quarterly_rate_bps(0.0375) / 10000)
+    transfers = income_tax + contributions + fees + deficit - purchases - benefits - coupons
     out.setdefault("social_transfer_share", round(min(1.0, max(0.0, transfers / income_tax)), 4))
     transfers = round(out["social_transfer_share"] * income_tax)
+    replacement = out["capital_depreciation_per_quarter"] * _free(out, "capacity_headroom") * units * pp
     profit = ((p["household_final_units"] + p["government_final_units"]) * pf + p["investment_part_units"] * pp
-              - p["private_workers"] * w - fees - private_parts * pp)
-    disposable = wages - income_tax - contributions + benefits + transfers + profit
+              - p["private_workers"] * w - fees - replacement)
+    # Net interest that banks receive from the public sector and pass on; loan interest is
+    # already inside firm profit.
+    public_interest = coupons + annual * target_value(t, "bank_reserves_to_annual_output") * quarterly_rate_bps(
+        target_value(t, "policy_rate_deposit_facility")) / 10000
+    disposable = wages - income_tax - contributions + benefits + transfers + profit + public_interest
     wealth = round(ASSUMPTIONS["household_share_of_broad_money"][0]
                    * target_value(t, "broad_money_to_annual_output") * PERIODS_PER_YEAR * T)
     from_wealth = wealth * _free(out, "mpc_wealth_mid_bps") // 10000
     out.setdefault("mpc_income_mid_bps",
                    min(10000, round(10000 * (p["household_final_units"] * pf - from_wealth) / disposable)))
-    budget = dict(disposable_income_cents=disposable, consumption_cents=p["household_final_units"] * pf,
-                  transfers_cents=transfers, profit_cents=profit, planned_deficit_cents=deficit,
-                  public_spending_cents=purchases + benefits + transfers)
+    budget = dict(disposable_income_cents=round(disposable), consumption_cents=p["household_final_units"] * pf,
+                  transfers_cents=transfers, profit_cents=round(profit), planned_deficit_cents=deficit,
+                  public_spending_cents=purchases + benefits + transfers + coupons)
     return out, budget
 
 
@@ -220,19 +246,32 @@ def scenario(*, seed: int = 7, households: int = 1000, firms_per_sector: int = 5
     unknown = set(params or {}) - set(FREE_PARAMETERS)
     if unknown:
         raise ValueError(f"unknown free parameters {sorted(unknown)}")
-    p = plan(households, t)
+    # One model cent is 1/100 of an R-series cent in the closed genesis: quarterly trend
+    # inflation of 0.5% on a price of 170 whole cents would always round to zero.
+    unit = 1 if closure is False else 100
+    p = plan(households, t, unit)
     solved = budget = None
     if closure is not False:
         for name in params or {}:
             _free(params, name)  # caller-supplied values stay inside their bounds
-        solved, budget = closed_parameters(p, t, params)
+        trend = dict(CLOSURE_RULES, **(closure if isinstance(closure, dict) else {})).get("trend")
+        solved, budget = closed_parameters(p, t, params, trend, unit)
         params = solved
+    real, nominal = (lambda k: 1.0), (lambda k: 1.0)
+    if closure is not False and trend:
+        # Announced public plans follow trend: volumes with productivity, wages and benefits
+        # with productivity and the inflation target.
+        a, b = trend["productivity_bps"], trend["inflation_target_bps"]
+        def real(k):
+            return growth(a, k) / 10**9
+        def nominal(k):
+            return growth(a + b, k) / 10**9
     template = Path(str(resources.files("civitas"))).parents[1] / "scenarios" / "integrated_two_bank_cross_credit_v1.json"
     base = Scenario.from_file(template)
     nf = 3 * firms_per_sector
     q = ASSUMPTIONS["productivity_units_per_worker"][0]
-    w = ASSUMPTIONS["wage_cents_per_worker_quarter"][0]
-    prices = ASSUMPTIONS["prices_cents"][0]
+    w = unit * ASSUMPTIONS["wage_cents_per_worker_quarter"][0]
+    prices = tuple(unit * x for x in ASSUMPTIONS["prices_cents"][0])
     head = _free(params, "capacity_headroom")
     outputs = (p["raw_output_units"], p["part_output_units"], p["final_output_units"])
     per_firm = [math.ceil(head * o / firms_per_sector) for o in outputs]
@@ -247,6 +286,7 @@ def scenario(*, seed: int = 7, households: int = 1000, firms_per_sector: int = 5
     # households, split equally. Their opening wealth is topped up by that amount,
     # so the subscription converts deposits into bank equity without failing.
     bank_capital = round(target_value(t, "bank_capital_to_annual_output") * annual)
+    household_target = list(wealth)  # target deposits, before bank subscriptions
     owner_count = max(10, households // 10)
     share = -(-bank_capital // owner_count) + 1
     banks = 2  # the template's deposit_bank_count; owners are chosen per bank group
@@ -265,12 +305,19 @@ def scenario(*, seed: int = 7, households: int = 1000, firms_per_sector: int = 5
     g_units, i_pub = p["government_final_units"], max(1, round(0.17 * p["investment_part_units"]))
     orders, payroll = [], []
     for step in range(steps):
-        orders.append(dict(step=step, sector=2, units=g_units, budget_cents=g_units * prices[2] * 2, purpose="consumption"))
-        orders.append(dict(step=step, sector=1, units=i_pub, budget_cents=i_pub * prices[1] * 2, purpose="investment"))
-        payroll.append(dict(step=step, max_workers=p["public_workers"], wage_cents=w, budget_cents=p["public_workers"] * w))
+        gu, iu, gw = round(g_units * real(step)), round(i_pub * real(step)), round(w * nominal(step))
+        money = 2 * nominal(step) / real(step)
+        orders.append(dict(step=step, sector=2, units=gu, budget_cents=round(gu * prices[2] * money), purpose="consumption"))
+        orders.append(dict(step=step, sector=1, units=iu, budget_cents=round(iu * prices[1] * money), purpose="investment"))
+        payroll.append(dict(step=step, max_workers=p["public_workers"], wage_cents=gw, budget_cents=p["public_workers"] * gw))
     tax = dict(step=0, brackets=[dict(lower_cents=0, rate_bps=2500), dict(lower_cents=w, rate_bps=4000)],
                social_contribution_bps=1000, benefit_per_worker_cents=round(w * _free(params, "benefit_replacement")),
                benefit_budget_cents=p["labour_force"] * w)
+    # Brackets and benefits are indexed once a year.
+    taxes = [tax] + ([dict(tax, step=k, brackets=[dict(r, lower_cents=round(r["lower_cents"] * nominal(k))) for r in tax["brackets"]],
+                           benefit_per_worker_cents=round(tax["benefit_per_worker_cents"] * nominal(k)),
+                           benefit_budget_cents=round(tax["benefit_budget_cents"] * nominal(k)))
+                      for k in range(4, steps, 4)] if nominal(1) != 1.0 else [])
     # Bond proceeds settle at the central bank; a sweep settles after that period's
     # purchases and funds the following quarter. Quarter 1 receives one quarter of
     # planned spending from the genesis issue as working cash, then each quarter
@@ -306,28 +353,123 @@ def scenario(*, seed: int = 7, households: int = 1000, firms_per_sector: int = 5
         dict(step=k, kind="treasury_sweep_out", cents=deficit_face) for k in range(2, steps)]
     rules = None
     opening_cash = {}
+    policy_rate = quarterly_rate_bps(target_value(t, "policy_rate_deposit_facility"))
+    monetary = {}
+    entry = {}
     if closure is not False:
         # The Treasury opens with one quarter of planned spending, restores that balance
-        # each quarter from its own issue proceeds, and sells new bonds only when its
-        # account at the central bank falls below the same amount. The genesis issue is
+        # each quarter from its own issue proceeds, and sells new bonds to keep its account
+        # at the central bank at the opening level. That account is large (the whole genesis
+        # issue): the past spending it paid for is not modelled, and drawing it down instead
+        # would push extra reserves into banks. The genesis issue is
         # the sourced MFI-held debt stock. Offers are generous so that need, not the
         # schedule, sets issuance; unsold offers create neither debt nor money.
         spending = budget["public_spending_cents"]
-        offer = round(0.15 * p["absorption_cents"])
-        market.update(requests=[auction(0, opening_face)] + [auction(k, offer) for k in range(1, steps)],
-                      max_face_minor=opening_face + offer * steps, treasury_ceiling_minor=spending)
-        sweeps = [dict(step=k, kind="treasury_sweep_out", target_cents=spending) for k in range(1, steps)]
+        offer = round(0.15 * p["absorption_cents"] * nominal(steps))
+        # Staggered maturities up to five years, each repaid with its coupon and rolled over by
+        # need. (The R-series bond paid its whole coupon after 27 years, so banks earned none.)
+        life = 20
+
+        def issue(step, face, quarters):
+            row = auction(step, face)
+            rate = per_quarter * quarters
+            return dict(row, maturity=step + quarters, max_coupon_bps=rate, bids=[dict(b, coupon_bps=rate) for b in row["bids"]])
+        parts = [opening_face // life + (i < opening_face % life) for i in range(life)]
+        market.update(requests=[issue(0, x, i + 1) for i, x in enumerate(parts)]
+                      + [issue(k, offer, life) for k in range(1, steps)],
+                      max_face_minor=opening_face + offer * steps, treasury_ceiling_minor=opening_face)
+        sweeps = [dict(step=k, kind="treasury_sweep_out", target_cents=round(spending * nominal(k))) for k in range(1, steps)]
         # The same opening firm deposits as before, shared by planned quarterly cost
         # instead of equally: a final-goods firm pays for parts as well as labour.
-        fee = round(_free(params, "indirect_tax_cents_per_unit"))
+        fee = round(unit * _free(params, "indirect_tax_cents_per_unit"))
         cost = [o * (w / q + fee + up) for o, up in zip(outputs, (0, *prices[:2]), strict=True)]
-        opening_cash = dict(opening_firm_cash_cents=[round(firm_cash * 3 * x / sum(cost)) for x in cost])
+        working = [round(firm_cash * 3 * x / sum(cost)) for x in cost]
         rules = dict(schema_version=1, opening_treasury_cents=spending, **CLOSURE_RULES)
+        # Opening company debt (sourced stock), spread like the capital it financed. With it
+        # the sourced balance sheet closes: reserves + loans + bonds held by banks are about
+        # equal to deposits + bank capital, so opening money is mostly bank credit, not reserves.
+        debt = target_value(t, "nfc_debt_to_annual_output") * annual / firms_per_sector
+        loans = [round(debt * x / sum(capital_by_sector)) for x in capital_by_sector]
+        own = [max(0, x - n) for x, n in zip(working, loans, strict=True)]
+        passed_on = firms_per_sector * sum(n + o - x for x, n, o in zip(working, loans, own, strict=True))
+        # Households receive their target deposits in part through that credit.
+        base_total, receipts = sum(household_target), []
+        reached = 0
+        for x in household_target:
+            before = passed_on * reached // base_total
+            reached += x
+            receipts.append(passed_on * reached // base_total - before)
+        wealth = [x - r for x, r in zip(wealth, receipts, strict=True)]
+        opening_cash = dict(opening_firm_cash_cents=own)
+        rules["opening_credit"] = dict(loan_cents_by_sector=loans, firm_cash_cents_by_sector=working,
+                                       household_receipts_cents=receipts)
+        # Rest point of the payout rule: normal liquidity is the opening deposit stock.
+        # At rest both payout rules distribute exactly the planned net profit.
+        interest = firms_per_sector * sum(loans) * ASSUMPTIONS["loan_rate_bps_per_quarter"][0] / 10000
+        service = firms_per_sector * sum(loans) * 0.025 + interest
+        net_profit = max(0, budget["profit_cents"] - interest)
+        rules["payout"] = dict(rules["payout"], liquidity_quarters_bps=max(0, round(10000 * (
+            firms_per_sector * sum(working) - net_profit * 10000 / rules["payout"]["excess_payout_bps"]) / (sum(cost) + service))))
+        reserves = target_value(t, "bank_reserves_to_annual_output") * annual
+        bank_profit = interest + opening_face * per_quarter / 10000 + reserves * policy_rate / 10000
+        rules["bank_payout"] = dict(rules["bank_payout"], capital_target_bps=max(0, round(10000 * (
+            bank_capital - bank_profit * 10000 / rules["bank_payout"]["excess_payout_bps"]) / (debt * firms_per_sector + opening_face))))
+        expected = round(net_profit + bank_profit)
+        share = rules.get("owner_wealth_share_bps", 10000)
+        rich = sorted(range(households), key=lambda h: (-wealth[h], h))[:max(1, -(-households * share // 10000))]
+        # Who receives planned income and holds wealth matters once thrift differs: solve the
+        # income propensity again so that planned total consumption is still what households choose.
+        if rules.get("thrift_by_wealth"):
+            labour = budget["disposable_income_cents"] - expected
+            order = sorted(range(households), key=lambda h: (-wealth[h], h))
+            half_y, half_w = THRIFT_SPREAD_BPS
+            mw = _free(params, "mpc_wealth_mid_bps")
+            def spending(mid):
+                total = 0.0
+                for i, h in enumerate(order):
+                    x = 2 * (i + 0.5) / households - 1
+                    income = labour / households + (expected / len(rich) if i < len(rich) else 0)
+                    total += min(10000, mid + half_y * x) * income + max(0, mw + half_w * x) * household_target[h]
+                return total / 10000
+            low, high = 0, 10000 + half_y
+            while high - low > 1:
+                middle = (low + high) // 2
+                low, high = (middle, high) if spending(middle) < budget["consumption_cents"] else (low, middle)
+            params["mpc_income_mid_bps"] = high + THRIFT_CORRECTION_BPS
+        rules["opening_dividends_cents"] = [0] * households
+        for i, h in enumerate(rich):
+            rules["opening_dividends_cents"][h] = expected // len(rich) + (i < expected % len(rich))
         for name, value in (closure if isinstance(closure, dict) else {}).items():
             if value is None:
                 rules.pop(name, None)
             else:
                 rules[name] = value
+    if closure is not False and rules.pop("monetary_rule", None):
+        # Taylor rule around the current policy rate: 1.5 on inflation (yearly average, 2% target)
+        # and 0.5 a year on the output gap. Loans are priced at the policy rate plus a margin that
+        # reproduces the assumed lending rate at genesis.
+        margin = ASSUMPTIONS["loan_rate_bps_per_quarter"][0] - policy_rate
+        monetary = dict(
+            central_bank_rule=dict(mode="feedback", floor_bps=0, cap_bps=400,
+                                   inflation_target_bps=trend["inflation_target_bps"] if trend else 0,
+                                   output_target_minor=p["investment_part_units"] * prices[1]
+                                   + p["final_output_units"] * prices[2],
+                                   inflation_gain_bps=15000, output_gain_bps=1250, inflation_periods=4),
+            market_rate_policy=dict(reserve_target_bps=1000, liquidity_premium_bps=50, loss_premium_bps=40,
+                                    markup_bps=2 * margin, cap_bps=1000),
+            credit_interest_bps=0)
+    if closure is not False and rules.pop("firm_entry", None):
+        # A vacant market slot can be filled by a new company, one per quarter, funded by the
+        # richest households with the opening equity of an average firm. Without entry every
+        # failure would remove capacity from its sector for good.
+        plant = round(sum(capital_by_sector) / 3 * prices[1])
+        entry = dict(firm_reentry_enabled=True, firm_entry_mode="incorporation_v1",
+                     firm_reentry_contribution_cents=round(firm_cash + plant - debt / 3),
+                     incorporation_owner_count=max(2, households // 20), incorporation_max_per_period=1)
+    if closure is not False:
+        # Fixed plant limits must not bind as output grows; installed capital does.
+        for row in network["recipes"]:
+            row["capacity_units"] *= 4
     behaviour = dict(schema_version=1, **opening_cash, initial_household_wealth_cents=wealth,
                      opening_capital_units=capital_by_sector, input_aware_hiring=False,
                      # At rest, firms hold the buffer their own planning rule asks for: one
@@ -336,19 +478,23 @@ def scenario(*, seed: int = 7, households: int = 1000, firms_per_sector: int = 5
                      planning_baseline_units=[0, p["investment_part_units"], p["final_output_units"]])
     if consumption_rule:
         mi, mw = _free(params, "mpc_income_mid_bps"), _free(params, "mpc_wealth_mid_bps")
-        behaviour["consumption"] = dict(mpc_income_bps=[max(0, round(mi) - 1400), min(10000, round(mi) + 1400)],
+        width = THRIFT_SPREAD_BPS[0] if rules and rules.get("thrift_by_wealth") else 1400
+        behaviour["consumption"] = dict(mpc_income_bps=[max(0, round(mi) - width), min(10000, round(mi) + width)],
                                         mpc_wealth_bps=[max(0, round(mw) - 175), min(10000, round(mw) + 175)],
                                         sector_weights_bps=[0, 0, 10000], max_units_per_sector=50,
                                         income_smoothing_bps=round(_free(params, "income_smoothing_bps")))
     # Rule parameters follow the M4/M6 qualification scenarios, rescaled to this unit system.
     qp = dict(markup_bps=[3000] * nf, stickiness_bps=[5000] * nf,
               inventory_target_units=[max(1, per_firm[f // firms_per_sector] // 4) for f in range(nf)],
-              shortage_gain_bps=2500, inventory_gain_bps=1000, cost_pass_bps=3000, competition_bps=1000,
+              shortage_gain_bps=2500, inventory_gain_bps=1000,
+              # with 50% stickiness: 15% of the gap to target price per quarter in the R-series;
+              # 25% when closed, i.e. prices fully reset about once a year
+              cost_pass_bps=3000 if closure is False else 5000, competition_bps=1000,
               max_change_bps=2000, cap_cents=prices[2] * 20)
     if closure is not False:
         # Opening quotes are the rest point of the cost-plus rule: markup_k = price_k / unit cost_k - 1,
         # and the stock that counts as normal in pricing equals the stock planning aims for.
-        fee, upstream, markups = round(_free(params, "indirect_tax_cents_per_unit")), 0, []
+        fee, upstream, markups = round(unit * _free(params, "indirect_tax_cents_per_unit")), 0, []
         for price in prices:
             markups += [max(0, round((price / (w / q + fee + upstream) - 1) * 10000))] * firms_per_sector
             upstream = price
@@ -371,17 +517,19 @@ def scenario(*, seed: int = 7, households: int = 1000, firms_per_sector: int = 5
                    banking=dict(base.banking, initial_capital_cents=bank_capital, owner_count=owner_count,
                                 capital_bps=ASSUMPTIONS["bank_capital_ratio_bps"][0],
                                 reserve_bps=ASSUMPTIONS["bank_reserve_ratio_bps"][0]),
-                   credit_max_principal_per_firm_cents=round(2 * annual / nf), credit_repayment_fraction=0.025,
+                   credit_max_principal_per_firm_cents=round(2 * annual / nf), # A loan is repaid in equal instalments over its term; this caps the share of cash a
+                   # firm spends on them. At 2.5% instalments were mostly missed and fell due at maturity.
+                   credit_repayment_fraction=0.025 if closure is False else 0.05,
                    redistribution_share=_free(params, "social_transfer_share"),
                    transfer_recipient_fraction=ASSUMPTIONS["transfer_recipients"][0],
                    initial_resource=10**15, resource_capacity=10**15, regeneration_rate=0,
-                   credit_interest_bps=ASSUMPTIONS["loan_rate_bps_per_quarter"][0], credit_term_periods=40,
-                   resource_extraction_fee_cents_per_unit=round(_free(params, "indirect_tax_cents_per_unit")),
+                   **dict(dict(credit_interest_bps=ASSUMPTIONS["loan_rate_bps_per_quarter"][0]), **monetary), credit_term_periods=40,
+                   resource_extraction_fee_cents_per_unit=round(unit * _free(params, "indirect_tax_cents_per_unit")),
                    central_bank_enabled=True,
                    central_bank_rate_bps=quarterly_rate_bps(target_value(t, "policy_rate_deposit_facility")),
                    central_bank_operations=sweeps, open_market_policy=market, dividend_share=_free(params, "dividend_share"),
                    public_budget=dict(schema_version=1, orders=orders, payroll=payroll),
-                   tax_policy=dict(schema_version=1, schedule=[tax]),
+                   tax_policy=dict(schema_version=1, schedule=taxes),
                    fiscal_monetary_regime=dict(schema_version=1, mode="independent_market_finance",
                                                primary_financing="market_only", facilities_permitted=False),
                    quote_policy=qp, wage_policy=wp,
@@ -390,4 +538,4 @@ def scenario(*, seed: int = 7, households: int = 1000, firms_per_sector: int = 5
                                            substitution_pairs=[], cost_expectation_bps=1000),
                    business_cycle_policy=bc, capital_investment_budget_share=0.3,
                    investment_policy=dict(min_sales_bps=0, max_credit_rate_bps=10000, require_operating_surplus=False),
-                   macro_behaviour_policy=behaviour, macro_closure_policy=rules, household_savings_rate=ASSUMPTIONS["legacy_savings_rate"][0])
+                   **entry, macro_behaviour_policy=behaviour, macro_closure_policy=rules, household_savings_rate=ASSUMPTIONS["legacy_savings_rate"][0])

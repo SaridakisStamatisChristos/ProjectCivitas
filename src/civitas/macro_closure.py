@@ -9,6 +9,9 @@ or off separately, so its effect can be measured by ablation:
     used gross wages and never saw a dividend.)
 ``stock_adjustment_bps``      firms close this share of the gap between actual
     and desired stock per period, instead of all of it at once.
+``capital_adjustment_bps``    firms size capital to expected sales (not to output that
+    also refills stock) and close this share of the capacity gap per period on top
+    of replacement: installing plant takes time.
 ``opening_investment_plan``   before any lagged plan exists, investment uses the
     opening forecast instead of zero.
 ``unfilled_orders_signal``    affordable orders that could not be filled count as
@@ -24,9 +27,41 @@ or off separately, so its effect can be measured by ablation:
 ``public_goods_priority``     when goods are scarce, government orders keep a
     proportional share instead of queueing behind every household.
 ``investment_finance``        {"debt_share_bps", "user_cost_elasticity_bps",
-    "reference_rate_bps"}: part of external capital purchases is financed by
+    "reference_rate_bps", "depreciation_bps"}: part of external capital purchases is financed by
     new loans, and desired capital falls as the loan rate raises the user cost
     of capital.
+``opening_credit``            {"loan_cents_by_sector", "firm_cash_cents_by_sector",
+    "household_receipts_cents"}: in the first period every firm takes up its share
+    of the opening loan stock through ordinary audited bank lending and passes on
+    what exceeds its opening cash. The result is an economy that starts with company
+    debt on bank balance sheets instead of one whose money is all backed by reserves.
+``bank_payout``               {"capital_target_bps", "excess_payout_bps"}: banks pay
+    their owners part of the book equity above a target share of loans and bonds.
+    (Without it all bank profit is retained forever.)
+``low_stock_raises_price``    stock below normal raises a quote as stock above normal
+    lowers it. (Originally empty shelves had no effect unless a buyer was turned away.)
+``fair_input_rationing``      scarce inputs are shared in proportion to orders. (Originally
+    buyers were served by a rotation over all firms, which put the last firm of each
+    sector at the back of the queue in most quarters until it failed.)
+``price_band_bps``            buyers treat quotes within this band above the cheapest
+    stocked seller as equivalent and pick the seller with most stock. (Originally all
+    buyers queued at the single cheapest firm, ties broken by firm number: identical
+    neighbours sold nothing, cut output and laid off staff without any lack of demand.)
+``trend``                     {"productivity_bps", "inflation_target_bps"} per period:
+    labour productivity grows at a constant rate, wage and price setters expect the
+    inflation target, wages share in productivity and index only surprises, and the per-unit tax and
+    the normal stock used in pricing keep pace. Inflation itself is not imposed.
+``opening_dividends_cents``   one amount per household: dividends of the period before
+    genesis, seen only by the first consumption budget. No money moves.
+``thrift_by_wealth``          households keep their constant, heterogeneous propensities,
+    but the thriftiest are the richest at genesis (persistent differences in thrift),
+    instead of propensities unrelated to wealth.
+``owner_wealth_share_bps``    firm owners are drawn from the richest households, this share
+    of all households, instead of from everyone.
+``confidence``                {"persistence_bps", "consumption_sd_bps", "investment_sd_bps"}:
+    one common AR(1) sentiment shock, a pure function of the scenario seed, scales
+    household budgets and capital orders. It is the only aggregate shock; without it
+    the economy settles close to its trend and has no business cycle to measure.
 ``opening_treasury_cents``    declared opening Treasury deposit. It is an initial
     condition, part of opening money; nothing is added after genesis.
 
@@ -39,18 +74,23 @@ from __future__ import annotations
 
 from collections import Counter
 from fractions import Fraction
+from functools import lru_cache
 from math import ceil, floor
 
 from civitas.monetary_ledger import bounded
 
 BPS = 10000
-FLAGS = ("disposable_income_budget", "opening_investment_plan", "unfilled_orders_signal",
+FLAGS = ("low_stock_raises_price", "fair_input_rationing", "thrift_by_wealth", "disposable_income_budget", "opening_investment_plan", "unfilled_orders_signal",
          "public_goods_priority")
 GROUPS = {"wage_slack": {"normal_unemployment_bps": (0, BPS)},
           "payout": {"liquidity_quarters_bps": (0, 40 * BPS), "excess_payout_bps": (1, BPS)},
           "investment_finance": {"debt_share_bps": (0, BPS), "user_cost_elasticity_bps": (0, 5 * BPS),
-                                 "reference_rate_bps": (0, BPS)}}
-KEYS = {"schema_version", "stock_adjustment_bps", "opening_treasury_cents", *FLAGS, *GROUPS}
+                                 "reference_rate_bps": (0, BPS), "depreciation_bps": (0, BPS)}}
+OPENING = {"loan_cents_by_sector", "firm_cash_cents_by_sector", "household_receipts_cents"}
+GROUPS["confidence"] = {"persistence_bps": (0, BPS - 1), "consumption_sd_bps": (0, BPS), "investment_sd_bps": (0, BPS)}
+GROUPS["trend"] = {"productivity_bps": (0, 500), "inflation_target_bps": (0, 500)}
+GROUPS["bank_payout"] = {"capital_target_bps": (0, BPS), "excess_payout_bps": (1, BPS)}
+KEYS = {"schema_version", "owner_wealth_share_bps", "opening_dividends_cents", "price_band_bps", "capital_adjustment_bps", "opening_credit", "stock_adjustment_bps", "opening_treasury_cents", *FLAGS, *GROUPS}
 
 
 def get(c, key):
@@ -73,6 +113,16 @@ def validate(c) -> None:
             raise ValueError(f"{k} must be a boolean")
     if "stock_adjustment_bps" in p:
         bounded(p["stock_adjustment_bps"], "stock adjustment", 1, BPS)
+    if "capital_adjustment_bps" in p:
+        bounded(p["capital_adjustment_bps"], "capital adjustment", 1, BPS)
+    if "owner_wealth_share_bps" in p:
+        bounded(p["owner_wealth_share_bps"], "owner share", 1, BPS)
+        if (c.macro_behaviour_policy or {}).get("initial_household_wealth_cents") is None:
+            raise ValueError("owner_wealth_share_bps requires an opening wealth distribution")
+    if "price_band_bps" in p:
+        bounded(p["price_band_bps"], "price band", 0, BPS)
+        if c.restrict_household_sales or c.societies is not None or c.buyer_price_information != "full":
+            raise ValueError("price_band_bps requires a common market with posted prices")
     if "opening_treasury_cents" in p:
         bounded(p["opening_treasury_cents"], "opening Treasury deposit", 0, 2**62)
     for name, fields in GROUPS.items():
@@ -83,6 +133,34 @@ def validate(c) -> None:
             raise ValueError(f"{name} requires {sorted(fields)}")
         for k, (lo, hi) in fields.items():
             bounded(g[k], k, lo, hi)
+    o = p.get("opening_credit")
+    if o is not None:
+        if type(o) is not dict or set(o) != OPENING or not c.credit_enabled or c.credit_interest_bps is None:
+            raise ValueError("opening_credit requires complete terms and interest-bearing credit")
+        for k in ("loan_cents_by_sector", "firm_cash_cents_by_sector"):
+            if type(o[k]) is not list or len(o[k]) != len(c.sectors):
+                raise ValueError("opening_credit needs one amount per firm for each sector")
+        households = (c.population + c.household_size - 1) // c.household_size
+        if type(o["household_receipts_cents"]) is not list or len(o["household_receipts_cents"]) != households:
+            raise ValueError("opening_credit needs one receipt per household")
+        for row in o.values():
+            for x in row:
+                bounded(x, "opening credit amount", 0, 2**62)
+        own = (c.macro_behaviour_policy or {}).get("opening_firm_cash_cents") or [c.initial_firm_cash_cents] * len(c.sectors)
+        if any(a + b < x for a, b, x in zip(own, o["loan_cents_by_sector"], o["firm_cash_cents_by_sector"], strict=True)):
+            raise ValueError("opening firm cash exceeds own funds plus opening loans")
+        paid = sum(a + b - x for a, b, x in zip(own, o["loan_cents_by_sector"], o["firm_cash_cents_by_sector"], strict=True))
+        if paid * c.firms_per_sector != sum(o["household_receipts_cents"]):
+            raise ValueError("opening receipts must equal what firms pass on")
+    d = p.get("opening_dividends_cents")
+    if d is not None:
+        if type(d) is not list or len(d) != (c.population + c.household_size - 1) // c.household_size or not get(
+                c, "disposable_income_budget"):
+            raise ValueError("opening_dividends_cents needs one amount per household and the net-income budget")
+        for x in d:
+            bounded(x, "opening dividend", 0, 2**62)
+    if get(c, "bank_payout") and (c.monetary_regime != "endogenous_deposit_v1" or c.deposit_bank_count < 2):
+        raise ValueError("bank_payout requires a deposit-settlement bank network")
     if get(c, "disposable_income_budget") and not (c.macro_behaviour_policy or {}).get("consumption"):
         raise ValueError("disposable_income_budget requires the consumption budget rule")
     if get(c, "wage_slack") and c.wage_policy is None:
@@ -95,13 +173,103 @@ def validate(c) -> None:
         raise ValueError("unfilled_orders_signal requires just-in-time input purchases")
 
 
+# --- trend -------------------------------------------------------------------
+
+@lru_cache(maxsize=4096)
+def growth(rate_bps, periods):
+    """Compound growth in parts per billion, rounded down each period (exact integers)."""
+    x = 10**9
+    for _ in range(periods):
+        x += x * rate_bps // BPS
+    return x
+
+
+def productivity(c, step):
+    g = get(c, "trend")
+    return 1 if g is None else growth(g["productivity_bps"], step) / 10**9
+
+
+def unit_fee(c, step):
+    """Per-unit production tax, indexed to the inflation target."""
+    g, fee = get(c, "trend"), c.resource_extraction_fee_cents_per_unit
+    return fee if g is None else (fee * growth(g["inflation_target_bps"], step) + 5 * 10**8) // 10**9
+
+
+def quote_policy(c, step):
+    """Pricing rule with trend inflation expected by price setters (unit costs grow at the
+    target when wages follow trend) and the normal stock scaled to trend output."""
+    g, p = get(c, "trend"), c.quote_policy
+    if p is not None and get(c, "low_stock_raises_price"):
+        p = dict(p, low_stock_raises_price=True)
+    if g is None or p is None:
+        return p
+    x = growth(g["productivity_bps"], step)
+    return dict(p, drift_bps=g["inflation_target_bps"],
+                inventory_target_units=[n * x // 10**9 for n in p["inventory_target_units"]])
+
+
+def entry_price(c, opening_prices, f):
+    """First quote of a new firm: the lower median quote of the other slots in its sector.
+    Without a trend the opening scenario price still describes the market."""
+    nf = c.firms_per_sector
+    k = f // nf
+    others = sorted(int(opening_prices[g]) for g in range(k * nf, (k + 1) * nf) if g != f)
+    if get(c, "trend") is None or not others:
+        return c.sectors[k].price_cents
+    return others[(len(others) - 1) // 2]
+
+
+def wage_indexation(c, inflation):
+    """Wage drift in bps before labour-market pressure."""
+    g, k = get(c, "trend"), c.wage_policy["indexation_bps"]
+    if g is None:
+        return Fraction((inflation or 0) * k, BPS)
+    target = g["inflation_target_bps"]
+    surprise = 0 if inflation is None else inflation - target
+    return g["productivity_bps"] + target + Fraction(surprise * k, BPS)
+
+
+# --- ownership ---------------------------------------------------------------
+
+def owner_pool(c, households):
+    """Households that can own firms: the richest at genesis, or everyone (None)."""
+    k = get(c, "owner_wealth_share_bps")
+    if k is None:
+        return None
+    wealth = c.macro_behaviour_policy["initial_household_wealth_cents"]
+    n = max(1, -(-households * k // BPS))
+    return sorted(sorted(range(households), key=lambda h: (-wealth[h], h))[:n])
+
+
+# --- sentiment ---------------------------------------------------------------
+
+@lru_cache(maxsize=64)
+def _sentiment_path(seed, persistence, blocks):
+    import numpy as np
+    shocks = np.random.default_rng(np.random.SeedSequence([seed, 60317])).standard_normal(256 * blocks)
+    rho, x, out = persistence / BPS, 0.0, []
+    for e in shocks:
+        x = rho * x + (1 - rho * rho) ** 0.5 * float(e)
+        out.append(x)
+    return tuple(out)
+
+
+def sentiment_factor(c, step, kind):
+    """Multiplier in bps (never negative): 10000 plus sentiment times the declared size."""
+    g = get(c, "confidence")
+    if g is None:
+        return BPS
+    x = _sentiment_path(c.seed, g["persistence_bps"], step // 256 + 1)[step]
+    return max(0, BPS + round(x * g[kind + "_sd_bps"]))
+
+
 # --- household income -------------------------------------------------------
 
 def budget_income(c, s, income, taxes):
     """Income that enters the consumption budget this period."""
     if not get(c, "disposable_income_budget"):
         return income
-    prior = s.behaviour_dividend_memory
+    prior = s.behaviour_dividend_memory if s.step else get(c, "opening_dividends_cents")
     out = income - taxes
     if prior is not None:
         import numpy as np
@@ -126,13 +294,35 @@ def opening_plan(c, forecast, limit, scale):
     return min(limit, -(-forecast // scale)) if get(c, "opening_investment_plan") else 0
 
 
+def investment_basis(c, row, scale):
+    """Output that a past plan wants capital for."""
+    if get(c, "capital_adjustment_bps") is None:
+        return row["desired_output"]
+    return min(row["recipe_limit"], -(-row["forecast"] // scale))
+
+
+def capital_order(c, target, current, depreciated, expand, step):
+    """Units of capital to order. With gradual adjustment: replacement plus a share of
+    the gap between wanted capital and capital before this period's wear, in both
+    directions, so firms wanting less capital replace less instead of nothing."""
+    gap, k = max(0, target - current), get(c, "capital_adjustment_bps")
+    if k is None:
+        return gap if expand else min(gap, depreciated)
+    if not current and not depreciated:
+        return gap if expand else 0  # a new firm orders its whole plant
+    gap = target - current - depreciated
+    move = -(-abs(gap) * k // BPS)
+    order = depreciated + (move if expand else 0) if gap > 0 else max(0, depreciated - move)
+    return order * sentiment_factor(c, step, "investment") // BPS
+
+
 def capital_target(c, output, rate):
     """Desired capital; the loan rate moves it through the user cost of capital."""
     base = output * (1 + c.capital_target_buffer) / c.capital_output_per_unit
     g = get(c, "investment_finance")
     if g is None or rate is None or not g["user_cost_elasticity_bps"]:
         return ceil(base)
-    reference = g["reference_rate_bps"] + Fraction(str(c.capital_depreciation_rate)) * BPS
+    reference = g["reference_rate_bps"] + g["depreciation_bps"]
     if not reference:
         return ceil(base)
     factor = 1 - Fraction(g["user_cost_elasticity_bps"], BPS) * (rate - g["reference_rate_bps"]) / reference
@@ -155,6 +345,29 @@ def split(units, sellers):
     return {f: base + (j < extra) for j, f in enumerate(sellers) if base + (j < extra)}
 
 
+def input_shares(c, s, network, production):
+    """Largest output each buyer may supply itself for when an input is scarce."""
+    n, limits = c.firms_per_sector, [int(x) for x in production]
+    for k, name in enumerate(network.catalog.sector_outputs):
+        stock = sum(int(s.inventory[f]) for f in range(k * n, k * n + n) if s.firm_active[f])
+        needs = {b: i.required(int(production[b])) for b in range(len(production))
+                 for i in network.recipes[b // n].inputs if i.commodity == name and int(production[b])}
+        total = sum(needs.values())
+        if total > stock:
+            for b in needs:
+                limits[b] = min(limits[b], int(production[b]) * stock // total)
+    return limits
+
+
+def competitive(c, s, sellers):
+    """Sellers a buyer would really have considered: quotes within the price band."""
+    band = (c.macro_closure_policy or {}).get("price_band_bps")
+    if band is None:
+        return list(sellers)
+    low = min(int(s.prices[f]) for f in sellers)
+    return [f for f in sellers if int(s.prices[f]) * BPS <= low * (BPS + band)]
+
+
 def input_order(state, c, recipe, sector_of, buyer, requested, made):
     """Unfilled input order rows for one buyer whose batch was cut by missing stock."""
     nf, rows = c.firms_per_sector, []
@@ -170,7 +383,8 @@ def input_order(state, c, recipe, sector_of, buyer, requested, made):
         cash = int(state.firm_cash[buyer]) - made * inp.numerator // inp.denominator * price
         units = min(max(0, wanted - max(0, stock)), max(0, cash) // max(1, price))
         if units:
-            rows.append(dict(source="input", buyer=buyer, sector=k, requested=requested, made=made,
+            near = competitive(c, state, sellers)
+            rows.append(dict(source="input", near=near, buyer=buyer, sector=k, requested=requested, made=made,
                              units=units, sellers=sellers))
     return rows
 
@@ -186,7 +400,7 @@ def public_orders(state, c, rows):
         price = min(int(state.prices[g]) for g in sellers)
         units = min(r["unfilled"], min(r["closing_cash"], r["unspent"]) // max(1, price))
         if units:
-            out.append(dict(source="public", buyer=r["order"], sector=k, requested=r["units"],
+            out.append(dict(source="public", near=competitive(c, state, sellers), buyer=r["order"], sector=k, requested=r["units"],
                             made=r["delivered"], units=units, sellers=sellers))
     return out
 
@@ -196,7 +410,7 @@ def household_orders(state, c, funded_demand):
     out, nf = [], c.firms_per_sector
     for k, units in sorted(Counter(e["sector"] for e in funded_demand).items()):
         sellers = [g for g in range(k * nf, (k + 1) * nf) if state.firm_active[g]]
-        out.append(dict(source="household", buyer=None, sector=k, requested=units, made=0, units=units,
+        out.append(dict(source="household", near=[], buyer=None, sector=k, requested=units, made=0, units=units,
                         sellers=sellers))
     return out
 
@@ -217,13 +431,28 @@ def price_pressure(rows, funded_demand=()) -> Counter:
     A household shortage raises the quote of the cheapest seller the household could
     afford (its first choice), not of sellers it could never buy from; crediting it
     to every seller let the price of a firm without customers spiral upwards.
-    Input and government orders have no such buyer-specific budget and are shared.
+    Input and government shortages are shared by the sellers within the price band.
     """
     total = Counter(e["firm"] for e in funded_demand)
     for r in rows or []:
         if r["source"] != "household":
-            total.update(split(r["units"], r["sellers"]))
+            total.update(split(r["units"], r["near"]))
     return total
+
+
+# --- choice of seller ----------------------------------------------------------
+
+def rank_sellers(c, s, sellers, reserved=None):
+    """Sellers in the order a buyer tries them; None when the rule is off."""
+    band = (c.macro_closure_policy or {}).get("price_band_bps")
+    if band is None:
+        return None
+    stock = {f: int(s.inventory[f]) - (reserved or {}).get(f, 0) for f in sellers}
+    price = {f: int(s.prices[f]) for f in sellers}
+    stocked = [price[f] for f in sellers if stock[f] > 0]
+    limit = min(stocked) * (BPS + band) if stocked else -1
+    return sorted(sellers, key=lambda f: (0, -stock[f], price[f], f) if price[f] * BPS <= limit and stock[f] > 0
+                  else (1, price[f], (f + s.step) % len(s.prices), f))
 
 
 # --- scarce goods ------------------------------------------------------------
@@ -261,7 +490,58 @@ def payout(c, *, proposed, cash, costs, inventory_basis, capital_basis, principa
     excess = max(0, cash - liquidity)
     wanted = max(proposed, excess * g["excess_payout_bps"] // BPS)
     equity = cash + inventory_basis + capital_basis - principal - interest
+    if not costs:
+        return 0, liquidity  # nothing produced yet: no profit to distribute
     return max(0, min(wanted, excess, equity)), liquidity
+
+
+# --- opening credit and bank payouts -----------------------------------------
+
+def opening_settlement(c, firm_cash):
+    """(loans per firm, transfers) of the declared opening credit; transfers fill
+    household receipts in order, firm by firm."""
+    o, nf = get(c, "opening_credit"), c.firms_per_sector
+    loans = [o["loan_cents_by_sector"][f // nf] for f in range(len(firm_cash))]
+    transfers, h, due = [], 0, list(o["household_receipts_cents"])
+    for f, (cash, loan) in enumerate(zip(firm_cash, loans, strict=True)):
+        left = cash + loan - o["firm_cash_cents_by_sector"][f // nf]
+        while left:
+            while not due[h]:
+                h += 1
+            n = min(left, due[h])
+            transfers.append((f, h, n))
+            left -= n
+            due[h] -= n
+    return loans, transfers
+
+
+def bank_payout(c, equity, assets):
+    g = get(c, "bank_payout")
+    return max(0, equity - assets * g["capital_target_bps"] // BPS) * g["excess_payout_bps"] // BPS
+
+
+def pay_bank_owners(c, s):
+    """Credit bank dividends to the owners' deposits; returns (per household, decisions)."""
+    from civitas.monetary_ledger import Posting, claim, equity as equity_account
+    paid, rows, bridge = [0] * len(s.household_cash), [], s.deposit_bridge
+    for bank, book in sorted(bridge.bank_books().items()):
+        assets = book["principal"] + book.get("treasury_bill_assets", 0)
+        total = bank_payout(c, book["equity"], assets)
+        rows.append(dict(bank=bank, equity=book["equity"], assets=assets, paid=total if book["owners"] else 0))
+        for h, n in split(total, book["owners"]).items() if book["owners"] and total else ():
+            ident = bridge._checked_deposit(s, "household", h)
+            r = bridge.ledger.position(ident)
+            if r["debtor"] != bank:
+                raise AssertionError("bank owner holds the deposit at another bank")
+            bridge.ledger.transact(sequence=bridge.ledger.next_sequence, step=s.step, kind="deposit_interest_credit",
+                                   reference="bank_owner_dividend", postings=(
+                                       Posting(claim(ident, "asset"), n), Posting(claim(ident, "liability"), -n),
+                                       Posting(equity_account(r["creditor"], "CIV"), -n),
+                                       Posting(equity_account(bank, "CIV"), n)))
+            bridge._sync(s, "household", h, ident)
+            bridge._trace(s, "bank", 0, "household", h, n, "bank_owner_dividend")
+            paid[h] += n
+    return paid, rows
 
 
 # --- wages -------------------------------------------------------------------
@@ -277,7 +557,7 @@ def slack(c, prior):
 
 # --- independent audit -------------------------------------------------------
 
-def audit(c, s, period, opening_cash, cycle_rows) -> None:
+def audit(c, s, period, opening_cash, cycle_rows, opening_banks=None) -> None:
     """Replay closure decisions from executed cash and goods events."""
     if c.macro_closure_policy is None:
         return
@@ -301,6 +581,7 @@ def audit(c, s, period, opening_cash, cycle_rows) -> None:
         key = r["source"], r["buyer"], r["sector"]
         require(key not in seen and r["units"] > 0 and all(f // nf == r["sector"] for f in r["sellers"]), "order identity")
         seen.add(key)
+        require(set(r["near"]) <= set(r["sellers"]), "price signal outside the market")
         if r["source"] == "input":
             row = cycle_rows[str(r["buyer"])]
             require(r["made"] == made[r["buyer"]] and r["requested"] <= row["planned_output"]
@@ -330,3 +611,47 @@ def audit(c, s, period, opening_cash, cycle_rows) -> None:
             require(paid[f] == (r["paid"] if len(s.firm_owner_households[f]) or paid[f] else 0), "payout differs from cash paid")
             args = {k: r[k] for k in ("proposed", "cash", "costs", "inventory_basis", "capital_basis", "principal", "interest")}
             require((r["paid"], r["liquidity"]) == payout(c, **args), "payout decision")
+    phases = {x["phase"]: x["streams"] for x in m["macro_chronology"]["phases"]}
+    moved = [(e["source_id"], e["destination_id"], e["cents"]) for e in period.transactions
+             if e["reason"] == "firm_opening_distribution"]
+    if get(c, "opening_credit") and s.step == 1:
+        loans, transfers = opening_settlement(c, opening_cash)
+        stream = phases["debt_service"]["cash"]
+        lent = Counter()
+        for e in period.transactions[stream["start"]:stream["stop"]]:
+            if e["reason"] == "bank_loan_origination":
+                lent[e["destination_id"]] += e["cents"]
+        require(moved == transfers and lent == Counter({f: n for f, n in enumerate(loans) if n}), "opening credit")
+    else:
+        require(not moved, "opening distribution after the first period")
+    payouts = any(e["reason"] == "bank_owner_dividend" for e in period.transactions)
+    if not get(c, "bank_payout"):
+        require(not payouts, "bank dividend while the rule is off")
+        return
+    count, cut = c.deposit_bank_count, phases["resolution"]["cash"]["start"]
+    lender = [f"bank:{(f + int(c.deposit_cross_bank_credit)) % count}" for f in range(len(opening_cash))]
+    book = {b: dict(equity=r["equity"], assets=r["principal"] + r.get("treasury_bill_assets", 0))
+            for b, r in opening_banks.items()}
+    for e in period.transactions[:cut]:
+        if e["reason"] == "bank_loan_origination":
+            book[lender[e["destination_id"]]]["assets"] += e["cents"]
+        elif e["reason"] == "bank_loan_repayment":
+            book[lender[e["source_id"]]]["assets"] -= e["cents"]
+    for e in period.financial_transactions[:phases["resolution"]["financial"]["start"]]:
+        b = book[lender[e["borrower_firm"]]] if "borrower_firm" in e else None
+        if e["kind"] == "interest_accrual":
+            b["equity"] += e["cents"]
+        elif e["kind"] in ("principal_default", "interest_default"):
+            b["equity"] -= e["cents"]
+            b["assets"] -= e["cents"] if e["kind"] == "principal_default" else 0
+    expected = Counter()
+    for r in m["bank_payout_decisions"]:
+        b, owners = book[r["bank"]], opening_banks[r["bank"]]["owners"]
+        require((r["equity"], r["assets"]) == (b["equity"], b["assets"]), "bank payout base differs from executed flows")
+        require(r["paid"] == bank_payout(c, b["equity"], b["assets"]), "bank payout decision")
+        expected.update(split(r["paid"], owners))
+    actual = Counter()
+    for e in period.transactions:
+        if e["reason"] == "bank_owner_dividend":
+            actual[e["destination_id"]] += e["cents"]
+    require(+expected == actual, "bank dividend differs from the decision")

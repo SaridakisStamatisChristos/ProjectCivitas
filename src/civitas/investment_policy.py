@@ -12,10 +12,10 @@ def validate(c):
     if type(p['require_operating_surplus']) is not bool:raise ValueError('explicit investment surplus rule required')
 
 
-def need(policy,current,target,depreciated,produced,sold,surplus):
-    replacement=max(0,min(depreciated,target-current))
+def need(policy,current,target,depreciated,produced,sold,surplus,c=None,step=0):
+    from civitas.macro_closure import capital_order
     expand=sold*10000>=policy['min_sales_bps']*max(1,produced) and (not policy['require_operating_surplus'] or surplus>=0)
-    return max(0,target-current) if expand else replacement
+    return capital_order(c,target,current,depreciated,expand,step)
 
 
 def settlement_bound(state,buyer,seller,budget,headroom):
@@ -46,7 +46,7 @@ def settlement_bound(state,buyer,seller,budget,headroom):
 def audit(period,c,opening_physical,opening_book,cash_cut=None):
     """Independent executed-flow and decision oracle, in integer units."""
     from collections import Counter
-    from civitas.macro_closure import capital_target
+    from civitas.macro_closure import capital_order, capital_target
     plans=period.metrics['investment_plans'];units=Counter();spent=Counter();dep=Counter();produced=Counter();sold=Counter();cost=Counter();wages=Counter();revenue=Counter();interest=Counter();cash_purchases=Counter()
     for e in period.physical_transactions:
         k=e['kind']
@@ -77,7 +77,7 @@ def audit(period,c,opening_physical,opening_book,cash_cut=None):
         # Reentry starts with zero physical stock; opening stock is authoritative.
         surplus=revenue[f]-(cost[f] if produced[f] else wages[f])-interest[f]
         expansion=(sold[f]*10000>=policy['min_sales_bps']*max(1,produced[f]) and (not policy['require_operating_surplus'] or surplus>=0))
-        gap=max(0,target-current);wanted=gap if expansion else min(gap,dep[f])
+        wanted=capital_order(c,target,current,dep[f],expansion,opening_book.step)
         if (row['target'],row['opening_after_depreciation'],row['depreciated'],row['produced'],row['sold'],row['operating_surplus'],row['requested_units'])!=(target,current,dep[f],produced[f],sold[f],surplus,wanted):
             raise AssertionError('investment demand differs from independent executed-flow oracle')
         if (units[f],spent[f])!=(row['acquired_units'],row['acquisition_value']) or units[f]>wanted:

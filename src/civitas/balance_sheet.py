@@ -419,7 +419,7 @@ def audit_book_period(opening: BookSnapshot, closing: State,
             earnings[event["destination_id"]] += cents
         elif reason in ("capital_purchase","intermediate_purchase","firm_salvage_inventory","firm_salvage_capital"):
             earnings[event["destination_id"]] += cents
-        elif reason in ("dividend", "firm_public_dividend", "firm_liquidation_distribution",
+        elif reason in ("dividend", "firm_public_dividend", "firm_opening_distribution", "firm_liquidation_distribution",
                         "firm_liquidation_escheat"):
             dividend[event["source_id"]] += cents
         elif reason in ("firm_capital_contribution","equity_primary_subscription"):
@@ -452,7 +452,7 @@ def audit_book_period(opening: BookSnapshot, closing: State,
     net_household_flows = [0] * len(opening.household_cash)
     for event in period.transactions:
         reason, value = event["reason"], event["cents"]
-        if reason in ("wages", "transfer", "dividend",
+        if reason in ("wages", "transfer", "dividend", "firm_opening_distribution", "bank_owner_dividend",
                       "firm_liquidation_distribution","bank_distribution","fiscal_transfer","fiscal_public_wages","fiscal_unemployment_benefit","bank_demand_interest","bank_savings_interest"):
             net_household_flows[event["destination_id"]] += value
         elif reason=="equity_secondary_trade":
