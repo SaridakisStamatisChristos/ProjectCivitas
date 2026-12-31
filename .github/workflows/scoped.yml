@@ -6,6 +6,7 @@ on:
       - fix/k1-audit-replay
       - feature/integrated-macroeconomy
       - feature/euro-area-calibration
+      - feature/economy-closure
     paths:
       - 'src/**'
       - 'tests/**'

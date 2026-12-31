@@ -19,9 +19,10 @@ def policy_from(raw):return MarketPolicy(**{k:raw[k] for k in MarketPolicy.__dat
 
 def validate(scenario):
     raw=scenario.open_market_policy
-    if not scenario.central_bank_enabled or type(raw) is not dict or set(raw)!=set(MarketPolicy.__dataclass_fields__)|{'requests'}:
+    if not scenario.central_bank_enabled or type(raw) is not dict or set(raw)-{'treasury_ceiling_minor'}!=set(MarketPolicy.__dataclass_fields__)|{'requests'}:
         raise ValueError('open-market operations require explicit issuer and market policy')
     p=policy_from(raw)
+    if 'treasury_ceiling_minor' in raw:bounded(raw['treasury_ceiling_minor'],'Treasury cash ceiling',1)
     if type(raw['requests']) is not list:raise ValueError('dated market requests required')
     for i,r in enumerate(raw['requests']):
         if type(r) is not dict or r.get('kind') not in KINDS[:3]+hb.KINDS[:2]+('omo_auction',sb.RESTRUCTURE,'omo_bank_trade'):raise ValueError('invalid market request')

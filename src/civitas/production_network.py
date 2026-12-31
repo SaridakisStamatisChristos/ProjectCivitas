@@ -166,7 +166,7 @@ def _plan(state:State,c:Scenario,network:ProductionNetwork,buyer:int,output:int)
         if remaining:return None
     return plan
 
-def procure(state:State,c:Scenario,network:ProductionNetwork,production:np.ndarray,flows:Procurement)->None:
+def procure(state:State,c:Scenario,network:ProductionNetwork,production:np.ndarray,flows:Procurement,unfilled:list|None=None)->None:
     """Reduce planned batches to feasible output and acquire/consume exact inputs.
 
     Internal transition: enclosing Simulation.step rolls back any failure.
@@ -183,6 +183,10 @@ def procure(state:State,c:Scenario,network:ProductionNetwork,production:np.ndarr
             mid=(lo+hi+1)//2
             if _plan(state,c,network,buyer,mid) is not None:lo=mid
             else:hi=mid-1
+        if unfilled is not None and lo<int(production[buyer]):
+            from civitas.macro_closure import input_order
+            unfilled.extend(input_order(state,c,network.recipes[buyer//c.firms_per_sector],
+                                        network.catalog.sector_outputs.index,buyer,int(production[buyer]),lo))
         production[buyer]=lo
         plan=_plan(state,c,network,buyer,lo)
         if plan is None:raise AssertionError("zero batch not feasible")

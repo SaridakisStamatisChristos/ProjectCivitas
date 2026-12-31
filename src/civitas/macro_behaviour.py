@@ -30,7 +30,8 @@ forecast from realised sales, exactly as before.
 
 Optional ``initial_household_wealth_cents`` sets each household's opening cash
 (a list, one entry per household) instead of one value for everyone, so a
-genesis can match an observed wealth distribution. Money is not created: the
+genesis can match an observed wealth distribution. ``opening_firm_cash_cents``
+(per firm, by sector) does the same for firms, whose cost bases differ by sector. Money is not created: the
 opening endowment is part of the declared initial conditions, exactly like the
 legacy scalar.
 """
@@ -49,7 +50,7 @@ def validate(c) -> None:
         raise ValueError("macro_behaviour_policy schema_version 1 required")
     allowed = {"schema_version", "consumption", "initial_household_wealth_cents",
                "opening_inventory_units", "planning_baseline_units", "opening_capital_units",
-               "input_aware_hiring"}
+               "opening_firm_cash_cents", "input_aware_hiring"}
     if set(p) - allowed:
         raise ValueError(f"unknown macro_behaviour_policy keys {sorted(set(p) - allowed)}")
     con = p.get("consumption")
@@ -74,7 +75,8 @@ def validate(c) -> None:
         raise ValueError("input_aware_hiring must be a boolean and requires a production network")
     if p.get("opening_capital_units") is not None and not c.capital_enabled:
         raise ValueError("opening_capital_units requires the capital model")
-    for name in ("opening_inventory_units", "planning_baseline_units", "opening_capital_units"):
+    for name in ("opening_inventory_units", "planning_baseline_units", "opening_capital_units",
+                 "opening_firm_cash_cents"):
         v = p.get(name)
         if v is not None and (type(v) is not list or len(v) != len(c.sectors)
                               or any(type(x) is not int or not 0 <= x < 2**40 for x in v)):

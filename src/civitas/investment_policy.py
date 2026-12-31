@@ -46,7 +46,7 @@ def settlement_bound(state,buyer,seller,budget,headroom):
 def audit(period,c,opening_physical,opening_book,cash_cut=None):
     """Independent executed-flow and decision oracle, in integer units."""
     from collections import Counter
-    import math
+    from civitas.macro_closure import capital_target
     plans=period.metrics['investment_plans'];units=Counter();spent=Counter();dep=Counter();produced=Counter();sold=Counter();cost=Counter();wages=Counter();revenue=Counter();interest=Counter();cash_purchases=Counter()
     for e in period.physical_transactions:
         k=e['kind']
@@ -72,7 +72,7 @@ def audit(period,c,opening_physical,opening_book,cash_cut=None):
     if actual!=cash_purchases:raise AssertionError('investment settlement differs from physical capital purchase')
     policy=c.investment_policy
     for f,row in plans.items():
-        f=int(f);n=row['expected_output'];target=math.ceil(n*(1+c.capital_target_buffer)/c.capital_output_per_unit)
+        f=int(f);n=row['expected_output'];target=capital_target(c,n,row['rate_bps'])
         current=opening_physical.capital[f]-dep[f]
         # Reentry starts with zero physical stock; opening stock is authoritative.
         surplus=revenue[f]-(cost[f] if produced[f] else wages[f])-interest[f]

@@ -109,16 +109,20 @@ class Simulation:
             from civitas.macro_behaviour import opening_household_cash
             hh = opening_household_cash(c, h)
         ff = np.full(nf, c.initial_firm_cash_cents, dtype=np.int64)
+        by_sector=(c.macro_behaviour_policy or {}).get("opening_firm_cash_cents")
+        if by_sector is not None:ff=np.repeat(np.array(by_sector,dtype=np.int64),c.firms_per_sector)
         initial_capital_basis = 0
         if c.capital_enabled and c.cost_basis_accounting_enabled:
             initial_quote = next(sec.price_cents for sec in c.sectors if sec.name == c.capital_input_sector)
             initial_capital_basis = c.initial_capital_units_per_firm * initial_quote
+        from civitas.macro_closure import get as closure
+        opening_treasury=closure(c,"opening_treasury_cents") or 0
         state = State(
             step=0,
             household_of_agent=np.arange(n, dtype=np.int64) // c.household_size,
             participation=self.rng.random(n) < c.labor_participation,
             skills=self.rng.uniform(0.75, 1.25, size=(n, ns)).astype(np.float64),
-            household_cash=hh, household_savings=np.zeros(h, dtype=np.int64), firm_cash=ff, gov_cash=0,
+            household_cash=hh, household_savings=np.zeros(h, dtype=np.int64), firm_cash=ff, gov_cash=opening_treasury,
             firm_capital=np.full(nf, c.initial_capital_units_per_firm if c.capital_enabled else 0, dtype=np.int64),
             initial_capital_total=nf * (c.initial_capital_units_per_firm if c.capital_enabled else 0),
             inventory=np.zeros(nf, dtype=np.int64),
@@ -128,7 +132,7 @@ class Simulation:
             firm_loan_liabilities_cents=np.zeros(nf, dtype=np.int64), loans=[],
             prices=np.array([sector.price_cents for sector in c.sectors for _ in range(c.firms_per_sector)], dtype=np.int64),
             resource=c.initial_resource,
-            initial_total_money=exact_sum(hh) + exact_sum(ff),
+            initial_total_money=exact_sum(hh) + exact_sum(ff) + opening_treasury,
             initial_resource=c.initial_resource,
             firm_owner_households=tuple(owners),
             last_sales=np.zeros(nf, dtype=np.int64),
@@ -446,10 +450,14 @@ class Simulation:
         from civitas.production_network import ProductionNetwork, Procurement, procure
         network=ProductionNetwork.from_scenario(c) if c.production_network is not None else None
         procurement=Procurement.empty(nf,ns)
+        from civitas import macro_closure
+        unfilled_orders=[] if macro_closure.get(c,"unfilled_orders_signal") else None
+        payout_decisions=[] if macro_closure.get(c,"payout") else None
         planning_baseline=(c.macro_behaviour_policy or {}).get("planning_baseline_units")
         if planning_baseline is not None:
             expected_demand=[float(x) for x in planning_baseline]
         network_forecast=(network.forecasts(demand_config,active_H,s,base_units=planning_baseline) if network else None)
+        closure_opening_cash=[int(x) for x in s.firm_cash]
         s.journal = {}
         s.transaction_events = []
         s.noncash_events = []
@@ -618,7 +626,7 @@ class Simulation:
                 if supply_caps is not None:recipe_limit=min(recipe_limit,supply_caps[sec])
                 row=plan(c.business_cycle_policy,cycle_history,f,s.firm_registry.active_id(f),
                          baseline_units(base,c.business_cycle_policy['forecast_cap_units']),int(s.inventory[f]),
-                         max(0,int(s.firm_capital[f])-research_capital.get(f,0))*c.capital_output_per_unit,recipe_limit)
+                         max(0,int(s.firm_capital[f])-research_capital.get(f,0))*c.capital_output_per_unit,recipe_limit,c)
                 cycle_rows[str(f)]=row
                 need=row['desired_output']
             desired_output[f] = need
@@ -714,7 +722,7 @@ class Simulation:
                 from civitas.logistics import procure_buffered
                 procure_buffered(s,c,network,production,procurement)
             else:
-                procure(s,c,network,production,procurement)
+                procure(s,c,network,production,procurement,unfilled_orders)
         if network is not None and network.environment is not None:
             from civitas.environment import finalize_environment
             finalize_environment(s,c,network.environment,production)
@@ -804,8 +812,9 @@ class Simulation:
             substitutions=substitute(c,s,nominal_draws)
         behaviour=(c.macro_behaviour_policy or {}).get("consumption")
         if behaviour is not None:
+            from civitas.macro_closure import budget_income
             from civitas.macro_behaviour import budgets as behaviour_budgets, planned_units, purchase_order
-            behaviour_budget,behaviour_from_income,behaviour_from_wealth=behaviour_budgets(c,s,household_income)
+            behaviour_budget,behaviour_from_income,behaviour_from_wealth=behaviour_budgets(c,s,budget_income(c,s,household_income,household_taxes))
             behaviour_remaining=behaviour_budget.copy()
         for k, sector in enumerate(c.sectors):
             would_buy = ((self.rng.random(H) < (demand_config.sectors[k].demand_probability if needs is None else needs[k])) & active_mask) if nominal_draws is None else nominal_draws[k][0]
@@ -837,6 +846,7 @@ class Simulation:
             regional_by_price = ({r: sorted(firms, key=lambda f: (int(s.prices[f]), (f + s.step) % nf))
                                   for r, firms in market_sellers.items()}
                                  if market_sellers is not None else None)
+            reserved=macro_closure.public_reservation(c,s,k,sum(map(int,planned)) if behaviour is not None else int(np.count_nonzero(would_buy)))
             for h in order:
                 if not would_buy[h]:
                     continue
@@ -903,7 +913,7 @@ class Simulation:
                 settlement_blocked=False
                 for f in candidates:
                     price = int(s.prices[f])
-                    if s.inventory[f] and purchasing_power >= price:
+                    if s.inventory[f] > reserved.get(f,0) and purchasing_power >= price:
                         shortfall = max(0, price - int(s.household_cash[h]))
                         if s.deposit_bridge is not None and s.deposit_bridge.network is not None and not can_purchase(s,int(h),f,price,shortfall):
                             settlement_blocked=True
@@ -944,7 +954,7 @@ class Simulation:
                         portfolio_liquidity_blocked+=1
                         add_at(budget_unmet,k,1)
                         continue
-                    if any(int(s.inventory[f]) and int(s.prices[f]) <= classification_budget for f in ids):
+                    if any(int(s.inventory[f])>reserved.get(f,0) and int(s.prices[f]) <= classification_budget for f in ids):
                         raise AssertionError("affordable inventory failed to clear")
                     if any(int(s.prices[f]) <= classification_budget for f in ids):
                         add_at(stock_unmet, k, 1)
@@ -955,6 +965,7 @@ class Simulation:
                     else:
                         add_at(budget_unmet, k, 1)
             add_at(s.cumulative_consumption, k, exact_sum(sold[sector_ids]))
+        if unfilled_orders is not None:unfilled_orders.extend(macro_closure.household_orders(s,c,funded_demand))
         macro_mark("household_consumption")
         public_sales=np.zeros(nf,dtype=np.int64)
         public_revenue=np.zeros(nf,dtype=np.int64)
@@ -963,6 +974,7 @@ class Simulation:
         if c.public_budget is not None:
             from civitas.public_budget import procure as public_procure
             public_rows=public_procure(s,c,public_sales,public_revenue,public_cogs)
+            if unfilled_orders is not None:unfilled_orders.extend(macro_closure.public_orders(s,c,public_rows))
             macro_mark("government_procurement")
         # Investment is physical conversion of already-produced goods into capital.
         # Monetary purchases are firm-to-firm transfers; own-firm conversion
@@ -994,8 +1006,10 @@ class Simulation:
                 if not bool(s.firm_active[f]):
                     continue
                 investment_output=int(desired_output[f]) if cycle_rows is None else cycle_rows.get(str(f),{}).get("investment_output",0)
-                target = math.ceil(investment_output * (1 + c.capital_target_buffer)
-                                   / c.capital_output_per_unit)
+                finance_rate=None
+                if macro_closure.get(c,"investment_finance"):
+                    finance_rate=c.credit_rate_at(s.step) if market_quotes is None else market_quotes[s.deposit_bridge.credit_bank(f"firm:{s.deposit_bridge.firm_ids[f]}")]["rate_bps"]
+                target = macro_closure.capital_target(c,investment_output,finance_rate)
                 need = max(0, target - int(s.firm_capital[f]))
                 budget = floor_fraction(int(s.firm_cash[f]), c.capital_investment_budget_share)
                 if investment_plans is not None:
@@ -1021,7 +1035,7 @@ class Simulation:
                             affordable=settlement_bound(s,f,supplier,budget,headroom)
                         else:affordable=budget+headroom
                         desired_units = min(need, int(s.inventory[supplier]),affordable // price)
-                        shortfall = max(0, desired_units * price - budget)
+                        shortfall = macro_closure.loan_amount(c,desired_units*price,max(0, desired_units * price - budget),headroom)
                         if shortfall:
                             rate=c.credit_rate_at(s.step) if market_quotes is None else market_quotes[s.deposit_bridge.credit_bank(f"firm:{s.deposit_bridge.firm_ids[f]}")]["rate_bps"]
                             originate(s, f, shortfall, lending_caps, credit_flows,rate_bps=rate,
@@ -1115,6 +1129,13 @@ class Simulation:
                     loan_principal_cents=int(s.firm_loan_liabilities_cents[f])+s.firm_interest(f),
                 )
             owners = s.firm_owner_households[f]
+            if payout_decisions is not None and s.firm_active[f]:
+                args=dict(proposed=int(floor_fraction(max(0, profit), c.dividend_share)),cash=int(s.firm_cash[f]),
+                          costs=int(firm_wages[f])+int(procurement.input_cost[f])+int(firm_resource_fees[f]),
+                          inventory_basis=int(s.firm_inventory_basis_cents[f])+s.input_basis(f),capital_basis=int(s.firm_capital_basis_cents[f]),
+                          principal=int(s.firm_loan_liabilities_cents[f]),interest=int(s.firm_interest(f)))
+                distributed,liquidity=macro_closure.payout(c,**args)
+                payout_decisions.append(dict(firm=f,**args,paid=distributed,liquidity=liquidity))
             if distributed and len(owners):
                 base, remainder = divmod(distributed, len(owners))
                 for j, h in enumerate(owners):
@@ -1126,6 +1147,8 @@ class Simulation:
                         add_at(firm_dividend_payments, f, amount)
                         dividends += amount
 
+        if macro_closure.get(c,"disposable_income_budget"):
+            s.behaviour_dividend_memory=[int(x) for x in household_dividends]
         # Savings are non-interest-bearing cash, not bank deposits.
         # When enabled, a prior savings balance can fund a documented
         # bilateral capital-goods loan. A household reserves a fraction of its
@@ -1237,8 +1260,9 @@ class Simulation:
         old_prices = s.prices.copy()
         if c.quote_policy is not None:
             from civitas.nominal_economy import quote_rows
+            order_unmet=macro_closure.price_pressure(unfilled_orders,funded_demand)
             cost_forecast=max(0,forecast)*c.expectation_policy['cost_expectation_bps']//10000 if c.expectation_policy is not None else 0
-            quote_decisions=quote_rows(c,s,old_prices,sold.astype(object)+public_sales+procurement.sold,funded_unmet,production,
+            quote_decisions=quote_rows(c,s,old_prices,sold.astype(object)+public_sales+procurement.sold,[order_unmet[f] for f in range(nf)],production,
                                        [int(a)+int(b)+int(d) for a,b,d in zip(firm_wages,firm_resource_fees,procurement.input_cost)],cost_forecast)
         for f in range(nf):
             if not bool(s.firm_active[f]):
@@ -1694,12 +1718,15 @@ class Simulation:
                 if (audit_decision(c,opening_book.step,opening_book.policy_history)!=policy_decision
                         or s.deposit_bridge.policy_history[-1]["output"]!=period.metrics["macro_reference_net_output_cents"]):
                     raise AssertionError("monetary rule decision or observation differs")
+        if unfilled_orders is not None:period.metrics['unfilled_orders']=deepcopy(unfilled_orders)
+        if payout_decisions is not None:period.metrics['payout_decisions']=payout_decisions
         if cycle_rows is not None:
             from civitas.business_cycle import observations,audit_period as audit_cycle
             observations(period,cycle_rows,funded_demand,s)
             period.metrics['business_cycle_plans']=deepcopy(cycle_rows)
             period.metrics['business_cycle_funded_unmet']=deepcopy(funded_demand)
             audit_cycle(c,s,period,opening_physical,cycle_history,cycle_rows,funded_demand)
+            macro_closure.audit(c,s,period,closure_opening_cash,cycle_rows)
             cycle_history.append(deepcopy(cycle_rows))
         if nominal_history is not None:
             from civitas.nominal_economy import indices,audit_period as audit_nominal
@@ -1710,7 +1737,7 @@ class Simulation:
                 period.metrics['real_debt_observation']=real_contracts(c,period,nominal_history)
             audit_nominal(c,s,period,old_prices,nominal_history)
             nominal_history.append(deepcopy(dict(step=s.step-1,wages=wage_offers,vacancies=vacancies if wage_offers is not None else None,
-                hires=hires if wage_offers is not None else None,workforce=workforce_count,employed=employee_count,forecast=forecast,
+                hires=hires if wage_offers is not None else None,workforce=workforce_count,employed=employee_count,**({'public_employed':len(public_payroll['workers'])} if macro_closure.get(c,"wage_slack") else {}),forecast=forecast,
                 indices=observed_indices,closing_prices=[int(x) for x in s.prices])))
         if nominal_history is not None or cycle_history is not None:s.validate_dimensions(c)
         return period

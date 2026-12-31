@@ -21,12 +21,21 @@ def validate_schedule(scenario):
         if type(row) is not dict or row.get('kind') not in KINDS:
             raise ValueError('invalid central bank operation')
         keys = {'step', 'kind', 'cents'} | ({'household'} if row['kind'] in NOTE_KINDS else set())
-        if set(row) != keys:
+        # A sweep may name the commercial balance to restore instead of an amount.
+        amount = 'target_cents' if row['kind'] == 'treasury_sweep_out' and 'target_cents' in row else 'cents'
+        if set(row) != keys - {'cents'} | {amount}:
             raise ValueError('invalid central bank operation fields')
         bounded(row['step'], 'central bank operation step')
-        bounded(row['cents'], 'central bank operation amount', 1)
+        bounded(row[amount], 'central bank operation amount', 1)
         if 'household' in row:
             bounded(row['household'], 'currency holder', 0, count - 1)
+
+
+def sweep_amount(request, deposit, wallet):
+    """Fixed amount, or what restores the declared balance from money already held."""
+    if 'target_cents' in request:
+        return max(0, min(request['target_cents']-deposit, wallet))
+    return request['cents']
 
 
 def execute(state, scenario):
@@ -35,7 +44,7 @@ def execute(state, scenario):
     ledger = bridge.ledger
     trace = []
     def convert(i,request):
-        kind, n = request['kind'], request['cents']
+        kind = request['kind']
         household = kind in NOTE_KINDS
         h = request.get('household', 0)
         deposit = bridge._checked_deposit(state, 'household' if household else 'government', h)
@@ -45,7 +54,8 @@ def execute(state, scenario):
         a, r = d['principal_minor'], ledger.position(reserve)['principal_minor']
         w = (bridge.household_notes(len(state.household_cash))[h] if household else bridge.treasury_balance())
         into_issuer = kind in ('currency_issue', 'treasury_sweep_in')
-        eligible = (n <= min(a, r) and w <= I64_MAX-n if into_issuer else
+        n = sweep_amount(request, a, w)
+        eligible = n > 0 and (n <= min(a, r) and w <= I64_MAX-n if into_issuer else
                     n <= w and max(a, r) <= I64_MAX-n)
         event = None
         if eligible:
@@ -56,7 +66,7 @@ def execute(state, scenario):
                 event = cb.treasury_sweep(deposit, wallet, n, to_issuer=into_issuer, step=state.step, reference=ref)
             bridge._sync(state, 'household' if household else 'government', h, deposit)
             state.bank.reserves += -n if into_issuer else n
-        trace.append({**request, 'index':i, 'deposit_before':a, 'reserve_before':r,
+        trace.append({**request, 'cents':n, 'index':i, 'deposit_before':a, 'reserve_before':r,
                       'wallet_before':w, 'status':'settled' if eligible else 'rejected',
                       'sequence':event.sequence if event is not None else None})
     schedule=scenario.central_bank_operations or []
@@ -105,7 +115,7 @@ def audit_cash(accounts, notes, treasury, period):
             from civitas.central_bank_policy import audit_cash_row
             audit_cash_row(accounts,row)
             continue
-        kind = row['kind']; n = bounded(row['cents'], 'conversion', 1)
+        kind = row['kind']; n = bounded(row['cents'], 'conversion', 0 if 'target_cents' in row else 1)
         require(kind in KINDS and row['index'] > previous, 'issuer request order differs')
         previous = row['index']
         household = kind in NOTE_KINDS; h = row.get('household', 0)
@@ -113,11 +123,13 @@ def audit_cash(accounts, notes, treasury, period):
         w = notes[h] if household else treasury
         require(row['deposit_before'] == a[h] and row['wallet_before'] == w,
                 'issuer operation opening stocks differ')
+        if 'target_cents' in row:
+            require(n == max(0, min(row['target_cents']-a[h], w)), 'need-based Treasury transfer differs')
         r = row['reserve_before']
         require(0 <= r <= accounts['bank'][0], 'issuer operation reserve outside aggregate')
         sign = 1 if kind in ('currency_issue','treasury_sweep_in') else -1
         change = sign*n
-        allowed = (0 <= a[h]-change <= I64_MAX and 0 <= w+change <= I64_MAX
+        allowed = n > 0 and (0 <= a[h]-change <= I64_MAX and 0 <= w+change <= I64_MAX
                    and 0 <= r-change <= I64_MAX)
         require(row['status'] == ('settled' if allowed else 'rejected'), 'issuer settlement decision differs')
         if allowed:
@@ -160,7 +172,7 @@ def audit_banks(replay, period, contracts):
         r = replay.reserve[bank] if multi else replay.data['reserves']
         require(row['reserve_before']==r,'issuer local reserve differs from independent bank replay')
         if row['status'] == 'settled':
-            n = request['cents'] if request['kind'] in ('currency_issue','treasury_sweep_in') else -request['cents']
+            n = row['cents'] if request['kind'] in ('currency_issue','treasury_sweep_in') else -row['cents']
             replay.data['reserves']-=n; replay.deposits-=n
             if household:
                 replay.households-=n;households[h]-=n;notes[h]+=n
@@ -228,6 +240,7 @@ def audit_history(state,scenario):
     b=state.deposit_bridge
     from civitas.open_market import KINDS as market_kinds
     genesis=0;seen=set();previous=(-1,-1)
+    deposit_claim=claim('government:0','asset');wallet_claim=claim('treasury:issuer','asset');treasury_after=(0,0)
     from civitas.central_bank_policy import audit_policy_history
     audit_policy_history(b,scenario,state.step)
     from civitas.central_bank_facility_period import audit_history as audit_facility_history
@@ -238,6 +251,9 @@ def audit_history(state,scenario):
     audit_note_history(b,scenario,state.step)
     for event in getattr(b,'shared_event_slice',b.event_slice)(0):
         kind=event['kind']
+        treasury_deposit,treasury_wallet=treasury_after
+        treasury_after=(treasury_deposit+sum(p['delta'] for p in event['postings'] if p['account']==deposit_claim),
+                        treasury_wallet+sum(p['delta'] for p in event['postings'] if p['account']==wallet_claim))
         special=any(p['account'].startswith(('i|notes:','i|treasury:issuer|')) for p in event['postings']) or any(
             inst['kind'] in ('currency','treasury_deposit') for inst in event['opened'])
         if kind=='treasury_account_open':
@@ -260,6 +276,10 @@ def audit_history(state,scenario):
             require(i<len(schedule) and i not in seen and event['step']<state.step and (event['step'],i)>previous,'duplicate, out-of-order or future issuer history')
             previous=(event['step'],i)
             row=schedule[i]
+            if 'target_cents' in row:
+                # Amount follows from the two Treasury balances in the replayed journal.
+                row={**row,'cents':sweep_amount(row,treasury_deposit,treasury_wallet)}
+                require(row['cents']>0,'unneeded Treasury transfer')
             require(row['step']==event['step'] and row['kind']==kind,'unscheduled issuer journal event')
             audit_postings(event,{**row,'index':i},SimpleNamespace(step=event['step'],deposit_banks=b.network.banks if b.network is not None else None))
             seen.add(i)

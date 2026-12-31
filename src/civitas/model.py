@@ -71,6 +71,7 @@ class Scenario:
     investment_policy: dict[str, Any] | None = None
     business_cycle_policy: dict[str, Any] | None = None
     macro_behaviour_policy: dict[str, Any] | None = None
+    macro_closure_policy: dict[str, Any] | None = None
     equity_market_policy: dict[str, Any] | None = None
     quote_policy: dict[str, Any] | None = None
     wage_policy: dict[str, Any] | None = None
@@ -227,6 +228,7 @@ class Scenario:
         if data["open_market_policy"] is None:
             del data["open_market_policy"]
         if data["macro_behaviour_policy"] is None:del data["macro_behaviour_policy"]
+        if data["macro_closure_policy"] is None:del data["macro_closure_policy"]
         for field in ("portfolio_policy","investment_policy","business_cycle_policy","equity_market_policy","quote_policy","wage_policy","price_indices","expectation_policy","nominal_shocks"):
             if data[field] is None:del data[field]
         if data["central_bank_rule"] is None:
@@ -381,6 +383,8 @@ class Scenario:
         validate_cycle(self)
         from civitas.macro_behaviour import validate as validate_behaviour
         validate_behaviour(self)
+        from civitas.macro_closure import validate as validate_closure
+        validate_closure(self)
         from civitas.equity_market import validate as validate_equity
         validate_equity(self)
         if self.integrated_macro_version is not None:
@@ -595,7 +599,8 @@ class Scenario:
         if n_firms > (1 << 31) - 1:
             raise ValueError("firm IDs exceed signed int32 employment storage")
         initial_money = (n_households * self.initial_household_cash_cents +
-                         n_firms * self.initial_firm_cash_cents)
+                         n_firms * self.initial_firm_cash_cents +
+                         (self.macro_closure_policy or {}).get("opening_treasury_cents", 0))
         initial_capital = n_firms * (self.initial_capital_units_per_firm if self.capital_enabled else 0)
         for label, value in (("initial_total_money", initial_money),
                              ("initial_capital_stock", initial_capital),

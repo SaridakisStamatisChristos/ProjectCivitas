@@ -45,8 +45,8 @@ def energy_arm(c):
     return ("switch", c, replace(c, resource_extraction_fee_cents_per_unit=round(c.resource_extraction_fee_cents_per_unit * 1.5)))
 
 
-def arms(seed, households, steps, params):
-    c = scenario(seed=seed, households=households, firms_per_sector=5, steps=steps, params=params)
+def arms(seed, households, steps, params, closure=False):
+    c = scenario(seed=seed, households=households, firms_per_sector=5, steps=steps, params=params, closure=closure)
     base_tax = c.tax_policy["schedule"][0]
     neutral = c.central_bank_rate_bps
     hike = quarterly_rate_bps(0.0275 + 0.0025) - neutral
@@ -119,6 +119,8 @@ if __name__ == "__main__":
     p.add_argument("--seeds", type=int, nargs="+", default=[301, 302, 303])
     p.add_argument("--households", type=int, default=600)
     p.add_argument("--steps", type=int, default=36)
+    p.add_argument("--closure", action="store_true", help="use the closed genesis (macro_closure rules)")
+    p.add_argument("--arms", nargs="+", help="run only these arms besides the controls")
     a = p.parse_args()
     params = json.loads(a.calibration.read_text())["best"] if a.calibration else None
     records, deltas = {}, {}
@@ -130,7 +132,9 @@ if __name__ == "__main__":
             done[(r["seed"], r["family"], r["name"], r["households"], r["steps"])] = r["result"]
     for seed in a.seeds:
         group = {}
-        for family, name, c in arms(seed, a.households, a.steps, params):
+        for family, name, c in arms(seed, a.households, a.steps, params, a.closure):
+            if a.arms and name != "control" and name not in a.arms:
+                continue
             key = (seed, family, name, a.households, a.steps)
             if key not in done:
                 done[key] = run(c)
@@ -150,7 +154,7 @@ if __name__ == "__main__":
     ranges = {arm: {k: dict(min=min(d[k] for d in rows), median=median(d[k] for d in rows), max=max(d[k] for d in rows))
                     for k in rows[0]} for arm, rows in deltas.items()}
     result = dict(schema_version=1, shock_quarter=SHOCK, seeds=a.seeds, households=a.households, steps=a.steps,
-                  params=params, paired_delta_ranges=ranges, records=records,
+                  closure=a.closure, params=params, paired_delta_ranges=ranges, records=records,
                   not_run={"imported_energy_shock": "needs a rest-of-world sector (not implemented); a domestic "
                                                     "energy-cost arm is run instead"},
                   limitations="Synthetic matched replays; seed ranges are descriptive, not probabilities or "

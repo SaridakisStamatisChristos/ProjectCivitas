@@ -131,13 +131,14 @@ def opening_forecast(c,history):
 
 
 def opening_wages(c,history,step=None):
+    from civitas.macro_closure import slack
     p=c.wage_policy
     if p is None:return None
     initial=[s.wage_cents for s in c.sectors for _ in range(c.firms_per_sector)]
     step=len(history) if step is None else step
     if not history:wages=initial
     else:
-        prior=history[-1];wages=[];unemployed=max(0,prior['workforce']-prior['employed'])
+        prior=history[-1];wages=[];unemployed=slack(c,prior)
         pi=prior['indices']['cpi_inflation_bps'] if prior['indices'] is not None else None
         for w,v,h in zip(prior['wages'],prior['vacancies'],prior['hires'],strict=True):
             pressure=Fraction(v*p['vacancy_gain_bps'],max(1,v+h))-Fraction(unemployed*p['unemployment_gain_bps'],max(1,prior['workforce']))+Fraction((pi or 0)*p['indexation_bps'],10000)
@@ -213,6 +214,7 @@ def indices(c,period,prices,history):
 
 
 def validate_history(state,c):
+    from civitas.macro_closure import get as closure
     h=state.nominal_history
     if not enabled(c):
         if h is not None:raise ValueError('unexpected nominal history')
@@ -220,10 +222,11 @@ def validate_history(state,c):
     if type(h) is not list or len(h)!=state.step:raise ValueError('nominal history length mismatch')
     nf=len(state.prices)
     for t,r in enumerate(h):
-        if type(r) is not dict or set(r)!={'step','wages','vacancies','hires','workforce','employed','forecast','indices','closing_prices'} or r['step']!=t:
+        if type(r) is not dict or set(r)!={'step','wages','vacancies','hires','workforce','employed','forecast','indices','closing_prices'}|({'public_employed'} if closure(c,'wage_slack') else set()) or r['step']!=t:
             raise ValueError('invalid nominal observation history')
         if type(r['closing_prices']) is not list or len(r['closing_prices'])!=nf or any(type(x) is not int or x<=0 for x in r['closing_prices']):raise ValueError('invalid historical price stock')
         for k in ('workforce','employed'):bounded(r[k],k,0,c.population)
+        if closure(c,'wage_slack') and bounded(r['public_employed'],'public_employed',0,c.population)+r['employed']>r['workforce']:raise ValueError('employment exceeds workforce')
         if r['employed']>r['workforce']:raise ValueError('employment exceeds workforce')
         if c.wage_policy is not None:
             for k in ('wages','vacancies','hires'):
@@ -249,7 +252,9 @@ def audit_period(c,state,period,old_prices,history):
         for i,d in enumerate(demand):
             h,k,f=d['household'],d['sector'],d['firm']
             require(((h,k,i) if multi else (h,k)) not in seen and f//nf==k and d['quote']==old_prices[f] and d['budget']>=d['quote'],'invalid funded unmet quote')
-            seen.add((h,k,i) if multi else (h,k));unmet[f]+=1
+            seen.add((h,k,i) if multi else (h,k))
+        from civitas.macro_closure import price_pressure
+        unmet.update(price_pressure(m.get('unfilled_orders'),demand))
         require(len(demand)<=m['unmet_stock_demand_units'],'unmet quote exceeds funded stock shortages')
         for e in period.physical_transactions:
             if e['kind'] in ('consumer_sale','public_purchase'):sold[e['firm']]+=e['units']

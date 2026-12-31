@@ -8,6 +8,7 @@ from collections import Counter
 from fractions import Fraction
 from math import ceil
 from civitas.monetary_ledger import bounded
+from civitas.macro_closure import desired_output, opening_plan, unmet_by_firm
 from civitas.numeric import I64_MAX
 
 SCALE = 10000
@@ -43,7 +44,7 @@ def previous(history, slot, legal_id, lag=1):
     return row if row is not None and row['legal_id'] == legal_id else None
 
 
-def plan(p, history, slot, legal_id, baseline, inventory, capital_capacity, recipe_limit):
+def plan(p, history, slot, legal_id, baseline, inventory, capital_capacity, recipe_limit, c=None):
     prior = previous(history, slot, legal_id)
     cap = p['forecast_cap_units'] * SCALE
     if prior is None:
@@ -53,13 +54,13 @@ def plan(p, history, slot, legal_id, baseline, inventory, capital_capacity, reci
         gain = p['expectation_gain_bps'][slot]
         forecast = min(cap, (prior['forecast'] * (SCALE-gain) + observed*gain)//SCALE)
     target = ceil(Fraction(forecast*(SCALE+p['inventory_buffer_bps'][slot]), SCALE*SCALE))
-    desired = max(0, min(recipe_limit, target-inventory))
+    desired = max(0, min(recipe_limit, desired_output(c,forecast,target,inventory,SCALE)))
     lagged = previous(history, slot, legal_id, p['investment_lag_periods'])
     return dict(legal_id=legal_id, baseline=baseline, forecast=forecast, inventory=inventory,
                 inventory_target=target, desired_output=desired, recipe_limit=recipe_limit,
                 capacity=capital_capacity, planned_output=min(desired,capital_capacity),
                 worker_ceiling=(prior['hired'] if prior is not None else 0)+p['max_new_workers'][slot],
-                investment_output=lagged['desired_output'] if lagged is not None else 0)
+                investment_output=lagged['desired_output'] if lagged is not None else opening_plan(c,forecast,recipe_limit,SCALE))
 
 
 def baseline_units(expected, cap_units):
@@ -74,8 +75,7 @@ def observations(period, rows, funded_demand, state):
         elif k in ('consumer_sale','public_purchase'): sales[e['firm']]+=e['units']
         elif k in ('intermediate_use','input_dispatch'): sales[e['supplier']]+=e['units']
         elif k=='convert_capital' and e['supplier']!=e['buyer']: sales[e['supplier']]+=e['units']
-    for e in funded_demand:
-        unmet[e['firm']]+=1
+    unmet.update(unmet_by_firm(period.metrics.get('unfilled_orders'),funded_demand))
     hires=Counter(map(int,state.last_employment))
     for key,row in rows.items():
         f=int(key)
@@ -94,11 +94,11 @@ def audit_row(c, history, f, row):
         ((SCALE*(prior['sales']+prior['unmet'])-prior['forecast'])*gain)//SCALE)
     x=min(p['forecast_cap_units']*SCALE,x)
     target=(x*(SCALE+p['inventory_buffer_bps'][f])+SCALE*SCALE-1)//(SCALE*SCALE)
-    desired=min(row['recipe_limit'],max(0,target-row['inventory']))
+    desired=min(row['recipe_limit'],max(0,desired_output(c,x,target,row['inventory'],SCALE)))
     lag=previous(history,f,row['legal_id'],p['investment_lag_periods'])
     wanted=(x,target,desired,min(row['capacity'],desired),
             (prior['hired'] if prior is not None else 0)+p['max_new_workers'][f],
-            0 if lag is None else lag['desired_output'])
+            opening_plan(c,x,row['recipe_limit'],SCALE) if lag is None else lag['desired_output'])
     got=tuple(row[k] for k in ('forecast','inventory_target','desired_output','planned_output',
                               'worker_ceiling','investment_output'))
     if wanted!=got or row['production']>row['planned_output'] or row['hired']>row['worker_ceiling']:
