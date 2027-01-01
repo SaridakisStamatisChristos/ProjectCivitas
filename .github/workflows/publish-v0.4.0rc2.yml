@@ -1,0 +1,56 @@
+name: Publish CIVITAS v0.4.0rc2
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-v0.4.0rc2.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-civitas-v0.4.0rc2
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v0.4.0rc2
+      TARGET: 122a2e7279706ab4ac305dd944118d5c6ac6e421
+      QUALIFIED: d7ab54874d1cb00c4c297e657876c7c54c7b2d83
+    steps:
+      - name: Verify qualification and prepare release notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/actions/runs/53170699407" --jq .conclusion)" = success
+          gh api "repos/$GH_REPO/actions/runs/53170699407/jobs?per_page=100" --jq '[.jobs[] | select(.conclusion == "success")] | length' | grep -Fx 9
+          gh api "repos/$GH_REPO/compare/$QUALIFIED...$TARGET" --jq .behind_by | grep -Fx 0
+          gh api "repos/$GH_REPO/compare/$QUALIFIED...$TARGET" --jq '.files[].filename' > "$RUNNER_TEMP/changed.txt"
+          while IFS= read -r path; do
+            case "$path" in
+              README.md|CHANGELOG.md|CHECKPOINT.md|docs/*) ;;
+              *) echo "Unexpected non-documentation change: $path"; exit 1 ;;
+            esac
+          done < "$RUNNER_TEMP/changed.txt"
+          gh api "repos/$GH_REPO/contents/pyproject.toml?ref=$TARGET" -H 'Accept: application/vnd.github.raw+json' | grep -Fx 'version = "0.4.0rc2"'
+          gh api "repos/$GH_REPO/contents/docs/release-notes-v0.4.0rc2.md?ref=$TARGET" -H 'Accept: application/vnd.github.raw+json' > "$RUNNER_TEMP/release-notes.md"
+          test -s "$RUNNER_TEMP/release-notes.md"
+      - name: Publish exact documented candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$TARGET"
+          fi
+          test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$TARGET"
+          if ! gh release view "$TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GH_REPO" --verify-tag --prerelease --title "CIVITAS v0.4.0rc2 — Closed Euro-Area Economy" --notes-file "$RUNNER_TEMP/release-notes.md"
+          fi
+          gh release view "$TAG" --repo "$GH_REPO" --json isDraft,isPrerelease,tagName,url --jq 'select(.isDraft == false and .isPrerelease == true and .tagName == "v0.4.0rc2") | .url' > "$RUNNER_TEMP/release-url.txt"
+          test -s "$RUNNER_TEMP/release-url.txt"
+          cat "$RUNNER_TEMP/release-url.txt"
