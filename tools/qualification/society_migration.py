@@ -33,7 +33,7 @@ def probe(source,mode,root):
     return json.loads(p.stdout)
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument("--previous",type=Path,required=True);parser.add_argument("--output",type=Path,required=True);args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument("--previous",type=Path,required=True);parser.add_argument("--output",type=Path,required=True);parser.add_argument("--version",default="0.3.0.dev0",help="version the previous source must report");args=parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp);previous=probe(args.previous.resolve(),"old",root)
         candidate=probe(Path(__file__).resolve().parents[2],"new",root)
@@ -41,12 +41,12 @@ def main():
         cases=[]
         for fmt in range(14,18):
             with np.load(root/f"{fmt}.npz",allow_pickle=False) as old:
-                assert int(old["checkpoint_version"])==fmt and str(old["software_version"])=="0.3.0.dev0"
+                assert int(old["checkpoint_version"])==fmt and str(old["software_version"])==args.version
             with np.load(root/f"{fmt}-old.npz",allow_pickle=False) as a,np.load(root/f"{fmt}-new.npz",allow_pickle=False) as b:
                 assert set(a.files)==set(b.files)
                 for field in a.files:
                     if field!="software_version":assert np.array_equal(a[field],b[field]),(fmt,field)
                 cases.append(dict(format=fmt,periods=4,matched_state_members=len(a.files)-1))
-    result=dict(status="PASS",cases=cases)
+    result=dict(status="PASS",previous_version=args.version,cases=cases)
     args.output.parent.mkdir(parents=True,exist_ok=True);args.output.write_text(json.dumps(result,indent=2)+"\n",encoding="utf-8");print(result)
 if __name__=="__main__":main()

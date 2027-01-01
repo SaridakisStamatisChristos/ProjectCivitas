@@ -1,7 +1,7 @@
 # CIVITAS
 **Computational laboratory for reproducible artificial economies and societies**
 
-**v0.3.0rc1 — qualified release candidate** · Python 3.11–3.14 verified · MIT · local-first · CPU-only
+**v0.4.0rc1 — release candidate** · Python 3.11–3.14 verified · MIT · local-first · CPU-only
 
 [![Qualification: 9/9 passed](https://img.shields.io/badge/qualification-9%2F9%20passed-brightgreen)](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47657362760) [![Campaigns: 50/50](https://img.shields.io/badge/campaigns-50%2F50-brightgreen)](docs/implementation/requirements.md) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -74,6 +74,21 @@ The browser's Society template creates an editable integrated configuration. Ins
 | Social | Bounded graphs, peer quotes, reproducible topology, measured network structure |
 | Regional exchange | Settled goods flows, migration costs, knowledge transfers, directional shocks |
 | Observability | Exact checkpoint replay, cohort trajectories, institutional timelines, actual figures |
+
+## Closed euro-area economy
+
+New in v0.4.0rc1 and off by default: households, companies, banks, a central bank, a government and foreign trade, sized on euro-area data, one step per quarter.
+
+```python
+from civitas.engine import Simulation
+from civitas.euro_area_genesis import scenario
+
+run = Simulation(scenario(seed=1, households=400, firms_per_sector=20, steps=40, closure=True))
+for period in run.run(40):
+    print(period.metrics["total_unemployed"] / period.metrics["labor_force"])
+```
+
+It has been compared with euro-area averages, an interest-rate rise and the 2008, 2012 and 2022 crises. [Results, sources and known gaps](docs/implementation/economy-closure-checkpoint.md) · [Release notes](docs/release-notes-v0.4.0rc1.md). It is a research model, not a forecast.
 
 ## Observed research results
 
