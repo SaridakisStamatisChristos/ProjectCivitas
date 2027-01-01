@@ -1,0 +1,102 @@
+"""The 2022 energy shock, replayed: the first test of the closed economy against an episode
+it was not built on. Expected ranges are declared here and were committed before the first run.
+
+Each pair shares seed, state and every random shock. Only the price of imported energy differs:
+the control keeps it on trend, the other follows a path whose 2022 average makes net energy
+imports rise from 1.9% of GDP (2021) to 4.0% (2022), as in the ECB Economic Bulletin 6/2023.
+The quarterly shape (a rise from mid-2021, a peak in 2022-Q3, a fall in 2023) is an assumption.
+
+The comparison is with published estimates of what the energy shock did, not with the raw 2022
+outcomes, which also contain the reopening after the pandemic, supply bottlenecks and budget aid.
+"""
+import argparse
+import json
+from dataclasses import replace
+from pathlib import Path
+from statistics import fmean
+
+from civitas.engine import Simulation
+from civitas.euro_area_genesis import scenario
+from civitas.experiments import atomic_json
+
+START = 20  # stands for 2021-Q3
+PATH = [13000, 16000, 19000, 21000, 24000, 20000, 15000, 12000, 11000, 10000]  # mean of 2022 (items 3-6) 21000
+EXPECTED = {
+    "energy_bill_change_2022_share_of_gdp": ([0.015, 0.027], "input check: 1.9% to 4.0% of GDP (ECB EB 6/2023)"),
+    "trade_balance_change_2022_share_of_gdp": ([-0.030, -0.010],
+        "energy terms-of-trade loss of 2.4 points of GDP from 2021-Q3 to 2022-Q3 (ECB EB 2/2023)"),
+    "real_gdp_change_worst_year": ([-0.020, -0.003], "ECB models: 0.6 (direct) to 0.9 points in total (EB 2/2023), halved and doubled"),
+    "consumer_price_level_change_peak": ([0.02, 0.065],
+        "headline inflation rose from 4.1% to 10.6% in the year to October 2022; energy explains part of those 6.5 points"),
+    "real_wage_change_2022": ([-0.06, -0.01], "pay per worker lagged prices in 2022"),
+    "unemployment_change_worst_year": ([0.0, 0.015], "no visible rise in the data (6.8% in 2022); models show a small one"),
+}
+
+
+def observe(c):
+    s, rows = Simulation(c, history_audit_every=25), []
+    for _ in range(c.steps):
+        m = s.step().metrics
+        gdp = m["macro_nominal_final_use_ex_inventory_cents"] + m["fiscal_public_wages_cents"]
+        n, k = len(s.state.prices) // 3, 2 * (len(s.state.prices) // 3)
+        sold = [(int(s.state.prices[f])) for f in range(k, k + n) if s.state.firm_active[f]]
+        rows.append(dict(gdp=gdp, energy=m["energy_import_cents"], exports=m["export_sales_cents"],
+                         imports=m["import_payments_cents"], price=sorted(sold)[len(sold) // 2],
+                         real=real(m, c), wage=fmean(m["wage_market"]["offers"]), u=m["total_unemployed"] / m["labor_force"]))
+    s.verify_history()
+    return rows
+
+
+def real(m, c):
+    from civitas.reality_gap import real_gdp
+    return real_gdp(m, c)
+
+
+def compare(base, shock):
+    y = range(START + 2, START + 6)                      # 2022
+    years = [range(START + i, START + i + 4) for i in range(0, 9)]
+
+    def total(rows, key, when):
+        return sum(rows[t][key] for t in when)
+
+    def share(rows, key, when):
+        return total(rows, key, when) / total(rows, "gdp", when)
+    trade = [share(r, "exports", y) - share(r, "imports", y) for r in (shock, base)]
+    price = [shock[t]["price"] / base[t]["price"] - 1 for t in range(len(base))]
+    wage = [shock[t]["wage"] / base[t]["wage"] / (1 + price[t]) - 1 for t in range(len(base))]
+    return {
+        "energy_bill_change_2022_share_of_gdp": share(shock, "energy", y) - share(base, "energy", y),
+        "trade_balance_change_2022_share_of_gdp": trade[0] - trade[1],
+        "real_gdp_change_worst_year": min(total(shock, "real", w) / total(base, "real", w) - 1 for w in years),
+        "consumer_price_level_change_peak": max(price[START:START + 12]),
+        "real_wage_change_2022": fmean(wage[t] for t in y),
+        "unemployment_change_worst_year": max(fmean(shock[t]["u"] - base[t]["u"] for t in w) for w in years),
+    }
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--seeds", type=int, nargs="+", default=[1101, 1102, 1103, 1104])
+    p.add_argument("--households", type=int, default=400)
+    p.add_argument("--firms", type=int, default=10)
+    a = p.parse_args()
+    runs = []
+    for seed in a.seeds:
+        c = scenario(seed=seed, households=a.households, firms_per_sector=a.firms, steps=START + 14, closure=True)
+
+        def path(rows):
+            q = c.macro_closure_policy
+            return replace(c, macro_closure_policy=dict(q, foreign=dict(q["foreign"], energy_path=rows)))
+        base = observe(path([dict(step=0, bps=10000)]))
+        shock = observe(path([dict(step=0, bps=10000)] + [dict(step=START + i, bps=b) for i, b in enumerate(PATH)]))
+        if base[:START] != shock[:START]:
+            raise AssertionError("the pair differs before the shock")
+        runs.append(dict(seed=seed, effects=compare(base, shock)))
+        print(seed, {k: round(v, 4) for k, v in runs[-1]["effects"].items()}, flush=True)
+    mean = {k: fmean(r["effects"][k] for r in runs) for k in EXPECTED}
+    verdict = {k: dict(model=mean[k], expected=lo_hi, basis=why, status="inside" if lo_hi[0] <= mean[k] <= lo_hi[1] else "outside",
+                       by_seed=[r["effects"][k] for r in runs]) for k, (lo_hi, why) in EXPECTED.items()}
+    atomic_json(a.output, dict(schema_version=1, start_quarter=START, energy_path_bps=PATH, seeds=a.seeds,
+                               households=a.households, firms_per_sector=a.firms, results=verdict))
+    print(json.dumps({k: (round(v["model"], 4), v["expected"], v["status"]) for k, v in verdict.items()}, indent=1))
