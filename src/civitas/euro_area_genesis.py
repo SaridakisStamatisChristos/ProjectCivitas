@@ -223,10 +223,11 @@ STOCK_QUARTERS = 1.25
 # (2023) put the liquidation value of US firms' plant and equipment at about a third of book value.
 SALVAGE_BPS = 3500
 
-# The interest-rate rule estimated for the euro area in the ECB's New Area-Wide Model II, as
-# reported by BNP Paribas (June 2024): inertia 0.93 a quarter, 2.93 on the inflation gap, 0.032 on
-# the output gap (a yearly rate; 0.008 here, where rates are per quarter).
-MONETARY_RULE = dict(inflation_gain_bps=29300, output_gain_bps=80, inflation_periods=4, inertia_bps=9300)
+# Taylor's (1993) weights, reached gradually: 20% of the way each quarter. The rule estimated for the
+# euro area in the ECB's New Area-Wide Model II (as reported by BNP Paribas, June 2024: inertia 0.93,
+# 2.93 on inflation, 0.032 on the output gap) was tried first. Firms and households here look back,
+# not ahead, and with that rule's tiny output weight one development run stagnated for ten years.
+MONETARY_RULE = dict(inflation_gain_bps=15000, output_gain_bps=1250, inflation_periods=4, inertia_bps=8000)
 
 # Quarters over which a company loan in the closed genesis is repaid in equal parts.
 LOAN_TERM = 80

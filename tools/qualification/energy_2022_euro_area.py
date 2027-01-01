@@ -11,6 +11,7 @@ outcomes, which also contain the reopening after the pandemic, supply bottleneck
 """
 import argparse
 import json
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 from statistics import fmean
@@ -70,26 +71,30 @@ def compare(base, shock):
     }
 
 
+def pair(job):
+    seed, households, firms = job
+    c = scenario(seed=seed, households=households, firms_per_sector=firms, steps=START + 14, closure=True)
+
+    def path(rows):
+        q = c.macro_closure_policy
+        return replace(c, macro_closure_policy=dict(q, foreign=dict(q["foreign"], energy_path=rows)))
+    base = observe(path([dict(step=0, bps=10000)]))
+    shock = observe(path([dict(step=0, bps=10000)] + [dict(step=START + i, bps=b) for i, b in enumerate(PATH)]))
+    if base[:START - 1] != shock[:START - 1]:  # quotes for the shock quarter are posted one quarter earlier
+        raise AssertionError("the pair differs before the shock")
+    return dict(seed=seed, effects=compare(base, shock))
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--seeds", type=int, nargs="+", default=[1101, 1102, 1103, 1104])
     p.add_argument("--households", type=int, default=400)
-    p.add_argument("--firms", type=int, default=10)
+    p.add_argument("--firms", type=int, default=20)
+    p.add_argument("--workers", type=int, default=2)
     a = p.parse_args()
-    runs = []
-    for seed in a.seeds:
-        c = scenario(seed=seed, households=a.households, firms_per_sector=a.firms, steps=START + 14, closure=True)
-
-        def path(rows):
-            q = c.macro_closure_policy
-            return replace(c, macro_closure_policy=dict(q, foreign=dict(q["foreign"], energy_path=rows)))
-        base = observe(path([dict(step=0, bps=10000)]))
-        shock = observe(path([dict(step=0, bps=10000)] + [dict(step=START + i, bps=b) for i, b in enumerate(PATH)]))
-        if base[:START - 1] != shock[:START - 1]:  # quotes for the shock quarter are posted one quarter earlier
-            raise AssertionError("the pair differs before the shock")
-        runs.append(dict(seed=seed, effects=compare(base, shock)))
-        print(seed, {k: round(v, 4) for k, v in runs[-1]["effects"].items()}, flush=True)
+    with ProcessPoolExecutor(a.workers) as pool:
+        runs = list(pool.map(pair, [(seed, a.households, a.firms) for seed in a.seeds]))
     mean = {k: fmean(r["effects"][k] for r in runs) for k in EXPECTED}
     verdict = {k: dict(model=mean[k], expected=lo_hi, basis=why, status="inside" if lo_hi[0] <= mean[k] <= lo_hi[1] else "outside",
                        by_seed=[r["effects"][k] for r in runs]) for k, (lo_hi, why) in EXPECTED.items()}
