@@ -8,6 +8,9 @@ compared with what happened relative to a trend of 1% a year, which is the calm 
 go from half to one and a quarter times the actual change.
 
 Actual output, consumption and investment: Eurostat series in euro_area_timeseries_v1.json.
+In the first run (crises_first_run.json) the causes were trade, credit, energy and budgets only; the
+confidence inputs were added after it. The expected ranges have not been changed.
+
 The years 2000-2019 as a whole were used to set the size of the ordinary confidence shock, so the
 volatility of this period was seen; the episodes themselves were not.
 """
@@ -34,6 +37,11 @@ EPISODES = {
         spread=[5, 20, 25, 25, 20, 15, 10, 10, 5, 5, 5, 5],
         # Oil fell by more than half from mid-2008 and partly recovered; the numbers are assumptions.
         energy=[10000, 7000, 6000, 6500, 7500, 8000, 8500, 9000, 9000, 9500, 9500, 10000],
+        # Economic Sentiment Indicator, distance from its long-run average of 100 (European Commission):
+        # 89.9, 75.8, 65.7, 69.9 and about 80 to the third quarter of 2009, 91 at the end of the year. The index
+        # is scaled so that ten points are one standard deviation. It measures mood, which partly follows the
+        # recession itself, so this input is not purely a cause.
+        mood=[-1.0, -2.4, -3.4, -3.0, -2.0, -1.1, -0.4, 0],
         # Stimulus of 1.1% of GDP in 2009 and 0.7% in 2010 (European Commission), paid as transfers.
         support=[0, 0] + [0.011] * 4 + [0.007] * 4 + [0, 0], purchases=[],
         expected={
@@ -48,6 +56,9 @@ EPISODES = {
         first_quarter="2011-Q1", demand=[], energy=[],
         # The sovereign crisis raised company lending rates by up to one point (ECB WP 2311); shape assumed.
         spread=[0, 5, 10, 20, 25, 25, 20, 20, 15, 15, 10, 10],
+        # Same index: about 107 at the start of 2011, 94.8 in October, 93.4 in January 2012, about 86 in the
+        # third quarter, 89 to 90 in early 2013, 96.9 in September, 100 at the end of 2013; gaps interpolated.
+        mood=[0.7, 0.5, -0.2, -0.6, -0.6, -0.9, -1.4, -1.4, -1.0, -1.0, -0.5, -0.1, 0],
         # Budgets were tightened by 1.5% of GDP in 2012 (European Commission). One point a year in 2011 and
         # 2013 is an assumption. Half comes from public purchases and payroll, half from lower transfers.
         support=[-x / 2 for x in (0.0025, 0.005, 0.0075, 0.01, 0.014, 0.018, 0.021, 0.025, 0.028, 0.030, 0.033, 0.035, 0.035, 0.035)],
@@ -87,6 +98,7 @@ def with_episode(c, e, calm):
         if e[key]:
             foreign[name] = [dict(step=0, bps=10000)] + rows(e[key])
     spread["path"] = [dict(step=0, bps=0)] + rows(e["spread"])
+    mood = dict(p["confidence"], path=[dict(step=START + i, sd_bps=round(10000 * v)) for i, v in enumerate(e["mood"])])
     support = [dict(step=START + i, cents=round(x * calm[START + i]["gdp"])) for i, x in enumerate(e["support"]) if x]
     for i, x in enumerate(e["purchases"]):
         t = START + i
@@ -96,7 +108,7 @@ def with_episode(c, e, calm):
                                       if r["step"] == t else r for r in budget["orders"]],
                       payroll=[dict(r, max_workers=round(r["max_workers"] * keep), budget_cents=round(r["budget_cents"] * keep))
                                if r["step"] == t else r for r in budget["payroll"]])
-    return replace(c, public_budget=budget, macro_closure_policy=dict(p, foreign=foreign, credit_spread=spread, support=support))
+    return replace(c, public_budget=budget, macro_closure_policy=dict(p, foreign=foreign, credit_spread=spread, support=support, confidence=mood))
 
 
 def calm_version(c, e):

@@ -95,7 +95,8 @@ or off separately, so its effect can be measured by ablation:
     of all households, instead of from everyone.
 ``confidence``                {"persistence_bps", "consumption_sd_bps", "investment_sd_bps"}:
     one common AR(1) sentiment shock, a pure function of the scenario seed, scales
-    household budgets and capital orders. The other aggregate shocks are in ``foreign.py``.
+    household budgets and capital orders. An optional "path" of {"step", "sd_bps"} adds a declared
+    change of mood, in standard deviations, to replay a historical episode. The other aggregate shocks are in ``foreign.py``.
 ``survey``                    {"consumption_bps_by_sector", "investment_bps_by_sector"}: firms
     read the confidence survey published at the start of the quarter and adjust output to
     how it differs from the average mood already reflected in their sales forecast. The
@@ -227,8 +228,15 @@ def validate(c) -> None:
         if name not in p:
             continue
         g = p[name]
-        if type(g) is not dict or set(g) != set(fields):
+        if type(g) is not dict or set(g) - ({"path"} if name == "confidence" else set()) != set(fields):
             raise ValueError(f"{name} requires {sorted(fields)}")
+        previous = -1
+        for r in g.get("path", ()):
+            if type(r) is not dict or set(r) != {"step", "sd_bps"}:
+                raise ValueError("invalid declared mood")
+            bounded(r["step"], "mood step", previous + 1)
+            bounded(r["sd_bps"], "mood", -20 * BPS, 20 * BPS)
+            previous = r["step"]
         for k, (lo, hi) in fields.items():
             bounded(g[k], k, lo, hi)
     o = p.get("opening_credit")
@@ -506,8 +514,14 @@ def sentiment_factor(c, step, kind):
     g = get(c, "confidence")
     if g is None:
         return BPS
-    x = _sentiment_path(c.seed, g["persistence_bps"], step // 256 + 1)[step]
+    x = _sentiment_path(c.seed, g["persistence_bps"], step // 256 + 1)[step] + declared_mood(g.get("path", ()), step)
     return max(0, BPS + round(x * g[kind + "_sd_bps"]))
+
+
+def declared_mood(rows, step):
+    """Declared addition to the mood, in standard deviations: the latest value up to this step."""
+    seen = [x for t, x in ((r["step"], r["sd_bps"]) for r in rows) if t <= step]
+    return seen[-1] / BPS if seen else 0.0
 
 
 def saving_factor(c, s):
@@ -521,12 +535,13 @@ def saving_factor(c, s):
 
 
 @lru_cache(maxsize=256)
-def _outlook_path(seed, persistence, sizes, weights, gain, steps, abroad):
+def _outlook_path(seed, persistence, sizes, weights, gain, steps, abroad, declared=()):
     """Current mood of a sector's customers relative to its moving average, in bps."""
     x, average, out = _sentiment_path(seed, persistence, (steps - 1) // 256 + 1), None, []
     z = _sentiment_path(seed, abroad[0], (steps - 1) // 256 + 1, 2) if abroad else None
+    declared = [dict(step=a, sd_bps=b) for a, b in declared]
     for t in range(steps):
-        level = BPS + round(x[t] * sum(a * b for a, b in zip(sizes, weights)) / BPS)
+        level = BPS + round((x[t] + declared_mood(declared, t)) * sum(a * b for a, b in zip(sizes, weights)) / BPS)
         level += round(z[t] * abroad[1] / BPS) if abroad else 0
         level = max(1, level)
         average = level if average is None else average
@@ -558,7 +573,8 @@ def outlook(c, step, f):
     return _outlook_path(c.seed, g["persistence_bps"], (g["consumption_sd_bps"], g["investment_sd_bps"]),
                          (s["consumption_bps_by_sector"][k], s["investment_bps_by_sector"][k]),
                          c.business_cycle_policy["expectation_gain_bps"][f], 256 * (step // 256 + 1),
-                         (z["demand_persistence_bps"], z["demand_sd_bps"] * s["foreign_bps_by_sector"][k]) if z else None)[step]
+                         (z["demand_persistence_bps"], z["demand_sd_bps"] * s["foreign_bps_by_sector"][k]) if z else None,
+                         tuple((r["step"], r["sd_bps"]) for r in g.get("path", ())))[step]
 
 
 # --- household income -------------------------------------------------------
