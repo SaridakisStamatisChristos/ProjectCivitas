@@ -143,14 +143,14 @@ Causes from outside are imposed; the response is the model's own. Expected range
 the Economic Sentiment Indicator was added after it. The size of the model's mood shock had been set earlier, from ordinary years. The
 index partly follows the recession itself, so part of the fall is given to the model, not explained by it.
 
-| 2008-2009 | Expected | First, blind run | With measured confidence | Also fear and loan refusal |
-|---|---|---|---|---|
-| Household spending, worst year | -0.039 to -0.015 | -0.0058 (outside) | -0.0084 (outside) | -0.0092 (outside) |
-| Yearly inflation, largest fall | -0.0375 to -0.01 | -0.0093 (outside) | -0.0075 (outside) | -0.0074 (outside) |
-| Investment, worst year | -0.21 to -0.085 | -0.0149 (outside) | -0.0774 (outside) | -0.0958 |
-| Government balance, share of GDP | -0.054 to -0.021 | -0.0154 (outside) | -0.0246 | -0.0262 |
-| Real GDP, worst year | -0.08 to -0.032 | -0.0185 (outside) | -0.0385 | -0.0408 |
-| Unemployment rate, worst year | 0.013 to 0.033 | 0.0117 (outside) | 0.0218 | 0.0245 |
+| 2008-2009 | Expected | First, blind run | With measured confidence | Also fear and loan refusal | Corrected inputs |
+|---|---|---|---|---|---|
+| Household spending, worst year | -0.039 to -0.015 | -0.0058 (outside) | -0.0084 (outside) | -0.0092 (outside) | -0.0130 (outside) |
+| Yearly inflation, largest fall | -0.0375 to -0.01 | -0.0093 (outside) | -0.0075 (outside) | -0.0074 (outside) | -0.0139 |
+| Investment, worst year | -0.21 to -0.085 | -0.0149 (outside) | -0.0774 (outside) | -0.0958 | -0.0965 |
+| Government balance, share of GDP | -0.054 to -0.021 | -0.0154 (outside) | -0.0246 | -0.0262 | -0.0233 |
+| Real GDP, worst year | -0.08 to -0.032 | -0.0185 (outside) | -0.0385 | -0.0408 | -0.0429 |
+| Unemployment rate, worst year | 0.013 to 0.033 | 0.0117 (outside) | 0.0218 | 0.0245 | 0.0270 |
 
 | 2011-2013 | Expected | First, blind run | With measured confidence | Also fear and loan refusal |
 |---|---|---|---|---|
@@ -160,11 +160,18 @@ index partly follows the recession itself, so part of the fall is given to the m
 | Real GDP, worst year | -0.038 to -0.015 | -0.0201 | -0.0319 | -0.0355 |
 | Unemployment rate, worst year | 0.01 to 0.026 | 0.0196 | 0.0280 (outside) | 0.0262 (outside) |
 
-Each column uses new seeds. In 2008 the recession is about two thirds as deep as the real one. In one traced run banks refuse up to 13% of
-loans at the worst point. Household spending falls about a third as much as it did. On two development seeds, traced one cause at a time before
-these two rules, cheaper energy and the stimulus each lifted spending by more than 1% at their best, which hides most of the cut. The stimulus is
-paid to households in full here, while part of the real one went to firms and public works. Food prices, which also fell, are not modelled,
-and wages and prices move slowly, so inflation falls too little.
+Each column uses new seeds (the last one 1701-1704, run once). The last column changes only inputs to the 2008 replay, committed before it ran:
+
+- The stimulus had been paid to households in full. Now 0.5% and 0.4% of GDP go to households and 0.3% and 0.2% to public investment (ECB
+  WP 1483). About 0.2% a year went to businesses and is missing, because the model has no such payment.
+- The energy path had been assumed and started from the mid-2008 peak, while the actual outcomes are measured from the end of 2007. It now
+  follows reported oil prices from the end of 2007, so the spike is included. This was not planned; it was found while checking the sources.
+- Imported food and raw materials are included, with an assumed weight. Food grown at home is not.
+
+Prices moved inside their range mostly because of the corrected starting point, so that is a repair of the comparison, not better behaviour.
+In 2008 the recession is about two thirds as deep as the real one. Household spending falls about 40% as much as it did; its average over the
+recession years alone is about 1.1%, with a second dip two to three years later. In one traced run banks refused up to 13% of loans at the
+worst point. The 2012 replay and all model rules are unchanged by this step. No further changes will be made to fit 2008.
 
 ### Policy replays (earlier version; seeds 1401-1402, shock at quarter 16, 44 quarters)
 
@@ -225,7 +232,8 @@ and payment, 25 older scenarios, the final exam, and the 2022 and interest-rate 
 python tools/qualification/closure_euro_area.py --seeds 1631 1632 1633 1634 --output results/long_runs.json
 python tools/qualification/energy_2022_euro_area.py --seeds 1611 1612 1613 1614 --output results/energy.json
 python tools/qualification/rate_shock_euro_area.py --seeds 1621 1622 1623 1624 1625 1626 --output results/rates.json
-python tools/qualification/crises_euro_area.py --seeds 1601 1602 1603 1604 --output results/crises.json
+python tools/qualification/crises_euro_area.py --episodes 2008 --seeds 1701 1702 1703 1704 --output results/crisis_2008.json
+python tools/qualification/crises_euro_area.py --episodes 2012 --seeds 1601 1602 1603 1604 --output results/crisis_2012.json
 python tools/qualification/policy_replays_euro_area.py --closure --seeds 1401 1402 --households 400 --firms 20 --steps 44 \
   --arms spending_up austerity tax_cut --output results/policy.json
 ```
