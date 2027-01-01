@@ -561,11 +561,6 @@ class Simulation:
             for f,h,n in transfers:
                 s.transfer("firm",f,"household",h,n,"firm_opening_distribution")
                 opening_distributions[f]+=n;bank_flows.household_cash_delta[h]+=n
-        accident_rows=[]
-        if macro_closure.get(c,"accidents"):
-            accident_rows,received=macro_closure.settle_accidents(c,s)
-            for r in accident_rows:opening_distributions[r["firm"]]+=r["paid"]
-            for h,n in enumerate(received):bank_flows.household_cash_delta[h]+=n
         macro_mark("debt_service")
         if network is not None and network.logistics is not None:
             from civitas.logistics import begin_period
@@ -695,7 +690,10 @@ class Simulation:
             expected_units_per_worker = labor_multiplier(c,f,tech,automation)*macro_closure.productivity(c,s.step)*macro_closure.efficiency(c,s,f)
             wage=sector.wage_cents if wage_offers is None else wage_offers[f]
             slots=math.ceil(need / expected_units_per_worker)
-            if cycle_rows is not None:slots=min(slots,cycle_rows[str(f)]['worker_ceiling'])
+            if cycle_rows is not None:
+                slots=min(slots,cycle_rows[str(f)]['worker_ceiling'])
+                from civitas.business_cycle import previous
+                slots=macro_closure.kept_staff(c,previous(cycle_history,f,s.firm_registry.active_id(f)),slots)
             payroll_cash=macro_closure.spendable_on_wages(c,s,f,network,int(s.firm_cash[f]),expected_units_per_worker,wage)
             if funded_slots is not None:
                 funded_slots[f]=min(slots,payroll_cash//wage) if wage else slots
@@ -844,7 +842,7 @@ class Simulation:
         if active_H and tax_revenue and policy_values.get("transfer_recipient_bps",1)>0:
             debt_cut=macro_closure.debt_correction(c,s)
             budget = (tax_revenue*policy_values["redistribution_bps"]//10000 if "redistribution_bps" in policy_values else floor_fraction(tax_revenue, c.redistribution_share))
-            budget = max(0,budget-debt_cut)+macro_closure.support(c,s.step)
+            budget = max(0,max(0,budget-debt_cut)+macro_closure.support(c,s.step))
             eligible = ((active_H*policy_values["transfer_recipient_bps"]+9999)//10000 if "transfer_recipient_bps" in policy_values else max(1, math.ceil(active_H * c.transfer_recipient_fraction)))
             # Bottom ranked households by gross wage, stable household-ID tie-break.
             recipients = active_ids[np.argsort(wages[active_ids], kind="stable")[:eligible]]
@@ -892,8 +890,8 @@ class Simulation:
                 # comes from income- and wealth-based budgets, one unit per round.
                 quotes=[int(s.prices[f]) for f in range(k*nfirm_sector,(k+1)*nfirm_sector) if bool(s.firm_active[f])]
                 from civitas.macro_behaviour import tolerance as behaviour_tolerance
-                behaviour_slack=behaviour_tolerance(min(quotes) if quotes else None)
-                planned=planned_units(c,behaviour_remaining,k,min(quotes) if quotes else None)*active_mask
+                behaviour_slack=behaviour_tolerance(min(quotes) if quotes else None,c)
+                planned=planned_units(c,behaviour_budget if macro_closure.get(c,"homes_apart") else behaviour_remaining,k,min(quotes) if quotes else None)*active_mask
                 would_buy=planned>0
                 basket=macro_closure.basket(c)
                 order=purchase_order(order,-(-planned//basket))
@@ -1170,6 +1168,14 @@ class Simulation:
                     need -= units
                     budget -= value
 
+        # Claims fall due once the quarter's trade is done: a ruined company serves its last
+        # customers and pays its last wages before it is wound up.
+        accident_rows=[]
+        if macro_closure.get(c,"accidents"):
+            accident_rows,received=macro_closure.settle_accidents(c,s)
+            for r in accident_rows:
+                opening_distributions[r["firm"]]+=r["paid"];add_at(firm_dividend_payments,r["firm"],r["paid"])
+            for h,n in enumerate(received):bank_flows.household_cash_delta[h]+=n
         macro_mark("capital_investment")
         # Capital receipts are revenues for the supplier; purchases are assets
         # for the buyer, NOT current-period operating expenses. Depreciation is

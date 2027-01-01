@@ -20,9 +20,10 @@ Declared in ``macro_closure_policy["foreign"]``:
 ``energy_path``                optional list of {step, bps}: from each step the energy price
                                is this multiple of trend and the random shock is off. Used to
                                replay a historical episode.
+``demand_path``                the same for foreign spending.
 
 ``macro_closure_policy["credit_spread"]`` {"persistence_bps", "sd_bps"} adds one AR(1)
-shock, in bps per quarter, to every bank's lending quote.
+shock, in bps per quarter, to every bank's lending quote; an optional "path" replaces it.
 
 Shocks are pure functions of the scenario seed: they never react to the economy.
 Limits: imports are not repriced by an exchange rate, foreign prices grow at the inflation
@@ -42,28 +43,40 @@ FIELDS = {"opening_cents", "energy_cents_per_unit", "other_cents_per_unit", "exp
           "recycling_bps", "energy_persistence_bps", "energy_sd_bps", "demand_persistence_bps", "demand_sd_bps"}
 
 
+def declared_path(rows, low):
+    previous = -1
+    for r in rows:
+        if type(r) is not dict or set(r) != {"step", "bps"}:
+            raise ValueError("invalid declared path")
+        bounded(r["step"], "path step", previous + 1)
+        bounded(r["bps"], "path value", low, 100 * BPS)
+        previous = r["step"]
+
+
+def on_path(rows, step):
+    """Latest declared value, or None before the first."""
+    seen = [r["bps"] for r in rows or () if r["step"] <= step]
+    return seen[-1] if seen else None
+
+
 def validate(c):
     p = c.macro_closure_policy or {}
     f, s = p.get("foreign"), p.get("credit_spread")
     if f is not None:
-        if type(f) is not dict or set(f) - {"energy_path"} != FIELDS:
+        if type(f) is not dict or set(f) - {"energy_path", "demand_path"} != FIELDS:
             raise ValueError("invalid foreign sector fields")
         for k in FIELDS:
             bounded(f[k], k, 0, BPS - 1 if "persistence" in k else BPS if k.endswith("bps") else I64_MAX)
-        previous = -1
-        for r in f.get("energy_path", []):
-            if type(r) is not dict or set(r) != {"step", "bps"}:
-                raise ValueError("invalid energy path")
-            bounded(r["step"], "energy path step", previous + 1)
-            bounded(r["bps"], "energy price", 1, 100 * BPS)
-            previous = r["step"]
+        declared_path(f.get("energy_path", []), 1)
+        declared_path(f.get("demand_path", []), 0)
         if c.monetary_regime != "endogenous_deposit_v1" or c.deposit_resolution is not None:
             raise ValueError("foreign trade requires the deposit economy without bank resolution")
     if s is not None:
-        if type(s) is not dict or set(s) != {"persistence_bps", "sd_bps"} or c.market_rate_policy is None:
+        if type(s) is not dict or set(s) - {"path"} != {"persistence_bps", "sd_bps"} or c.market_rate_policy is None:
             raise ValueError("credit_spread needs persistence_bps, sd_bps and market lending rates")
         bounded(s["persistence_bps"], "spread persistence", 0, BPS - 1)
         bounded(s["sd_bps"], "spread size", 0, BPS)
+        declared_path(s.get("path", []), 0)
 
 
 def policy(c):
@@ -117,6 +130,9 @@ def import_cost(c, step):
 
 def demand_bps(c, step):
     p = policy(c)
+    declared = on_path(p.get("demand_path"), step)
+    if declared is not None:
+        return declared
     return max(0, BPS + round(p["demand_sd_bps"] * shock(c, step, "demand", p["demand_persistence_bps"])))
 
 
@@ -132,6 +148,8 @@ def spending(c, step, deposit):
 def credit_spread(c, step):
     """Extra bps on every lending quote this quarter (may be negative)."""
     p = get(c, "credit_spread")
+    if p is not None and (declared := on_path(p.get("path"), step)) is not None:
+        return declared
     return 0 if p is None else round(p["sd_bps"] * shock(c, step, "credit", p["persistence_bps"]))
 
 

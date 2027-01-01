@@ -172,9 +172,14 @@ CLOSURE_RULES = {
     "spending_rate_response_bps": 50,
     "energy_surcharge_bps": 10000,  # energy is sold at spot prices; added after the first 2022 test
     "own_normal_stock": True,
+    "homes_apart": True,
+    "spread_rounding": True,
+    "labour_hoarding_bps": 7500,
     "inherit_customers": True,
     "arrears_limit_quarters": 2,
-    "accidents": {"quarterly_hazard_bps": 25},
+    # Weighted by jobs, not by companies: insolvencies threaten roughly half a percent of western
+    # European jobs a year, and each company here stands for an equal share of them.
+    "accidents": {"quarterly_hazard_bps": 15},
     "staggered_loans": True,  # genesis option: opening company loans have mixed ages
     "price_band_bps": 1000,
     "basket_units": 8,  # one visit buys what was one whole good before goods were made smaller
@@ -729,7 +734,7 @@ def scenario(*, seed: int = 7, households: int = 1000, firms_per_sector: int = 5
         qp.update(markup_bps=markups, inventory_target_units=[
             max(1, math.ceil(STOCK_QUARTERS * outputs[f // firms_per_sector] / firms_per_sector)) for f in range(nf)])
     wp = dict(floor_cents=w // 2, cap_cents=w * 4, reservation_cents=w // 2, reservation_skill_bps=1000,
-              vacancy_gain_bps=2000, unemployment_gain_bps=round(_free(params, "wage_unemployment_gain_bps")), indexation_bps=5000, max_change_bps=2000,
+              vacancy_gain_bps=2000, unemployment_gain_bps=round(_free(params, "wage_unemployment_gain_bps")), indexation_bps=5000 if closure is False else 2500, max_change_bps=2000,  # inflation has a formal role in pay for about a fifth of euro-area employees (ECB Bulletin 7/2021)
               downward_rigidity_bps=5000)
     bc = dict(schema_version=1, expectation_gain_bps=[2500 if closure is not False else 5000 if f % 2 == 0 else 8000 for f in range(nf)],
               inventory_buffer_bps=[10000 if closure is False else round(10000 * STOCK_QUARTERS)] * nf,

@@ -170,7 +170,7 @@ def planned_units(c, budget: np.ndarray, sector: int, reference_price: int | Non
     if reference_price is None or reference_price <= 0:
         return np.zeros(len(budget), dtype=np.int64)
     weight, whole = con["sector_weights_bps"][sector], 10000
-    if c.macro_closure_policy is not None:
+    if c.macro_closure_policy is not None and not c.macro_closure_policy.get("homes_apart"):
         # ``budget`` is what earlier sectors left over, so weights apply to what remains.
         whole = max(1, sum(con["sector_weights_bps"][sector:]))
     share = (np.maximum(budget, 0) * weight) // whole
@@ -178,10 +178,17 @@ def planned_units(c, budget: np.ndarray, sector: int, reference_price: int | Non
     # would silently drop up to one unit of intended spending per household and
     # sector each period. Spending may exceed the budget by at most half the
     # reference quote (see ``tolerance``) and never exceeds cash.
-    return np.minimum((share + reference_price // 2) // reference_price, con["max_units_per_sector"])
+    half = reference_price // 2
+    if (c.macro_closure_policy or {}).get("spread_rounding"):
+        # Most households earn the same wage, so rounding at one common point made thousands of
+        # purchases appear or vanish together. Each household rounds at its own fixed point.
+        half = np.array([h * 6180339887 % 10**10 * reference_price // 10**10 for h in range(len(budget))], dtype=np.int64)
+    return np.minimum((share + half) // reference_price, con["max_units_per_sector"])
 
 
-def tolerance(reference_price: int | None) -> int:
+def tolerance(reference_price: int | None, c=None) -> int:
+    if c is not None and (c.macro_closure_policy or {}).get("spread_rounding"):
+        return reference_price or 0
     return 0 if not reference_price else reference_price // 2
 
 
