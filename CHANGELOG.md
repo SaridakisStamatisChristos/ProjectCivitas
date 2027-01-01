@@ -1,3 +1,9 @@
+## 0.4.0rc2 — package repair (2027-01-01)
+
+- The closed economy now starts from an installed package. In 0.4.0rc1 one file was missing, so it ran only from a copy of the repository.
+- Every platform check now runs the closed economy from the installed package. The model is unchanged and 0.4.0rc1 saved runs open.
+- See the [release notes](docs/release-notes-v0.4.0rc2.md).
+
 ## 0.4.0rc1 — closed euro-area economy (2027-01-01)
 
 - Opt-in closed economy (`scenario(closure=True)`): deposits, central bank, government debt, foreign trade, growth, shocks and failures, sized on euro-area data.

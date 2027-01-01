@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "civitas-sim"
-version = "0.4.0rc1"
+version = "0.4.0rc2"
 description = "CIVITAS: reproducible local artificial society laboratory"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -23,7 +23,7 @@ civitas = "civitas.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-civitas = ["workstation.html", "euro_area_targets_v1.json", "euro_area_timeseries_v1.json"]
+civitas = ["workstation.html", "euro_area_targets_v1.json", "euro_area_timeseries_v1.json", "euro_area_template_v1.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
