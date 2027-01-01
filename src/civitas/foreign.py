@@ -13,8 +13,8 @@ Declared in ``macro_closure_policy["foreign"]``:
 ``export_budget_cents``        what the rest of the world spends per quarter at genesis. It
                                follows trend nominal growth, so export volumes fall when
                                domestic prices outrun it (price elasticity of one).
-``recycling_bps``              share of any deposit above its opening size (indexed) that is
-                               spent on top each quarter.
+``recycling_bps``              share of the gap between the deposit and its opening size (indexed)
+                               that is spent on top, or saved, each quarter.
 ``energy_persistence_bps``, ``energy_sd_bps``   AR(1) shock to the log energy price.
 ``demand_persistence_bps``, ``demand_sd_bps``   AR(1) shock to foreign spending.
 ``energy_path``                optional list of {step, bps}: from each step the energy price
@@ -123,8 +123,8 @@ def demand_bps(c, step):
 def spending(c, step, deposit):
     p = policy(c)
     plan = _indexed(c, p["export_budget_cents"], step, True) * demand_bps(c, step) // BPS
-    spare = max(0, deposit - _indexed(c, p["opening_cents"], step, True))
-    return min(deposit, plan + spare * p["recycling_bps"] // BPS)
+    spare = deposit - _indexed(c, p["opening_cents"], step, True)
+    return max(0, min(deposit, plan + spare * p["recycling_bps"] // BPS))
 
 
 def credit_spread(c, step):

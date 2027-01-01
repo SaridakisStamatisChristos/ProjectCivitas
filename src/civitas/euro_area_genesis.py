@@ -149,7 +149,7 @@ TRADE = {
     # 2021, 1.9% of GDP (ECB Economic Bulletin 6/2023); energy was 10.1% of all imports in
     # late 2021 (ECB Economic Bulletin 3/2022), which gives total imports. Trade starts balanced.
     "energy_share": 0.019, "import_share": 0.19,
-    "opening_quarters": 0.5,  # of exports, held abroad as working balance (assumption)
+    "opening_quarters": 1.0,  # of exports, held abroad as working balance (assumption)
 }
 
 CLOSURE_RULES = {
