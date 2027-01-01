@@ -157,8 +157,23 @@ The one-rule-removed runs of the previous version are in `ablations_and_scale.js
 
 ## Speed
 
-`Simulation(..., history_audit_every=25)` replays the central-bank journal every 25 quarters instead of twice a quarter, and
-`verify_history()` replays the whole run at the end, without a second copy of the journal in memory. The default is unchanged.
+Ledger lookups now use indexes instead of rescanning every claim. All results are identical to the cent: 50 quarters of every metric
+and payment, 25 older scenarios, the final exam, and the 2022 and interest-rate tests.
+
+| Run (2 CPUs) | Time |
+|---|---|
+| 50 quarters, 60 companies, fully audited, before | 138 s |
+| The same, now | 90 s |
+| Two 100-quarter histories side by side, fully audited | 292 s |
+| The same, quick mode | 159 s |
+| `quick_check.py`: two 48-quarter histories, quick mode | 52 s |
+| 2022 test, quick mode | 138 s |
+| Interest-rate test, quick mode | 205 s |
+
+- `Simulation(..., audit_every=25)` (`--quick` in the tools) runs the independent auditors every 25 quarters. Use it for trying ideas.
+- `Simulation(..., history_audit_every=25)` replays the central-bank journal every 25 quarters; `verify_history()` replays the whole run.
+- Evidence runs keep the auditors on every quarter. Both defaults are unchanged.
+- `quick_check.py --closure '{...}'` compares an idea with the current rules on development seeds. It can reject an idea, not confirm one.
 
 ## Reproduce
 

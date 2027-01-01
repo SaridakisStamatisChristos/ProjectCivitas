@@ -123,8 +123,7 @@ def observations(bridge,count,step):
     """
     positions={};prices={};realized=[0]*count
     from civitas.monetary_ledger import event_record
-    for e in bridge.ledger._events:  # only the few bill events are expanded, not the whole journal
-        if e.kind not in KINDS:continue
+    for e in sorted((e for k in KINDS for e in bridge.ledger.events_of(k)),key=lambda e:e.sequence):
         e=event_record(e);kind=e['kind']
         deltas={p['account']:p['delta'] for p in e['postings']}
         if kind==REDEEM:

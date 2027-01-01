@@ -48,12 +48,12 @@ def _row(r):
 
 
 def book(bridge):
-    return {r['id']:_row(r) for r in bridge.ledger.positions() if r['id'].startswith(PREFIX) and r['status']=='open'}
+    return {r['id']:_row(r) for r in bridge.ledger.select(prefix=PREFIX,status='open')}
 
 
 def validate_registry(bridge):
     banks=set(bridge.network.banks) if bridge.network is not None else {'bank'}
-    rows=[r for r in bridge.ledger.positions() if r['id'].startswith(PREFIX)]
+    rows=bridge.ledger.select(prefix=PREFIX)
     pledged=set()
     for r in rows:
         if (r['kind']!='loan' or r['currency']!='CIV' or r['creditor']!='issuer' or r['debtor'] not in banks

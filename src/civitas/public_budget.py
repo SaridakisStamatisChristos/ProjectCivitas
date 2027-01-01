@@ -45,11 +45,11 @@ def validate_state(s,c):
     if s.deposit_bridge is None:
         if s.step!=0 or a!={'capital_units':0,'capital_basis_cents':0,'workers':[]}:raise ValueError('public assets require live deposit ledger')
         return
-    paid=-sum(p.delta for e in s.deposit_bridge.ledger.events if e.reference=='fiscal_capital_purchase' for p in e.postings if p.account==claim('government:0','asset'))
+    paid=-sum(p.delta for e in s.deposit_bridge.ledger._events if e.reference=='fiscal_capital_purchase' for p in e.postings if p.account==claim('government:0','asset'))
     if paid!=a['capital_basis_cents'] or bool(a['capital_units'])!=bool(paid):raise ValueError('public capital basis differs from paid acquisition journal')
     r=next((x for x in c.public_budget['payroll'] if x['step']==s.step-1),None)
     if len(workers)>(min(r['max_workers'],r['budget_cents']//r['wage_cents']) if r else 0):raise ValueError('public employment exceeds dated appropriation')
-    wage_paid=-sum(p.delta for e in s.deposit_bridge.ledger.events if e.step==s.step-1 and e.reference=='fiscal_public_wages' for p in e.postings if p.account==claim('government:0','asset'))
+    wage_paid=-sum(p.delta for e in s.deposit_bridge.ledger._events if e.step==s.step-1 and e.reference=='fiscal_public_wages' for p in e.postings if p.account==claim('government:0','asset'))
     if wage_paid!=len(workers)*(r['wage_cents'] if r else 0):raise ValueError('public payroll differs from journal')
 
 

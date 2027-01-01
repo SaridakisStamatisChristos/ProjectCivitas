@@ -802,7 +802,8 @@ def rank_sellers(c, s, sellers, reserved=None, sold=None):
             # Shoppers arrive one by one: the next one goes to the seller furthest below the
             # share its opening stock and price attract, so sales follow those shares.
             stock = {f: int(s.inventory[f]) - (reserved or {}).get(f, 0) for f in sellers}
-            return sorted(sellers, key=lambda f: (0, Fraction(int(sold[f]) * stock[f], (stock[f] + int(sold[f])) * w[f]), int(s.prices[f]), f)
+            # The shift is wide enough to keep any two different shares apart in whole numbers.
+            return sorted(sellers, key=lambda f: (0, (int(sold[f]) * stock[f] << 260) // ((stock[f] + int(sold[f])) * w[f]), int(s.prices[f]), f)
                           if f in w else (1, 0, int(s.prices[f]), f))
         return sorted(sellers, key=lambda f: (-w.get(f, 0), int(s.prices[f]), (f + s.step) % len(s.prices), f))
     stock = {f: int(s.inventory[f]) - (reserved or {}).get(f, 0) for f in sellers}

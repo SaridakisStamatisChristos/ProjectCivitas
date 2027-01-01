@@ -67,11 +67,11 @@ def validate(scenario):
 
 def book(bridge):
     return {r['id']:dict(holder=r['creditor'],face=r['principal_minor'],maturity=r['maturity_step'],series=r['provenance'],**({'coupon_bps':r['rate_bps'],'interest':r['interest_minor']} if r['rate_bps'] else {}))
-            for r in bridge.ledger.positions() if r['id'].startswith(PREFIX) and r['status']=='open'}
+            for r in bridge.ledger.select(prefix=PREFIX,status='open')}
 
 
 def validate_registry(bridge):
-    rows=[r for r in bridge.ledger.positions() if r['id'].startswith(PREFIX)]
+    rows=bridge.ledger.select(prefix=PREFIX)
     banks=set(bridge.network.banks) if bridge.network is not None else {'bank'}
     for r in rows:
         if (r['kind']!='bond' or r['currency']!='CIV' or r['debtor']!='treasury' or r['creditor'] not in banks|{'issuer'} and not (r['creditor'].startswith('h:') and bridge.ledger.entity_kind(r['creditor'])=='household')

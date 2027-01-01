@@ -41,8 +41,7 @@ class OpenMarket:
         self.owner=t['creditor']
 
     def active(self):
-        return tuple(r for r in self.ledger.positions() if r['currency']==self.currency
-                     and r['id'].startswith(PREFIX) and r['status']=='open')
+        return tuple(r for r in self.ledger.select(prefix=PREFIX,status='open') if r['currency']==self.currency)
 
     def _bill(self,ident):
         r=self.ledger.position(ident)
@@ -86,7 +85,7 @@ class OpenMarket:
         seller,buyer=(bank,self.issuer) if buy else (self.issuer,bank)
         if r['creditor']!=seller or r['maturity_step']<=step or face>r['principal_minor'] or r['rate_bps'] and face!=r['principal_minor'] or r['interest_minor']:
             raise ValueError('bill ownership, maturity or quantity constraint')
-        if any(x['id'].startswith('cbfacility:') and x['status']=='open' and x['provenance']=='pledge:'+source for x in self.ledger.positions()):
+        if any(x['provenance']=='pledge:'+source for x in self.ledger.select(prefix='cbfacility:',status='open')):
             raise ValueError('pledged bill cannot be transferred')
         cash=bounded(face*price_bps//10000,'settlement price',1)
         if not buy and cash>self.ledger.position(reserve)['principal_minor']:

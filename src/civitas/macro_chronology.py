@@ -40,7 +40,8 @@ def stocks(state, book):
 
 
 class MacroChronology:
-    def __init__(self, state, scenario, opening_book):
+    def __init__(self, state, scenario, opening_book, digests=True):
+        self.digest = digest if digests else lambda events: None
         self.state, self.scenario, self.step = state, scenario, state.step
         self.opening = stocks(state, opening_book)
         phases=PHASES
@@ -66,13 +67,13 @@ class MacroChronology:
             start, stop = self.offsets[key], len(events)
             if stop < start:
                 raise AssertionError("macro event stream truncated")
-            ranges[key] = {"start": start, "stop": stop, "sha256": digest(events[start:stop])}
+            ranges[key] = {"start": start, "stop": stop, "sha256": self.digest(events[start:stop])}
             self.offsets[key] = stop
         if self.monetary_start is not None:
             stop=self.state.deposit_bridge.ledger.next_sequence
             ranges["monetary"]={"start":self.monetary_offset-self.monetary_start,
                                  "stop":stop-self.monetary_start,
-                                 "sha256":digest(self.state.deposit_bridge.event_slice(self.monetary_offset))}
+                                 "sha256":self.digest(self.state.deposit_bridge.event_slice(self.monetary_offset)) if self.digest is digest else None}
             self.monetary_offset=stop
         self.phases.append({"phase": phase, "at_step": self.step, "streams": ranges})
 

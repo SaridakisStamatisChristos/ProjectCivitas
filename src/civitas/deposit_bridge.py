@@ -35,12 +35,12 @@ class EngineDepositBridge:
 
     def household_notes(self, count):
         if not self.central_bank_enabled:return ()
-        wallets={r["creditor"]:r["principal_minor"] for r in self.ledger.positions() if r["kind"]=="currency"}
+        wallets={r["creditor"]:r["principal_minor"] for r in self.ledger.select(kind="currency")}
         return tuple(wallets.get(f"h:{h}",0) for h in range(count))
 
     def issuer_remuneration(self):
         if not self.central_bank_enabled: return 0
-        return sum(d[1] for event in self.ledger.events if event.kind == "reserve_remuneration"
+        return sum(d[1] for event in self.ledger.events_of("reserve_remuneration")
                    for d in event.money_delta if d[0] == CURRENCY)
 
     def issuer_net_issuance(self):
@@ -48,8 +48,8 @@ class EngineDepositBridge:
         from civitas.open_market import KINDS
         return sum(sum(d[1] for d in event.money_delta if d[0]==CURRENCY)+
                    (sum(p.delta for p in event.postings if p.account==claim("treasury:issuer","asset")) if event.kind in KINDS else 0)
-                   for event in self.ledger.events if event.kind in
-                   ("reserve_remuneration","cb_facility_advance","cb_facility_service","cb_facility_resolution")+KINDS)
+                   for kind in dict.fromkeys(("reserve_remuneration","cb_facility_advance","cb_facility_service","cb_facility_resolution")+tuple(KINDS))
+                   for event in self.ledger.events_of(kind))
 
     def market_book(self):
         if not self.central_bank_enabled:return {}
@@ -339,12 +339,12 @@ class EngineDepositBridge:
 
     def _checked_deposit(self,state,kind,idx):
         ident = self._deposit_id(state,kind,idx)
-        if self.ledger.position(ident)["principal_minor"] != self._projected(state,kind,idx):
+        if self.ledger.principal(ident) != self._projected(state,kind,idx):
             raise ValueError("deposit projection disagrees before settlement")
         return ident
 
     def _sync(self,state,kind,idx,ident):
-        self._set(state,kind,idx,self.ledger.position(ident)["principal_minor"])
+        self._set(state,kind,idx,self.ledger.principal(ident))
 
     @staticmethod
     def _trace(state,source,sid,dest,did,amount,reason):
@@ -495,7 +495,7 @@ class EngineDepositBridge:
                 or self.ledger.issuer(CURRENCY)!="issuer"):
             raise ValueError("deposit legal identity or issuer mismatch")
         if self.ledger.schema_version==3:
-            enrolled=[(e.step,e.reference,e.opened[0].debtor) for e in self.ledger.events if e.kind=='firm_entity_registration']
+            enrolled=[(e.step,e.reference,e.opened[0].debtor) for e in self.ledger.events_of('firm_entity_registration')]
             expected=[(r.opened_step,f"f:{r.firm_id}",self.firm_bank(r.slot)) for r in records if r.origin!='genesis']
             if enrolled!=expected:raise ValueError("deposit enrollment differs from legal registry")
             for r in records:
@@ -707,7 +707,7 @@ class EngineDepositBridge:
         return cls(SingleBankSettlement(ledger,"bank",CURRENCY,policy),tuple(ids),tuple(owners),central_bank_enabled=scenario.central_bank_enabled,policy_history=raw.get("policy_history"))
 
     def event_slice(self,start):
-        return [event_record(event) for event in self.ledger.events[start:]]
+        return [event_record(event) for event in self.ledger._events[start:]]
 
     def shared_event_slice(self,start):
         """Cached read-only records for history audits (never modify them)."""

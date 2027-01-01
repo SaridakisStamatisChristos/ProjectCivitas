@@ -29,8 +29,8 @@ EXPECTED = {
 }
 
 
-def observe(c):
-    s, rows = Simulation(c, history_audit_every=25), []
+def observe(c, quick=False):
+    s, rows = Simulation(c, history_audit_every=25, audit_every=25 if quick else 1), []
     for _ in range(c.steps):
         m = s.step().metrics
         k = 2 * c.firms_per_sector
@@ -42,14 +42,14 @@ def observe(c):
 
 
 def pair(job):
-    seed, households, firms, points = job
+    seed, households, firms, points, quick = job
     c = scenario(seed=seed, households=households, firms_per_sector=firms, steps=START + 14, closure=True)
     neutral, out = c.central_bank_rate_bps, []
     for extra in ([], [round(points * x) for x in RISE]):
         rows = [dict(step=START + i, rate_bps=max(0, neutral + x)) for i, x in enumerate(extra)]
         if rows:
             rows.append(dict(step=START + len(RISE), rate_bps=neutral))
-        out.append(observe(replace(c, central_bank_rule=dict(mode="scheduled", floor_bps=0, cap_bps=400, schedule=rows))))
+        out.append(observe(replace(c, central_bank_rule=dict(mode="scheduled", floor_bps=0, cap_bps=400, schedule=rows)), quick))
     if out[0][:START] != out[1][:START]:
         raise AssertionError("the pair differs before the change")
     return [[dict(y=b["y"] / a["y"] - 1, c=b["c"] / a["c"] - 1, i=b["i"] / a["i"] - 1, p=b["p"] / a["p"] - 1, u=b["u"] - a["u"])
@@ -75,13 +75,14 @@ if __name__ == "__main__":
     p.add_argument("--firms", type=int, default=20)
     p.add_argument("--points", type=float, default=1, help="size of the rise in points a year (may be negative)")
     p.add_argument("--workers", type=int, default=2)
+    p.add_argument("--quick", action="store_true", help="audit every 25 quarters only: same results, for trying ideas")
     a = p.parse_args()
     with ProcessPoolExecutor(a.workers) as pool:
-        paths = [x[0] for x in pool.map(pair, [(s, a.households, a.firms, a.points) for s in a.seeds])]
+        paths = [x[0] for x in pool.map(pair, [(s, a.households, a.firms, a.points, a.quick) for s in a.seeds])]
     found, mean = effects(paths)
     result = {k: dict(model=found[k], expected=r, basis=why, status=None if found[k] is None else
                       "inside" if r[0] <= found[k] <= r[1] else "outside") for k, (r, why) in EXPECTED.items()}
-    atomic_json(a.output, dict(schema_version=1, points=a.points, rise_bps_per_quarter=RISE, seeds=a.seeds, households=a.households,
+    atomic_json(a.output, dict(schema_version=1, points=a.points, rise_bps_per_quarter=RISE, seeds=a.seeds, households=a.households, audited_every_quarter=not a.quick,
                                firms_per_sector=a.firms, results=result, mean_response=mean,
                                by_seed=[dict(seed=s, mean_gdp_first_8=fmean(x["y"] for x in q[:8])) for s, q in zip(a.seeds, paths)]))
     print(json.dumps({k: (v["model"], v["expected"], v["status"]) for k, v in result.items()}))

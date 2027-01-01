@@ -29,7 +29,7 @@ def pay_reserves(cb, bank, rate, *, step):
     rate = validate_rate(rate)
     ident = cb._reserve(bank)
     ledger = cb.ledger
-    if any(e.kind == KIND and e.step == step and e.reference == bank for e in ledger.events):
+    if any(e.step == step and e.reference == bank for e in ledger.events_of(KIND)):
         raise ValueError('duplicate reserve remuneration')
     before = ledger.position(ident)['principal_minor']
     amount = interest(before, rate)
@@ -107,7 +107,7 @@ def audit_policy_history(bridge, scenario, closing_step):
     """
     rate = scenario.central_bank_rate_bps
     if rate is None:
-        require(not any(e.kind == KIND for e in bridge.ledger.events),
+        require(not bridge.ledger.events_of(KIND),
                 'reserve remuneration forbidden without explicit rate')
         return
     banks = sorted(bridge.network.banks) if bridge.network is not None else ['bank']

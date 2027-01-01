@@ -5,6 +5,7 @@ bank balances and no daylight overdraft. Pending instructions are not money
 or completed purchases. No implicit funding or automatic goods delivery.
 """
 from dataclasses import dataclass, asdict
+from itertools import islice
 from civitas.monetary_ledger import MonetaryLedger, Instrument, Posting, equity, token, bounded, canonical
 from civitas.deposit_settlement import SingleBankSettlement, CreditPolicy, asset, liability
 from civitas.numeric import I64_MAX
@@ -52,23 +53,30 @@ class ClearingNetwork:
         cached=self.__dict__.get("_registry_cache")
         if cached is not None and cached[0] is ledger and cached[1]==key:
             return dict(cached[2])
-        reserves=self._scan_reserve_registry()
+        if cached is not None and cached[0] is ledger and key[0]>=cached[1][0]:
+            # Only instruments registered since the last look can change the answer, apart
+            # from a reserve account being closed.
+            reserves=dict(cached[2]);start=cached[1][0]
+            if any(i in ledger._closed for i in reserves.values()):
+                raise ValueError("ambiguous or unknown reserve institution")
+        else:
+            reserves={};start=0
+        self._scan_reserve_registry(reserves,islice(ledger._instruments.values(),start,None))
         self._registry_cache=(ledger,key,dict(reserves))
         return reserves
 
-    def _scan_reserve_registry(self):
-        reserves={}
-        for row in self.ledger.positions():
-            if row["kind"]=="reserve" and row["currency"]==self.currency:
-                bank=row["creditor"]
-                if bank not in self.banks or bank in reserves or row["status"]!="open" or row["debtor"]!=self.ledger.issuer(self.currency):
+    def _scan_reserve_registry(self,reserves,instruments):
+        ledger=self.ledger
+        for inst in instruments:
+            if inst.kind=="reserve" and inst.currency==self.currency:
+                bank=inst.creditor
+                if bank not in self.banks or bank in reserves or inst.id in ledger._closed or inst.debtor!=ledger.issuer(self.currency):
                     raise ValueError("ambiguous or unknown reserve institution")
-                reserves[bank]=row["id"]
-            if row["kind"]=="deposit" and row["currency"]==self.currency and row["debtor"] not in self.banks:
+                reserves[bank]=inst.id
+            if inst.kind=="deposit" and inst.currency==self.currency and inst.debtor not in self.banks:
                 raise ValueError("unregistered deposit bank")
         if set(reserves)!=set(self.banks):
             raise ValueError("every bank needs exactly one open reserve account")
-        return reserves
 
     @classmethod
     def opening_book(cls, *, entities, issuer, currency, precision, deposits, policies, schema_version=2):
@@ -99,7 +107,7 @@ class ClearingNetwork:
         return cls(ledger,currency,policies)
 
     def reserve_balances(self):
-        return {b:self.ledger.position(i)["principal_minor"] for b,i in self._reserve_registry().items()}
+        return {b:self.ledger.principal(i) for b,i in self._reserve_registry().items()}
 
     def _deposit(self,ident):
         row=self.ledger.position(ident)
@@ -283,7 +291,7 @@ class ClearingNetwork:
                (asset(loan,component),-amount),(liability(loan,component),amount)]
         if payer!=creditor:
             reserves=self._reserve_registry();x,y=reserves[payer],reserves[creditor]
-            if self.ledger.position(x)["principal_minor"]<amount:
+            if self.ledger.principal(x)<amount:
                 raise ValueError("insufficient payer reserves")
             pairs.extend([(asset(x),-amount),(liability(x),amount),(asset(y),amount),(liability(y),-amount)])
         closed=()
@@ -305,7 +313,7 @@ class ClearingNetwork:
             raise ValueError("clearing order status registry mismatch")
         if len(set(self._settled.values()))!=len(self._settled):
             raise ValueError("duplicate settled journal sequence")
-        events=self.ledger.events
+        events=self.ledger._events
         for ident,o in self._orders.items():
             self._validate_order(o,check_open=False)
             if ident!=o.id or o.submitted_step>self._clock:
@@ -320,7 +328,7 @@ class ClearingNetwork:
                 if (e.kind!="rtgs_payment" or e.reference!="rtgs:"+ident or not o.submitted_step<=e.step<=self._clock
                     or e.postings!=self._payment_postings(o.source,o.destination,o.amount)):
                     raise ValueError("settled order differs from journal")
-        if {e.sequence for e in events if e.kind=="rtgs_payment"}!=set(self._settled.values()):
+        if {e.sequence for e in self.ledger.events_of("rtgs_payment")}!=set(self._settled.values()):
             raise ValueError("orphan RTGS event")
         return {**report,"pending_count":len(self.pending()),"pending_minor":sum(o.amount for o in self.pending()),
                 "settled_count":len(self._settled),"cancelled_count":len(self._cancelled),

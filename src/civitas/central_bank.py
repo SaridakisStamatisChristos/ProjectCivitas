@@ -21,8 +21,8 @@ class CentralBank:
         return row
 
     def _reserve(self, bank):
-        rows = [r for r in self.ledger.positions() if r['kind'] == 'reserve'
-                and r['currency'] == self.currency and r['creditor'] == bank
+        rows = [r for r in self.ledger.select(kind='reserve')
+                if r['currency'] == self.currency and r['creditor'] == bank
                 and r['debtor'] == self.issuer and r['status'] == 'open']
         if len(rows) != 1:
             raise ValueError('exactly one issuer reserve account required')

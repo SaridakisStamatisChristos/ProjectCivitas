@@ -28,9 +28,9 @@ HISTORY = 25  # quarters between full journal replays; the final replay covers t
 
 
 def run(job):
-    name, closure, seed, households, steps, warmup, firms = job
+    name, closure, seed, households, steps, warmup, firms, quick = job
     c = scenario(seed=seed, households=households, firms_per_sector=firms, steps=steps, closure=closure)
-    s, metrics, path, error = Simulation(c, history_audit_every=HISTORY), [], [], None
+    s, metrics, path, error = Simulation(c, history_audit_every=HISTORY, audit_every=HISTORY if quick else 1), [], [], None
     for _ in range(steps):
         try:
             m = s.step().metrics
@@ -66,6 +66,7 @@ if __name__ == "__main__":
     p.add_argument("--firms", type=int, default=20, help="companies per industry")
     p.add_argument("--variants", type=json.loads, default={}, help='JSON, e.g. {"no_accidents": {"accidents": null}}')
     p.add_argument("--steps", type=int, default=100)
+    p.add_argument("--quick", action="store_true", help="audit every 25 quarters only: same results, for trying ideas")
     p.add_argument("--warmup", type=int, default=16)
     p.add_argument("--workers", type=int, default=2)
     p.add_argument("--ablations", action="store_true", help="also remove each rule once")
@@ -77,10 +78,10 @@ if __name__ == "__main__":
     if a.ablations:
         variants.update({f"without_{k}": {k: None} for k in CLOSURE_RULES})
     variants.update(a.variants)
-    jobs = [(n, v, s, a.households, a.steps, a.warmup, a.firms) for n, v in variants.items() for s in a.seeds]
+    jobs = [(n, v, s, a.households, a.steps, a.warmup, a.firms, a.quick) for n, v in variants.items() for s in a.seeds]
     with ProcessPoolExecutor(a.workers, max_tasks_per_child=1) as pool:
         runs = list(pool.map(run, jobs))
-    atomic_json(a.output, dict(schema_version=1, households=a.households, firms_per_sector=a.firms, steps=a.steps, warmup=a.warmup,
+    atomic_json(a.output, dict(schema_version=1, households=a.households, firms_per_sector=a.firms, audited_every_quarter=not a.quick, steps=a.steps, warmup=a.warmup,
                                rules=CLOSURE_RULES, runs=runs))
     for r in runs:
         print(r["name"], r["seed"], r["completed"], r["error"] or "", round(r.get("mean_unemployment", float("nan")), 3),

@@ -35,8 +35,8 @@ EXPECTED = {
 }
 
 
-def observe(c):
-    s, rows = Simulation(c, history_audit_every=25), []
+def observe(c, quick=False):
+    s, rows = Simulation(c, history_audit_every=25, audit_every=25 if quick else 1), []
     for _ in range(c.steps):
         m = s.step().metrics
         gdp = m["macro_nominal_final_use_ex_inventory_cents"] + m["fiscal_public_wages_cents"]
@@ -72,14 +72,14 @@ def compare(base, shock):
 
 
 def pair(job):
-    seed, households, firms = job
+    seed, households, firms, quick = job
     c = scenario(seed=seed, households=households, firms_per_sector=firms, steps=START + 14, closure=True)
 
     def path(rows):
         q = c.macro_closure_policy
         return replace(c, macro_closure_policy=dict(q, foreign=dict(q["foreign"], energy_path=rows)))
-    base = observe(path([dict(step=0, bps=10000)]))
-    shock = observe(path([dict(step=0, bps=10000)] + [dict(step=START + i, bps=b) for i, b in enumerate(PATH)]))
+    base = observe(path([dict(step=0, bps=10000)]), quick)
+    shock = observe(path([dict(step=0, bps=10000)] + [dict(step=START + i, bps=b) for i, b in enumerate(PATH)]), quick)
     if base[:START - 1] != shock[:START - 1]:  # quotes for the shock quarter are posted one quarter earlier
         raise AssertionError("the pair differs before the shock")
     return dict(seed=seed, effects=compare(base, shock))
@@ -92,12 +92,13 @@ if __name__ == "__main__":
     p.add_argument("--households", type=int, default=400)
     p.add_argument("--firms", type=int, default=20)
     p.add_argument("--workers", type=int, default=2)
+    p.add_argument("--quick", action="store_true", help="audit every 25 quarters only: same results, for trying ideas")
     a = p.parse_args()
     with ProcessPoolExecutor(a.workers) as pool:
-        runs = list(pool.map(pair, [(seed, a.households, a.firms) for seed in a.seeds]))
+        runs = list(pool.map(pair, [(seed, a.households, a.firms, a.quick) for seed in a.seeds]))
     mean = {k: fmean(r["effects"][k] for r in runs) for k in EXPECTED}
     verdict = {k: dict(model=mean[k], expected=lo_hi, basis=why, status="inside" if lo_hi[0] <= mean[k] <= lo_hi[1] else "outside",
                        by_seed=[r["effects"][k] for r in runs]) for k, (lo_hi, why) in EXPECTED.items()}
     atomic_json(a.output, dict(schema_version=1, start_quarter=START, energy_path_bps=PATH, seeds=a.seeds,
-                               households=a.households, firms_per_sector=a.firms, results=verdict))
+                               households=a.households, audited_every_quarter=not a.quick, firms_per_sector=a.firms, results=verdict))
     print(json.dumps({k: (round(v["model"], 4), v["expected"], v["status"]) for k, v in verdict.items()}, indent=1))

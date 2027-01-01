@@ -6,7 +6,9 @@ This module is not yet a replacement for the legacy Simulation cash engine.
 """
 from __future__ import annotations
 
+from bisect import bisect_left, insort
 from functools import lru_cache
+from itertools import islice
 from dataclasses import dataclass, fields
 import json
 import re
@@ -54,6 +56,7 @@ def claim(instrument, side, component="principal"):
     return f"i|{instrument}|{component}|{side}"
 
 
+@lru_cache(maxsize=1 << 16)
 def allowance(instrument):
     return f"i|{instrument}|allowance|contra_asset"
 
@@ -272,6 +275,44 @@ class MonetaryLedger:
     def issuer(self, currency):
         return self._issuers[currency]
 
+    def events_of(self, kind):
+        """All journal events of one kind, in order. The index grows with the append-only journal."""
+        count, index = self.__dict__.get("_derived_by_kind", (0, {}))
+        if count > len(self._events):
+            count, index = 0, {}
+        for event in self._events[count:]:
+            index.setdefault(event.kind, []).append(event)
+        self._derived_by_kind = (len(self._events), index)
+        return tuple(index.get(kind, ()))
+
+    def _identities(self):
+        """Sorted instrument ids: all of them under None, and by kind. Instruments are never removed."""
+        count, index = self.__dict__.get("_derived_ids", (0, None))
+        if index is None or count > len(self._instruments):
+            count, index = 0, {None: []}
+        if not count:
+            for ident, inst in self._instruments.items():
+                index[None].append(ident)
+                index.setdefault(inst.kind, []).append(ident)
+            for ids in index.values():
+                ids.sort()
+        else:
+            for ident, inst in islice(self._instruments.items(), count, None):
+                insort(index[None], ident)
+                insort(index.setdefault(inst.kind, []), ident)
+        self._derived_ids = (len(self._instruments), index)
+        return index
+
+    def select(self, *, kind=None, prefix="", status=None):
+        """``positions()`` restricted to a kind, an id prefix or a status, without building the rest."""
+        ids = self._identities().get(kind, ())
+        i, out = bisect_left(ids, prefix), []
+        while i < len(ids) and ids[i].startswith(prefix):
+            if status is None or (ids[i] in self._closed) == (status == "closed"):
+                out.append(self.position(ids[i]))
+            i += 1
+        return tuple(out)
+
     def principal_totals(self, kind, currency):
         """Summed asset principal per (creditor, debtor) for one instrument kind.
 
@@ -286,10 +327,12 @@ class MonetaryLedger:
         totals = cache[1].get((kind, currency))
         if totals is None:
             totals = {}
-            for ident, inst in self._instruments.items():
-                if inst.kind == kind and inst.currency == currency:
+            instruments, closed, balances = self._instruments, self._closed, self._balances
+            for ident in self._identities().get(kind, ()):
+                inst = instruments[ident]
+                if inst.currency == currency:
                     pair = (inst.creditor, inst.debtor)
-                    totals[pair] = totals.get(pair, 0) + self._balances[claim(ident, "asset")]
+                    totals[pair] = totals.get(pair, 0) + (0 if ident in closed else balances[claim(ident, "asset")])
             cache[1][(kind, currency)] = totals
         return totals
 
@@ -315,8 +358,15 @@ class MonetaryLedger:
         store = self._derived_cache[1]
         rows = store.get("positions")
         if rows is None:
-            rows = store["positions"] = tuple(self.position(ident) for ident in sorted(self._instruments))
-        return tuple(dict(row) for row in rows)
+            # Between two calls only instruments touched by a transaction can have changed.
+            known, dirty = self.__dict__.get("_derived_rows"), self.__dict__.get("_derived_dirty")
+            if known is None or dirty is None:
+                known, dirty = {}, self._instruments
+            for ident in dirty:
+                known[ident] = self.position(ident)
+            self._derived_rows, self._derived_dirty = known, set()
+            rows = store["positions"] = tuple(known[ident] for ident in self._identities()[None])
+        return tuple(map(dict.copy, rows))
 
     def sector_book(self, owner, currency):
         if owner not in self._entities or currency not in self._currencies:
@@ -335,10 +385,14 @@ class MonetaryLedger:
 
     def _sector_book(self, owner, currency):
         assets, liabilities, residual = 0, 0, 0
-        for ident, account in self._accounts.items():
-            if account.owner != owner or account.currency != currency:
-                continue
-            value = self.balance(ident)
+        count, owned = self.__dict__.get("_derived_owned", (0, {}))
+        if count > len(self._accounts):
+            count, owned = 0, {}
+        for ident, account in islice(self._accounts.items(), count, None):
+            owned.setdefault((account.owner, account.currency), []).append((ident, account))
+        self._derived_owned = (len(self._accounts), owned)
+        for ident, account in owned.get((owner, currency), ()):
+            value = self._balances[ident]
             if account.role in ("asset", "contra_asset"):
                 assets += value
             elif account.role == "liability":
@@ -349,18 +403,29 @@ class MonetaryLedger:
             raise ValueError("institutional book mismatch")
         return {"assets_minor": assets, "liabilities_minor": liabilities, "equity_minor": residual}
 
+    def principal(self, ident):
+        """``position(ident)["principal_minor"]`` without building the row."""
+        return self._balances[claim(ident, "asset")]
+
     def position(self, ident):
         inst = self._instruments[ident]
         # Instrument fields are immutable scalars, so reading them directly equals
         # asdict(inst) (same keys, order and values) without its recursive deepcopy,
         # which dominated integrated-mode runtime. Equality is tested.
-        row = {name: getattr(inst, name) for name in _INSTRUMENT_FIELDS}
-        row.update(status="closed" if ident in self._closed else "open",
-                   principal_minor=self.balance(claim(ident, "asset")),
-                   interest_minor=self.balance(claim(ident, "asset", "interest"))
-                   if inst.kind in INTEREST_KINDS else 0)
-        if self.schema_version >= 2 and inst.kind == "loan":
-            row["allowance_minor"] = -self.balance(allowance(ident))
+        terms = self.__dict__.setdefault("_derived_terms", {})
+        known = terms.get(ident)
+        if known is None or known[0] is not inst:
+            known = terms[ident] = (
+                inst, {name: getattr(inst, name) for name in _INSTRUMENT_FIELDS}, claim(ident, "asset"),
+                claim(ident, "asset", "interest") if inst.kind in INTEREST_KINDS else None,
+                allowance(ident) if self.schema_version >= 2 and inst.kind == "loan" else None)
+        _, row, principal, interest, reserve = known
+        row, balances = row.copy(), self._balances
+        row["status"] = "closed" if ident in self._closed else "open"
+        row["principal_minor"] = balances[principal]
+        row["interest_minor"] = balances[interest] if interest is not None else 0
+        if reserve is not None:
+            row["allowance_minor"] = -balances[reserve]
         return row
 
     def _validate_instrument(self, inst, step, entities=None):
@@ -418,7 +483,8 @@ class MonetaryLedger:
 
     @staticmethod
     def _check_balance(account, value):
-        bounded(value, "account balance", -I64_MAX, I64_MAX)
+        if type(value) is not int or not -I64_MAX <= value <= I64_MAX:
+            raise ValueError("invalid integer account balance")
         if account.role == "asset" and value < 0 or account.role in ("liability", "contra_asset") and value > 0:
             raise ValueError("account normal balance violated")
 
@@ -475,44 +541,45 @@ class MonetaryLedger:
         if len(set(closed)) != len(closed) or any(
                 i not in self._instruments or i in self._closed for i in closed):
             raise ValueError("unknown, duplicate or already closed instrument")
-        def account_for(ident):
-            if ident in additions:
-                return additions[ident]
-            if ident not in self._accounts:
-                raise ValueError("unknown posting account")
-            return self._accounts[ident]
         def inst_for(ident):
             return new_instruments.get(ident) or self._instruments.get(ident)
         changes = defaultdict(int)
         owner_currency = defaultdict(int)
         affected = set(new_instruments) | set(closed)
         money_delta = defaultdict(lambda: [0, 0])
+        accounts, balances, closed_before = self._accounts, self._balances, self._closed
         for p in postings:
             if type(p) is not Posting or type(p.account) is not str:
                 raise ValueError("invalid posting")
-            bounded(p.delta, "posting", -I64_MAX, I64_MAX)
-            if not p.delta:
+            ident, delta = p.account, p.delta
+            if type(delta) is not int or not -I64_MAX <= delta <= I64_MAX:
+                raise ValueError("invalid integer posting")
+            if not delta:
                 raise ValueError("zero posting")
-            a = account_for(p.account)
-            if a.instrument in self._closed:
-                raise ValueError("closed instrument cannot receive postings")
-            changes[p.account] += p.delta
-            owner_currency[a.owner, a.currency] += p.delta
-            if a.instrument is not None:
-                affected.add(a.instrument)
-            w = self._weights(a, inst_for(a.instrument))
-            money_delta[a.currency][0] += w[0]*p.delta
-            money_delta[a.currency][1] += w[1]*p.delta
+            a = additions.get(ident) or accounts.get(ident)
+            if a is None:
+                raise ValueError("unknown posting account")
+            instrument = a.instrument
+            changes[ident] += delta
+            owner_currency[a.owner, a.currency] += delta
+            if instrument is not None:
+                if instrument in closed_before:
+                    raise ValueError("closed instrument cannot receive postings")
+                affected.add(instrument)
+                if a.role == "asset" and a.component == "principal":
+                    w = self._weights(a, inst_for(instrument))
+                    money_delta[a.currency][0] += w[0]*delta
+                    money_delta[a.currency][1] += w[1]*delta
         if any(owner_currency.values()):
             raise ValueError("unbalanced journal by institution and currency")
         next_balances = {}
         for ident, delta in changes.items():
-            a = account_for(ident)
-            value = self._balances.get(ident, 0) + delta
-            self._check_balance(a, value)
+            value = balances.get(ident, 0) + delta
+            self._check_balance(additions.get(ident) or accounts[ident], value)
             next_balances[ident] = value
         def resulting(ident):
-            return next_balances.get(ident, self._balances.get(ident, 0))
+            value = next_balances.get(ident)
+            return balances.get(ident, 0) if value is None else value
         for ident in affected:
             inst = inst_for(ident)
             for component in ("principal", "interest") if inst.kind in INTEREST_KINDS else ("principal",):
@@ -522,7 +589,7 @@ class MonetaryLedger:
                     raise ValueError("unmatched instrument claim: " + ident)
                 if ident in closed and asset:
                     raise ValueError("cannot close nonzero instrument: " + ident)
-            if self.schema_version >= 2 and inst.kind == "loan":
+            if inst.kind == "loan" and self.schema_version >= 2:
                 if not 0 <= -resulting(allowance(ident)) <= resulting(claim(ident, "asset")):
                     raise ValueError("loan allowance exceeds gross principal")
         new_money = dict(self._money)
@@ -540,6 +607,8 @@ class MonetaryLedger:
         self._closed.update(closed)
         self._money = new_money
         self._events.append(event)
+        if "_derived_dirty" in self.__dict__:
+            self._derived_dirty.update(affected)
         return event
 
     def enroll_firm(self, legal_id, bank, currency, *, step):

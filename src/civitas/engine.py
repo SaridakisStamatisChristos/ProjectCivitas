@@ -52,13 +52,24 @@ class Period:
 
 class Simulation:
     def __init__(self, scenario: Scenario, *, state: State | None = None,
-                 rng_state: dict | None = None, history_audit_every: int = 1):
+                 rng_state: dict | None = None, history_audit_every: int = 1,
+                 audit_every: int = 1):
         """``history_audit_every``: quarters between full replays of the central-bank journal.
 
         The default replays it before and after every quarter. Each replay starts at genesis,
         so long experiments may use a larger interval and call ``verify_history`` at the end:
         that single replay covers every quarter. All other audits still run every quarter.
+
+        ``audit_every``: quarters between full independent audits, for trying ideas quickly.
+        Results are the same to the cent. In the quarters between, money, goods, loan and
+        resource discrepancies are still measured and the ledger still rejects any unbalanced
+        or unfunded payment, but nothing is replayed by the independent auditors, event digests
+        are left out, and a rejected quarter cannot be undone: the simulation then refuses to
+        continue. Evidence runs use the default.
         """
+        if type(audit_every) is not int or audit_every < 1:
+            raise ValueError("audit_every must be a positive integer")
+        self.audit_every, self._audited, self._failed = audit_every, True, False
         if type(history_audit_every) is not int or history_audit_every < 1:
             raise ValueError("history_audit_every must be a positive integer")
         self.history_audit_every = history_audit_every
@@ -237,9 +248,13 @@ class Simulation:
         if self.history_audit_every > 1 and self.state.deposit_bridge is not None:
             self.state.deposit_bridge.ledger.__dict__['_lean_records'] = True  # replays read the journal without copying it
         state = self.state
-        state.validate_dimensions(self.scenario, history=state.step % self.history_audit_every == 0)
-        state.validate()
-        before = deepcopy(state)
+        if self._failed:
+            raise RuntimeError("a quarter failed without a saved copy to return to (audit_every > 1)")
+        self._audited = state.step % self.audit_every == 0
+        if self._audited:
+            state.validate_dimensions(self.scenario, history=state.step % self.history_audit_every == 0)
+            state.validate()
+            before = deepcopy(state)
         rng_before = deepcopy(self.rng.bit_generator.state)
         try:
             from civitas.orchestration import PhaseTrace
@@ -380,6 +395,9 @@ class Simulation:
             period.orchestration_events=tracker.finish(state.step)
             return period
         except BaseException:
+            if not self._audited:
+                self._failed = True
+                raise
             for name, saved in vars(before).items():
                 current = getattr(state, name)
                 if (isinstance(current, np.ndarray) and isinstance(saved, np.ndarray)
@@ -488,7 +506,7 @@ class Simulation:
         macro = None
         if c.integrated_macro_version is not None:
             from civitas.macro_chronology import MacroChronology
-            macro = MacroChronology(s, c, opening_book)
+            macro = MacroChronology(s, c, opening_book, digests=self._audited)
         def macro_mark(phase):
             if macro is not None:
                 macro.mark(phase)
@@ -1387,7 +1405,7 @@ class Simulation:
         if s.firm_registry is not None:
             s.firm_registry.validate(s,c)
         if nominal_history is None and cycle_history is None and (network is not None or bank_config is not None or fiscal_config is not None):s.validate_dimensions(c)
-        s.validate(expected_resources=(s.initial_resource + s.cumulative_resource_regenerated - s.cumulative_resource_extracted))
+        if self._audited:s.validate(expected_resources=(s.initial_resource + s.cumulative_resource_regenerated - s.cumulative_resource_extracted))
         expected_stock = (s.cumulative_output.astype(object) - s.cumulative_consumption -
                           s.cumulative_capital_goods_converted -
                           s.cumulative_inventory_liquidated)
@@ -1753,12 +1771,12 @@ class Simulation:
                         firm_identity_transactions=list(s.firm_identity_events),
                         firm_period_ids=([s.firm_registry.id_at_period(f,s.step) for f in range(nf)] if s.firm_registry is not None else None),governance_transactions=organization_distributions,social_transactions=peer_events)
         if monetary_start is not None:
-            period.monetary_transactions=s.deposit_bridge.event_slice(monetary_start)
+            period.monetary_transactions=s.deposit_bridge.event_slice(monetary_start) if self._audited else []
         if c.crisis_protocol is not None:
             from civitas.crisis_protocol import observations as crisis_observations,audit as audit_crisis
             period.metrics["crisis_protocol"]=crisis_observations(c,s.step-1,period)
             audit_crisis(c,s.step-1,period)
-        if s.trace_enabled:
+        if s.trace_enabled and self._audited:
             from civitas.ledger_audit import audit_period
             audit_period(opening_ledger, s, period)
             if monetary_start is not None:
@@ -1792,15 +1810,15 @@ class Simulation:
             period.metrics.update(observe_macro(c, period, old_prices))
             if public_rows is not None:
                 from civitas.public_budget import audit as audit_public_budget,cash_statement
-                audit_public_budget(c,period,opening_ledger,s)
+                if self._audited:audit_public_budget(c,period,opening_ledger,s)
                 period.metrics["public_cash_statement"]=cash_statement(period)
                 if c.fiscal_monetary_regime is not None:
                     from civitas.fiscal_monetary import observations as fiscal_monetary_observations
                     period.metrics["fiscal_monetary_regime"]=fiscal_monetary_observations(c,period)
-                if tax_rows is not None:
+                if tax_rows is not None and self._audited:
                     from civitas.tax_policy import audit as audit_tax
                     audit_tax(c,period,s)
-            if policy_decision is not None:
+            if policy_decision is not None and self._audited:
                 from civitas.monetary_rule import audit_decision
                 if (audit_decision(c,opening_book.step,opening_book.policy_history)!=policy_decision
                         or s.deposit_bridge.policy_history[-1]["output"]!=period.metrics["macro_reference_net_output_cents"]):
@@ -1812,10 +1830,11 @@ class Simulation:
             observations(period,cycle_rows,funded_demand,s)
             period.metrics['business_cycle_plans']=deepcopy(cycle_rows)
             period.metrics['business_cycle_funded_unmet']=deepcopy(funded_demand)
-            audit_cycle(c,s,period,opening_physical,cycle_history,cycle_rows,funded_demand)
-            macro_closure.audit(c,s,period,closure_opening_cash,cycle_rows,closure_opening_banks)
-            if macro_closure.get(c,"accidents"):macro_closure.audit_accidents(c,s,period,period.firm_period_ids,closure_opening_cash)
-            foreign.audit(c,s,period,foreign_opening_cash)
+            if self._audited:
+                audit_cycle(c,s,period,opening_physical,cycle_history,cycle_rows,funded_demand)
+                macro_closure.audit(c,s,period,closure_opening_cash,cycle_rows,closure_opening_banks)
+                if macro_closure.get(c,"accidents"):macro_closure.audit_accidents(c,s,period,period.firm_period_ids,closure_opening_cash)
+                foreign.audit(c,s,period,foreign_opening_cash)
             cycle_history.append(deepcopy(cycle_rows))
         if nominal_history is not None:
             from civitas.nominal_economy import indices,audit_period as audit_nominal
@@ -1824,11 +1843,11 @@ class Simulation:
                 period.metrics['price_indices']=observed_indices
                 from civitas.nominal_index_audit import real_contracts
                 period.metrics['real_debt_observation']=real_contracts(c,period,nominal_history)
-            audit_nominal(c,s,period,old_prices,nominal_history)
+            if self._audited:audit_nominal(c,s,period,old_prices,nominal_history)
             nominal_history.append(deepcopy(dict(step=s.step-1,wages=wage_offers,vacancies=vacancies if wage_offers is not None else None,
                 hires=hires if wage_offers is not None else None,workforce=workforce_count,employed=employee_count,**({'public_employed':len(public_payroll['workers'])} if macro_closure.get(c,"wage_slack") else {}),forecast=forecast,
                 indices=observed_indices,closing_prices=[int(x) for x in s.prices])))
-        if nominal_history is not None or cycle_history is not None:s.validate_dimensions(c,history=self.history_audit_every==1)
+        if self._audited and (nominal_history is not None or cycle_history is not None):s.validate_dimensions(c,history=self.history_audit_every==1)
         return period
 
     def verify_history(self) -> None:
