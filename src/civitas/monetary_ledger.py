@@ -123,6 +123,22 @@ def event_record(event):
             "money_delta": tuple(tuple(m) for m in event.money_delta)}
 
 
+class _LazyRecords:
+    """Journal records built one at a time: slower to scan, but never a second copy in memory."""
+
+    def __init__(self, events):
+        self.events = events
+
+    def __len__(self):
+        return len(self.events)
+
+    def __iter__(self):
+        return map(event_record, self.events)
+
+    def __getitem__(self, k):
+        return [event_record(e) for e in self.events[k]] if isinstance(k, slice) else event_record(self.events[k])
+
+
 def record(obj):
     """``dataclasses.asdict`` for ledger records without its deepcopy of scalars.
 
@@ -217,6 +233,8 @@ class MonetaryLedger:
         For read-only audit replays only: the dicts are reused across calls and
         must never be modified. Extended incrementally (the journal is append-only).
         """
+        if self.__dict__.get("_lean_records"):
+            return _LazyRecords(self._events[start:])
         cached = self.__dict__.get("_derived_records")
         if cached is None or len(cached) > len(self._events):
             cached = []

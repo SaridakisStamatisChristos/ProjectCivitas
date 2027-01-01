@@ -235,7 +235,7 @@ class Simulation:
         its array references on rollback; prior returned Periods remain intact.
         """
         if self.history_audit_every > 1 and self.state.deposit_bridge is not None:
-            self.state.deposit_bridge.ledger.__dict__.pop('_derived_records', None)  # a copy of the journal kept for replays
+            self.state.deposit_bridge.ledger.__dict__['_lean_records'] = True  # replays read the journal without copying it
         state = self.state
         state.validate_dimensions(self.scenario, history=state.step % self.history_audit_every == 0)
         state.validate()

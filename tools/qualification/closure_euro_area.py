@@ -78,7 +78,7 @@ if __name__ == "__main__":
         variants.update({f"without_{k}": {k: None} for k in CLOSURE_RULES})
     variants.update(a.variants)
     jobs = [(n, v, s, a.households, a.steps, a.warmup, a.firms) for n, v in variants.items() for s in a.seeds]
-    with ProcessPoolExecutor(a.workers) as pool:
+    with ProcessPoolExecutor(a.workers, max_tasks_per_child=1) as pool:
         runs = list(pool.map(run, jobs))
     atomic_json(a.output, dict(schema_version=1, households=a.households, firms_per_sector=a.firms, steps=a.steps, warmup=a.warmup,
                                rules=CLOSURE_RULES, runs=runs))
