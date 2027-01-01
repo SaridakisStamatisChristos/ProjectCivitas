@@ -9,7 +9,8 @@ go from half to one and a quarter times the actual change.
 
 Actual output, consumption and investment: Eurostat series in euro_area_timeseries_v1.json.
 In the first run (crises_first_run.json) the causes were trade, credit, energy and budgets only; the
-confidence inputs were added after it. The expected ranges have not been changed.
+confidence inputs were added after it. After the third run (crises_before_input_repair_run.json) the 2008
+stimulus was split by type and the energy path replaced by reported prices. The expected ranges have not been changed.
 
 The years 2000-2019 as a whole were used to set the size of the ordinary confidence shock, so the
 volatility of this period was seen; the episodes themselves were not.
@@ -35,15 +36,22 @@ EPISODES = {
         demand=[9900, 9200, 8350, 8150, 8300, 8350, 8500, 8700, 8800, 8900, 9000, 9000],
         # Money-market stress raised company lending rates by up to one point (ECB WP 2311); shape assumed.
         spread=[5, 20, 25, 25, 20, 15, 10, 10, 5, 5, 5, 5],
-        # Oil fell by more than half from mid-2008 and partly recovered; the numbers are assumptions.
-        energy=[10000, 7000, 6000, 6500, 7500, 8000, 8500, 9000, 9000, 9500, 9500, 10000],
+        # World prices relative to the end of 2007, which is also the base of the actual outcomes below, and to 2%
+        # trend inflation. Oil in euros a barrel: 65.9 on average in 2008, 44.6 in 2009 and 60.7 in 2010, with
+        # 51.2, 56.0, 62.6, 59.6 and 64.4 from the end of 2009 (ECB Annual Report 2010); other quarters are
+        # approximate. Imported food and raw materials are added with three quarters of the weight of energy
+        # (assumption): prices +2% in 2008, -18.5% in 2009, then +27 to +52% (ECB Monthly Bulletin 6/2010).
+        # Food grown at home is left out: it cannot be made dearer here without paying the money abroad.
+        energy=[12800, 5850, 4150, 5700, 6500, 7500, 8900, 11100, 10500, 11700, 13500, 13800],
         # Economic Sentiment Indicator, distance from its long-run average of 100 (European Commission):
         # 89.9, 75.8, 65.7, 69.9 and about 80 to the third quarter of 2009, 91 at the end of the year. The index
         # is scaled so that ten points are one standard deviation. It measures mood, which partly follows the
         # recession itself, so this input is not purely a cause.
         mood=[-1.0, -2.4, -3.4, -3.0, -2.0, -1.1, -0.4, 0],
-        # Stimulus of 1.1% of GDP in 2009 and 0.7% in 2010 (European Commission), paid as transfers.
-        support=[0, 0] + [0.011] * 4 + [0.007] * 4 + [0, 0], purchases=[],
+        # Euro-area stimulus by type, % of GDP in 2009 and 2010 (ECB WP 1483, table 5): households 0.4 and 0.3,
+        # public investment 0.3 and 0.2, and about 0.1 a year for labour-market measures, paid to households here.
+        # About 0.2 a year went to businesses; the model has no such payment, so it is missing.
+        support=[0, 0] + [0.005] * 4 + [0.004] * 4 + [0, 0], purchases=[], works=[0, 0] + [0.003] * 4 + [0.002] * 4,
         expected={
             "real_gdp_worst_year": ([-0.080, -0.032], "2009 was 4.9% below end-2007, about 6.4% below trend"),
             "consumption_worst_year": ([-0.039, -0.015], "2009 was 1.5% below end-2007, about 3.1% below trend"),
@@ -53,7 +61,7 @@ EPISODES = {
             "public_balance_worst_year": ([-0.054, -0.021], "from a deficit near 2% of GDP in 2008 to over 6% in 2009"),
         }),
     "2012": dict(
-        first_quarter="2011-Q1", demand=[], energy=[],
+        first_quarter="2011-Q1", demand=[], energy=[], works=[],
         # The sovereign crisis raised company lending rates by up to one point (ECB WP 2311); shape assumed.
         spread=[0, 5, 10, 20, 25, 25, 20, 20, 15, 15, 10, 10],
         # Same index: about 107 at the start of 2011, 94.8 in October, 93.4 in January 2012, about 86 in the
@@ -108,6 +116,12 @@ def with_episode(c, e, calm):
                                       if r["step"] == t else r for r in budget["orders"]],
                       payroll=[dict(r, max_workers=round(r["max_workers"] * keep), budget_cents=round(r["budget_cents"] * keep))
                                if r["step"] == t else r for r in budget["payroll"]])
+    for i, x in enumerate(e["works"]):
+        t = START + i
+        planned = sum(r["budget_cents"] for r in budget["orders"] if r["step"] == t and r["purpose"] == "investment")
+        more = 1 + x * calm[t]["gdp"] / planned if planned else 1.0
+        budget = dict(budget, orders=[dict(r, units=round(r["units"] * more), budget_cents=round(r["budget_cents"] * more))
+                                      if r["step"] == t and r["purpose"] == "investment" else r for r in budget["orders"]])
     return replace(c, public_budget=budget, macro_closure_policy=dict(p, foreign=foreign, credit_spread=spread, support=support, confidence=mood))
 
 
