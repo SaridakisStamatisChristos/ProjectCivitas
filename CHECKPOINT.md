@@ -1,7 +1,7 @@
 # CIVITAS — v0.4.0rc2 (2027-01-01)
 
 - The closed euro-area economy, the integrated macroeconomy and the calibration work are in `main` ([PR #5](https://github.com/SaridakisStamatisChristos/ProjectCivitas/pull/5)). Status and open gaps: [economy checkpoint](docs/implementation/economy-closure-checkpoint.md).
-- [Full check](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/53169328276) of the [exact source](https://github.com/SaridakisStamatisChristos/ProjectCivitas/commit/95f54ae49813f29e246502f91c049a2de444a146): 9 of 9 jobs, covering 882 tests on Ubuntu and Windows with Python 3.11-3.14, and the browser workstation.
+- [Full check](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/53170699407) of the [exact source](https://github.com/SaridakisStamatisChristos/ProjectCivitas/commit/d7ab54874d1cb00c4c297e657876c7c54c7b2d83): 9 of 9 jobs, covering 884 tests on Ubuntu and Windows with Python 3.11-3.14, and the browser workstation.
 - Package version `0.4.0rc2`, which replaces `0.4.0rc1` (its package missed a file). See the [release notes](docs/release-notes-v0.4.0rc2.md).
 
 ---
