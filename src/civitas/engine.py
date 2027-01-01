@@ -234,6 +234,8 @@ class Simulation:
         The engine is synchronous. Preserve the authoritative State object and
         its array references on rollback; prior returned Periods remain intact.
         """
+        if self.history_audit_every > 1 and self.state.deposit_bridge is not None:
+            self.state.deposit_bridge.ledger.__dict__.pop('_derived_records', None)  # a copy of the journal kept for replays
         state = self.state
         state.validate_dimensions(self.scenario, history=state.step % self.history_audit_every == 0)
         state.validate()

@@ -71,7 +71,9 @@ def policy(c):
 
 
 def shock(c, step, name, persistence):
-    return _sentiment_path(c.seed, persistence, step // 256 + 1, STREAMS[name])[step]
+    # The same innovations as a stationary path, but starting from nothing: genesis is at rest.
+    path = _sentiment_path(c.seed, persistence, step // 256 + 1, STREAMS[name])
+    return path[step] - path[0] * (persistence / BPS) ** step
 
 
 def _indexed(c, cents, step, volumes):
@@ -89,6 +91,19 @@ def energy_bps(c, step):
     if rows:
         return rows[-1]
     return max(1, round(BPS * exp(p["energy_sd_bps"] / BPS * shock(c, step, "energy", p["energy_persistence_bps"]))))
+
+
+def surcharge(c, step, f):
+    """Cents by which a quote moves at once with the price of energy: the declared share of the
+    change, beyond trend, in the cost of the energy embodied in the product (one unit for each
+    stage of production it has gone through)."""
+    p = policy(c)
+    share = get(c, "energy_surcharge_bps")
+    if p is None or share is None:
+        return 0
+    now = _indexed(c, p["energy_cents_per_unit"], step + 1, False)
+    gap = now * energy_bps(c, step + 1) // BPS - now * energy_bps(c, step) // BPS
+    return (f // c.firms_per_sector + 1) * gap * share // BPS
 
 
 def import_cost(c, step):

@@ -18,6 +18,7 @@ from statistics import fmean
 from civitas.engine import Simulation
 from civitas.euro_area_genesis import scenario
 from civitas.experiments import atomic_json
+from civitas.reality_gap import real_gdp
 
 START = 20  # stands for 2021-Q3
 PATH = [13000, 16000, 19000, 21000, 24000, 20000, 15000, 12000, 11000, 10000]  # mean of 2022 (items 3-6) 21000
@@ -42,14 +43,9 @@ def observe(c):
         sold = [(int(s.state.prices[f])) for f in range(k, k + n) if s.state.firm_active[f]]
         rows.append(dict(gdp=gdp, energy=m["energy_import_cents"], exports=m["export_sales_cents"],
                          imports=m["import_payments_cents"], price=sorted(sold)[len(sold) // 2],
-                         real=real(m, c), wage=fmean(m["wage_market"]["offers"]), u=m["total_unemployed"] / m["labor_force"]))
+                         real=real_gdp(m), wage=fmean(m["wage_market"]["offers"]), u=m["total_unemployed"] / m["labor_force"]))
     s.verify_history()
     return rows
-
-
-def real(m, c):
-    from civitas.reality_gap import real_gdp
-    return real_gdp(m, c)
 
 
 def compare(base, shock):
@@ -90,7 +86,7 @@ if __name__ == "__main__":
             return replace(c, macro_closure_policy=dict(q, foreign=dict(q["foreign"], energy_path=rows)))
         base = observe(path([dict(step=0, bps=10000)]))
         shock = observe(path([dict(step=0, bps=10000)] + [dict(step=START + i, bps=b) for i, b in enumerate(PATH)]))
-        if base[:START] != shock[:START]:
+        if base[:START - 1] != shock[:START - 1]:  # quotes for the shock quarter are posted one quarter earlier
             raise AssertionError("the pair differs before the shock")
         runs.append(dict(seed=seed, effects=compare(base, shock)))
         print(seed, {k: round(v, 4) for k, v in runs[-1]["effects"].items()}, flush=True)

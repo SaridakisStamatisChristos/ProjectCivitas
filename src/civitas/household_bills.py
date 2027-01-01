@@ -122,9 +122,10 @@ def observations(bridge,count,step):
     not automatically valued at zero or forgiven.
     """
     positions={};prices={};realized=[0]*count
-    for e in getattr(bridge,'shared_event_slice',bridge.event_slice)(0):
-        kind=e['kind']
-        if kind not in KINDS:continue
+    from civitas.monetary_ledger import event_record
+    for e in bridge.ledger._events:  # only the few bill events are expanded, not the whole journal
+        if e.kind not in KINDS:continue
+        e=event_record(e);kind=e['kind']
         deltas={p['account']:p['delta'] for p in e['postings']}
         if kind==REDEEM:
             ident=e['reference'];q=positions[ident];n=-deltas[claim(ident,'asset')]

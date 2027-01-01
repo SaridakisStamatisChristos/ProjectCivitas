@@ -167,6 +167,7 @@ CLOSURE_RULES = {
     "orderly_liquidation": True,
     "fund_whole_batch": True,
     "price_elasticity": 3,
+    "energy_surcharge_bps": 10000,  # energy is sold at spot prices; added after the first 2022 test
     "own_normal_stock": True,
     "inherit_customers": True,
     "arrears_limit_quarters": 2,
@@ -221,6 +222,11 @@ STOCK_QUARTERS = 1.25
 # What a failed company's stock and plant fetch, as a share of their price new. Kermani and Ma
 # (2023) put the liquidation value of US firms' plant and equipment at about a third of book value.
 SALVAGE_BPS = 3500
+
+# The interest-rate rule estimated for the euro area in the ECB's New Area-Wide Model II, as
+# reported by BNP Paribas (June 2024): inertia 0.93 a quarter, 2.93 on the inflation gap, 0.032 on
+# the output gap (a yearly rate; 0.008 here, where rates are per quarter).
+MONETARY_RULE = dict(inflation_gain_bps=29300, output_gain_bps=80, inflation_periods=4, inertia_bps=9300)
 
 # Quarters over which a company loan in the closed genesis is repaid in equal parts.
 LOAN_TERM = 80
@@ -660,7 +666,7 @@ def scenario(*, seed: int = 7, households: int = 1000, firms_per_sector: int = 5
                                    inflation_target_bps=trend["inflation_target_bps"] if trend else 0,
                                    output_target_minor=p["investment_part_units"] * prices[1]
                                    + p["final_output_units"] * prices[2],
-                                   inflation_gain_bps=15000, output_gain_bps=1250, inflation_periods=4),
+                                   **MONETARY_RULE),
             market_rate_policy=dict(reserve_target_bps=1000, liquidity_premium_bps=50, loss_premium_bps=40,
                                     markup_bps=2 * margin, cap_bps=1000),
             credit_interest_bps=0)

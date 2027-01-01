@@ -105,7 +105,7 @@ def quote(current,stock,sold,unmet,cost,produced,peer,p,f,floor_cents,forecast=0
     cost_target=Fraction(cost*(10000+p['markup_bps'][f]),10000*produced) if produced else None
     cost_move=Fraction(pass_bps,10000)*(cost_target-current) if cost_target is not None else 0
     compete=Fraction(p['competition_bps']*max(0,current-peer),10000) if peer is not None else 0
-    move=int((pressure+cost_move-compete)*Fraction(10000-p['stickiness_bps'][f],10000)+Fraction(current*p.get('drift_bps',0),10000))
+    move=int((pressure+cost_move-compete)*Fraction(10000-p['stickiness_bps'][f],10000)+Fraction(current*p.get('drift_bps',0),10000))+(p['surcharge_cents'][f] if 'surcharge_cents' in p else 0)
     cap=current*p['max_change_bps']//10000
     return max(floor_cents,min(p['cap_cents'],current+max(-cap,min(cap,move))))
 
@@ -276,7 +276,7 @@ def audit_period(c,state,period,old_prices,history):
             b=Fraction(p['inventory_gain_bps']*max(-t if 'low_stock_raises_price' in p else 0,stock-t)*cur,10000*max(1,stock+t))
             z=Fraction(min(10000,p['cost_pass_bps']+extra)*(cost*(10000+p['markup_bps'][f])-cur*10000*n),100000000*n) if n else 0
             comp=Fraction(p['competition_bps']*max(0,cur-min(peers)),10000) if peers else 0
-            change=int((a-b+z-comp)*Fraction(10000-p['stickiness_bps'][f],10000)+Fraction(p.get('drift_bps',0)*cur,10000));limit=cur*p['max_change_bps']//10000
+            change=int((a-b+z-comp)*Fraction(10000-p['stickiness_bps'][f],10000)+Fraction(p.get('drift_bps',0)*cur,10000))+sum(p.get('surcharge_cents',[0]*nf*len(c.sectors))[f:f+1]);limit=cur*p['max_change_bps']//10000
             wanted=min(p['cap_cents'],max(c.price_floor_cents,cur+min(limit,max(-limit,change))))
             require(row['next']==wanted==int(state.prices[f]),'quote transition differs from rational oracle')
     if c.wage_policy is not None:

@@ -111,7 +111,7 @@ GROUPS["confidence"] = {"persistence_bps": (0, BPS - 1), "consumption_sd_bps": (
 GROUPS["trend"] = {"productivity_bps": (0, 500), "inflation_target_bps": (0, 500)}
 GROUPS["firm_efficiency"] = {"persistence_bps": (0, BPS - 1), "sd_bps": (0, BPS)}
 GROUPS["bank_payout"] = {"capital_target_bps": (0, BPS), "excess_payout_bps": (1, BPS)}
-KEYS = {"schema_version", "accidents", "arrears_limit_quarters", "price_elasticity", "debt_rule", "foreign", "credit_spread", "survey", "basket_units", "entry_utilisation_bps", "owner_wealth_share_bps", "opening_dividends_cents", "price_band_bps", "capital_adjustment_bps", "opening_credit", "stock_adjustment_bps", "opening_treasury_cents", *FLAGS, *GROUPS}
+KEYS = {"schema_version", "energy_surcharge_bps", "accidents", "arrears_limit_quarters", "price_elasticity", "debt_rule", "foreign", "credit_spread", "survey", "basket_units", "entry_utilisation_bps", "owner_wealth_share_bps", "opening_dividends_cents", "price_band_bps", "capital_adjustment_bps", "opening_credit", "stock_adjustment_bps", "opening_treasury_cents", *FLAGS, *GROUPS}
 
 
 def get(c, key):
@@ -145,6 +145,8 @@ def validate(c) -> None:
         bounded(p["arrears_limit_quarters"], "arrears limit", 1, 400)
         if not c.firm_lifecycle_enabled or c.credit_interest_bps is None:
             raise ValueError("arrears_limit_quarters needs firm exit and interest-bearing credit")
+    if p.get("energy_surcharge_bps") is not None:
+        bounded(p["energy_surcharge_bps"], "energy surcharge", 0, BPS)
     if p.get("price_elasticity") is not None:
         bounded(p["price_elasticity"], "price elasticity", 1, 10)
     if "stock_adjustment_bps" in p:
@@ -303,7 +305,11 @@ def quote_policy(c, step, plans=None):
         buffer = c.business_cycle_policy["inventory_buffer_bps"]
         normal = [max(1, plans[str(f)]["forecast"] * buffer[f] // BPS**2) if str(f) in plans else n
                   for f, n in enumerate(normal)]
-    return dict(p, drift_bps=g["inflation_target_bps"], inventory_target_units=normal)
+    out = dict(p, drift_bps=g["inflation_target_bps"], inventory_target_units=normal)
+    if get(c, "energy_surcharge_bps"):
+        from civitas.foreign import surcharge
+        out["surcharge_cents"] = [surcharge(c, step, f) for f in range(len(normal))]
+    return out
 
 
 def plant_price(c, step, cents):

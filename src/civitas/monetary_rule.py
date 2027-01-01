@@ -20,6 +20,8 @@ def validate(c):
     mode=p['mode'];extra={'fixed':set(),'scheduled':{'schedule'},'feedback':{'inflation_target_bps','output_target_minor','inflation_gain_bps','output_gain_bps'}}[mode]
     if mode=='feedback' and 'inflation_periods' in p:
         extra=extra|{'inflation_periods'};bounded(p['inflation_periods'],'inflation averaging window',1,40)
+    if mode=='feedback' and 'inertia_bps' in p:
+        extra=extra|{'inertia_bps'};bounded(p['inertia_bps'],'rate inertia',0,9999)
     if set(p)!=common|extra:raise ValueError('invalid monetary rule fields')
     lo=bounded(p['floor_bps'],'rule floor',0,10000);hi=bounded(p['cap_bps'],'rule cap',lo,10000)
     bounded(c.central_bank_rate_bps,'neutral rate',lo,hi)
@@ -65,9 +67,17 @@ def decision(c,step,history):
         inflation=(prev['basket']-base)*10000//(base*n)
         goal=potential(c,step-1);gap=(prev['output']-goal)*10000//goal
         rate+=(p['inflation_gain_bps']*(inflation-p['inflation_target_bps'])+p['output_gain_bps']*gap)//10000
+    extra={}
+    if p['mode']=='feedback' and 'inertia_bps' in p:
+        # Only part of the way to the rule's rate each quarter, in ten-thousandths of a basis
+        # point so that small steps are not lost to rounding.
+        k=p['inertia_bps'];last=history[-1]['decision']['gradual_rate'] if history else rate*10000
+        slow=(last*k+rate*10000*(10000-k))//10000
+        slow=max(p['floor_bps']*10000,min(p['cap_bps']*10000,slow))
+        extra=dict(gradual_rate=slow);rate=(slow+5000)//10000
     return dict(step=step,mode=p['mode'],information_step=step-1 if history else None,
                 expected_inflation_bps=inflation,output_gap_bps=gap,unclipped_rate_bps=rate,
-                rate_bps=max(p['floor_bps'],min(p['cap_bps'],rate)))
+                rate_bps=max(p['floor_bps'],min(p['cap_bps'],rate)),**extra)
 
 
 def audit_decision(c,step,history):
@@ -84,9 +94,15 @@ def audit_decision(c,step,history):
         pi=floor(10000*(Fraction(history[step-1]['basket'],old)-1)/span)
         y=floor(10000*(Fraction(history[step-1]['output'],potential(c,step-1))-1))
         raw+=floor(Fraction(p['inflation_gain_bps']*(pi-p['inflation_target_bps'])+p['output_gain_bps']*y,10000))
+    more={}
+    if p['mode']=='feedback' and 'inertia_bps' in p:
+        before=Fraction(history[step-1]['decision']['gradual_rate']) if step else Fraction(raw*10000)
+        x=floor(before+(raw*10000-before)*Fraction(10000-p['inertia_bps'],10000))
+        x=min(max(x,p['floor_bps']*10000),p['cap_bps']*10000)
+        more['gradual_rate']=x;raw=floor(Fraction(x,10000)+Fraction(1,2))
     return dict(step=step,mode=p['mode'],information_step=step-1 if step else None,
                 expected_inflation_bps=pi,output_gap_bps=y,unclipped_rate_bps=raw,
-                rate_bps=min(max(raw,p['floor_bps']),p['cap_bps']))
+                rate_bps=min(max(raw,p['floor_bps']),p['cap_bps']),**more)
 
 
 def effective_rate(c,step,history,*,audit=False):
