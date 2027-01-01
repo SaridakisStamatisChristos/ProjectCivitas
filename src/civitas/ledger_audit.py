@@ -32,8 +32,13 @@ TRANSFER_RULES = {
     "capital_purchase": ("firm", "firm"),
     "intermediate_purchase": ("firm","firm"),
     "resource_fee": ("firm", "government"),
+    "import_payment": ("firm", "foreign"),
+    "export_sale": ("foreign", "firm"),
     "dividend": ("firm", "household"),
     "firm_public_dividend": ("firm","government"),
+    "firm_opening_distribution": ("firm","household"),
+    "uninsured_loss": ("firm","household"),
+    "bank_owner_dividend": ("bank","household"),
     "savings_deposit": ("household", "savings"),
     "savings_withdrawal": ("savings", "household"),
     "loan_origination": ("savings", "firm"),
@@ -41,6 +46,10 @@ TRANSFER_RULES = {
     "loan_interest_payment": ("firm", "savings"),
     "bank_capital_contribution":("household","bank"),
     "bank_deposit":("household","bank"),
+    "equity_primary_subscription":("household","firm"),
+    "equity_secondary_trade":("household","household"),
+    "bank_demand_interest":("bank","household"),
+    "bank_savings_interest":("bank","savings"),
     "bank_withdrawal":("bank","household"),
     "bank_distribution":("bank","household"),
     "bank_loan_origination":("bank","firm"),
@@ -50,6 +59,11 @@ TRANSFER_RULES = {
     "fiscal_coupon_payment":("government","savings"),
     "fiscal_principal_payment":("government","savings"),
     "fiscal_transfer":("government","household"),
+    "fiscal_procurement":("government","firm"),
+    "fiscal_capital_purchase":("government","firm"),
+    "fiscal_public_wages":("government","household"),
+    "fiscal_social_contribution":("household","government"),
+    "fiscal_unemployment_benefit":("government","household"),
     "firm_capital_contribution": ("household", "firm"),
     "firm_liquidation_distribution": ("firm", "household"),
     "firm_liquidation_escheat": ("firm", "government"),
@@ -67,8 +81,13 @@ REASON_METRICS = {
     "capital_purchase": "capital_interfirm_purchases_cents",
     "intermediate_purchase": "intermediate_purchases_cents",
     "resource_fee": "government_resource_fee_cents",
+    "import_payment": "import_payments_cents",
+    "export_sale": "export_sales_cents",
     "dividend": "dividends_cents",
     "firm_public_dividend": "firm_public_dividends_cents",
+    "firm_opening_distribution": "firm_opening_distribution_cents",
+    "uninsured_loss": "uninsured_loss_cents",
+    "bank_owner_dividend": "bank_owner_dividends_cents",
     "savings_deposit": "household_savings_deposited_cents",
     "savings_withdrawal": "household_savings_withdrawn_cents",
     "loan_origination": "loan_origination_cents",
@@ -76,6 +95,10 @@ REASON_METRICS = {
     "loan_interest_payment": "interest_paid_cents",
     "bank_capital_contribution":"bank_capital_contributions_cents",
     "bank_deposit":"bank_deposits_cents",
+    "equity_primary_subscription":"equity_primary_subscription_cents",
+    "equity_secondary_trade":"equity_secondary_trade_cents",
+    "bank_demand_interest":"bank_demand_interest_cents",
+    "bank_savings_interest":"bank_savings_interest_cents",
     "bank_withdrawal":"bank_withdrawals_cents",
     "bank_distribution":"bank_distributions_cents",
     "bank_loan_origination":"bank_loan_origination_cents",
@@ -85,6 +108,11 @@ REASON_METRICS = {
     "fiscal_coupon_payment":"fiscal_coupon_payment_cents",
     "fiscal_principal_payment":"fiscal_principal_payment_cents",
     "fiscal_transfer":"fiscal_transfer_cents",
+    "fiscal_procurement":"fiscal_procurement_cents",
+    "fiscal_capital_purchase":"fiscal_public_investment_cents",
+    "fiscal_public_wages":"fiscal_public_wages_cents",
+    "fiscal_social_contribution":"fiscal_social_contributions_cents",
+    "fiscal_unemployment_benefit":"fiscal_unemployment_benefits_cents",
     "firm_capital_contribution": "firm_reentry_contributions_cents",
     "firm_liquidation_distribution": "firm_liquidation_distributions_cents",
     "firm_liquidation_escheat": "firm_liquidation_escheat_cents",
@@ -108,6 +136,10 @@ class OpeningLedger:
     firm_debts: tuple[int, ...]
     bank_reserves: int | None = None
     bank_principal: int = 0
+    deposit_mode: bool = False
+    household_notes: tuple[int,...] = ()
+    issuer_treasury: int = 0
+    foreign: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -131,6 +163,10 @@ def capture_opening(state: State) -> OpeningLedger:
         firm_debts=tuple(int(v) for v in state.firm_loan_liabilities_cents),
         bank_reserves=state.bank.reserves if state.bank is not None else None,
         bank_principal=state.bank.principal(state) if state.bank is not None else 0,
+        deposit_mode=state.deposit_bridge is not None,
+        household_notes=state.deposit_bridge.household_notes(len(state.household_cash)) if state.deposit_bridge is not None else (),
+        issuer_treasury=state.deposit_bridge.treasury_balance() if state.deposit_bridge is not None else 0,
+        foreign=() if state.foreign_cash is None else (int(state.foreign_cash),),
     )
 
 
@@ -155,6 +191,7 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
         "firm": list(opening.firm),
         "government": list(opening.government),
     }
+    if opening.foreign:accounts["foreign"]=list(opening.foreign)
     if opening.bank_reserves is not None:accounts['bank']=[opening.bank_reserves]
     bank_principal=opening.bank_principal
     claims = list(opening.household_claims)
@@ -184,12 +221,16 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
         if reason in ("savings_deposit", "savings_withdrawal") and sid != did:
             raise LedgerAuditError(f"transaction {number}: savings moved to a different household")
         cents = _checked_amount(tx["cents"])
-        if accounts[src][sid] < cents:
+        creation=opening.deposit_mode and reason in ("bank_loan_origination","bank_demand_interest","bank_savings_interest","bank_owner_dividend")
+        destruction=opening.deposit_mode and reason in ("bank_loan_repayment","bank_interest_payment")
+        if opening.deposit_mode and (src=="bank" or dst=="bank") and not (creation or destruction):
+            raise LedgerAuditError("unexpected legacy reserve transfer in deposit regime")
+        if not creation and accounts[src][sid] < cents:
             raise LedgerAuditError(f"transaction {number}: source cannot fund transfer")
-        if accounts[dst][did] > I64_MAX - cents:
+        if not destruction and accounts[dst][did] > I64_MAX - cents:
             raise LedgerAuditError(f"transaction {number}: recipient would overflow")
-        accounts[src][sid] -= cents
-        accounts[dst][did] += cents
+        if not creation:accounts[src][sid] -= cents
+        if not destruction:accounts[dst][did] += cents
         if reason == "loan_origination":
             if claims[sid] > I64_MAX - cents or debts[did] > I64_MAX - cents:
                 raise LedgerAuditError("credit principal would exceed signed-int64 storage")
@@ -209,6 +250,24 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
         transfer_counts[reason] += 1
         total_cents += cents
 
+    if opening.deposit_mode:
+        from civitas.resolution_audit import deltas
+        for ident,delta in deltas(period.bank_transactions):
+            kind,idx=ident.split(":");idx=int(idx)
+            if kind=='firm':
+                if idx not in period.firm_period_ids:raise LedgerAuditError("unknown legal resolution debtor")
+                idx=period.firm_period_ids.index(idx)
+            if kind not in ("household","savings","firm","government") or not 0<=idx<len(accounts[kind]):
+                raise LedgerAuditError("invalid bank resolution account")
+            accounts[kind][idx]+=delta
+            if not 0<=accounts[kind][idx]<=I64_MAX:raise LedgerAuditError("resolution account out of bounds")
+    notes=list(opening.household_notes);treasury=opening.issuer_treasury
+    if notes:
+        from civitas.central_bank_period import audit_cash
+        treasury=audit_cash(accounts,notes,treasury,period)
+        if tuple(notes)!=closing.deposit_bridge.household_notes(len(notes)) or treasury!=closing.deposit_bridge.treasury_balance():
+            raise LedgerAuditError("issuer holdings differ from replay")
+    elif "central_bank_operations" in period.metrics:raise LedgerAuditError("unexpected central bank operations")
     noncash = period.noncash_transactions
     if not isinstance(noncash, list):
         raise LedgerAuditError("noncash transaction evidence must be a list")
@@ -245,6 +304,7 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
         "household_claims": [int(x) for x in closing.household_loan_assets_cents],
         "firm_debts": [int(x) for x in closing.firm_loan_liabilities_cents],
     }
+    if opening.foreign:actual['foreign']=[int(closing.foreign_cash)]
     if opening.bank_reserves is not None:
         actual['bank']=[closing.bank.reserves]
         if bank_principal!=closing.bank.principal(closing):raise LedgerAuditError('bank loan assets differ')
@@ -269,14 +329,19 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
 
     for reason, field in REASON_METRICS.items():
         measured = noncash_total if reason == NONCASH_WRITE_OFF else transfer_totals[reason]
+        if reason=='wages':measured+=transfer_totals['fiscal_public_wages']
         if reason in ('loan_origination','loan_repayment'):measured+=transfer_totals['bank_'+reason]
         if reason=='loan_interest_payment':measured+=transfer_totals['bank_interest_payment']
         if (field not in period.metrics and measured == 0 and
-                (reason.startswith('firm_') or reason.startswith('bank_') or reason.startswith('fiscal_') or reason in ('intermediate_purchase','loan_interest_payment'))):
+                (reason.startswith('firm_') or reason.startswith('bank_') or reason.startswith('fiscal_') or reason.startswith('equity_') or reason in ('intermediate_purchase','loan_interest_payment','import_payment','export_sale','uninsured_loss'))):
             continue
         if type(period.metrics.get(field)) is not int or period.metrics[field] != measured:
             raise LedgerAuditError(f"metric {field} differs from underlying transactions")
-    total_money = sum(sum(values) for values in accounts.values())
+    total_money = accounts["bank"][0]+sum(notes) if opening.deposit_mode else sum(sum(values) for values in accounts.values())
+    if opening.deposit_mode:
+        broad=sum(sum(accounts[k]) for k in ("household","savings","firm"))+sum(notes)
+        if period.metrics.get("broad_money_cents")!=broad or period.metrics.get("base_money_cents")!=total_money:
+            raise LedgerAuditError("deposit monetary aggregates differ from independent replay")
     if period.metrics.get("total_money_cents") != total_money:
         raise LedgerAuditError("reported monetary stock differs from replay")
     if period.metrics.get("household_loan_assets_cents") != sum(claims):

@@ -1,0 +1,1656 @@
+{
+  "schema_version": 1,
+  "source": "Integrated Macroeconomic Civilization Master Handoff v1.0",
+  "requirements": [
+    {
+      "id": "M1.1",
+      "implementation": "Recover exact branch ancestry; inventory code and tests, schemas, active feature combinations, actual checkpoints and historical evidence. Create requirement traceability ledger, dependency DAG, mode matrix, baseline manifest; add scoped CI trigger.",
+      "acceptance": "Verify three historical refs untouched; replay baseline and current regression; cite actual source/test coverage, distinguish missing capability from restriction.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "source": "7ac38b95ace70ea0bb0bf62dfa15ba71a0956306",
+          "run": 47791110902,
+          "job": 146533281450,
+          "tests": 532,
+          "artifact": 16045654778,
+          "provider_digest": "sha256:b13445bf9df2c74693fcaf9386b7c950ae0a724b010eb9989a40b197176c0a06",
+          "expires": "2027-03-07T09:33:05Z",
+          "verified_steps": [
+            "regression",
+            "legacy parity",
+            "checkpoint migration",
+            "CLI smoke",
+            "rendering"
+          ],
+          "scope": "Ubuntu Python 3.11; historical refs rechecked; artifact bytes not independently archived"
+        }
+      ],
+      "depends_on": []
+    },
+    {
+      "id": "M1.2",
+      "implementation": "Compose current legal firms, interest credit, single funded bank, treasury, production network and finite resource modules into a documented scenario. Resolve incompatible validations through explicit contracts, not bypasses.",
+      "acceptance": "Run actual integrated scenario with bank deposits, funded loan, interest, tax/bond, material production; independently reconcile each subsystem and demonstrate disabled-mode parity.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "source": "9a46f8d09ef8ceb51097fcbaac4ae1adbef4bf79",
+          "run": 47791637076,
+          "job": 146535042569,
+          "tests": 535,
+          "artifact": 16047771309,
+          "provider_digest": "sha256:6444e3b9e3c23592605f7aac9697297806eb9ba7abfdc988384beb88e5755159",
+          "expires": "2027-03-07T09:36:09Z",
+          "scope": "Joint engine activity and accounting assertions, deterministic replay, disabled repeatability, legacy parity, migration, CLI, rendering. Raw activity amounts not yet recorded in durable log."
+        }
+      ],
+      "depends_on": [
+        "M1.1"
+      ]
+    },
+    {
+      "id": "M1.3",
+      "implementation": "Freeze versioned period phase schedule, event provenance, stable identities and deterministic shock timing; expose opening/closing stocks and institutional events.",
+      "acceptance": "Hand-calculated multi-period chronology; no future information or double settlement; interrupted/restarted execution exact.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "source": "5bbacec57eaa961aff7fbca237ef23f644fe3088",
+          "run": 47793131116,
+          "job": 146540120894,
+          "tests": 538,
+          "artifact": 16047312566,
+          "provider_digest": "sha256:21dc7606cd7f5d70fcc607a865a1c0c2a5de92eb8bcf9e6f30056c3b3ab70f86",
+          "expires": "2027-03-07T09:45:03Z",
+          "scope": "Fourteen actual phase boundaries; independent event hash reconstruction; hand-worked banking and coupon; dated rate; exact replay; disabled parity; regression/migration/CLI/rendering."
+        }
+      ],
+      "depends_on": [
+        "M1.2"
+      ]
+    },
+    {
+      "id": "M1.4",
+      "implementation": "Add macro observation schema and institutional sector balance sheets, nominal/real definitions and turnover measurement; bind real SDK/CLI/observatory data.",
+      "acceptance": "Independent tiny transaction table and input-output example; no double counting intermediates, savings or own conversion; undefined ratios explicit.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "source": "6a3ecea18abe86308a31168d3585dfcfc53490c4",
+          "run": 47793951391,
+          "job": 146542897655,
+          "tests": 542,
+          "artifact": 16048826310,
+          "provider_digest": "sha256:f1689914a33ffbde9caf8cf909fa5e02b863e68964a45f0ba538ed025b9f0955",
+          "expires": "2027-03-07T09:49:53Z",
+          "scope": "Four sector books, independent transaction table, fixed-reference production/input-output bridge, zero money, SDK/CLI/observatory audit, parity/migration/regression. Artifact bytes SHA256 independently matched in native container."
+        },
+        {
+          "scope": "Adversarial actual insolvency reproduced cash turnover classification failure; fix separates noncash writeoffs, regression pending",
+          "status": "REPAIR_PENDING"
+        },
+        {
+          "source": "b422ceb98ae7e513e55186a63647c82e6fc4b997",
+          "run": 47797758215,
+          "status": "REPAIR_VERIFIED",
+          "scope": "3000 principal default/2800 deposit haircut correctly classified; regression and M1 qualification green."
+        }
+      ],
+      "depends_on": [
+        "M1.3"
+      ]
+    },
+    {
+      "id": "M1.5",
+      "implementation": "Integrate baseline scenarios, audit replay, regression and compatibility; produce observed plots and documented limitations.",
+      "acceptance": "Actual traced banking/fiscal/production runs, 10k-person smoke if supported, exact checkpoint/replay, previous checkpoints migrate; no target employment or resource equilibrium.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "source": "52abb5f3730366ee3bcaa8e526cf37012c38fdf6",
+          "run": 47794646262,
+          "job": 146545236565,
+          "tests": 542,
+          "artifact": 16048872177,
+          "scope": "24-period integrated baseline, 12+12 exact split, 10k-person 4-period smoke, 52 replayed periods, prior main checkpoint 47 members exact, historical migration, real figures; archive byte digest and 99 internal file hashes verified",
+          "report": "docs/implementation/integrated-macro-m1-results.json"
+        }
+      ],
+      "depends_on": [
+        "M1.4"
+      ]
+    },
+    {
+      "id": "M2.1",
+      "implementation": "Define versioned monetary chart of accounts, instrument registry, journal, per-currency debit/credit and monetary aggregate bridges. Keep legacy fixed-base contract unchanged.",
+      "acceptance": "Independent small ledger oracle; transactional rejection, overflow/rounding, unmatched claims, balance sheet and consolidated stock-flow tests.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "scope": "Versioned ledger/instrument registry, atomic per-owner/currency transaction and monetary bridge, independent oracle tests; scoped CI pending. Engine binding begins M2.2."
+        },
+        {
+          "source": "a282e61abdc140d7a25668bd1da757d67967a7b6",
+          "run": 47795706903,
+          "job": 146548806982,
+          "status": "FAILED",
+          "tests_passed": 555,
+          "failed": 1,
+          "cause": "fixture counted six journal events; actual seven; all earlier economic assertions passed",
+          "repair": "count seven plus boundary tests; independent reference-basket comparison safeguard",
+          "reverification": "pending"
+        },
+        {
+          "source": "dbd6fdb83c087048d3d546e37d0c08225ec912cd",
+          "run": 47796206239,
+          "job": 146550459413,
+          "tests": 558,
+          "artifact": 16047324434,
+          "provider_digest": "sha256:4d1833ca9c5b527c66f7b0cd3504ecd98c41610d17f2d9f1f7dc0dfb9d9f819b",
+          "expires": "2027-03-07T10:03:13Z",
+          "scope": "Seven-event hand calculation and replay; rejected invalid transactions, ID/time/currency isolation, treasury/interbank boundary, aggregate/individual overflow, small principal repayments. Fixed-reference comparison repair, regression, legacy parity/migration, M1 exact qualification rerun."
+        }
+      ],
+      "depends_on": [
+        "M1.5"
+      ]
+    },
+    {
+      "id": "M2.2",
+      "implementation": "Implement deposit-funded payments and bank-originated loan/deposit creation, principal destruction, interest accrual/settlement, provisioning and write-offs with actual borrower balance sheets.",
+      "acceptance": "Exact origination/repayment/default examples; no invented cash or loan asset without liability; zero-rate and insufficient funding boundary tests.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "scope": "Actual ledger-backed single-bank deposit settlement, paid capital, constrained origination, repayment, interest, provisions, writeoffs; tests pending, engine binding and migration remain required."
+        },
+        {
+          "source": "fea59259a9fb76ff08420c9257456fc6c8cc3eb0",
+          "run": 47797144805,
+          "job": 146553644336,
+          "status": "FAILED",
+          "tests_passed": 561,
+          "failed": 1,
+          "cause": "missing income/expense equity legs on deposit payment; atomic ledger rejection",
+          "repair": "balanced payer/recipient equity legs; exact equity tests",
+          "reverification": "pending"
+        },
+        {
+          "source": "b422ceb98ae7e513e55186a63647c82e6fc4b997",
+          "run": 47797758215,
+          "job": 146555710806,
+          "tests": 563,
+          "artifact": 16050066604,
+          "digest": "sha256:5b327316f1dbabf80da35898a48e72bf3eac30e49e1c054a53f3bc75a2dccee8",
+          "scope": "Deposit settlement adapter corrected; actual legacy bank default noncash classification regression green. Artifact archive independently downloaded and byte digest matched."
+        },
+        {
+          "scope": "Experimental actual State.transfer, finance.originate/pay_principal/writeoff_principal, interest.service_interest/settle connected to ledger via checked projections; whole-period and checkpoint interfaces fail closed until new regime audit and persistence are implemented.",
+          "status": "CI_PENDING"
+        },
+        {
+          "source": "a99ffc9a6c42a82d659d72158814023b41b8eff9",
+          "run": 47800623519,
+          "job": 146565451201,
+          "tests": 566,
+          "artifact": 16051162849,
+          "provider_digest": "sha256:2b8071f5fa37beead4b2fe9e35395951d81a407db7f4a6b9e89b685330f65d49",
+          "scope": "Experimental actual engine State/LoanContract bridge tests green, all legacy and M1 scoped stages passed."
+        },
+        {
+          "scope": "Opt-in endogenous scenario, deposit-aware independent cash/book/priority/bank replay, version 18 checkpoint, monetary event artifact and actual integrated scenario tests; pending CI",
+          "status": "CI_PENDING"
+        },
+        {
+          "source": "d781fd09ea87cfd19d219d23623eb18ae0dc0ca6",
+          "run": 47801332423,
+          "job": 146567879815,
+          "tests": 568,
+          "artifact": 16050348415,
+          "provider_digest": "sha256:755a254c0035fe7d041fbaec7dd7a65d44cc982b6cba0545f9e280420fc25e79",
+          "scope": "Actual 24-period endogenous simulation, exact split checkpoint replay and SDK audit, independent accounting and physical tests, legacy regression green; artifact byte digest locally verified and native numerical run reproduced."
+        },
+        {
+          "scope": "Configurable period-end actual loan loss provisioning; independent allowance and journal/event cross-reconciliation, valuation adjustment, chronology, checkpoint/replay and tamper tests; CI pending.",
+          "status": "CI_PENDING"
+        },
+        {
+          "source": "0507c515e74b86b2065e61fcb34a70a607cafefb",
+          "run": 47802230539,
+          "job": 146570959918,
+          "tests": 570,
+          "artifact": 16052176067,
+          "provider_digest": "sha256:df1265265a3061834758ab20b60d3b9232f6144835c05c7aaa15a4434af4762d",
+          "expires": "2027-03-07T10:38:56Z",
+          "scope": "Actual full-period loss provisioning, independent contract/journal reconciliation and tamper tests, legacy/migration/CLI/rendering and M1 gates green."
+        }
+      ],
+      "depends_on": [
+        "M2.1"
+      ]
+    },
+    {
+      "id": "M2.3",
+      "implementation": "Multiple commercial banks, bank selection, account transfers and reserve clearing; explicit liquidity queues and atomic failed settlement, no pooling by fiat.",
+      "acceptance": "Same-bank/cross-bank transfer examples; reserve conservation, failed clearing no mutation, no double credit, replay independent of incidental ordering.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "scope": "RTGS ledger operations, deterministic explicit queues, bank selection, cross-bank servicing, queue replay and independent fixtures; CI pending. Actual multi-bank engine binding remains open."
+        },
+        {
+          "source": "cd4e4d340d63b62d1ef204bd504566bb653ac62b",
+          "run": 47809501833,
+          "job": 146595954634,
+          "tests": 576,
+          "artifact": 16055113347,
+          "provider_digest": "sha256:4da2d595b1bb5ab8cede71a36922dcfe37d5449159d0b37ad3eed2eda1480283",
+          "scope": "RTGS/queue/per-bank loan service, six independent examples and replay verified. Full simulator still single-bank at this exact source."
+        },
+        {
+          "scope": "Opt-in multi-bank engine: separate paid ownership, actual payments and loans, independent local books/reserve replay, checkpoint and SDK. Synchronous physical payments fail closed on reserve shortage; clearing queue is not yet connected to period obligations.",
+          "status": "CI_PENDING"
+        },
+        {
+          "source": "b20b32d1a61380d5ac7fe715038cd9dd56c0be8c",
+          "run": 47810397056,
+          "job": 146598991581,
+          "tests": 579,
+          "artifact": 16055827156,
+          "provider_digest": "sha256:4a9d72101f058a4dee92df2726daf98a78677087e5a20fd4edeb1f0c942a3200",
+          "scope": "Actual two-bank full period, per-bank independent replay, provision, 12+12 restart, SDK audit, configuration and atomic rejection; scoped stages green."
+        },
+        {
+          "scope": "Actual optional cross-bank savings accounts and deferred payment queue, retry with current liquidity floor, independent submission/settlement oracle, checkpoint pending and stress recovery. CI pending.",
+          "status": "CI_PENDING"
+        },
+        {
+          "source": "2ca17dc27d42690bc4b7b97b10431a25fbaffd48",
+          "run": 47811642415,
+          "job": 146603281412,
+          "tests": 582,
+          "artifact": 16055706981,
+          "provider_digest": "sha256:d853cb3229b4be158ca0787ddf73736933c37d8bca56973c1ea7ad5ba21c2424",
+          "expires": "2027-03-07T11:35:39Z",
+          "scope": "Actual cross-bank savings submission, clearance, independent queue replay, reserve shortage without ledger mutation, pending checkpoint recovery, no duplicate payment, invalid policy rejection; all scoped qualification stages green. Deterministic account assignment; synchronous market operations fail closed; dynamic account switching and full stressed cross-bank loan-service integration remain future work."
+        }
+      ],
+      "depends_on": [
+        "M2.2"
+      ]
+    },
+    {
+      "id": "M2.4",
+      "implementation": "Risk-weighted capital/liquidity policy (synthetic configurable), funding decisions, delinquency, bank insolvency resolution with explicit creditor hierarchy, deposit protection only if funded/authorized.",
+      "acceptance": "Bank runs, negative equity, concentrated exposure, haircuts, recovery and no hidden bailout; reconcile every affected account.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "scope": "R7 prudential policy candidate: per-sector exact risk weights, borrower concentration cap relative to own bank equity, reserve buffer, actual delinquency and independent per-bank capacity/observation audit; scenario and checkpoint compatibility tests pending. Funding and resolution remain open."
+        },
+        {
+          "scope": "Interbank reserve-funded loans, priority loss absorption and explicitly funded treasury compensation subsystem; exact hand-worked and adversarial tests. Full engine resolution/funding binding pending."
+        },
+        {
+          "source": "da892f7c4480a205eb1ca05c9b95fe3197107ad6",
+          "run": 47813144398,
+          "job": 146608462593,
+          "tests": 591,
+          "artifact": 16055314805,
+          "provider_digest": "sha256:16b811a5737496e72d6b3aa5a892e59a995c1fb00b0259fba90003dae59e6f44",
+          "scope": "Actual prudential policy and independent risk gate, all scoped stages passed."
+        },
+        {
+          "source": "8d1b7b0641ff6277a8f638ac623f60fbddfb0465",
+          "run": 47813713724,
+          "job": 146610386513,
+          "status": "FAILED",
+          "tests_passed": 599,
+          "failed": 2,
+          "artifact": 16056893858,
+          "cause": "Funded protection passed Posting objects into tuple constructor; fixture expected entire unprotected haircut on household although firm retains created deposit. Repaired adapter conversion and exact pro-rata oracle (80:60 weights, losses 6:4).",
+          "earliest_invalidated_phase": "INTEGRATE",
+          "reverification": "pending"
+        },
+        {
+          "scope": "Actual engine closing deposit haircuts and authorized treasury-funded protection, per-account and bank independent waterfall, household/firm/government book and monetary-journal reconciliation, adverse opening fixture and exact restart tests. Fresh scoped CI pending; actual interbank funding lifecycle and bank-run instruction policy still open."
+        },
+        {
+          "source": "99522ab3203e6edf83d104ea4fccdedf5eea8920",
+          "run": 47814206437,
+          "job": 146612084584,
+          "tests": 601,
+          "artifact": 16058095427,
+          "provider_digest": "sha256:9321645d06fa4a823191d4b3d3f0b25e32c26dc13eb250c4524b5189e6987a12",
+          "scope": "Repaired funding, waterfall, protection and all scoped compatibility gates green."
+        },
+        {
+          "scope": "Dated deposit flight shock into household's separate savings bank, actual persistent queue and independent demand/cohort replay, zero-reserve stress and funded recovery. CI pending."
+        },
+        {
+          "source": "6b8fa688d34c3eb75b65a61aba9247d26fcdfa01",
+          "run": 47815046375,
+          "job": 146614943370,
+          "tests": 605,
+          "artifact": 16057078220,
+          "provider_digest": "sha256:d1f72982361b0e0d55493acec14e87b41cb68eb1bb26912bb97e689c031b5f42",
+          "scope": "Actual full-engine insolvency, 20000-cent loan loss and 19999 deposit haircut, protection budgets 0/50/1000 with 100 treasury, all independent audits/restart and scoped gates green."
+        },
+        {
+          "source": "7e3598a7d105de8f15cf3404e7bd8a4ca4c61e7c",
+          "run": 47815713665,
+          "job": 146617240371,
+          "status": "FAILED",
+          "tests_passed": 606,
+          "failed": 1,
+          "artifact": 16058585835,
+          "cause": "Valid negative signed modeled net worth under insolvent bank ownership was fed into nonnegative Gini and crashed simulation.",
+          "earliest_invalidated_phase": "SPEC",
+          "repair": "Preserve signed net worth; explicit undefined conventional Gini only for negative observations; report count and total magnitude, retain strict generic Gini.",
+          "reverification": "pending"
+        },
+        {
+          "source": "b015c298dd391400713b712a037406b7a0b5280a",
+          "run": 47816281763,
+          "job": 146619177226,
+          "tests": 608,
+          "artifact": 16059240176,
+          "provider_digest": "sha256:54f7bcf8cf2e9397c4f65c8d9d8d2bf409b7d07dcda95c2fd679492245fe22d3",
+          "expires": "2027-03-07T12:04:19Z",
+          "scope": "Bank-run signed-wealth repair and actual liquidity failure/recovery, all scoped gates green. Actual funded interbank schedule pending."
+        },
+        {
+          "source": "3a365bb95ac0a0ea356ec0d2da71d43a2ab6e6fe",
+          "run": 47817752386,
+          "job": 146624138331,
+          "tests": 611,
+          "artifact": 16058382536,
+          "provider_digest": "sha256:ef305f63677f05e9a3d70af7f429ea331c07769c7fa5ad87454275d1b1ca2174",
+          "expires": "2027-03-07T12:12:59Z",
+          "scope": "Actual interbank funding lifecycle, interest carry, funded repayment, checkpoint replay, junior loan writeoffs and contagion with depositor haircuts, all regression/compatibility/qualification gates green. M2.4 acceptance verified."
+        },
+        {
+          "source": "3a365bb95ac0a0ea356ec0d2da71d43a2ab6e6fe",
+          "scope": "Independent native rerun from downloaded CI artifact 16058382536, SHA256 matched. 22500 interbank funding then 20000 firm default, 15000 junior interbank writeoff, 10000 depositor haircut, two resolved banks, 7500 interbank principal remains, base 270000 unchanged.",
+          "observed": {
+            "funding": 22500,
+            "firm_default": 20000,
+            "interbank_writeoffs": 15000,
+            "deposit_haircuts": 10000,
+            "resolutions": 2,
+            "closing_interbank_principal": 7500,
+            "base_money": 270000,
+            "protection": 0
+          }
+        }
+      ],
+      "depends_on": [
+        "M2.3"
+      ]
+    },
+    {
+      "id": "M2.5",
+      "implementation": "Qualify new and legacy regimes, cross-bank credit/repayment, transaction volume and balance sheets under normal and stressed conditions.",
+      "acceptance": "Independent journal replay, loan lifecycle, migrations, multi-seed stress traces; report failures as outcomes if invariants hold.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "scope": "Opt-in deterministic alternate-bank firm credit candidate; funded reserve transfer at origination, actual cross-bank principal and interest settlement, per-lender risk and independent audit including queue and funding interaction, checkpoint replay. Fresh scoped CI pending; multiseed stress qualification and durable observed traces still open."
+        },
+        {
+          "source": "5d6565d4d0b4809cb87c662f6ed269331d4229e2",
+          "run": 47818758725,
+          "job": 146627543965,
+          "status": "FAILED",
+          "tests_passed": 613,
+          "failed": 4,
+          "artifact": 16058748029,
+          "cause": "Incorrect plural repayment metric name in four fixtures; maturity fixture also configured voluntary prepayment. Repair correct metric and defer repayment to contractual maturity, assert four accrued interest periods.",
+          "earliest_invalidated_phase": "VERIFY",
+          "reverification": "verified in 47818938451"
+        },
+        {
+          "source": "99686dd997936b9b1b0f8935679ab2ae8e61c9f9",
+          "run": 47818938451,
+          "job": 146628155677,
+          "tests": 617,
+          "artifact": 16058693327,
+          "provider_digest": "sha256:1023517a5ac5e62bc9f36f5247e950e8d36d5cfedb6d40a3e5ae2f7bb1f5b6dd",
+          "expires": "2027-03-07T12:19:49Z",
+          "scope": "Actual cross-bank credit/repayment/interest lifecycle, three normal seeds, reserve capacity rejection, restart and all scoped compatibility gates green. Artifact bytes verified locally. Native three stress seeds passed 8 periods each."
+        },
+        {
+          "scope": "Integrated banking qualification candidate: 9 cases (fixed-base, alternate lender, stressed alternate lender) x 8 periods; exact SDK journal and checkpoint replay, split restart, real prior-source migration from fixed-base and bridge schemas 1/2/3. Fresh scoped CI pending."
+        },
+        {
+          "source": "62c7b471d1b2b7136d380b0224ef198df54697a2",
+          "run": 47819779572,
+          "job": 146631011195,
+          "tests": 617,
+          "artifact": 16059781805,
+          "provider_digest": "sha256:de25606343fd272633033359cf4b05ac980c737144f8d81c9eca5cdd1a3dd738",
+          "expires": "2027-03-07T12:24:38Z",
+          "scope": "All scoped stages green. Nine 8-period cases, 72 observed periods and exact SDK replay, exact 4+4 restart, four actual M2.4-source checkpoint migrations matching 49 members each, artifact bytes and all 214 declared integrated-banking file hashes independently verified. Native reruns matched recorded financial flows. M2.5 acceptance verified.",
+          "observed": {
+            "seeds": [
+              7,
+              13,
+              29
+            ],
+            "cases": 9,
+            "periods_per_case": 8,
+            "base_money_minor": 270000,
+            "stress_flight": [
+              58184,
+              58218,
+              58232
+            ],
+            "stress_interbank_funding": [
+              27751,
+              28106,
+              27288
+            ],
+            "stress_interbank_repayments": [
+              19585,
+              19422,
+              19418
+            ],
+            "migration_matched_members": [
+              49,
+              49,
+              49,
+              49
+            ],
+            "verified_artifact_files": 214
+          }
+        }
+      ],
+      "depends_on": [
+        "M2.4"
+      ]
+    },
+    {
+      "id": "M3.1",
+      "implementation": "Introduce central bank balance sheet, settlement reserve liabilities and physical currency issuance/redemption, treasury account as explicit liability. Define opening capitalization and conversion from legacy only via documented initialization.",
+      "acceptance": "Base money bridge under issue/redemption; no duplicate reserve counting; per-currency accounting and migration oracle.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "scope": "Increment A: issuer treasury registration at explicit genesis; exact ledger cash exchange and treasury sweep; issuer book observation and checkpoint replay. 33 targeted local tests passed. Nonzero note/treasury State projections and fresh scoped CI pending; do not close gate."
+        },
+        {
+          "scope": "Increment A scoped run 47847065731: all stages successful at 6a7a7005912118a5af9629ee75523cf467490aaa."
+        },
+        {
+          "scope": "Increment B: actual engine end-of-period central-bank settlement, exact account/bank/journal replay, nonzero note and treasury assets, per-currency isolation, rejection and schedule authorization, SDK replay, exported events, checkpoint with nonzero wallets. Native targeted regression: 89 passed, including nine central-bank cases. Current commit scoped CI required before VERIFIED."
+        },
+        {
+          "source": "c6539b71b178a8441081763853b00fd31c8b9535",
+          "run": 47850121232,
+          "job": 146736274478,
+          "tests": 626,
+          "artifact": 16073882110,
+          "provider_digest": "sha256:4abf2f0d2595da78030cc0e81404860f078a2f2ac6721b2b1b750f52c4825343",
+          "scope": "All scoped stages green, 626 passed in 143.36s, including nine M3.1 cases; artifact ZIP independently hash matched. Ledger issue/redemption and treasury base bridge, per-currency oracle, single/multibank projection, exact SDK replay, nonzero wallet restart, authorization and legacy migration verified. Additional long multi-seed issuer sweep not completed; not an M3.1 acceptance criterion."
+        }
+      ],
+      "depends_on": [
+        "M2.5"
+      ]
+    },
+    {
+      "id": "M3.2",
+      "implementation": "Policy-rate corridor or single policy rate with documented floor/cap; reserves remuneration, secured lending and eligible collateral, explicit repayment/maturity and central bank losses.",
+      "acceptance": "Rate and collateral boundary tests; facility changes balance sheets correctly; no automatic unlimited lender-of-last-resort.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "scope": "Increment A: fixed scenario policy rate 0–10000 bps per period, floor rounding, reserve interest authorized issuer expense and commercial bank income. Actual engine closing settlement, money bridge, independent bank/cash and journal history replay, SDK export, restart, zero and invalid rates, duplicate and omitted event rejection. Native targeted regression: 60 passed. Fresh scoped CI pending. Secured lending, collateral valuation/liens and servicing/default loss integration still open."
+        },
+        {
+          "source": "68440fe6e1e34b24fe991fbf7ad96203f9c85c18",
+          "run": 47854772580,
+          "job": 146752685336,
+          "tests": 631,
+          "artifact": 16076470829,
+          "provider_digest": "sha256:846cb5c9d8211842d1fc3f88fa237ea4190aaa9910cc1984d8368ba660e61763",
+          "scope": "Increment A: all scoped steps passed, 124.57 s regression, archive ZIP hash independently checked."
+        },
+        {
+          "scope": "Increment B local: exact 12 source/test blobs in verified tree 9fc174edfc5a2567cb672b61f3e529b37cb2ce6c; 22 final targeted central-bank/facility tests passed in 17.81 s. Earlier separate 19 banking tests passed in 16.15 s before final chronology fix. B scoped CI pending. Actual secured issuance and service, default/loss and arrears; ledger-level assignment only, live creditor assignment and combined interbank funding/resolution outstanding."
+        },
+        {
+          "source": "c57491ee96d03b819640ea81c49c496e5cf8a1a9",
+          "run": 47858591639,
+          "job": 146766195367,
+          "tests": 639,
+          "artifact": 16076952458,
+          "provider_digest": "sha256:0bbf76db73cbec7ba548be496cbb279622cc567c2abbc63502d9214b2b913c5b",
+          "scope": "Increment B exact source scoped regression 639 passed in 134.52s, all qualification stages green; ZIP independently matched digest."
+        },
+        {
+          "scope": "Increment C: actual combined issuer facilities, interbank funding, bank resolution and depositor waterfall; separate uncovered issuer loss after junior interbank claims, prior to deposit classes; covered principal protected. Independent bank, deposit, checkpoint journal and loss metrics audit; 31 targeted tests passed in 20.34s. Nine changed source/test blobs byte-matched tree 190d1ebc74395ee5b987422c4e74bccb547e7f4e. Scoped CI pending. Live collateral assignment and creditor-aware firm servicing still open."
+        },
+        {
+          "scope": "Increment D: explicit optional collateral margin maintenance, funded early repayment of principal above haircut-adjusted collateral net value, outstanding uncovered principal reported if settlement cannot be funded, no invented reserves, no implicit legal ownership transfer. 33 targeted tests passed in 24.52s, including actual engine 372-unit early repayment after underlying loan reduced to 28, unfunded 560-unit margin then 100 funded payment, SDK exact replay and policy tamper rejected. Exact three changed source/test blobs byte-matched tree ff95145e72c12c69476c3ffd756fc5b6d4ee762c. Fresh scoped CI pending; legal title assignment remains ledger-only."
+        },
+        {
+          "source": "2811f13bb4c6476ac0e02a905e3504bdbe65ac88",
+          "scope": "Additional native six-case/24-period exact base bridge software preflight. All three seeds at zero and 100 bps per period; 400 advances each, 400/404 facility payments; at 100 bps remuneration 10963,10964,10963; final base 280959,280960,280959; no residual facility or discrepancy.",
+          "artifact": "docs/implementation/integrated-macro-m32-margin-results.json"
+        },
+        {
+          "source": "95257791689e6f7a38dda99da7c9a0cb61243176",
+          "run": 47862182664,
+          "job": 146778903652,
+          "tests": 641,
+          "artifact": 16078794798,
+          "provider_digest": "sha256:46d4c1c2684f5cf3f7dd029a607b6b21cd12028bd0f2a1df4f2b95f1bd525fb5",
+          "scope": "All scoped stages passed; 227.69 s regression; artifact independently SHA256 matched."
+        },
+        {
+          "source": "2811f13bb4c6476ac0e02a905e3504bdbe65ac88",
+          "run": 47863499793,
+          "job": 146783554134,
+          "tests": 643,
+          "artifact": 16079572635,
+          "provider_digest": "sha256:81cd6906b8d96f3e7e7e04cfdcb9d5c8e11642273adcc89bfee021286f2484d4",
+          "scope": "All scoped stages passed; 196.57 s regression; artifact independently SHA256 matched and embedded source SHA confirmed. Original M3.2 hard gate fulfilled: bounded explicit rates, remuneration, eligible existing loan collateral, finite secured facility, maturity and reserve-funded repayment, real losses and balance sheet reconciliation, no unlimited automatic financing. Combined interbank resolution and optional funded margin maintenance verified. Live outright assignment not required by original acceptance; intentionally excluded as additional extension. Synthetic priority/valuation, not jurisdictional law."
+        }
+      ],
+      "depends_on": [
+        "M3.1"
+      ]
+    },
+    {
+      "id": "M3.3",
+      "implementation": "Open-market operations in eligible instruments, bank reserve demand, funding spread and endogenous new lending rates with transparent risk/competition assumptions.",
+      "acceptance": "Matched asset/reserve transfers, price/quantity constraints, existing fixed-rate debt not silently repriced; stress liquidity.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "scope": "Increment A: actual opening-book bank-specific reserve demand, funding floor/spreads and new lending quotes; loan loss and inverse bank-count markup assumptions explicit; original fixed-rate claims preserved. Independent Fraction opening-book oracle verifies metrics and origination events. Native 4 pricing tests passed in 1.73 s; combined targeted 45 passed in 25.50 s. Five exact source/test blobs byte-matched tree 67d61a6347d125ab23a70eded0172be2d23843bf. Fresh scoped CI pending. Open-market eligible asset trades, price/quantity constraints and combined stress remain open."
+        },
+        {
+          "scope": "Increment A exact source 10d6f6dc47d46632207d55b122a6c3dc03af3569: scoped CI run 47865367087 job 146790121380 completed success, 647 tests in 250.78s; all scoped steps passed. Artifact 16079483457 independently matched ZIP SHA256 ce805579e0587e714216670f372d0c4f56fc7013fbdb212abdad718d3f022731; embedded source SHA confirmed."
+        },
+        {
+          "scope": "Increment B native actual funded Treasury zero-coupon security issue, partial outright purchase/sale, constrained dated price and quantity, funded maturity/arrears, independent market period and history replay; integrated reserve scarcity, bank resolution, interbank funding and issuer facilities. Three final exact-source native batches 13/13 (13.30s), 26/26 (23.84s), 15/15 (1.48s), 54 total. Twelve changed source/test blobs match tested hashes in tree d1f5e3574b0131b1d527da95a117c3c5a0e9427a. Scoped CI pending. Face-value accounting and zero capital risk weight are synthetic assumptions, not general fair-value or sovereign risk modeling; dated instructions, not auction; separate from legacy fiscal bond regime. No gate advancement until exact B CI."
+        },
+        {
+          "source": "b20a107361d94d17f164028b5aeb3551c3259562",
+          "run": 47868632035,
+          "job": 146801679193,
+          "tests": 656,
+          "artifact": 16082093853,
+          "provider_digest": "sha256:796820a9b1b3681faa02332e42b6bd826709f1132b6628dd81ffcaf447509ada",
+          "scope": "All scoped stages passed, 160.86s regression; archive SHA256 independently matched; original M3.3 gate verified."
+        }
+      ],
+      "depends_on": [
+        "M3.2"
+      ]
+    },
+    {
+      "id": "M3.4",
+      "implementation": "Policy rule options (fixed, scheduled shocks, inflation/output-gap feedback with lags), explicit period units, limits and expectations. Endogenous response through decisions, not direct forcing of GDP or CPI.",
+      "acceptance": "Prior-information-only tests, rate shocks with held controls, no guarantee of expected aggregate effect; document instrument/regime assumptions.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "scope": "Fixed/scheduled/lagged bounded feedback policy with checkpointed prior posted-quote and reference-output observations, adaptive expectation, exact remuneration and new-loan quote integration; 22 targeted tests passed in 21.93s, additional 21 market/facility regression passed in 26.79s. Remote campaign qualification pending."
+        },
+        {
+          "source": "67670d58d29bc73b6309ba24202f8db92114bb0a",
+          "run": 47904204768,
+          "job": 146924569209,
+          "tests": 666,
+          "artifact": 16097754889,
+          "provider_digest": "sha256:5bb56e04907750feb66eaa691e88e76dd24976ac206612c0c8c6aac3d3fa1ba6",
+          "scope": "Successful exact M4 source and descendant regression of M3; full scoped steps green, 348.49s; independently verified archive SHA256."
+        }
+      ],
+      "depends_on": [
+        "M3.3"
+      ]
+    },
+    {
+      "id": "M3.5",
+      "implementation": "Monetary transmission experiments: tightening, easing, reserve shock, liquidity crisis, no-policy comparator.",
+      "acceptance": "Actual rates, lending, money, inflation proxy, investment and output responses; accounting exact; held-out seeds and report ambiguous/contrary outcomes.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "scope": "18 matched cells across seeds 7,13,29 (13,29 held out), 6 periods each, exact monetary and environmental accounting in all 108 periods. Pre-shock equality, actual policy rates/quotes, loans, money, inflation proxy, investment, output and queue observations. Finite interbank funding selected on development seed before holdout. Unfunded severe liquidity stress fails RTGS reserve feasibility during procurement; retained negative result, not a valid collapse. Full M3 scoped CI pending.",
+          "artifact": "docs/implementation/integrated-macro-m35-results.json.gz",
+          "sha256": "f3953b00f6b12ce980360c085c4cc2616dbf6d3724e93d0ca8c832ccf56a3fc3"
+        },
+        {
+          "source": "67670d58d29bc73b6309ba24202f8db92114bb0a",
+          "run": 47904204768,
+          "job": 146924569209,
+          "tests": 666,
+          "artifact": 16097754889,
+          "provider_digest": "sha256:5bb56e04907750feb66eaa691e88e76dd24976ac206612c0c8c6aac3d3fa1ba6",
+          "scope": "Successful exact M4 source and descendant regression of M3; full scoped steps green, 348.49s; independently verified archive SHA256."
+        }
+      ],
+      "depends_on": [
+        "M3.4"
+      ]
+    },
+    {
+      "id": "M4.1",
+      "implementation": "Extend existing quote rules with bounded inventory, unmet funded demand, costs and markups; allow heterogeneous firms, price stickiness and competitive responses. No direct inflation setting.",
+      "acceptance": "Controlled local sign tests, floor/bounds, zero stock, monopoly and competition cases; fixed-price legacy parity.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "scope": "Opt-in bounded per-firm quote update from executed inventory/sales, funded unfilled consumer demand, historical manufacturing cost, heterogeneous markup and stickiness, competitive peer quotes. Rational audit; controlled sign, cap/floor and fixed-price tests. Local 45-test combined regression passed in 17.59s. Scoped M4 campaign qualification pending.",
+          "artifact": "tools/qualification/nominal_transmission.py",
+          "observations": "docs/implementation/integrated-macro-m45-results.json.gz",
+          "sha256": "0284ba7babeb7ab84446b54151b28f75033950a812be70b46643e3886316b917"
+        },
+        {
+          "source": "67670d58d29bc73b6309ba24202f8db92114bb0a",
+          "run": 47904204768,
+          "job": 146924569209,
+          "tests": 666,
+          "artifact": 16097754889,
+          "provider_digest": "sha256:5bb56e04907750feb66eaa691e88e76dd24976ac206612c0c8c6aac3d3fa1ba6",
+          "scope": "Successful exact M4 source and descendant regression of M3; full scoped steps green, 348.49s; independently verified archive SHA256."
+        }
+      ],
+      "depends_on": [
+        "M3.5"
+      ]
+    },
+    {
+      "id": "M4.2",
+      "implementation": "Wage offers and worker matching with skill, reservation wage, unemployment, vacancies, wage rigidity and optional indexed contracts. Preserve labor feasibility.",
+      "acceptance": "No double hiring, correct payroll and wage obligations; shortage/unemployment can emerge; real-wage calculation.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "scope": "Funded integer wage offers, skill ranking and reservation wage; vacancy and unemployment feedback, downward rigidity and lagged CPI indexing; actual payroll and single employment audit. Wage shock and no-match tests. Local 45-test combined regression passed in 17.59s. Scoped M4 campaign qualification pending.",
+          "artifact": "tools/qualification/nominal_transmission.py",
+          "observations": "docs/implementation/integrated-macro-m45-results.json.gz",
+          "sha256": "0284ba7babeb7ab84446b54151b28f75033950a812be70b46643e3886316b917"
+        },
+        {
+          "source": "67670d58d29bc73b6309ba24202f8db92114bb0a",
+          "run": 47904204768,
+          "job": 146924569209,
+          "tests": 666,
+          "artifact": 16097754889,
+          "provider_digest": "sha256:5bb56e04907750feb66eaa691e88e76dd24976ac206612c0c8c6aac3d3fa1ba6",
+          "scope": "Successful exact M4 source and descendant regression of M3; full scoped steps green, 348.49s; independently verified archive SHA256."
+        }
+      ],
+      "depends_on": [
+        "M4.1"
+      ]
+    },
+    {
+      "id": "M4.3",
+      "implementation": "CPI, producer price index and deflator with fixed or chain weights, basket availability, base/reference period, nominal/real series and inflation rate; explicit missing/zero cases.",
+      "acceptance": "Hand-worked indices including unchanged prices, pure quantity change, price shock and basket substitution; no spurious inflation from unavailable items.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "scope": "Fixed sector basket unit-value CPI/PPI and gross-output deflator with rational reference weights, missing sectors explicit, realized purchasing power and inflation from consecutive observed values. Hand-worked and zero-transaction tests; not a calibrated national CPI. Local 45-test combined regression passed in 17.59s. Scoped M4 campaign qualification pending.",
+          "artifact": "tools/qualification/nominal_transmission.py",
+          "observations": "docs/implementation/integrated-macro-m45-results.json.gz",
+          "sha256": "0284ba7babeb7ab84446b54151b28f75033950a812be70b46643e3886316b917"
+        },
+        {
+          "scope": "Successful exact M4 source and descendant regression of M3; full scoped steps green, 348.49s; independently verified archive SHA256.",
+          "source": "67670d58d29bc73b6309ba24202f8db92114bb0a",
+          "run": 47904204768,
+          "job": 146924569209,
+          "tests": 666,
+          "artifact": 16097754889,
+          "provider_digest": "sha256:5bb56e04907750feb66eaa691e88e76dd24976ac206612c0c8c6aac3d3fa1ba6"
+        },
+        {
+          "scope": "Independent rational sector-flow audit of CPI/PPI/gross deflator and real income; hand-worked unchanged prices/quantity shifts/substitution/price shock/missing items; historical ratio tamper rejected and exact restart.",
+          "source_tree": "1c046f80a8ee36f8de28fb68ffd80318d11378b4",
+          "local_tests": 686,
+          "experiment_artifact": "docs/implementation/integrated-macro-m45-closure-results.json",
+          "status": "LOCAL_ACCEPTANCE_EVIDENCE_COMPLETE_REMOTE_SCOPED_PENDING"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "scope": "Additional local evidence: full SDK and resumed exact replay; 51 archived prior-case trajectories (339 periods) all shared fields exactly match; 3/4-bank stress and 3-seed combined unfunded run with deposits/notes/bills; 5000 seeded detached checks; CLI/run/resume/render pass. Remote exact source qualification pending"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "tests": 686,
+          "seconds": 365.17,
+          "artifact": 16104976014,
+          "sha256": "b9554419094e76c6f4e1a9682726cc4c628c4989cb7a219fa64f642af708e2a8",
+          "scope": "All scoped stages passed; artifact SHA256 independently matched; embedded source SHA confirmed. Local 686 regression, 26 targeted, 21 matched portfolio cases, additional stress and exact replay evidence preserved in closure results."
+        }
+      ],
+      "depends_on": [
+        "M4.2"
+      ]
+    },
+    {
+      "id": "M4.4",
+      "implementation": "Expectations with bounded adaptive or scenario-specified forecast; household substitution and firm cost pass-through, nominal contracts and purchasing-power effects.",
+      "acceptance": "No look-ahead; nominal vs real contract examples; adverse price/wage feedback remains observable.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "scope": "Fixed or bounded adaptive prior-period inflation expectations, substitute demand pairs with real stock/price access, funded consumption remains existing clearing, expectation-dependent cost pass-through and purchasing-power measures; lag, choice and restart tests. Local 45-test combined regression passed in 17.59s. Scoped M4 campaign qualification pending.",
+          "artifact": "tools/qualification/nominal_transmission.py",
+          "observations": "docs/implementation/integrated-macro-m45-results.json.gz",
+          "sha256": "0284ba7babeb7ab84446b54151b28f75033950a812be70b46643e3886316b917"
+        },
+        {
+          "scope": "Successful exact M4 source and descendant regression of M3; full scoped steps green, 348.49s; independently verified archive SHA256.",
+          "source": "67670d58d29bc73b6309ba24202f8db92114bb0a",
+          "run": 47904204768,
+          "job": 146924569209,
+          "tests": 666,
+          "artifact": 16097754889,
+          "provider_digest": "sha256:5bb56e04907750feb66eaa691e88e76dd24976ac206612c0c8c6aac3d3fa1ba6"
+        },
+        {
+          "scope": "Live substitute demand under available stock and cheaper quotes, missing basket reported rather than imputed, lagged expectations retained, nominal debt vs purchasing power independently calculated. Fixed-rate live loans retain contractual 100 bps while purchasing-power value falls; exact restart.",
+          "source_tree": "1c046f80a8ee36f8de28fb68ffd80318d11378b4",
+          "local_tests": 686,
+          "experiment_artifact": "docs/implementation/integrated-macro-m45-closure-results.json",
+          "status": "LOCAL_ACCEPTANCE_EVIDENCE_COMPLETE_REMOTE_SCOPED_PENDING"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "scope": "Additional local evidence: full SDK and resumed exact replay; 51 archived prior-case trajectories (339 periods) all shared fields exactly match; 3/4-bank stress and 3-seed combined unfunded run with deposits/notes/bills; 5000 seeded detached checks; CLI/run/resume/render pass. Remote exact source qualification pending"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "tests": 686,
+          "seconds": 365.17,
+          "artifact": 16104976014,
+          "sha256": "b9554419094e76c6f4e1a9682726cc4c628c4989cb7a219fa64f642af708e2a8",
+          "scope": "All scoped stages passed; artifact SHA256 independently matched; embedded source SHA confirmed. Local 686 regression, 26 targeted, 21 matched portfolio cases, additional stress and exact replay evidence preserved in closure results."
+        }
+      ],
+      "depends_on": [
+        "M4.3"
+      ]
+    },
+    {
+      "id": "M4.5",
+      "implementation": "Qualify demand, supply, monetary and wage shocks in matched scenarios.",
+      "acceptance": "Distinguish price level, inflation, output, unemployment, real income; stagflation/deflation allowed, not forced; inspect complete trajectories.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "scope": "Matched dated demand, wage, automation/productivity supply and monetary shocks. 15 actual cells, 105 periods, seeds 7,13,29; exact pre-shock observed trajectory equality, all monetary/environmental discrepancy metrics zero, full output/inflation/wage/unemployment/real income/credit observations. No required sign. Local 45-test combined regression passed in 17.59s. Scoped M4 campaign qualification pending.",
+          "artifact": "tools/qualification/nominal_transmission.py",
+          "observations": "docs/implementation/integrated-macro-m45-results.json.gz",
+          "sha256": "0284ba7babeb7ab84446b54151b28f75033950a812be70b46643e3886316b917"
+        },
+        {
+          "source": "67670d58d29bc73b6309ba24202f8db92114bb0a",
+          "run": 47904204768,
+          "job": 146924569209,
+          "tests": 666,
+          "artifact": 16097754889,
+          "provider_digest": "sha256:5bb56e04907750feb66eaa691e88e76dd24976ac206612c0c8c6aac3d3fa1ba6",
+          "scope": "Successful exact M4 source and descendant regression of M3; full scoped steps green, 348.49s; independently verified archive SHA256."
+        }
+      ],
+      "depends_on": [
+        "M4.4"
+      ]
+    },
+    {
+      "id": "M5.1",
+      "implementation": "Household portfolio choices across spendable deposits, currency, precautionary balances and funded instruments; liquidity needs, income/wealth heterogeneity and explicit access rules.",
+      "acceptance": "Asset transfers vs saving flow distinction, no double count, household budget and emergency consumption; no forced accumulation.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "scope": "Opt-in household income/wealth-targeted savings contributions and liquidity floor; pooled maturity/essential early redemption; funded cash purchases and reserve-aware clearing; actual household asset transfers. Endogenous currency allocation and broad security selection remain open. Native targeted suite 63 passed in 22.39s. Exact source blobs verified; remote CI pending."
+        },
+        {
+          "scope": "Actual matured emergency savings withdrawal in single-bank fixture; broader currency and security allocation remains open. Final native targeted suite 58 passed in 13.67s; exact blobs verified; final scoped CI pending.",
+          "artifact": "docs/implementation/integrated-macro-m55-results.json.gz",
+          "sha256": "86b638aa0302f70b4351d476ed0973158bb7c55067d8b3d6010ad90b59c1b6f3"
+        },
+        {
+          "scope": "Actual funded endogenous note allocation respecting liquidity floor, reserves and finite trade cap, household primary/secondary Treasury securities and existing precautionary and equity holdings. Notes redeem to deposits, not retail tender. Dated securities orders, not utility-maximizing portfolio optimization. Actual emergency purchase and distinct saving flow verified.",
+          "source_tree": "1c046f80a8ee36f8de28fb68ffd80318d11378b4",
+          "local_tests": 686,
+          "experiment_artifact": "docs/implementation/integrated-macro-m45-closure-results.json",
+          "status": "LOCAL_ACCEPTANCE_EVIDENCE_COMPLETE_REMOTE_SCOPED_PENDING"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "scope": "Additional local evidence: full SDK and resumed exact replay; 51 archived prior-case trajectories (339 periods) all shared fields exactly match; 3/4-bank stress and 3-seed combined unfunded run with deposits/notes/bills; 5000 seeded detached checks; CLI/run/resume/render pass. Remote exact source qualification pending"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "tests": 686,
+          "seconds": 365.17,
+          "artifact": 16104976014,
+          "sha256": "b9554419094e76c6f4e1a9682726cc4c628c4989cb7a219fa64f642af708e2a8",
+          "scope": "All scoped stages passed; artifact SHA256 independently matched; embedded source SHA confirmed. Local 686 regression, 26 targeted, 21 matched portfolio cases, additional stress and exact replay evidence preserved in closure results."
+        }
+      ],
+      "depends_on": [
+        "M4.5"
+      ]
+    },
+    {
+      "id": "M5.2",
+      "implementation": "Bank deposit products, deposit remuneration, maturity/early withdrawal contracts, demand deposits and funding cost; connect to lending model without mechanically equating saving and loans.",
+      "acceptance": "Interest/withdrawal settlement, illiquidity and run cases; correct claims and equity.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "scope": "Demand/savings deposit interest paid on opening balances through balanced liability and equity postings, no reserve creation; actual interest in household disposable income; maturity/redemption and funding quote floor, independent deposit/queue/cash/book audits. Pooled term, not individual tranches; more live redemption and product stress required. Native targeted suite 63 passed in 22.39s. Exact source blobs verified; remote CI pending."
+        },
+        {
+          "scope": "Pooled term maturity, early emergency access, opening-balance interest and exact deposit settlement. Full reserve-starved redemption stress and individual term tranches remain unqualified. Final native targeted suite 58 passed in 13.67s; exact blobs verified; final scoped CI pending.",
+          "artifact": "docs/implementation/integrated-macro-m55-results.json.gz",
+          "sha256": "86b638aa0302f70b4351d476ed0973158bb7c55067d8b3d6010ad90b59c1b6f3"
+        },
+        {
+          "scope": "Actual opening deposit interest and claim/equity posting, pooled maturity and emergency withdrawal, severe unfunded run with 68210 pending payments, actual savings redemption and interest, no interbank funding or fabricated reserves. Pooled deposit maturity is the declared contract rather than per-tranche maturity.",
+          "source_tree": "1c046f80a8ee36f8de28fb68ffd80318d11378b4",
+          "local_tests": 686,
+          "experiment_artifact": "docs/implementation/integrated-macro-m45-closure-results.json",
+          "status": "LOCAL_ACCEPTANCE_EVIDENCE_COMPLETE_REMOTE_SCOPED_PENDING"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "scope": "Additional local evidence: full SDK and resumed exact replay; 51 archived prior-case trajectories (339 periods) all shared fields exactly match; 3/4-bank stress and 3-seed combined unfunded run with deposits/notes/bills; 5000 seeded detached checks; CLI/run/resume/render pass. Remote exact source qualification pending"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "tests": 686,
+          "seconds": 365.17,
+          "artifact": 16104976014,
+          "sha256": "b9554419094e76c6f4e1a9682726cc4c628c4989cb7a219fa64f642af708e2a8",
+          "scope": "All scoped stages passed; artifact SHA256 independently matched; embedded source SHA confirmed. Local 686 regression, 26 targeted, 21 matched portfolio cases, additional stress and exact replay evidence preserved in closure results."
+        }
+      ],
+      "depends_on": [
+        "M5.1"
+      ]
+    },
+    {
+      "id": "M5.3",
+      "implementation": "Firm investment demand driven by expected demand, capacity, depreciation, funding costs, realized orders and profitability; real capital-goods procurement and own conversion.",
+      "acceptance": "Separate financial financing from physical formation; external sale vs internal conversion; capital stock reconciliation, no phantom funded order.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "scope": "Actual replacement and demand-led expansion, observed cash operating surplus proxy, sales threshold, physical capacity and rate cap on new credit; reserve-aware external purchases and internal stock conversion. Independent realized physical quantity and cost audit. Longer stress and complete decision oracle pending. Native targeted suite 63 passed in 22.39s. Exact source blobs verified; remote CI pending."
+        },
+        {
+          "scope": "Physical replacement and expansion, financing rate cap, actual funding and physical purchases. Full independent decision and longer stress oracle remain open. Final native targeted suite 58 passed in 13.67s; exact blobs verified; final scoped CI pending.",
+          "artifact": "docs/implementation/integrated-macro-m55-results.json.gz",
+          "sha256": "86b638aa0302f70b4351d476ed0973158bb7c55067d8b3d6010ad90b59c1b6f3"
+        },
+        {
+          "scope": "Independent integer demand/realized sale/operating surplus/physical depreciation and acquisition oracle, expected output target and rate-limited origination, external cash purchase vs own conversion, live nonzero depreciation and acquisition, capital stock reconciliation.",
+          "source_tree": "1c046f80a8ee36f8de28fb68ffd80318d11378b4",
+          "local_tests": 686,
+          "experiment_artifact": "docs/implementation/integrated-macro-m45-closure-results.json",
+          "status": "LOCAL_ACCEPTANCE_EVIDENCE_COMPLETE_REMOTE_SCOPED_PENDING"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "scope": "Additional local evidence: full SDK and resumed exact replay; 51 archived prior-case trajectories (339 periods) all shared fields exactly match; 3/4-bank stress and 3-seed combined unfunded run with deposits/notes/bills; 5000 seeded detached checks; CLI/run/resume/render pass. Remote exact source qualification pending"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "tests": 686,
+          "seconds": 365.17,
+          "artifact": 16104976014,
+          "sha256": "b9554419094e76c6f4e1a9682726cc4c628c4989cb7a219fa64f642af708e2a8",
+          "scope": "All scoped stages passed; artifact SHA256 independently matched; embedded source SHA confirmed. Local 686 regression, 26 targeted, 21 matched portfolio cases, additional stress and exact replay evidence preserved in closure results."
+        }
+      ],
+      "depends_on": [
+        "M5.2"
+      ]
+    },
+    {
+      "id": "M5.4",
+      "implementation": "Primary and secondary market for explicit bonds/equity with ownership registry, clearing, valuation and realized/unrealized returns; no fictitious capitalization cash flow.",
+      "acceptance": "Matched buyer/seller, issuance proceeds, price changes with no cash flow, dividend, default and dilution examples.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "scope": "Integrated dated primary dilution, matched secondary title transfer, noncash valuation, acquisition-basis realized/unrealized gains and dividend observations; exact legal title and ledger settlement replay. One equal unit per owner; no auction, full household secondary bonds, general share quantities or dedicated equity default qualification. Final native targeted suite 58 passed in 13.67s; exact blobs verified; final scoped CI pending.",
+          "artifact": "docs/implementation/integrated-macro-m55-results.json.gz",
+          "sha256": "86b638aa0302f70b4351d476ed0973158bb7c55067d8b3d6010ad90b59c1b6f3"
+        },
+        {
+          "scope": "Actual funded household Treasury issue 1000, partial secondary face 500 at 450, overselling rejected, funded redemption and unfunded 900 overdue retained, realized/unrealized and ledger ownership replay. Equity paid subscription/dilution/secondary/mark and real dividend/default; controlled funded adverse default 40000, paid owner loss 100. Dated prices and equal equity units, no auction or sovereign forgiveness.",
+          "source_tree": "1c046f80a8ee36f8de28fb68ffd80318d11378b4",
+          "local_tests": 686,
+          "experiment_artifact": "docs/implementation/integrated-macro-m45-closure-results.json",
+          "status": "LOCAL_ACCEPTANCE_EVIDENCE_COMPLETE_REMOTE_SCOPED_PENDING"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "scope": "Additional local evidence: full SDK and resumed exact replay; 51 archived prior-case trajectories (339 periods) all shared fields exactly match; 3/4-bank stress and 3-seed combined unfunded run with deposits/notes/bills; 5000 seeded detached checks; CLI/run/resume/render pass. Remote exact source qualification pending"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "tests": 686,
+          "seconds": 365.17,
+          "artifact": 16104976014,
+          "sha256": "b9554419094e76c6f4e1a9682726cc4c628c4989cb7a219fa64f642af708e2a8",
+          "scope": "All scoped stages passed; artifact SHA256 independently matched; embedded source SHA confirmed. Local 686 regression, 26 targeted, 21 matched portfolio cases, additional stress and exact replay evidence preserved in closure results."
+        }
+      ],
+      "depends_on": [
+        "M5.3"
+      ]
+    },
+    {
+      "id": "M5.5",
+      "implementation": "Compare saving and investment regimes, liquidity shocks, capital formation and debt burdens; bounded historical controls may be referenced as diagnostics.",
+      "acceptance": "Actual gross/net saving, turnover, investment, credit, consumption, ownership and capital outcomes; no fixed reserve optimum prerequisite.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "scope": "18 matched synthetic cells over seeds 7,13,29, 126 periods with zero money/environment discrepancy; observed household saving flows, balances, turnover, investments, loans, consumption, ownership, capital and valuation. Six arms including precautionary, term remuneration, tight credit, liquidity drain and equity funding; no preferred sign. Gross/net national saving and severe crisis qualification broader than this evidence. Final native targeted suite 58 passed in 13.67s; exact blobs verified; final scoped CI pending.",
+          "artifact": "docs/implementation/integrated-macro-m55-results.json.gz",
+          "sha256": "86b638aa0302f70b4351d476ed0973158bb7c55067d8b3d6010ad90b59c1b6f3"
+        },
+        {
+          "scope": "21 matched synthetic cases, 147 periods, zero monetary/environmental discrepancy, all three seeds with seven arms, gross/net reference saving, household saving flow, turnover, credit, consumption, ownership, capital, notes and bills. Separate live nonzero depreciation and severe run evidence. No sign or reserve optimum gate.",
+          "source_tree": "1c046f80a8ee36f8de28fb68ffd80318d11378b4",
+          "local_tests": 686,
+          "experiment_artifact": "docs/implementation/integrated-macro-m45-closure-results.json",
+          "status": "LOCAL_ACCEPTANCE_EVIDENCE_COMPLETE_REMOTE_SCOPED_PENDING"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "scope": "Additional local evidence: full SDK and resumed exact replay; 51 archived prior-case trajectories (339 periods) all shared fields exactly match; 3/4-bank stress and 3-seed combined unfunded run with deposits/notes/bills; 5000 seeded detached checks; CLI/run/resume/render pass. Remote exact source qualification pending"
+        },
+        {
+          "source": "7294e898ba30bded80bd298d719f1272055571d0",
+          "run": 47917759650,
+          "job": 146972246858,
+          "tests": 686,
+          "seconds": 365.17,
+          "artifact": 16104976014,
+          "sha256": "b9554419094e76c6f4e1a9682726cc4c628c4989cb7a219fa64f642af708e2a8",
+          "scope": "All scoped stages passed; artifact SHA256 independently matched; embedded source SHA confirmed. Local 686 regression, 26 targeted, 21 matched portfolio cases, additional stress and exact replay evidence preserved in closure results."
+        }
+      ],
+      "depends_on": [
+        "M5.4"
+      ]
+    },
+    {
+      "id": "M6.1",
+      "implementation": "Endogenous firm demand/inventory planning, utilization, investment lags, hiring adjustments and heterogeneous expectations.",
+      "acceptance": "Inventory/capital causality, oscillation and contraction fixtures; no artificial cycle generator masquerading as endogenous dynamics.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "local-execution",
+          "candidate_tree": "fde162f25523739f0e7f98f81a35e8a37df61962",
+          "base": "91602b5b2b8de30c4300bda2d3c9bf3ee9875787",
+          "tests": [
+            "tests/test_business_cycle.py: 6 passed in 24.31s",
+            "test_portfolio_investment.py, test_engine_cross_bank_credit.py, test_nominal_economy.py, test_firm_claims_audit.py, test_checkpoint_safety.py: 40 passed in 25.83s"
+          ],
+          "results": "Three seed 10-period fixtures, independent physical flow and recurrence checks, exact deterministic restart, zero-demand no oscillator fixture, reserve-starved 12-period no-funding fixture, zero money/goods/loan/environment discrepancies. All ten changed source/test blob SHAs independently matched remote candidate tree to locally executed bytes.",
+          "remaining": "Scoped CI and M6 campaign closure; further maturity/liquidation reserve and legal reentry integration under M6.2."
+        },
+        {
+          "type": "scoped-ci-and-local-reverification",
+          "source": "5df1de9cbb7438bef087615d382a3364dbbcab24",
+          "run": 48011437734,
+          "job": 147290066798,
+          "tests": 695,
+          "artifact": 16146557483,
+          "provider_digest": "sha256:daa411088220d9d46683fdeb6563a5ee5fb386acf50a0cc5aafe11646228faff",
+          "artifact_digest_independently_matched": true,
+          "results": "All scoped stages passed, including compatibility migration and integrated banking. Original M6.1 acceptance satisfied; 6/6 business cycle tests re-executed on successor candidate tree 2f7124bc1a6681e4cacc1f49337f24b0360cb054. M6 campaign closure pending."
+        }
+      ],
+      "depends_on": [
+        "M5.5"
+      ]
+    },
+    {
+      "id": "M6.2",
+      "implementation": "Integrate legal firm bankruptcy, creditor priorities, restructuring/refinancing contracts, asset sales, reentry and job loss.",
+      "acceptance": "Stable legal IDs, no inherited old claims by reused slots; exact recovery and losses; no arbitrary revival.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "local-execution",
+          "candidate_tree": "3fa3af89fd964d6194236c6dbaddb7d2d6bcb82a",
+          "base": "b10b57fca86c40a0ebc4579037fa9c359dddb26f",
+          "tests": [
+            "tests/test_legal_entity_enrollment.py tests/test_monetary_ledger.py: 18 passed in 0.10s",
+            "tests/test_business_cycle.py tests/test_engine_cross_bank_credit.py: 12 passed in 31.81s"
+          ],
+          "results": "Opt-in ledger v3 atomic zero-deposit legal firm registration, monotonic IDs, explicit genesis registry plus replay, no creation of money or transfer of old claims. Both changed blobs exactly match local execution. Existing ledger v1/v2 format and default remain unchanged.",
+          "remaining": "Not yet activated in integrated engine; deposit bridge and lifecycle/independent replay must resolve active legal IDs, funded entry and settlement, restructuring/refinancing and exact creditor losses before gate closure."
+        },
+        {
+          "type": "local-execution",
+          "candidate_tree": "2f7124bc1a6681e4cacc1f49337f24b0360cb054",
+          "base": "5df1de9cbb7438bef087615d382a3364dbbcab24",
+          "tests": [
+            "test_integrated_reentry.py test_engine_bank_resolution.py test_creditor_priority.py test_firm_lifecycle.py test_interest_credit.py test_endogenous_deposit_scenario.py test_legal_entity_enrollment.py: 47 passed in 10.80s",
+            "test_business_cycle.py: 6 passed in 24.25s",
+            "test_firm_claims_audit.py test_ledger_audit.py test_physical_audit.py test_deposit_settlement.py test_engine_deposit_bridge.py test_nominal_economy.py test_equity_market.py test_portfolio_investment.py test_engine_cross_bank_credit.py: 81 passed in 31.13s"
+          ],
+          "results": "20 changed/new source/test blobs match exact locally executed bytes; funded single/multibank reentry, fresh deposit account and loans, retained historical identities/claims, unfunded skip, stale mapping rejection, restart equality, reserve-constrained total maturity service and creditor-first liquidation, delayed closure, recovery without base money creation, 2,000-cent exact estate loss. Existing schema v2 remains default. Slot bank assignment remains fixed; legal entity IDs are fresh. Failed tests exposed missing I64_MAX import and invalid test-only payment classifications; repaired, retained legitimate funded wage classification. Insolvent-bank origination fixture rejected as designed. No gate weakened.",
+          "remaining": "Explicit independently replayed restructuring/refinancing contracts; qualify combined reentry with business cycle, asset sale/actual job loss, bank resolution after multiple reentries and migration; delayed blocked liquidation remains active, not a frozen estate. Remote CI pending on candidate commit. M6.2 PARTIAL; do not advance to M6.3."
+        },
+        {
+          "type": "local-execution",
+          "candidate_tree": "75bd509c50086d14e85b15c867b7cc9b25e1d382",
+          "base": "ff361fec1ff78531c9e02353b44039bc6e83eb80",
+          "tests": [
+            "test_integrated_reentry.py test_refinancing.py test_engine_bank_resolution.py test_prudential_policy.py test_legal_entity_enrollment.py: 32 passed in 7.89s",
+            "test_portfolio_investment.py test_nominal_economy.py test_engine_cross_bank_credit.py test_firm_claims_audit.py test_interest_credit.py test_creditor_priority.py test_firm_lifecycle.py: 58 passed in 26.55s"
+          ],
+          "results": "Dated lender-authorized exact shortfall refinancing, funded replacement instrument with independent claim replay, explicit rejection for rate/principal cap, borrower capacity, wrong lender, stale legal ID and insufficient settlement reserves. Example: 2,900 cash against 3,030 matured obligation, 130 new principal, old 3,000 principal and 30 interest actually retired; no base creation; exact restart. Integrated nominal and cycle case includes paid salvage, real bankruptcy job losses and fresh legal identity with reset investment history. Repeated reentry plus funded bank resolution and restart passed. Fixed bank-resolution journal prefix incorrectly using expanded rather than genesis entities. All ten source/test blobs match exact locally executed bytes. Existing term and rate remain immutable; no automatic rollover or arbitrary revival.",
+          "remaining": "Original M6.2 acceptance satisfied locally under bounded contracts. Final scoped CI/campaign evidence pending. Blocked liquidation is delayed, not a separately frozen estate; refinancing is replacement rather than in-place term amendments. Continue M6.3 after local dependency qualification, retain PARTIAL until observed remote campaign qualification."
+        },
+        {
+          "type": "scoped-ci-qualification",
+          "source": "9671e2eaa91749c1473b70dd82da31d49731024a",
+          "run": 48020459868,
+          "job": 147319973064,
+          "tests": 711,
+          "artifact": 16149912428,
+          "provider_digest": "sha256:752487af3f0fdd31a5e093001894ebfd30488efe39af2f5dfdf646beabd8b16b",
+          "artifact_digest_independently_matched": true,
+          "results": "All scoped stages passed, including compatibility migration and integrated banking. JUnit 711 passed, zero errors/failures/skips; exact source SHA verified. Original M6.2 acceptance satisfied."
+        }
+      ],
+      "depends_on": [
+        "M6.1"
+      ]
+    },
+    {
+      "id": "M6.3",
+      "implementation": "Bank/firm network exposures, collateral revaluation, liquidity contagion, deposit runs and correlated defaults through actual claims.",
+      "acceptance": "Hand-worked cascade, stop conditions, atomic resolution, preserve unaffected deposit accounts; distinguish insolvency vs illiquidity.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "local-execution",
+          "candidate_tree": "545190bee3d0ece9e13250017dece18cfe380fb5",
+          "base": "9671e2eaa91749c1473b70dd82da31d49731024a",
+          "tests": [
+            "test_contagion_resolution.py test_crisis_protocol.py test_engine_interbank_funding.py test_engine_bank_resolution.py test_bank_resolution.py test_central_bank_facility.py: 43 passed in 24.98s",
+            "earlier targeted batch including refinancing and integrated reentry: 56 passed in 23.59s"
+          ],
+          "results": "Exact locally tested executable/source tree 545190bee3d0ece9e13250017dece18cfe380fb5; all 11 changed/new source/test/qualification blobs verified against local git hashes. Reverse three-bank cascade from actual 20,000-cent defaults: 17,000 first deficit, 8,500 interbank writeoff, 4,500 second deficit, 13,000 deposit haircuts, third bank accounts unchanged. Explicit single-round limit leaves negative equity visible. Correlated two-firm default and ordered atomic resolution. Actual exposure graph reconciles bank equity; pending/matured obligations and gross liquidity gaps distinct from insolvency. Dated 50% loan mark generates 14-cent allowance and 386-cent actual margin settlement versus 372 control; unchanged principal and exact restart.",
+          "remaining": "Original local acceptance satisfied under documented synthetic boundaries. Scoped CI for complete M6 campaign pending; no full native matrix or independent external audit claimed."
+        },
+        {
+          "type": "scoped-ci-qualification",
+          "source": "b50d8dbb55c93a5f5abb4cc5c99adb966cb2d9e9",
+          "run": 48024049516,
+          "job": 147332084830,
+          "tests": 725,
+          "artifact": 16152270240,
+          "provider_digest": "sha256:26d243b55baf14f4d71bdce18fab2cfd35350fd1f08a97ff4c95f9a48d4bcfdf",
+          "artifact_digest_independently_matched": true,
+          "results": "All scoped stages passed, including compatibility migration and integrated banking. JUnit 725 passed, zero errors/failures/skips; exact source SHA verified. Local M6 original acceptance and 288 audited periods retained."
+        }
+      ],
+      "depends_on": [
+        "M6.2"
+      ]
+    },
+    {
+      "id": "M6.4",
+      "implementation": "Scenario shock protocol: demand, supply, debt, bank run, asset correction; explicit automatic stabilizers or emergency facilities only if enabled and financed.",
+      "acceptance": "Matched no-intervention vs intervention, dated shock provenance; report costs, winners/losers and tail outcomes.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "local-execution",
+          "candidate_tree": "545190bee3d0ece9e13250017dece18cfe380fb5",
+          "base": "9671e2eaa91749c1473b70dd82da31d49731024a",
+          "tests": [
+            "test_contagion_resolution.py test_crisis_protocol.py test_engine_interbank_funding.py test_engine_bank_resolution.py test_bank_resolution.py test_central_bank_facility.py: 43 passed in 24.98s",
+            "earlier targeted batch including refinancing and integrated reentry: 56 passed in 23.59s"
+          ],
+          "results": "Exact locally tested executable/source tree 545190bee3d0ece9e13250017dece18cfe380fb5; all 11 changed/new source/test/qualification blobs verified against local git hashes. Opt-in dated crisis protocol, supply caps on physical production, native demand/new-credit rate/bank-run/asset marks, actual financing flows and recipients; pre-shock matched trajectories and actual no-support versus funded support; outcomes and household liquid wealth tails recorded, no automatic rescue. Debt shock applies to new credit, not retroactively contracted debt.",
+          "remaining": "Original local acceptance satisfied under documented synthetic boundaries. Scoped CI for complete M6 campaign pending; no full native matrix or independent external audit claimed."
+        },
+        {
+          "type": "scoped-ci-qualification",
+          "source": "b50d8dbb55c93a5f5abb4cc5c99adb966cb2d9e9",
+          "run": 48024049516,
+          "job": 147332084830,
+          "tests": 725,
+          "artifact": 16152270240,
+          "provider_digest": "sha256:26d243b55baf14f4d71bdce18fab2cfd35350fd1f08a97ff4c95f9a48d4bcfdf",
+          "artifact_digest_independently_matched": true,
+          "results": "All scoped stages passed, including compatibility migration and integrated banking. JUnit 725 passed, zero errors/failures/skips; exact source SHA verified. Local M6 original acceptance and 288 audited periods retained."
+        }
+      ],
+      "depends_on": [
+        "M6.3"
+      ]
+    },
+    {
+      "id": "M6.5",
+      "implementation": "Recession/crisis/recovery qualification with long-run trajectories, survival distributions, drawdown and event attribution.",
+      "acceptance": "Tests accept valid persistent unemployment, bankruptcy or collapse; no hidden rescue; repeated seed results with uncertainty.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "local-execution",
+          "candidate_tree": "545190bee3d0ece9e13250017dece18cfe380fb5",
+          "base": "9671e2eaa91749c1473b70dd82da31d49731024a",
+          "tests": [
+            "test_contagion_resolution.py test_crisis_protocol.py test_engine_interbank_funding.py test_engine_bank_resolution.py test_bank_resolution.py test_central_bank_facility.py: 43 passed in 24.98s",
+            "earlier targeted batch including refinancing and integrated reentry: 56 passed in 23.59s"
+          ],
+          "results": "Exact locally tested executable/source tree 545190bee3d0ece9e13250017dece18cfe380fb5; all 11 changed/new source/test/qualification blobs verified against local git hashes. 12 matched 24-period trajectories across seeds 7,13,29 (288 audited periods). All conservation checks and matched pre-shock comparisons passed. Persistent collapse has zero output and employment from step 4, all genesis lives right-censored in these runs; actual bankruptcy and correlated defaults separately verified by fixtures. Paired descriptive seed ranges: pending reductions 45,211–46,061 cents, output deltas -2,940 to 0, final unemployment +2 to +12, no forced signs. Full evidence SHA256 cf3d2e954c6e1bbea6ddad5f8dc1cf68761b73fb96972dd52816050cebe93e9c; durable summary docs/implementation/m6-crisis-evidence-summary.json.",
+          "remaining": "Original local acceptance satisfied under documented synthetic boundaries. Scoped CI for complete M6 campaign pending; no full native matrix or independent external audit claimed."
+        },
+        {
+          "type": "scoped-ci-qualification",
+          "source": "b50d8dbb55c93a5f5abb4cc5c99adb966cb2d9e9",
+          "run": 48024049516,
+          "job": 147332084830,
+          "tests": 725,
+          "artifact": 16152270240,
+          "provider_digest": "sha256:26d243b55baf14f4d71bdce18fab2cfd35350fd1f08a97ff4c95f9a48d4bcfdf",
+          "artifact_digest_independently_matched": true,
+          "results": "All scoped stages passed, including compatibility migration and integrated banking. JUnit 725 passed, zero errors/failures/skips; exact source SHA verified. Local M6 original acceptance and 288 audited periods retained."
+        }
+      ],
+      "depends_on": [
+        "M6.4"
+      ]
+    },
+    {
+      "id": "M7.1",
+      "implementation": "Public budget and accounts: actual procurement, wages, transfers, taxes, investment, debt service; explicit appropriations and funding constraints.",
+      "acceptance": "Government purchase consumes goods or creates audited public capital/services; no free spending or double count.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "local-execution",
+          "base": "b50d8dbb55c93a5f5abb4cc5c99adb966cb2d9e9",
+          "candidate_tree": "e41a9fab8410fa70345ae1897d07b2c425c406bc",
+          "tests": [
+            "test_public_budget.py test_tax_policy.py: 8 passed in 15.85s",
+            "test_fiscal.py test_macro_chronology.py test_macro_observation.py test_physical_audit.py test_ledger_audit.py test_checkpoint_safety.py: 69 passed in 2.43s",
+            "test_portfolio_investment.py test_nominal_economy.py test_integrated_macro_foundation.py test_engine_cross_bank_credit.py: 27 passed in 26.88s"
+          ],
+          "results": "Opt-in dated public budget. Actual settled public goods purchases remove inventory, separate government final consumption and physical capital formation; public capital stock and basis enter physical, commodity, book and national accounts. Public payroll hires only otherwise unemployed participating workers with actual payment, not imputed output. Taxes, existing transfers and zero-coupon debt service enter consolidated Treasury cash statement, separating financing, valuation and internal issuer sweeps. Partial funding, zero funding, exact restart, dated inactivity parity, audit tamper and issuer debt redemption verified. All 22 changed/new source/test blobs match exact locally executed bytes.",
+          "remaining": "Campaign qualification pending; nondepreciating public infrastructure at acquisition cost, paid service worker-periods not priced as output, cash-based tax/benefit shortfalls not carried as claims. Coupon sovereign debt, auction and refinancing at M7.3. No independent external runtime audit claimed."
+        },
+        {
+          "type": "scoped-ci-qualification",
+          "source": "dedf93ee1ede584cfe933c93428ca9a3bd8b8d52",
+          "run": 48029294870,
+          "job": 147349849069,
+          "tests": 733,
+          "artifact": 16154606254,
+          "provider_digest": "sha256:8f191163116be0927c36a1559ff5bb4b192516539f71f755e31c676707d62930",
+          "artifact_digest_independently_matched": true,
+          "results": "All scoped stages passed; exact embedded source SHA independently checked, JUnit 733 passed, zero errors/failures/skips, 517.146s. Local acceptance retained."
+        }
+      ],
+      "depends_on": [
+        "M6.5"
+      ]
+    },
+    {
+      "id": "M7.2",
+      "implementation": "Progressive or configurable tax schedules on defined bases, social insurance, unemployment transfers and automatic stabilizers.",
+      "acceptance": "Exact tax brackets, timing, zero/negative income, eligibility, no unfunded obligation silently paid.",
+      "criticality": "HARD",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "local-execution",
+          "base": "b50d8dbb55c93a5f5abb4cc5c99adb966cb2d9e9",
+          "candidate_tree": "e41a9fab8410fa70345ae1897d07b2c425c406bc",
+          "tests": [
+            "test_public_budget.py test_tax_policy.py: 8 passed in 15.85s",
+            "test_fiscal.py test_macro_chronology.py test_macro_observation.py test_physical_audit.py test_ledger_audit.py test_checkpoint_safety.py: 69 passed in 2.43s",
+            "test_portfolio_investment.py test_nominal_economy.py test_integrated_macro_foundation.py test_engine_cross_bank_credit.py: 27 passed in 26.88s"
+          ],
+          "results": "Dated configurable marginal labor-income taxes, employee social contributions and funded unemployment benefits, exact integer assessment and independent interval oracle. Negative or zero income assessed zero; eligible workers exclude public employees. Appropriations and actual liquidity constrain transfers; uncollected amounts and unpaid entitlements explicitly reported. 1000 input assessments compared against brute-force oracle. Single and multibank dates, replay, rejection and zero-income/unfunded cases tested. All 22 changed/new source/test blobs match exact locally executed bytes.",
+          "remaining": "Campaign qualification pending; nondepreciating public infrastructure at acquisition cost, paid service worker-periods not priced as output, cash-based tax/benefit shortfalls not carried as claims. Coupon sovereign debt, auction and refinancing at M7.3. No independent external runtime audit claimed."
+        },
+        {
+          "type": "scoped-ci-qualification",
+          "source": "dedf93ee1ede584cfe933c93428ca9a3bd8b8d52",
+          "run": 48029294870,
+          "job": 147349849069,
+          "tests": 733,
+          "artifact": 16154606254,
+          "provider_digest": "sha256:8f191163116be0927c36a1559ff5bb4b192516539f71f755e31c676707d62930",
+          "artifact_digest_independently_matched": true,
+          "results": "All scoped stages passed; exact embedded source SHA independently checked, JUnit 733 passed, zero errors/failures/skips, 517.146s. Local acceptance retained."
+        }
+      ],
+      "depends_on": [
+        "M7.1"
+      ]
+    },
+    {
+      "id": "M7.3",
+      "implementation": "Sovereign bonds, market auctions, maturities, coupons, secondary ownership, rollover and default/restructuring; sovereign currency vs foreign debt distinction.",
+      "acceptance": "Bond issuance/repayment identities, unmet auction demand, no mandatory successful rollover, lender/borrower counterparties.",
+      "criticality": "HARD",
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "type": "local-execution",
+          "base": "dedf93ee1ede584cfe933c93428ca9a3bd8b8d52",
+          "candidate_tree": "20321ad4ba56e7ccb3d0028f0d19b3f34a52251e",
+          "tests": [
+            "test_sovereign_bonds.py test_fiscal_monetary.py test_public_budget.py test_tax_policy.py: 15 passed in 27.57s",
+            "test_open_market.py test_household_bills.py test_central_bank.py test_bank_resolution.py test_monetary_ledger.py test_macro_observation.py: 58 passed in 31.82s"
+          ],
+          "results": "Competitive dated domestic par bond auctions, actual reserve-funded bid acceptance ordered by lowest fixed term coupon, shortfall and unsold quantities, immutable currency and creditor identity, title changes via actual settlement, maturity coupon accrual once, unpaid principal and coupon claims retained, explicit creditor-approved principal/coupon write-downs, failed rollover, independently replayed interbank DvP and restructuring. Domestic CIV only; foreign denomination rejected until multi-currency integration. Positive-coupon contracts transfer whole; term coupon is single maturity percentage, not annualized yield. All 13 changed/new source, test and runner blobs matched local Git object hashes.",
+          "remaining": "Final M7 scoped CI pending; independent external runtime audit and full release matrix not executed."
+        }
+      ],
+      "depends_on": [
+        "M7.2"
+      ]
+    },
+    {
+      "id": "M7.4",
+      "implementation": "Monetary-fiscal interaction via explicit regime (independent authority, permitted purchases/facilities, fiscal financing rules). Track debt sustainability indicators not absolute forced limits.",
+      "acceptance": "Treasury/central bank consolidation separate from standalone accounts, no double counted reserves/debt; compare policy regimes.",
+      "criticality": "HARD",
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "type": "local-execution",
+          "base": "dedf93ee1ede584cfe933c93428ca9a3bd8b8d52",
+          "candidate_tree": "20321ad4ba56e7ccb3d0028f0d19b3f34a52251e",
+          "tests": [
+            "test_sovereign_bonds.py test_fiscal_monetary.py test_public_budget.py test_tax_policy.py: 15 passed in 27.57s",
+            "test_open_market.py test_household_bills.py test_central_bank.py test_bank_resolution.py test_monetary_ledger.py test_macro_observation.py: 58 passed in 31.82s"
+          ],
+          "results": "Explicit independent-market-financing versus secondary-market-support regimes, common market-only primary finance, opt-in facility permission, recorded rejection and matched authorized secondary settlement. Standalone Treasury and issuer accounts and independently decomposed public sector consolidation eliminate internal Treasury cash and bond claims, keep external base liabilities; debt, primary/overall cash balance, interest and arrears indicators with exact numerator/denominator and null on zero denominator. Legacy zero coupon overdue observations repaired. All 13 changed/new source, test and runner blobs matched local Git object hashes.",
+          "remaining": "Final M7 scoped CI pending; independent external runtime audit and full release matrix not executed."
+        }
+      ],
+      "depends_on": [
+        "M7.3"
+      ]
+    },
+    {
+      "id": "M7.5",
+      "implementation": "Fiscal experiments (tax change, expenditure shock, austerity, unemployment support, debt stress) with matched monetary regime.",
+      "acceptance": "Output/inflation/distribution/deficit and resources observed, not preordained multiplier; government solvency and failure transparently reported.",
+      "criticality": "HARD",
+      "status": "PARTIAL",
+      "evidence": [
+        {
+          "type": "local-execution",
+          "base": "dedf93ee1ede584cfe933c93428ca9a3bd8b8d52",
+          "candidate_tree": "20321ad4ba56e7ccb3d0028f0d19b3f34a52251e",
+          "tests": [
+            "test_sovereign_bonds.py test_fiscal_monetary.py test_public_budget.py test_tax_policy.py: 15 passed in 27.57s",
+            "test_open_market.py test_household_bills.py test_central_bank.py test_bank_resolution.py test_monetary_ledger.py test_macro_observation.py: 58 passed in 31.82s"
+          ],
+          "results": "18 matched runs x 12 periods, seeds 7,13,29, 216 audited periods, control and tax/expenditure/austerity/unemployment-support/debt-stress cases under same regime. Exact pre-shock equivalence through step 2; conservation and fiscal cash statement checks at every period. Debt stress failed rollover, 6575 final overdue versus 1075 control, negative Treasury equity. Seed-dependent expenditure output change -580 to +230; no imposed multiplier. Missing CPI retained, descriptive paired results only. Evidence generated before final independent trade/restructuring replay hardening and legacy overdue observation fix (neither changes these auction-only experiment paths); no claim of rerun of final tree for all 18 cases. All 13 changed/new source, test and runner blobs matched local Git object hashes.",
+          "remaining": "Final M7 scoped CI pending; independent external runtime audit and full release matrix not executed."
+        }
+      ],
+      "depends_on": [
+        "M7.4"
+      ]
+    },
+    {
+      "id": "M8.1",
+      "implementation": "Extend existing reservoirs to resource classes and regions: exhaustible deposits, bounded renewables, water, land/fertility and pollution sinks; exact quantities and capacities.",
+      "acceptance": "Depletion to zero, absorbing renewable extinction or explicitly justified recovery, no spontaneous replenishment; conservation oracle.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M7.5"
+      ]
+    },
+    {
+      "id": "M8.2",
+      "implementation": "Extraction firms, extraction costs and declining ore/energy quality, scarcity rents, access rights, transport/energy inputs; actual financial payments and physical throughput.",
+      "acceptance": "Resource costs/availability respond to declared state, extraction cannot exceed stock, rent/tax/ownership reconciliation, no negative deposits.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M8.1"
+      ]
+    },
+    {
+      "id": "M8.3",
+      "implementation": "Energy system with generation capacity, finite fuels, renewable potential, storage losses, grid/transport constraints and substitution; energy as physical input, not unbounded multiplier.",
+      "acceptance": "Energy balance, conversion losses, shortage and stranded capacity; no free energy from technology.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M8.2"
+      ]
+    },
+    {
+      "id": "M8.4",
+      "implementation": "Pollution and damage channels, soil/water limits, recovery/restoration costs, recycling with material losses, resource substitution with capital/technology costs.",
+      "acceptance": "Physical sinks bounded, recycled materials counted once, damage and regeneration causal; zero-resource economy can fail legitimately.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M8.3"
+      ]
+    },
+    {
+      "id": "M8.5",
+      "implementation": "Resource exhaustion, renewable overuse, energy shock, transition, pollution and policy scenarios; matched no-intervention controls.",
+      "acceptance": "Independent physical and financial audits, resource depletion dates and costs, output and distribution impacts; no imposed nonnegative ecological drift.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M8.4"
+      ]
+    },
+    {
+      "id": "M9.1",
+      "implementation": "Integrate existing funded R&D, technique prerequisites, uncertain discovery and adoption with actual institutional finance; research consumes resources, labor and cash.",
+      "acceptance": "Successful/failed project cost, stable ownership, no free productivity, no same-period prerequisite cascade.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M8.5"
+      ]
+    },
+    {
+      "id": "M9.2",
+      "implementation": "Automation investment, capital replacement, sector-specific skill demand, displacement and retraining using existing training mechanisms.",
+      "acceptance": "Physical capital/cost/skill constraints; output and unemployment may rise together; no automatic reemployment.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M9.1"
+      ]
+    },
+    {
+      "id": "M9.3",
+      "implementation": "Technology diffusion, patent/license options, learning curves and adoption delays; open knowledge vs exclusive rights scenarios.",
+      "acceptance": "Actual payment and rights history, nonadoption, failure, licensing boundaries and competition.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M9.2"
+      ]
+    },
+    {
+      "id": "M9.4",
+      "implementation": "Efficiency, material/energy substitution, rebound effects and sector productivity evolution; technology never violates stock/flow identities.",
+      "acceptance": "Matched output intensity vs total use, rebound allowed; explicit materials and energy constraints.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M9.3"
+      ]
+    },
+    {
+      "id": "M9.5",
+      "implementation": "Qualify innovation, automation, productivity and transition shocks across heterogeneous agents.",
+      "acceptance": "Report labor share, real output, wealth, resource intensity and total depletion; no automatic post-scarcity claim.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M9.4"
+      ]
+    },
+    {
+      "id": "M10.1",
+      "implementation": "Integrate demography, household formation, aging, skills, participation and inheritance with claims/ownership and financial accounts.",
+      "acceptance": "Birth/death/migration accounting, no disappearing wealth or orphan claims; defined cohorts and denominators.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M9.5"
+      ]
+    },
+    {
+      "id": "M10.2",
+      "implementation": "Sectoral entry/exit, labor mobility, spatial constraints, market concentration and supply-chain restructuring with existing networks/geography.",
+      "acceptance": "Actual transition frictions, firm and worker identity, regional material and financial reconciliation.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M10.1"
+      ]
+    },
+    {
+      "id": "M10.3",
+      "implementation": "Income/wealth inequality, mobility, ownership concentration, poverty/affordability and distributional decomposition (nominal/real).",
+      "acceptance": "Independent inequality examples, zero/negative net worth conventions, population weighting and aggregate reconciliation.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M10.2"
+      ]
+    },
+    {
+      "id": "M10.4",
+      "implementation": "Configurable institutional regimes: private, cooperative, public and mixed ownership; actual control, profit distributions, funding and governance rules.",
+      "acceptance": "Comparable initialization and shocks, explicit differences, no regime rewarded by hidden rules or predetermined outcomes.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M10.3"
+      ]
+    },
+    {
+      "id": "M10.5",
+      "implementation": "Long-horizon structural scenarios: industrialization, deindustrialization, automation, wealth concentration and alternative ownership.",
+      "acceptance": "Common seed/initial conditions where meaningful, observed welfare/production/distribution/resource tradeoffs, uncertainty and counterexamples.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M10.4"
+      ]
+    },
+    {
+      "id": "M11.1",
+      "implementation": "Multiple jurisdictions and currencies, per-country institutions, borders, external sector and per-currency journal. Use explicit foreign assets/liabilities and reporting exchange-rate convention.",
+      "acceptance": "Each currency balances; translation gains not money creation; independent cross-border transaction example.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M10.5"
+      ]
+    },
+    {
+      "id": "M11.2",
+      "implementation": "Trade goods, tariffs, transport, settlement delay, imports/exports and inventory in transit; physical and value boundary flows.",
+      "acceptance": "Origin/destination inventories, losses, freight/tariff payments, trade balance and no double-counted goods.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M11.1"
+      ]
+    },
+    {
+      "id": "M11.3",
+      "implementation": "FX market with actual exchange counterparties, clearing/liquidity, floating or funded peg regime, reserve constraints and spread.",
+      "acceptance": "Matched currency legs and reserve movements; insufficient FX and peg failure allowed; no infinite foreign counterparty.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M11.2"
+      ]
+    },
+    {
+      "id": "M11.4",
+      "implementation": "Cross-border investment, capital flows, foreign debt, exchange-rate revaluation, sovereign/currency crises and explicit controls.",
+      "acceptance": "Original currency claims, maturity/interest, external assets and liabilities, valuation bridge; balance of payments with sign conventions.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M11.3"
+      ]
+    },
+    {
+      "id": "M11.5",
+      "implementation": "Qualify trade shocks, currency depreciation, capital flight, energy import dependency and sovereign stress.",
+      "acceptance": "Country-level and consolidated journals, physical conservation, FX/external balance audits, multi-seed outcomes.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M11.4"
+      ]
+    },
+    {
+      "id": "M12.1",
+      "implementation": "Freeze integrated scenario catalogue and capability matrix; stylized facts, hypotheses, data requirements and calibration plan with provenance and train/validation separation.",
+      "acceptance": "No unavailable data invented; synthetic scenarios labeled; data license, units, dates and missing values documented.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M11.5"
+      ]
+    },
+    {
+      "id": "M12.2",
+      "implementation": "Parameter sensitivity, global uncertainty, identifiability and calibration where actual permitted datasets exist; offline reproducible data fixtures, holdout and uncertainty.",
+      "acceptance": "Calibration not tuned to desired narrative; out-of-sample results, multiple seeds, uncertainty intervals, record non-identifiability and failed fits.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M12.1"
+      ]
+    },
+    {
+      "id": "M12.3",
+      "implementation": "Adversarial institutional/physical verification: replay all journals, migration, property/fuzz tests, independent analytical oracles, malformed checkpoints, extreme scarcity/debt/currency and crisis conditions.",
+      "acceptance": "Exact accounting, causal integrity, restart equality, resource conservation, no hidden intervention; preserve counterexamples and limitations.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M12.2"
+      ]
+    },
+    {
+      "id": "M12.4",
+      "implementation": "Profile representative CPU runs and memory, improve genuine bottlenecks without semantic drift; actual editable scenarios and graphical workstation/CLI/SDK exports, reproducible reports and README.",
+      "acceptance": "Document reference hardware, seeds, workloads and runtime; actual generated charts/screenshots, no fabricated UI or speed claims.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M12.3"
+      ]
+    },
+    {
+      "id": "M12.5",
+      "implementation": "Full native Windows/Ubuntu qualification (supported Python matrix), builds/install, legacy and new migration, end-to-end CLI/SDK/workstation, independent audit and release candidate evidence.",
+      "acceptance": "All 60 traceability gates recorded, blockers explicit, executable artifacts, complete experiment ledger and next handoff; draft PR only, no merge/tag/release absent owner approval.",
+      "criticality": "HARD",
+      "status": "UNVERIFIED",
+      "evidence": [],
+      "depends_on": [
+        "M12.4"
+      ]
+    }
+  ]
+}

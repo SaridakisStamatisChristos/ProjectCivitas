@@ -6,7 +6,7 @@ assets. Repayment returns existing firm cash to lenders' savings; at maturity,
 any remaining principal is written off symmetrically, without a cash transfer.
 """
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from fractions import Fraction
 import numpy as np
 
@@ -37,6 +37,9 @@ class CreditFlows:
     discarded_interest_remainder: int = 0
     maturity_total_due_cents: int = 0
     maturity_total_gap_cents: int = 0
+    maturity_settlement_blocked_cents: int = 0
+    maturity_arrears_cents: int = 0
+    refinancing_decisions: list = field(default_factory=list)
 
     @classmethod
     def empty(cls, state: State) -> CreditFlows:
@@ -49,7 +52,7 @@ class CreditFlows:
 
 def service_loans(state: State, *, repayment_fraction: float, term: int,
                   reserve_cents: int, flows: CreditFlows,
-                  priority_rule: str = 'legacy_fifo') -> None:
+                  priority_rule: str = 'legacy_fifo', scenario=None, bank_config=None, quotes=None) -> None:
     """Repay from current firm cash above reserve, then write off matured debt.
 
     Operates at beginning of a period, prior to labor expenditures. A contract
@@ -58,7 +61,7 @@ def service_loans(state: State, *, repayment_fraction: float, term: int,
     """
     if state.next_loan_id is not None:
         from civitas.interest import service_interest
-        service_interest(state,flows,repayment_fraction,reserve_cents)
+        service_interest(state,flows,repayment_fraction,reserve_cents,scenario,bank_config,quotes)
         return
     if priority_rule == "seniority_pro_rata_v1":
         _service_priority(state,repayment_fraction,term,reserve_cents,flows)
@@ -106,7 +109,10 @@ def pay_principal(state: State, loan: LoanContract, amount: int, flows: CreditFl
     if type(amount) is not int or not 0<amount<=loan.outstanding_cents:
         raise ValueError("payment exceeds claim")
     f,h=loan.borrower_firm,loan.lender_household
-    state.transfer("firm",f,"bank" if h==-1 else "savings",0 if h==-1 else h,amount,"bank_loan_repayment" if h==-1 else "loan_repayment")
+    if state.deposit_bridge is not None:
+        state.deposit_bridge.repay(state,loan,amount)
+    else:
+        state.transfer("firm",f,"bank" if h==-1 else "savings",0 if h==-1 else h,amount,"bank_loan_repayment" if h==-1 else "loan_repayment")
     loan.outstanding_cents-=amount
     state.firm_loan_liabilities_cents[f]-=amount
     if h>=0:state.household_loan_assets_cents[h]-=amount
@@ -118,6 +124,8 @@ def writeoff_principal(state: State, loan: LoanContract, flows: CreditFlows)->in
     if not amount:
         return 0
     f,h=loan.borrower_firm,loan.lender_household
+    if state.deposit_bridge is not None:
+        state.deposit_bridge.write_off(state,loan,amount,0)
     if h>=0:state.household_loan_assets_cents[h]-=amount
     state.firm_loan_liabilities_cents[f]-=amount
     add_at(flows.firm_principal_defaulted,f,amount)
@@ -163,12 +171,14 @@ def available_credit(state: State, firm: int, caps: np.ndarray,
     headroom = max(0, max_outstanding_cents - int(state.firm_loan_liabilities_cents[firm]))
     if state.bank is not None:
         if bank_config is None:raise ValueError('missing bank lending contract')
+        if state.deposit_bridge is not None:
+            return min(headroom,state.deposit_bridge.headroom(state,firm))
         return min(headroom,state.bank.capacity(state,bank_config))
     return min(headroom, sum(int(x) for x in caps))
 
 
 def originate(state: State, firm: int, cents: int, caps: np.ndarray,
-              flows: CreditFlows, *, rate_bps: int | None = None, term_periods: int | None = None, bank_config=None) -> int:
+              flows: CreditFlows, *, rate_bps: int | None = None, term_periods: int | None = None, bank_config=None, purpose=None) -> int:
     """Fund an exact capital-goods cash shortfall, or fail before any transfer.
 
     caps is a per-lender, per-period budget initialized by the caller. The
@@ -189,18 +199,23 @@ def originate(state: State, firm: int, cents: int, caps: np.ndarray,
     legal_id = state.firm_registry.active_id(firm) if state.firm_registry is not None else None
     if state.bank is not None:
         if bank_config is None:raise ValueError('missing bank lending contract')
-        if cents>state.bank.capacity(state,bank_config):raise ValueError('bank lending exceeds capacity')
+        capacity = (state.deposit_bridge.headroom(state,firm) if state.deposit_bridge is not None
+                    else state.bank.capacity(state,bank_config))
+        if cents>capacity:raise ValueError('bank lending exceeds capacity')
         if not cents:return 0
         checked_add_i64(int(state.firm_cash[firm]),cents)
         checked_add_i64(int(state.firm_loan_liabilities_cents[firm]),cents)
         checked_add_i64(int(flows.firm_principal_advanced[firm]),cents)
         checked_add_i64(state.next_loan_id,1)
-        state.transfer('bank',0,'firm',firm,cents,'bank_loan_origination')
+        if state.deposit_bridge is not None:
+            state.deposit_bridge.originate(state,firm,cents,rate_bps,term_periods)
+        else:
+            state.transfer('bank',0,'firm',firm,cents,'bank_loan_origination')
         add_at(state.firm_loan_liabilities_cents,firm,cents);add_at(flows.firm_principal_advanced,firm,cents)
         loan=LoanContract(-1,firm,cents,state.step,legal_id,state.next_loan_id,cents,term_periods,rate_bps,0,0,state.step)
         state.next_loan_id+=1;state.loans.append(loan)
         from civitas.interest import record
-        record(state,loan,'originate',cents=cents,rate_bps=rate_bps,term_periods=term_periods,opened_step=state.step)
+        record(state,loan,'originate',cents=cents,rate_bps=rate_bps,term_periods=term_periods,opened_step=state.step,**({'purpose':purpose} if purpose is not None else {}))
         return cents
     remaining = cents
     if not remaining:

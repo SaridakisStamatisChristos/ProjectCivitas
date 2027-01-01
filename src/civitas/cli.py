@@ -74,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
     plot.add_argument("--output", required=True, type=Path)
     plot.add_argument("--data", type=Path)
     plot.add_argument("--historical", action="store_true")
-    observatory = sub.add_parser("observatory", help="compare verified society records and networks")
+    observatory = sub.add_parser("observatory", help="compare verified society and integrated macroeconomic records")
     observatory.add_argument("--run", nargs="+", required=True, type=Path)
     observatory.add_argument("--output", required=True, type=Path)
     observatory.add_argument("--no-figures", action="store_true")

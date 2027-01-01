@@ -89,7 +89,7 @@ class ProductionNetwork:
         environment=EnvironmentalContract.from_scenario(c) if 'environment' in raw else None
         return cls(catalog,tuple(recipes[x] for x in catalog.sector_outputs),logistics,environment)
 
-    def forecasts(self,c:Scenario,households:int,state=None)->list[int]:
+    def forecasts(self,c:Scenario,households:int,state=None,base_units=None)->list[int]:
         """Bounded planning forecast, not guaranteed sales or demand creation.
 
         Start with exogenous household requests. Back-propagate anticipated
@@ -100,7 +100,7 @@ class ProductionNetwork:
             from civitas.deployment import enabled,forecast
             if enabled(c):return forecast(state,c,self,households)
         nf=c.firms_per_sector
-        base=[int(np.ceil(households*s.demand_probability)) for s in c.sectors]
+        base=[int(np.ceil(households*s.demand_probability)) for s in c.sectors] if base_units is None else [int(x) for x in base_units]
         targets=[min(v,r.capacity_units*nf) for v,r in zip(base,self.recipes)]
         extra=[0]*len(base)
         for _ in self.recipes:
@@ -130,29 +130,55 @@ class Procurement:
 def _plan(state:State,c:Scenario,network:ProductionNetwork,buyer:int,output:int):
     """Pure purchase feasibility and cheapest-first allocations at current stock."""
     from civitas.deployment import slot_technique,recipe as select_recipe,resource_intensity
+    from civitas.macro_closure import input_quota,rank_sellers,unit_fee
     tech=slot_technique(state,c,buyer);recipe=select_recipe(c,network,buyer,tech)
-    budget=int(state.firm_cash[buyer])-output*resource_intensity(c,buyer,tech)*c.resource_extraction_fee_cents_per_unit
+    from civitas.foreign import import_cost
+    imports=output*resource_intensity(c,buyer,tech)*import_cost(c,state.step)
+    budget=int(state.firm_cash[buyer])-output*resource_intensity(c,buyer,tech)*unit_fee(c,state.step)-imports
     if budget<0:return None
     plan=[]
+    bridge=state.deposit_bridge
+    reserves=bridge.network.reserve_balances() if bridge is not None and bridge.network is not None else None
+    if reserves is not None:
+        source_bank=bridge.deposit_adapter(bridge._checked_deposit(state,'firm',buyer)).bank
+        treasury_bank=bridge.deposit_adapter(bridge._checked_deposit(state,'government',0)).bank
+        fee=output*resource_intensity(c,buyer,tech)*unit_fee(c,state.step)
+        if source_bank!=treasury_bank:
+            if reserves[source_bank]<fee or reserves[treasury_bank]>I64_MAX-fee:return None
+            reserves[source_bank]-=fee;reserves[treasury_bank]+=fee
+        if imports:
+            foreign_bank=bridge.deposit_adapter(bridge._checked_deposit(state,'foreign',0)).bank
+            if source_bank!=foreign_bank:
+                if reserves[source_bank]<imports or reserves[foreign_bank]>I64_MAX-imports:return None
+                reserves[source_bank]-=imports;reserves[foreign_bank]+=imports
     for inp in recipe.inputs:
         sector=network.catalog.sector_outputs.index(inp.commodity)
         remaining=inp.required(output)
         suppliers=sorted(range(sector*c.firms_per_sector,(sector+1)*c.firms_per_sector),
                          key=lambda f:(int(state.prices[f]),f))
-        for seller in suppliers:
+        suppliers=rank_sellers(c,state,suppliers) or suppliers
+        quota=input_quota(c,state,suppliers,buyer,remaining)
+        for seller in suppliers if quota is None else [f for f in suppliers if f in quota]+suppliers:
             from civitas.societies import firm_trade
             if not firm_trade(c,seller,buyer,state.step):continue
             if seller==buyer or not state.firm_active[seller] or not remaining:continue
             price=int(state.prices[seller])
-            units=min(remaining,int(state.inventory[seller]),budget//price,
+            taken=sum(q[2] for q in plan if q[1]==seller) if quota is not None else 0
+            units=min(remaining,int(state.inventory[seller])-taken,budget//price,
                       (I64_MAX-int(state.firm_cash[seller]))//price)
+            if quota is not None:units=min(units,quota.pop(seller,I64_MAX))
+            if reserves is not None:
+                destination_bank=bridge.deposit_adapter(bridge._checked_deposit(state,'firm',seller)).bank
+                if source_bank!=destination_bank:
+                    units=min(units,reserves[source_bank]//price,(I64_MAX-reserves[destination_bank])//price)
+                    reserves[source_bank]-=units*price;reserves[destination_bank]+=units*price
             if units:
                 plan.append((sector,seller,units,units*price))
                 budget-=units*price;remaining-=units
         if remaining:return None
     return plan
 
-def procure(state:State,c:Scenario,network:ProductionNetwork,production:np.ndarray,flows:Procurement)->None:
+def procure(state:State,c:Scenario,network:ProductionNetwork,production:np.ndarray,flows:Procurement,unfilled:list|None=None)->None:
     """Reduce planned batches to feasible output and acquire/consume exact inputs.
 
     Internal transition: enclosing Simulation.step rolls back any failure.
@@ -161,14 +187,20 @@ def procure(state:State,c:Scenario,network:ProductionNetwork,production:np.ndarr
     part of the buyer's manufactured output. No intermediary stock persists
     in this just-in-time mode (C3 adds buffered logistics).
     """
+    from civitas.macro_closure import get as closure_rule,input_shares
+    shares=input_shares(c,state,network,production) if closure_rule(c,'fair_input_rationing') else None
     for offset in range(len(production)):
         buyer=(state.step+offset)%len(production)
         if not int(production[buyer]):continue
-        lo,hi=0,int(production[buyer])
+        lo,hi=0,int(production[buyer]) if shares is None else shares[buyer]
         while lo<hi:
             mid=(lo+hi+1)//2
             if _plan(state,c,network,buyer,mid) is not None:lo=mid
             else:hi=mid-1
+        if unfilled is not None and lo<int(production[buyer]):
+            from civitas.macro_closure import input_order
+            unfilled.extend(input_order(state,c,network.recipes[buyer//c.firms_per_sector],
+                                        network.catalog.sector_outputs.index,buyer,int(production[buyer]),lo))
         production[buyer]=lo
         plan=_plan(state,c,network,buyer,lo)
         if plan is None:raise AssertionError("zero batch not feasible")

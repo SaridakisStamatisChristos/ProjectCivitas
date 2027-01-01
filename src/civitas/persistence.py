@@ -120,6 +120,8 @@ def _validate_checkpoint_state(scenario: Scenario, state: State) -> None:
                    state.cumulative_resource_extracted)
     expected = (state.cumulative_output.astype(object) - state.cumulative_consumption -
                 state.cumulative_capital_goods_converted - state.cumulative_inventory_liquidated)
+    if state.public_assets is not None and scenario.capital_enabled:
+        expected[next(i for i,q in enumerate(scenario.sectors) if q.name==scenario.capital_input_sector)]-=state.public_assets['capital_units']
     if scenario.production_network is not None:
         expected-=state.network_inputs_used
     observed = [exact_sum(row) for row in state.inventory.reshape(len(scenario.sectors), scenario.firms_per_sector)]
@@ -171,7 +173,14 @@ def _write_checkpoint(path: str | Path, scenario: Scenario, state: State, rng_st
     base_version=15 if state.governance is not None else 14 if state.demography is not None else economic_version
     technology_version=16 if state.technology is not None else base_version
     np.savez_compressed(
-        target, checkpoint_version=np.array(17 if state.social is not None else technology_version,dtype=np.int64),
+        target, checkpoint_version=np.array(18 if state.deposit_bridge is not None else 17 if state.social is not None else technology_version,dtype=np.int64),
+        **({"public_assets_json":np.array(canonical_json(state.public_assets))} if state.public_assets is not None else {}),
+        **({"business_cycle_history_json":np.array(canonical_json(state.business_cycle_history))} if state.business_cycle_history is not None else {}),
+        **({"behaviour_income_memory_json":np.array(canonical_json(state.behaviour_income_memory))} if state.behaviour_income_memory is not None else {}),
+        **({"behaviour_dividend_memory_json":np.array(canonical_json(state.behaviour_dividend_memory))} if state.behaviour_dividend_memory is not None else {}),
+        **({"foreign_cash":np.array(state.foreign_cash,dtype=np.int64)} if state.foreign_cash is not None else {}),
+        **({"nominal_history_json":np.array(canonical_json(state.nominal_history))} if state.nominal_history is not None else {}),
+        **({"deposit_bridge_json":np.array(canonical_json(state.deposit_bridge.to_dict()))} if state.deposit_bridge is not None else {}),
         **({"social_base_version":np.array(technology_version,dtype=np.int64),"social_json":np.array(canonical_json(state.social.to_dict()))} if state.social is not None else {}),
         **({'technology_base_version':np.array(base_version,dtype=np.int64),'technology_json':np.array(canonical_json(state.technology.to_dict()))} if state.technology is not None else {}),
         **({'economic_version':np.array(economic_version,dtype=np.int64),'demography_json':np.array(canonical_json(state.demography.to_dict()))} if state.demography is not None else {}),
@@ -227,15 +236,23 @@ def _write_checkpoint(path: str | Path, scenario: Scenario, state: State, rng_st
 def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
     with _validated_npz(Path(path)) as z:
         version = _scalar_int(z, "checkpoint_version")
-        if version not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17):
+        if version not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18):
             raise ValueError("unsupported checkpoint format")
         software_version = _scalar_string(z, "software_version")
-        expected_version = {1: "0.1.0", 2: "0.2.0.dev0", 3: __version__, 4: __version__, 5: __version__, 6: __version__, 7: __version__, 8: __version__, 9: __version__, 10: __version__, 11: __version__, 12: __version__, 13: __version__, 14: __version__, 15: __version__, 16: __version__, 17: __version__}[version]
+        expected_version = {1: "0.1.0", 2: "0.2.0.dev0", 3: __version__, 4: __version__, 5: __version__, 6: __version__, 7: __version__, 8: __version__, 9: __version__, 10: __version__, 11: __version__, 12: __version__, 13: __version__, 14: __version__, 15: __version__, 16: __version__, 17: __version__, 18: __version__}[version]
         historical_economic=3<=version<=13 and software_version in ("0.2.0.dev0","0.2.0rc1") and __version__ in ("0.3.0.dev0","0.3.0rc1")
         historical_society=3<=version<=17 and software_version=="0.3.0.dev0" and __version__=="0.3.0rc1"
         if software_version != expected_version and not (historical_economic or historical_society):
             raise ValueError("checkpoint software version differs; migration required")
         scenario = Scenario.from_dict(_strict_json(_scalar_string(z, "config_json")))
+        deposit_mode=version==18
+        if deposit_mode!=(scenario.monetary_regime=="endogenous_deposit_v1") or deposit_mode!=("deposit_bridge_json" in z.files):
+            raise ValueError("deposit checkpoint regime mismatch")
+        if deposit_mode:
+            from civitas.deposit_bridge import EngineDepositBridge
+            deposit_bridge=EngineDepositBridge.from_dict(_strict_json(_scalar_string(z,"deposit_bridge_json")),scenario)
+            version=12
+        else:deposit_bridge=None
         social_mode=version==17
         if social_mode!=(scenario.social is not None) or social_mode!=('social_json' in z.files) or social_mode!=('social_base_version' in z.files):raise ValueError('social checkpoint mode mismatch')
         if social_mode:
@@ -379,8 +396,21 @@ def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
         if fiscal_mode:
             from civitas.fiscal import FiscalState
             lifecycle['fiscal']=FiscalState.from_dict(_strict_json(_scalar_string(z,'fiscal_json')))
+        from civitas.nominal_economy import enabled as nominal_enabled
+        if nominal_enabled(scenario)!=("nominal_history_json" in z.files):raise ValueError("nominal checkpoint mode mismatch")
+        nominal_history=_strict_json(_scalar_string(z,"nominal_history_json")) if nominal_enabled(scenario) else None
+        if (scenario.business_cycle_policy is not None)!=("business_cycle_history_json" in z.files):raise ValueError("cycle checkpoint mode mismatch")
+        cycle_history=_strict_json(_scalar_string(z,"business_cycle_history_json")) if scenario.business_cycle_policy is not None else None
+        income_memory=_strict_json(_scalar_string(z,"behaviour_income_memory_json")) if "behaviour_income_memory_json" in z.files else None
+        dividend_memory=_strict_json(_scalar_string(z,"behaviour_dividend_memory_json")) if "behaviour_dividend_memory_json" in z.files else None
+        from civitas.macro_behaviour import smoothing as behaviour_smoothing
+        if income_memory is not None and behaviour_smoothing(scenario) is None:raise ValueError("income memory without smoothing policy")
+        if income_memory is not None and (type(income_memory) is not list or any(type(v) is not int or v<0 for v in income_memory)):raise ValueError("invalid income memory")
+        if (scenario.public_budget is not None)!=("public_assets_json" in z.files):raise ValueError("public budget checkpoint mode mismatch")
+        public_assets=_strict_json(_scalar_string(z,"public_assets_json")) if scenario.public_budget is not None else None
         state = State(
-            loans=loans, demography=demography, governance=governance, technology=technology, social=social, **lifecycle,
+            foreign_cash=_scalar_int(z,"foreign_cash") if "foreign_cash" in z.files else None,
+            public_assets=public_assets,business_cycle_history=cycle_history,behaviour_income_memory=income_memory,behaviour_dividend_memory=dividend_memory,nominal_history=nominal_history,loans=loans, demography=demography, governance=governance, technology=technology, social=social, deposit_bridge=deposit_bridge, **lifecycle,
             step=_scalar_int(z, "step"), gov_cash=_scalar_int(z, "gov_cash"), resource=_scalar_int(z, "resource"),
             initial_total_money=_scalar_int(z, "initial_total_money"),
             initial_resource=_scalar_int(z, "initial_resource"),
@@ -405,7 +435,7 @@ def save_run(directory: str | Path, scenario: Scenario, periods: list,
             writer = csv.DictWriter(f, fieldnames=list(rows[0]))
             writer.writeheader()
             for record in rows:
-                writer.writerow({k: canonical_json(v) if isinstance(v, dict) else v for k, v in record.items()})
+                writer.writerow({k: canonical_json(v) if isinstance(v, dict) or k=="central_bank_operations" else v for k, v in record.items()})
         else:
             f.write("step\n")
     with (target / "journals.jsonl").open("w", encoding="utf-8") as f:
@@ -416,6 +446,15 @@ def save_run(directory: str | Path, scenario: Scenario, periods: list,
         with (target/'orchestration.jsonl').open('w',encoding='utf-8') as f:
             for period in periods:
                 for event in period.orchestration_events:f.write(canonical_json({'step':period.metrics['step'],**event})+'\n')
+    if scenario.monetary_regime=="endogenous_deposit_v1":
+        with (target/"monetary_transactions.jsonl").open("w",encoding="utf-8") as f:
+            for period in periods:
+                for event in period.monetary_transactions:f.write(canonical_json({"period":period.metrics["step"],**event})+"\n")
+    if scenario.central_bank_enabled:
+        with (target/"central_bank_operations.jsonl").open("w",encoding="utf-8") as f:
+            for period in periods:
+                for operation in period.metrics["central_bank_operations"]:
+                    f.write(canonical_json({"step":period.metrics["step"],"operation":operation})+"\n")
     if scenario.societies is not None:
         with (target/'society_transactions.jsonl').open('w',encoding='utf-8') as f:
             for period in periods:

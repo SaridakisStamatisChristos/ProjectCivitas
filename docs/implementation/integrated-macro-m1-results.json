@@ -1,0 +1,327 @@
+{
+  "exact_final_state": true,
+  "large": {
+    "base_money_cents": 10030000,
+    "broad_money_closing_cents": 10020361,
+    "config_sha256": "1f177de58fb1a0d0e0c41e41273c98bead21643484945f9310af2bd3f4f019f0",
+    "first_employment": 0.006,
+    "first_ore_exhaustion": null,
+    "last_employment": 0.012,
+    "ore_final": 88,
+    "ore_initial": 180,
+    "periods": 4,
+    "population": 10000,
+    "seed": 13,
+    "totals": {
+      "bank_deposits_cents": 999000,
+      "bank_loan_origination_cents": 5120,
+      "capital_added_units": 64,
+      "fiscal_bond_issuance_cents": 60,
+      "government_tax_revenue_cents": 1680,
+      "interest_accrued_cents": 333,
+      "intermediate_purchases_cents": 2160,
+      "loan_defaults_cents": 0,
+      "production_units": 164
+    },
+    "trajectory": [
+      {
+        "broad_money_cents": 10019720,
+        "employment": 0.006,
+        "net_reference_output_cents": 600,
+        "ore": 160,
+        "production": 20,
+        "step": 1
+      },
+      {
+        "broad_money_cents": 10020980,
+        "employment": 0.006,
+        "net_reference_output_cents": 1600,
+        "ore": 140,
+        "production": 40,
+        "step": 2
+      },
+      {
+        "broad_money_cents": 10020490,
+        "employment": 0.0096,
+        "net_reference_output_cents": 1960,
+        "ore": 108,
+        "production": 52,
+        "step": 3
+      },
+      {
+        "broad_money_cents": 10020361,
+        "employment": 0.012,
+        "net_reference_output_cents": 2200,
+        "ore": 88,
+        "production": 52,
+        "step": 4
+      }
+    ]
+  },
+  "limitation": "Synthetic software qualification only; single seed per scenario; no economic stability or empirical gate.",
+  "main_checkpoint_parity": {
+    "compared_periods": 4,
+    "matched_members": 47,
+    "origin": "66a4ae2dddd3be35ffaa5982f44ed7aeffe38171",
+    "prior_periods": 3
+  },
+  "observatory_files": [
+    "disposable_income_gini.csv",
+    "disposable_income_gini.svg",
+    "employment_rate.csv",
+    "employment_rate.svg",
+    "macro_base_money_cents.csv",
+    "macro_base_money_cents.svg",
+    "macro_broad_money_cents.csv",
+    "macro_broad_money_cents.svg",
+    "macro_market_turnover_ratio.csv",
+    "macro_market_turnover_ratio.svg",
+    "macro_nominal_consumption_cents.csv",
+    "macro_nominal_consumption_cents.svg",
+    "macro_reference_net_output_cents.csv",
+    "macro_reference_net_output_cents.svg",
+    "observatory.json",
+    "production_units.csv",
+    "production_units.svg",
+    "resource_stock.csv",
+    "resource_stock.svg"
+  ],
+  "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+  "python": "3.11.18 (main, Oct 26 2026, 02:48:29) [GCC 15.2.0]",
+  "replayed_periods": 52,
+  "small": {
+    "base_money_cents": 270000,
+    "broad_money_closing_cents": 249604,
+    "config_sha256": "7f7760db01152c7307e7f6dfd93a49d0c18af180089e3dd0f6d8452f4b7aa5b5",
+    "first_employment": 0.25,
+    "first_ore_exhaustion": 10,
+    "last_employment": 0.36666666666666664,
+    "ore_final": 0,
+    "ore_initial": 180,
+    "periods": 24,
+    "population": 240,
+    "seed": 7,
+    "totals": {
+      "bank_deposits_cents": 23000,
+      "bank_loan_origination_cents": 2560,
+      "capital_added_units": 32,
+      "fiscal_bond_issuance_cents": 84,
+      "government_tax_revenue_cents": 10625,
+      "interest_accrued_cents": 256,
+      "intermediate_purchases_cents": 17240,
+      "loan_defaults_cents": 0,
+      "production_units": 508
+    },
+    "trajectory": [
+      {
+        "broad_money_cents": 259720,
+        "employment": 0.25,
+        "net_reference_output_cents": 600,
+        "ore": 160,
+        "production": 20,
+        "step": 1
+      },
+      {
+        "broad_money_cents": 260966,
+        "employment": 0.24166666666666667,
+        "net_reference_output_cents": 1540,
+        "ore": 142,
+        "production": 38,
+        "step": 2
+      },
+      {
+        "broad_money_cents": 259251,
+        "employment": 0.37916666666666665,
+        "net_reference_output_cents": 1500,
+        "ore": 122,
+        "production": 38,
+        "step": 3
+      },
+      {
+        "broad_money_cents": 258333,
+        "employment": 0.3416666666666667,
+        "net_reference_output_cents": 2500,
+        "ore": 104,
+        "production": 50,
+        "step": 4
+      },
+      {
+        "broad_money_cents": 257973,
+        "employment": 0.31666666666666665,
+        "net_reference_output_cents": 3100,
+        "ore": 84,
+        "production": 58,
+        "step": 5
+      },
+      {
+        "broad_money_cents": 257702,
+        "employment": 0.31666666666666665,
+        "net_reference_output_cents": 2980,
+        "ore": 66,
+        "production": 56,
+        "step": 6
+      },
+      {
+        "broad_money_cents": 257342,
+        "employment": 0.31666666666666665,
+        "net_reference_output_cents": 3100,
+        "ore": 46,
+        "production": 58,
+        "step": 7
+      },
+      {
+        "broad_money_cents": 256982,
+        "employment": 0.31666666666666665,
+        "net_reference_output_cents": 2980,
+        "ore": 28,
+        "production": 56,
+        "step": 8
+      },
+      {
+        "broad_money_cents": 256622,
+        "employment": 0.31666666666666665,
+        "net_reference_output_cents": 3100,
+        "ore": 8,
+        "production": 58,
+        "step": 9
+      },
+      {
+        "broad_money_cents": 256262,
+        "employment": 0.31666666666666665,
+        "net_reference_output_cents": 2680,
+        "ore": 0,
+        "production": 46,
+        "step": 10
+      },
+      {
+        "broad_money_cents": 256367,
+        "employment": 0.32916666666666666,
+        "net_reference_output_cents": 2000,
+        "ore": 0,
+        "production": 28,
+        "step": 11
+      },
+      {
+        "broad_money_cents": 255324,
+        "employment": 0.44583333333333336,
+        "net_reference_output_cents": 160,
+        "ore": 0,
+        "production": 2,
+        "step": 12
+      },
+      {
+        "broad_money_cents": 254799,
+        "employment": 0.45416666666666666,
+        "net_reference_output_cents": 0,
+        "ore": 0,
+        "production": 0,
+        "step": 13
+      },
+      {
+        "broad_money_cents": 254274,
+        "employment": 0.45416666666666666,
+        "net_reference_output_cents": 0,
+        "ore": 0,
+        "production": 0,
+        "step": 14
+      },
+      {
+        "broad_money_cents": 253749,
+        "employment": 0.45416666666666666,
+        "net_reference_output_cents": 0,
+        "ore": 0,
+        "production": 0,
+        "step": 15
+      },
+      {
+        "broad_money_cents": 253224,
+        "employment": 0.45416666666666666,
+        "net_reference_output_cents": 0,
+        "ore": 0,
+        "production": 0,
+        "step": 16
+      },
+      {
+        "broad_money_cents": 252699,
+        "employment": 0.45416666666666666,
+        "net_reference_output_cents": 0,
+        "ore": 0,
+        "production": 0,
+        "step": 17
+      },
+      {
+        "broad_money_cents": 252174,
+        "employment": 0.45416666666666666,
+        "net_reference_output_cents": 0,
+        "ore": 0,
+        "production": 0,
+        "step": 18
+      },
+      {
+        "broad_money_cents": 251744,
+        "employment": 0.375,
+        "net_reference_output_cents": 0,
+        "ore": 0,
+        "production": 0,
+        "step": 19
+      },
+      {
+        "broad_money_cents": 251314,
+        "employment": 0.375,
+        "net_reference_output_cents": 0,
+        "ore": 0,
+        "production": 0,
+        "step": 20
+      },
+      {
+        "broad_money_cents": 250884,
+        "employment": 0.375,
+        "net_reference_output_cents": 0,
+        "ore": 0,
+        "production": 0,
+        "step": 21
+      },
+      {
+        "broad_money_cents": 250454,
+        "employment": 0.375,
+        "net_reference_output_cents": 0,
+        "ore": 0,
+        "production": 0,
+        "step": 22
+      },
+      {
+        "broad_money_cents": 250024,
+        "employment": 0.375,
+        "net_reference_output_cents": 0,
+        "ore": 0,
+        "production": 0,
+        "step": 23
+      },
+      {
+        "broad_money_cents": 249604,
+        "employment": 0.36666666666666664,
+        "net_reference_output_cents": 0,
+        "ore": 0,
+        "production": 0,
+        "step": 24
+      }
+    ]
+  },
+  "source_sha": "52abb5f3730366ee3bcaa8e526cf37012c38fdf6",
+  "split": [
+    12,
+    12
+  ],
+  "status": "PASS",
+  "wall_seconds": 3.6519521379999986,
+  "ci": {
+    "run": 47794646262,
+    "job": 146545236565,
+    "tests": 542,
+    "artifact": 16048872177,
+    "provider_digest": "sha256:430137588f30fce5fb9e31eeaa38c9fae2d5c5da9f7ab0f5ce9ec2378a7758dc",
+    "expires": "2027-03-07T09:53:59Z",
+    "artifact_byte_digest_verified": true,
+    "internal_file_hashes_verified": 99
+  }
+}

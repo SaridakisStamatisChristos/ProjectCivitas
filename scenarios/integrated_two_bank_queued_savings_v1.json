@@ -1,0 +1,247 @@
+{
+  "schema_version": 1,
+  "name": "integrated_two_bank_queued_savings_v1",
+  "population": 240,
+  "household_size": 4,
+  "steps": 24,
+  "seed": 7,
+  "firms_per_sector": 2,
+  "initial_household_cash_cents": 4000,
+  "initial_firm_cash_cents": 5000,
+  "labor_participation": 1,
+  "initial_resource": 100000,
+  "resource_capacity": 100000,
+  "regeneration_rate": 0,
+  "dividend_share": 0,
+  "price_adjustment": 0,
+  "hiring_expectation_rule": "stationary",
+  "cost_basis_accounting_enabled": true,
+  "transaction_trace": true,
+  "capital_enabled": true,
+  "capital_input_sector": "part",
+  "initial_capital_units_per_firm": 5,
+  "capital_depreciation_rate": 0,
+  "capital_investment_budget_share": 0.0001,
+  "credit_enabled": true,
+  "credit_max_principal_per_firm_cents": 1000000,
+  "credit_term_periods": 4,
+  "credit_repayment_fraction": 0.15,
+  "firm_lifecycle_enabled": true,
+  "firm_reentry_enabled": false,
+  "firm_reentry_contribution_cents": 600,
+  "firm_identity_mode": "legal_entity_v1",
+  "creditor_priority_rule": "seniority_pro_rata_v1",
+  "firm_entry_mode": "existing_owner",
+  "incorporation_owner_count": 2,
+  "firm_salvage_enabled": true,
+  "sectors": [
+    {
+      "name": "raw",
+      "demand_probability": 0,
+      "price_cents": 30,
+      "wage_cents": 20,
+      "productivity": 1,
+      "resource_per_unit": 1
+    },
+    {
+      "name": "part",
+      "demand_probability": 0,
+      "price_cents": 80,
+      "wage_cents": 20,
+      "productivity": 1,
+      "resource_per_unit": 1
+    },
+    {
+      "name": "final",
+      "demand_probability": 0.6,
+      "price_cents": 160,
+      "wage_cents": 20,
+      "productivity": 1,
+      "resource_per_unit": 1
+    }
+  ],
+  "commodity_catalog": {
+    "schema_version": 1,
+    "units": [
+      {
+        "id": "item",
+        "dimension": "count",
+        "numerator": 1,
+        "denominator": 1
+      }
+    ],
+    "commodities": [
+      {
+        "id": "raw",
+        "unit": "item",
+        "grade": "standard",
+        "kind": "intermediate"
+      },
+      {
+        "id": "part",
+        "unit": "item",
+        "grade": "standard",
+        "kind": "dual_use"
+      },
+      {
+        "id": "final",
+        "unit": "item",
+        "grade": "standard",
+        "kind": "final"
+      },
+      {
+        "id": "resource",
+        "unit": "item",
+        "grade": "standard",
+        "kind": "resource"
+      },
+      {
+        "id": "capital",
+        "unit": "item",
+        "grade": "standard",
+        "kind": "capital"
+      },
+      {
+        "id": "ore",
+        "unit": "item",
+        "grade": "standard",
+        "kind": "resource"
+      },
+      {
+        "id": "water",
+        "unit": "item",
+        "grade": "standard",
+        "kind": "resource"
+      },
+      {
+        "id": "pollution",
+        "unit": "item",
+        "grade": "standard",
+        "kind": "emission"
+      }
+    ],
+    "sector_outputs": [
+      "raw",
+      "part",
+      "final"
+    ],
+    "resource": "resource",
+    "capital": "capital"
+  },
+  "production_network": {
+    "schema_version": 1,
+    "recipes": [
+      {
+        "output": "raw",
+        "capacity_units": 30,
+        "inputs": []
+      },
+      {
+        "output": "part",
+        "capacity_units": 30,
+        "inputs": [
+          {
+            "commodity": "raw",
+            "numerator": 1,
+            "denominator": 1
+          }
+        ]
+      },
+      {
+        "output": "final",
+        "capacity_units": 30,
+        "inputs": [
+          {
+            "commodity": "part",
+            "numerator": 1,
+            "denominator": 1
+          }
+        ]
+      }
+    ],
+    "environment": {
+      "schema_version": 1,
+      "resources": [
+        {
+          "commodity": "ore",
+          "capacity": 180,
+          "initial": 180,
+          "flow_limit": 1000,
+          "renewal": "none",
+          "rate_bps": 0
+        },
+        {
+          "commodity": "water",
+          "capacity": 100000,
+          "initial": 50000,
+          "flow_limit": 1000,
+          "renewal": "linear",
+          "rate_bps": 100
+        }
+      ],
+      "emissions": [
+        {
+          "commodity": "pollution",
+          "capacity": 100000,
+          "initial": 0,
+          "flow_limit": 1000,
+          "renewal": "fractional_sink",
+          "rate_bps": 500
+        }
+      ],
+      "requirements": [
+        {
+          "output": "raw",
+          "inputs": [
+            {
+              "commodity": "ore",
+              "numerator": 1,
+              "denominator": 1
+            },
+            {
+              "commodity": "water",
+              "numerator": 2,
+              "denominator": 1
+            }
+          ],
+          "emissions": [
+            {
+              "commodity": "pollution",
+              "numerator": 1,
+              "denominator": 1
+            }
+          ]
+        },
+        {
+          "output": "part",
+          "inputs": [],
+          "emissions": []
+        },
+        {
+          "output": "final",
+          "inputs": [],
+          "emissions": []
+        }
+      ]
+    }
+  },
+  "capital_target_buffer": 0.1,
+  "credit_interest_bps": 1000,
+  "credit_firm_cash_reserve_cents": 100,
+  "household_savings_rate": 0.25,
+  "savings_emergency_food_enabled": false,
+  "tax_rate": 0.25,
+  "redistribution_share": 0,
+  "banking": {
+    "initial_capital_cents": 10000,
+    "owner_count": 10,
+    "deposit_share_bps": 0,
+    "withdrawal_share_bps": 0,
+    "reserve_bps": 1000,
+    "capital_bps": 2000
+  },
+  "integrated_macro_version": 1,
+  "monetary_regime": "endogenous_deposit_v1",
+  "deposit_bank_count": 2,
+  "deposit_cross_bank_savings": true
+}

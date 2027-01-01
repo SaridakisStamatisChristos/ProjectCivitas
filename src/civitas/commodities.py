@@ -160,6 +160,9 @@ class CommodityCatalog:
                 rows.append(dict(commodity=commodity,unit=self.commodity(commodity).unit,
                     owner_kind="firm_slot",owner_id=slot,legal_firm_id=legal,
                     compartment=compartment,quanta=amount))
+        if state.public_assets is not None:
+            rows.append(dict(commodity=self.capital,unit=self.commodity(self.capital).unit,
+                owner_kind="government",owner_id=0,legal_firm_id=None,compartment="productive_capital",quanta=state.public_assets['capital_units']))
         rows.append(dict(commodity=self.resource,unit=self.commodity(self.resource).unit,
                     owner_kind="environment",owner_id=0,legal_firm_id=None,
                     compartment="natural",quanta=int(state.resource)))

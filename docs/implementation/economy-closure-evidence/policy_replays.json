@@ -1,0 +1,322 @@
+{
+ "schema_version": 1,
+ "note": "Ranges per seed; trajectories are reproducible with the command in the checkpoint.",
+ "seeds": {
+  "1401": {
+   "fiscal:austerity": {
+    "capital_added_after": {
+     "max": 4072,
+     "median": 4072,
+     "min": 4072
+    },
+    "cumulative_balance_after": {
+     "max": 65037649,
+     "median": 65037649,
+     "min": 65037649
+    },
+    "final_debt": {
+     "max": -45602918,
+     "median": -45602918,
+     "min": -45602918
+    },
+    "final_household_liquid": {
+     "max": -45854894,
+     "median": -45854894,
+     "min": -45854894
+    },
+    "final_loans": {
+     "max": -529714,
+     "median": -529714,
+     "min": -529714
+    },
+    "final_unemployment_rate": {
+     "max": 0.057499999999999996,
+     "median": 0.057499999999999996,
+     "min": 0.057499999999999996
+    },
+    "mean_unemployment_after": {
+     "max": 0.05683035714285714,
+     "median": 0.05683035714285714,
+     "min": 0.05683035714285714
+    },
+    "mean_unemployment_quarters_5_to_12": {
+     "max": 0.06640625,
+     "median": 0.06640625,
+     "min": 0.06640625
+    },
+    "missing_cpi_after": {
+     "max": 0,
+     "median": 0,
+     "min": 0
+    },
+    "output_after_shock": {
+     "max": -142200465,
+     "median": -142200465,
+     "min": -142200465
+    }
+   },
+   "fiscal:spending_up": {
+    "capital_added_after": {
+     "max": -6314,
+     "median": -6314,
+     "min": -6314
+    },
+    "cumulative_balance_after": {
+     "max": -86167870,
+     "median": -86167870,
+     "min": -86167870
+    },
+    "final_debt": {
+     "max": 86167870,
+     "median": 86167870,
+     "min": 86167870
+    },
+    "final_household_liquid": {
+     "max": 56303357,
+     "median": 56303357,
+     "min": 56303357
+    },
+    "final_loans": {
+     "max": -13122441,
+     "median": -13122441,
+     "min": -13122441
+    },
+    "final_unemployment_rate": {
+     "max": -0.0475,
+     "median": -0.0475,
+     "min": -0.0475
+    },
+    "mean_unemployment_after": {
+     "max": -0.04459821428571428,
+     "median": -0.04459821428571428,
+     "min": -0.04459821428571428
+    },
+    "mean_unemployment_quarters_5_to_12": {
+     "max": -0.052500000000000005,
+     "median": -0.052500000000000005,
+     "min": -0.052500000000000005
+    },
+    "missing_cpi_after": {
+     "max": 0,
+     "median": 0,
+     "min": 0
+    },
+    "output_after_shock": {
+     "max": 105634599,
+     "median": 105634599,
+     "min": 105634599
+    }
+   },
+   "fiscal:tax_cut": {
+    "capital_added_after": {
+     "max": -1652,
+     "median": -1652,
+     "min": -1652
+    },
+    "cumulative_balance_after": {
+     "max": -35751893,
+     "median": -35751893,
+     "min": -35751893
+    },
+    "final_debt": {
+     "max": 35751893,
+     "median": 35751893,
+     "min": 35751893
+    },
+    "final_household_liquid": {
+     "max": 23972290,
+     "median": 23972290,
+     "min": 23972290
+    },
+    "final_loans": {
+     "max": -3542284,
+     "median": -3542284,
+     "min": -3542284
+    },
+    "final_unemployment_rate": {
+     "max": -0.010000000000000002,
+     "median": -0.010000000000000002,
+     "min": -0.010000000000000002
+    },
+    "mean_unemployment_after": {
+     "max": -0.009107142857142855,
+     "median": -0.009107142857142855,
+     "min": -0.009107142857142855
+    },
+    "mean_unemployment_quarters_5_to_12": {
+     "max": -0.010000000000000002,
+     "median": -0.010000000000000002,
+     "min": -0.010000000000000002
+    },
+    "missing_cpi_after": {
+     "max": 0,
+     "median": 0,
+     "min": 0
+    },
+    "output_after_shock": {
+     "max": 43221671,
+     "median": 43221671,
+     "min": 43221671
+    }
+   }
+  },
+  "1402": {
+   "fiscal:austerity": {
+    "capital_added_after": {
+     "max": 3554,
+     "median": 3554,
+     "min": 3554
+    },
+    "cumulative_balance_after": {
+     "max": 62967982,
+     "median": 62967982,
+     "min": 62967982
+    },
+    "final_debt": {
+     "max": -41377512,
+     "median": -41377512,
+     "min": -41377512
+    },
+    "final_household_liquid": {
+     "max": -40321830,
+     "median": -40321830,
+     "min": -40321830
+    },
+    "final_loans": {
+     "max": -284875,
+     "median": -284875,
+     "min": -284875
+    },
+    "final_unemployment_rate": {
+     "max": 0.065,
+     "median": 0.065,
+     "min": 0.065
+    },
+    "mean_unemployment_after": {
+     "max": 0.05723214285714286,
+     "median": 0.05723214285714286,
+     "min": 0.05723214285714286
+    },
+    "mean_unemployment_quarters_5_to_12": {
+     "max": 0.060625000000000005,
+     "median": 0.060625000000000005,
+     "min": 0.060625000000000005
+    },
+    "missing_cpi_after": {
+     "max": 0,
+     "median": 0,
+     "min": 0
+    },
+    "output_after_shock": {
+     "max": -147540935,
+     "median": -147540935,
+     "min": -147540935
+    }
+   },
+   "fiscal:spending_up": {
+    "capital_added_after": {
+     "max": -5430,
+     "median": -5430,
+     "min": -5430
+    },
+    "cumulative_balance_after": {
+     "max": -84893438,
+     "median": -84893438,
+     "min": -84893438
+    },
+    "final_debt": {
+     "max": 84893438,
+     "median": 84893438,
+     "min": 84893438
+    },
+    "final_household_liquid": {
+     "max": 57640152,
+     "median": 57640152,
+     "min": 57640152
+    },
+    "final_loans": {
+     "max": -3150201,
+     "median": -3150201,
+     "min": -3150201
+    },
+    "final_unemployment_rate": {
+     "max": -0.053750000000000006,
+     "median": -0.053750000000000006,
+     "min": -0.053750000000000006
+    },
+    "mean_unemployment_after": {
+     "max": -0.040669642857142856,
+     "median": -0.040669642857142856,
+     "min": -0.040669642857142856
+    },
+    "mean_unemployment_quarters_5_to_12": {
+     "max": -0.02765625,
+     "median": -0.02765625,
+     "min": -0.02765625
+    },
+    "missing_cpi_after": {
+     "max": 0,
+     "median": 0,
+     "min": 0
+    },
+    "output_after_shock": {
+     "max": 119055059,
+     "median": 119055059,
+     "min": 119055059
+    }
+   },
+   "fiscal:tax_cut": {
+    "capital_added_after": {
+     "max": -957,
+     "median": -957,
+     "min": -957
+    },
+    "cumulative_balance_after": {
+     "max": -33565651,
+     "median": -33565651,
+     "min": -33565651
+    },
+    "final_debt": {
+     "max": 33565651,
+     "median": 33565651,
+     "min": 33565651
+    },
+    "final_household_liquid": {
+     "max": 20190762,
+     "median": 20190762,
+     "min": 20190762
+    },
+    "final_loans": {
+     "max": -1482769,
+     "median": -1482769,
+     "min": -1482769
+    },
+    "final_unemployment_rate": {
+     "max": -0.02875,
+     "median": -0.02875,
+     "min": -0.02875
+    },
+    "mean_unemployment_after": {
+     "max": -0.00977678571428571,
+     "median": -0.00977678571428571,
+     "min": -0.00977678571428571
+    },
+    "mean_unemployment_quarters_5_to_12": {
+     "max": -0.009999999999999998,
+     "median": -0.009999999999999998,
+     "min": -0.009999999999999998
+    },
+    "missing_cpi_after": {
+     "max": 0,
+     "median": 0,
+     "min": 0
+    },
+    "output_after_shock": {
+     "max": 52007173,
+     "median": 52007173,
+     "min": 52007173
+    }
+   }
+  }
+ }
+}

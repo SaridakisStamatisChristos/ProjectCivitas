@@ -1,0 +1,351 @@
+{
+ "completed_quarters": 17,
+ "counts": {
+  "inside": 9,
+  "not_comparable": 0,
+  "not_modelled": 1,
+  "outside": 9,
+  "undefined": 0,
+  "unsourced": 1
+ },
+ "data_moments": {
+  "consumption_rel_vol": {
+   "band": [
+    0.3,
+    1.0
+   ],
+   "data_holdout": 1.6577869133337872,
+   "data_train": 0.5820345546923733,
+   "model": null,
+   "status": "undefined"
+  },
+  "corr_y_c": {
+   "band": [
+    0.3,
+    1.0
+   ],
+   "data_holdout": 0.6783428893003801,
+   "data_train": 0.7054885443948277,
+   "model": null,
+   "status": "undefined"
+  },
+  "corr_y_i": {
+   "band": [
+    0.1,
+    1.0
+   ],
+   "data_holdout": 0.017381857753175595,
+   "data_train": 0.38772706862233525,
+   "model": null,
+   "status": "undefined"
+  },
+  "investment_rel_vol": {
+   "band": [
+    2.0,
+    8.0
+   ],
+   "data_holdout": 4.125683132058441,
+   "data_train": 4.133529202011078,
+   "model": null,
+   "status": "undefined"
+  }
+ },
+ "economy": "euro_area",
+ "firms": 102,
+ "households": 10000,
+ "limits": "Diagnostic comparison of a synthetic run with observed aggregates. A gap is a finding, not a failure; no row is an empirical validation of CIVITAS.",
+ "periods": 13,
+ "periods_per_year": 4,
+ "schema_version": 1,
+ "step_seconds": [
+  17.5,
+  24.9,
+  "...",
+  41.3,
+  45.7
+ ],
+ "stopped": "killed by the operating system for lack of memory (8 GB) at quarter 17",
+ "stylized_facts": {
+  "consumption_less_volatile_than_output": {
+   "reason": "needs at least 21 periods, has 13",
+   "status": "insufficient"
+  },
+  "employment_procyclical": {
+   "reason": "needs at least 21 periods, has 13",
+   "status": "insufficient"
+  },
+  "investment_more_volatile_than_output": {
+   "reason": "needs at least 21 periods, has 13",
+   "status": "insufficient"
+  },
+  "investment_procyclical": {
+   "reason": "needs at least 21 periods, has 13",
+   "status": "insufficient"
+  },
+  "unemployment_countercyclical_okun": {
+   "reason": "needs at least 21 periods, has 13",
+   "status": "insufficient"
+  }
+ },
+ "targets": {
+  "annual_consumer_inflation": {
+   "band": [
+    -0.01,
+    0.08
+   ],
+   "definition": "compounded CPI inflation over the last periods-per-year periods; undefined if any CPI period is missing",
+   "gap": 0.06743876857744005,
+   "model": 0.10743876857744006,
+   "source": "ecb_keyind",
+   "status": "outside",
+   "target": 0.04
+  },
+  "bank_capital_to_annual_output": {
+   "band": [
+    0.1,
+    0.4
+   ],
+   "definition": "final commercial bank book equity / annual nominal final use",
+   "gap": 0.34505216030189695,
+   "model": 0.5745834027276083,
+   "source": [
+    "mfi_capital_and_reserves_oct_2026_eur_bn",
+    "annual_gdp"
+   ],
+   "status": "outside",
+   "target": 0.22953124242571138
+  },
+  "bank_reserves_to_annual_output": {
+   "band": [
+    0.1,
+    0.5
+   ],
+   "definition": "final commercial bank reserves / annual nominal final use",
+   "gap": 1.3479955459508008,
+   "model": 1.6661580841252155,
+   "source": [
+    "eurosystem_mfi_deposits_sep_2026_eur_bn",
+    "annual_gdp"
+   ],
+   "status": "outside",
+   "target": 0.31816253817441464
+  },
+  "broad_money_to_annual_output": {
+   "band": [
+    0.7,
+    1.5
+   ],
+   "definition": "final broad money / annual nominal final use (CIVITAS broad money is not M3; see docs)",
+   "gap": 1.0510692592560416,
+   "model": 2.1246368097916952,
+   "source": [
+    "m3_sep_2026_eur_bn",
+    "annual_gdp"
+   ],
+   "status": "outside",
+   "target": 1.0735675505356537
+  },
+  "consumption_share_of_absorption": {
+   "band": [
+    0.45,
+    0.65
+   ],
+   "definition": "nominal household consumption / nominal absorption (C + G incl. public wages + gross capital formation); reference-price shares when nominal series are absent",
+   "gap": -0.050245311198189424,
+   "model": 0.5011485703030297,
+   "source": [
+    "household_consumption_q2_2026_eur_bn",
+    "absorption"
+   ],
+   "status": "inside",
+   "target": 0.5513938815012192
+  },
+  "government_balance_share": {
+   "band": [
+    -0.08,
+    0.02
+   ],
+   "definition": "sum overall public cash balance / sum nominal final use excluding inventories",
+   "gap": 0.007028375459358263,
+   "model": -0.024971624540641738,
+   "source": "ecb_keyind",
+   "status": "inside",
+   "target": -0.032
+  },
+  "government_consumption_share_of_absorption": {
+   "band": [
+    0.15,
+    0.3
+   ],
+   "definition": "nominal government purchases of final goods plus public wages / same absorption",
+   "gap": -0.08756504086465786,
+   "model": 0.13663746787066802,
+   "source": [
+    "government_consumption_q2_2026_eur_bn",
+    "absorption"
+   ],
+   "status": "outside",
+   "target": 0.22420250873532588
+  },
+  "government_debt_held_by_mfis_to_annual_output": {
+   "band": [
+    0.15,
+    0.5
+   ],
+   "definition": "not modelled separately: banks are the only modelled bond holders, so it equals government_debt_to_annual_output",
+   "gap": 0.30923107551065504,
+   "model": 0.621231075510655,
+   "source": [
+    "government_debt_held_by_mfis_pct_gdp_2025",
+    "gdp_percent"
+   ],
+   "status": "outside",
+   "target": 0.312
+  },
+  "government_debt_to_annual_output": {
+   "band": [
+    0.4,
+    1.3
+   ],
+   "definition": "final gross public debt / (periods per year x mean nominal final use per period)",
+   "gap": -0.25176892448934496,
+   "model": 0.621231075510655,
+   "source": "ecb_keyind",
+   "status": "inside",
+   "target": 0.873
+  },
+  "government_expenditure_share": {
+   "band": [
+    0.3,
+    0.6
+   ],
+   "definition": "sum public cash expenses and interest paid / sum nominal final use excluding inventories",
+   "gap": -0.14416366027066002,
+   "model": 0.35683633972934,
+   "source": "ecb_keyind",
+   "status": "inside",
+   "target": 0.501
+  },
+  "government_revenue_share": {
+   "band": [
+    0.3,
+    0.6
+   ],
+   "definition": "sum public cash receipts / sum nominal final use excluding inventories",
+   "gap": -0.13613528481130177,
+   "model": 0.33186471518869826,
+   "source": "ecb_keyind",
+   "status": "inside",
+   "target": 0.468
+  },
+  "household_debt_to_income": {
+   "band": [
+    0.4,
+    1.2
+   ],
+   "definition": "not modelled: households do not borrow in current CIVITAS scenarios",
+   "model": null,
+   "reason": "not modelled",
+   "source": "ecb_sector_q2_2026",
+   "status": "not_modelled",
+   "target": 0.803
+  },
+  "household_gross_saving_rate": {
+   "band": [
+    0.05,
+    0.25
+   ],
+   "definition": "sum (disposable income less consumption) / sum disposable income, engine's limited income definition",
+   "gap": 0.043261869389361135,
+   "model": 0.18826186938936113,
+   "source": "ecb_hh_q1_2026",
+   "status": "inside",
+   "target": 0.145
+  },
+  "household_wealth_gini": {
+   "band": [
+    0.6,
+    0.85
+   ],
+   "definition": "final modeled_net_worth_gini",
+   "gap": -0.31580675914863643,
+   "model": 0.41419324085136355,
+   "source": "ecb_sector_q2_2026",
+   "status": "outside",
+   "target": 0.73
+  },
+  "investment_share_of_absorption": {
+   "band": [
+    0.15,
+    0.3
+   ],
+   "definition": "nominal private and public capital formation / same absorption",
+   "gap": 0.14044980305704052,
+   "model": 0.3622139618263022,
+   "source": [
+    "gfcf_q2_2026_eur_bn",
+    "absorption"
+   ],
+   "status": "outside",
+   "target": 0.2217641587692617
+  },
+  "labour_share": {
+   "band": null,
+   "definition": null,
+   "model": null,
+   "reason": "Replaced by nfc_profit_share (the sourced firm-side split of value added); an economy-wide compensation share was not retrieved.",
+   "source": null,
+   "status": "unsourced",
+   "target": null
+  },
+  "nfc_debt_to_annual_output": {
+   "band": [
+    0.3,
+    1.0
+   ],
+   "definition": "final firm loan liabilities / annual nominal final use",
+   "gap": 0.014435970528128839,
+   "model": 0.6754359705281289,
+   "source": "ecb_sector_q2_2026",
+   "status": "inside",
+   "target": 0.661
+  },
+  "nfc_profit_share": {
+   "band": [
+    0.25,
+    0.55
+   ],
+   "definition": "(firm value added - private wages - per-unit production taxes) / firm value added, value added = gross output at quotes - intermediate purchases",
+   "gap": 0.11719692344593025,
+   "model": 0.5121969234459303,
+   "source": "eurostat_2026_04_09",
+   "status": "inside",
+   "target": 0.395
+  },
+  "policy_rate_deposit_facility": {
+   "band": [
+    0.0,
+    0.06
+   ],
+   "definition": "not comparable until the per-period CIVITAS policy rate has a declared annual mapping (R1)",
+   "gap": -2.1300133862842824e-05,
+   "model": 0.027478699866137157,
+   "source": "ecb_mp_2026_12_17",
+   "status": "inside",
+   "target": 0.0275
+  },
+  "unemployment_rate": {
+   "band": [
+    0.03,
+    0.12
+   ],
+   "definition": "mean over window of total_unemployed / labor_force",
+   "gap": 0.17704615384615385,
+   "model": 0.24204615384615386,
+   "source": "ecb_keyind",
+   "status": "outside",
+   "target": 0.065
+  }
+ },
+ "warmup": 4
+}

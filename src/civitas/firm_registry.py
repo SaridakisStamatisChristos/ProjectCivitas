@@ -45,6 +45,7 @@ class FirmIdentity:
 class FirmRegistry:
     records: list[FirmIdentity]
     active_ids: list[int | None]
+    equity_history: list | None = None
 
     @classmethod
     def initial(cls, state: State, scenario: Scenario) -> FirmRegistry:
@@ -58,7 +59,7 @@ class FirmRegistry:
                          int(state.firm_capital_basis_cents[slot]), "genesis")
             for slot in range(len(state.firm_cash))
         ]
-        return cls(records, list(range(len(records))))
+        return cls(records, list(range(len(records))),[] if scenario.equity_market_policy is not None else None)
 
     def active_id(self, slot: int) -> int:
         if type(slot) is not int or not 0 <= slot < len(self.active_ids):
@@ -175,16 +176,18 @@ class FirmRegistry:
         for slot,firm_id in enumerate(active):
             if bool(state.firm_active[slot]) != (firm_id is not None):
                 raise ValueError("firm activity disagrees with legal identity")
-            if tuple(map(int,state.firm_owner_households[slot]))!=previous[slot].owners:
+            if scenario.equity_market_policy is None and tuple(map(int,state.firm_owner_households[slot]))!=previous[slot].owners:
                 raise ValueError("ownership differs from registered identity")
+        from civitas.equity_market import validate_history
+        validate_history(state,scenario)
 
     def to_dict(self) -> dict:
         return {"schema_version":1,"active_ids":list(self.active_ids),
-                "records":[r.to_dict() for r in self.records]}
+                "records":[r.to_dict() for r in self.records],**({"equity_history":__import__("copy").deepcopy(self.equity_history)} if self.equity_history is not None else {})}
 
     @classmethod
     def from_dict(cls, raw: dict) -> FirmRegistry:
-        if (type(raw) is not dict or set(raw)!={"schema_version","active_ids","records"} or
+        if (type(raw) is not dict or set(raw) not in ({"schema_version","active_ids","records"},{"schema_version","active_ids","records","equity_history"}) or
                 type(raw["schema_version"]) is not int or raw["schema_version"]!=1 or
                 type(raw["active_ids"]) is not list or type(raw["records"]) is not list):
             raise ValueError("invalid legal firm registry schema")
@@ -203,4 +206,4 @@ class FirmRegistry:
             if shares is not None and shares!=[list(row) for row in record.ownership_shares]:
                 raise ValueError("ownership shares do not sum exactly to one")
             records.append(record)
-        return cls(records,list(raw["active_ids"]))
+        return cls(records,list(raw["active_ids"]),raw.get("equity_history"))

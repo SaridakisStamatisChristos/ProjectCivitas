@@ -86,6 +86,13 @@ class State:
     governance: object | None = None
     technology: object | None = None
     social: object | None = None
+    deposit_bridge: object | None = field(default=None, repr=False)
+    nominal_history: list | None = field(default=None, repr=False)
+    business_cycle_history: list | None = field(default=None, repr=False)
+    behaviour_income_memory: list | None = field(default=None, repr=False)
+    behaviour_dividend_memory: list | None = field(default=None, repr=False)
+    foreign_cash: int | None = field(default=None, repr=False)  # external sector's deposit
+    public_assets: dict | None = field(default=None, repr=False)
 
     def active_households(self):
         if self.demography is None:
@@ -116,8 +123,10 @@ class State:
             self.cumulative_inventory_liquidated = np.zeros(len(self.cumulative_output), dtype=np.int64)
 
     def total_money(self) -> int:
+        if self.deposit_bridge is not None:
+            return self.deposit_bridge.money()["base_minor"]
         return (exact_sum(self.household_cash) + exact_sum(self.household_savings) +
-                exact_sum(self.firm_cash) + int(self.gov_cash)+(self.bank.reserves if self.bank is not None else 0))
+                exact_sum(self.firm_cash) + int(self.gov_cash)+(self.foreign_cash or 0)+(self.bank.reserves if self.bank is not None else 0))
 
     def transfer(self, source: str, source_id: int, dest: str, dest_id: int,
                  amount: int, reason: str) -> None:
@@ -127,6 +136,9 @@ class State:
             raise ValueError("transfer amount must be nonnegative integer cents")
         if type(reason) is not str or not reason:
             raise ValueError("transfer reason must be a nonempty string")
+        if self.deposit_bridge is not None:
+            self.deposit_bridge.transfer(self, source, source_id, dest, dest_id, amount, reason)
+            return
         def balance(kind: str, idx: int) -> int:
             if isinstance(idx, (bool, np.bool_)) or not isinstance(idx, (int, np.integer)) or idx < 0:
                 raise IndexError("account id must be a nonnegative integer")
@@ -186,8 +198,19 @@ class State:
                                             "destination": dest, "destination_id": dest_id,
                                             "cents": amount, "reason": reason})
 
-    def validate_dimensions(self, scenario) -> None:
+    def validate_dimensions(self, scenario, *, history: bool = True) -> None:
         """Check every persisted array and all ID domains against the schema."""
+        from civitas.nominal_economy import validate_history
+        validate_history(self,scenario)
+        from civitas.business_cycle import validate_history as validate_cycle_history
+        validate_cycle_history(self,scenario)
+        from civitas.public_budget import validate_state as validate_public_assets
+        validate_public_assets(self,scenario)
+        if (self.deposit_bridge is not None)!=(scenario.monetary_regime=="endogenous_deposit_v1"):
+            raise ValueError("deposit bridge regime mismatch: experimental attachment requires explicit scenario regime")
+        from civitas.foreign import policy as foreign_policy
+        if (self.foreign_cash is None) != (foreign_policy(scenario) is None):
+            raise ValueError("foreign sector differs from scenario")
         n, ns = scenario.population, len(scenario.sectors)
         h = (n + scenario.household_size - 1) // scenario.household_size
         if (scenario.demography is None) != (self.demography is None):
@@ -234,6 +257,26 @@ class State:
         if self.bank is not None:
             from civitas.banking import BankConfig
             self.bank.validate(self,BankConfig.from_dict(scenario.banking))
+            if self.deposit_bridge is not None:
+                network=self.deposit_bridge.network
+                if self.deposit_bridge.ledger.schema_version!=(3 if scenario.firm_reentry_enabled else 2):
+                    raise ValueError("deposit legal registration mode differs from scenario")
+                if self.deposit_bridge.central_bank_enabled!=scenario.central_bank_enabled:
+                    raise ValueError("central bank mode differs from scenario")
+                if scenario.central_bank_enabled:
+                    from civitas.monetary_rule import validate_history
+                    validate_history(self,scenario)
+                    if history:  # replays the whole journal; see Simulation.history_audit_every
+                        from civitas.central_bank_period import audit_history
+                        audit_history(self,scenario)
+                if (self.deposit_bridge.funding_state is not None)!=(scenario.deposit_funding is not None):
+                    raise ValueError("interbank funding policy mismatch")
+                if self.deposit_bridge.cross_bank_credit!=scenario.deposit_cross_bank_credit:
+                    raise ValueError("cross-bank credit policy mismatch")
+                if self.deposit_bridge.cross_bank_savings!=scenario.deposit_cross_bank_savings:
+                    raise ValueError("cross-bank savings policy mismatch")
+                if (1 if network is None else len(network.banks))!=scenario.deposit_bank_count:
+                    raise ValueError("deposit bank count differs from scenario")
         if (self.next_loan_id is not None)!=(scenario.credit_interest_bps is not None):
             raise ValueError("interest mode differs from scenario")
         if np.any(self.household_of_agent < 0) or np.any(self.household_of_agent >= h):
@@ -271,6 +314,7 @@ class State:
                      "initial_capital_total", "cumulative_capital_added", "cumulative_capital_depreciated",
                      "cumulative_resource_extracted", "cumulative_resource_regenerated", "cumulative_capital_liquidated"):
             checked_i64(getattr(self, name), label=name, nonnegative=True)
+        if self.foreign_cash is not None:checked_i64(self.foreign_cash,label="foreign_cash",nonnegative=True)
         for name in ("household_cash", "household_savings", "firm_cash", "firm_capital",
                      "firm_inventory_basis_cents", "firm_capital_basis_cents", "household_loan_assets_cents",
                      "firm_loan_liabilities_cents", "inventory", "prices", "last_sales", "last_unmet",
@@ -319,7 +363,8 @@ class State:
                     not 1<=contract.term_periods<=I64_MAX or not 0<=contract.rate_bps<=10000 or
                     not 0<=contract.interest_cents<=I64_MAX or not 0<=contract.interest_remainder<10000 or
                     contract.last_accrual_step!=max(contract.opened_step,self.step-1) or
-                    self.step-contract.opened_step>contract.term_periods):
+                    (self.step-contract.opened_step>contract.term_periods and not
+                     (self.deposit_bridge is not None and self.deposit_bridge.cross_bank_credit))):
                     raise ValueError("invalid interest contract or duplicate instrument")
                 ids.add(contract.instrument_id)
             elif (contract.instrument_id is not None or any((contract.original_cents,contract.term_periods,contract.rate_bps,
@@ -355,7 +400,13 @@ class State:
             raise AssertionError("capital goods conversion identity violated")
         if (self.inventory < 0).any() or self.resource < 0:
             raise AssertionError("negative physical stock")
-        if self.total_money() != self.initial_total_money:
+        if self.deposit_bridge is not None:
+            self.deposit_bridge.audit(self)
+        # M3.1 only reclassifies the original issuer liabilities. The treasury
+        # issuer account is outside the monetary base; it is not lost money.
+        treasury=self.deposit_bridge.treasury_balance() if self.deposit_bridge is not None else 0
+        issued=self.deposit_bridge.issuer_net_issuance() if self.deposit_bridge is not None else 0
+        if self.total_money()+treasury != self.initial_total_money+issued:
             raise AssertionError("unexplained monetary balance change")
         if expected_resources is not None and self.resource != expected_resources:
             raise AssertionError("unexplained resource stock change")

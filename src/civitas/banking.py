@@ -54,7 +54,10 @@ class BankState:
         return cls(**deepcopy(raw))
     def principal(self,state):return sum(l.outstanding_cents for l in state.loans if l.lender_household==-1)
     def interest(self,state):return sum(l.interest_cents for l in state.loans if l.lender_household==-1)
-    def equity(self,state):return self.reserves+self.principal(state)+self.interest(state)-sum(self.deposits)
+    def equity(self,state):
+        if state.deposit_bridge is not None:
+            return state.deposit_bridge.bank_equity()
+        return self.reserves+self.principal(state)+self.interest(state)-sum(self.deposits)
     def validate(self,state,cfg):
         n=len(state.household_cash)
         if type(self.capitalized) is not bool or type(self.closed) is not bool or type(self.owners) is not list:
@@ -71,8 +74,10 @@ class BankState:
         if (not self.capitalized or self.closed) and (self.reserves or any(self.deposits) or self.owners or self.principal(state) or self.interest(state)):
             raise ValueError("inactive bank retains financial assets")
         if self.closed and not self.capitalized:raise ValueError("closed bank not previously funded")
-        if self.equity(state)<0:raise ValueError("unresolved bank insolvency")
+        if state.deposit_bridge is None and self.equity(state)<0:raise ValueError("unresolved bank insolvency")
     def capacity(self,state,cfg):
+        if state.deposit_bridge is not None:
+            raise ValueError("deposit bridge credit capacity requires borrower identity")
         if not self.capitalized or self.closed or cfg.wind_down_step is not None and state.step>=cfg.wind_down_step:return 0
         equity=self.equity(state)
         if equity<=0:return 0
@@ -80,6 +85,8 @@ class BankState:
         if cfg.capital_bps:free=min(free,max(0,equity*10000//cfg.capital_bps-self.principal(state)))
         return free
     def owner_equity(self,state):
+        if state.deposit_bridge is not None and state.deposit_bridge.network is not None:
+            return state.deposit_bridge.owner_equity(state)
         values=[0]*len(self.deposits)
         if self.owners:
             q,r=divmod(self.equity(state),len(self.owners))
@@ -102,6 +109,7 @@ def trace(state,kind,**data):
     if state.trace_enabled:state.bank_events.append(dict(kind=kind,**data))
 
 def start_period(state,cfg,flows):
+    if state.deposit_bridge is not None:return
     b=state.bank;n=len(b.deposits)
     if b.closed:return
     if not b.capitalized:
@@ -144,6 +152,7 @@ def start_period(state,cfg,flows):
                 trace(state,"deposit",household=h,cents=amount)
 
 def resolve(state,flows,stage):
+    if state.deposit_bridge is not None:return
     b=state.bank
     deficit=max(0,-b.equity(state))
     if not deficit:return
@@ -159,6 +168,7 @@ def resolve(state,flows,stage):
     if b.equity(state)!=0:raise AssertionError("bank resolution failed")
 
 def finish_period(state,cfg,flows):
+    if state.deposit_bridge is not None:return
     resolve(state,flows,"closing")
     b=state.bank
     if (cfg.wind_down_step is not None and state.step>=cfg.wind_down_step and not b.closed and
@@ -175,8 +185,12 @@ def finish_period(state,cfg,flows):
 
 def metrics(state,flows,cfg):
     b=state.bank;principal=b.principal(state);interest=b.interest(state);deposits=sum(b.deposits)
+    household_deposits=deposits
+    if state.deposit_bridge is not None:
+        household_deposits=sum(map(int,state.household_cash))+sum(map(int,state.household_savings))
+        deposits=household_deposits+sum(map(int,state.firm_cash))+state.gov_cash+(state.foreign_cash or 0)
     return dict(bank_reserves_cents=b.reserves,bank_deposit_liabilities_cents=deposits,
-        household_deposit_assets_cents=deposits,bank_loan_assets_cents=principal,
+        household_deposit_assets_cents=household_deposits,bank_loan_assets_cents=principal,
         bank_interest_assets_cents=interest,bank_book_equity_cents=b.equity(state),
         bank_capital_contributions_cents=flows.capital,bank_deposits_cents=flows.deposits,
         bank_withdrawals_cents=flows.withdrawals,bank_withdrawal_requests_cents=flows.requests,

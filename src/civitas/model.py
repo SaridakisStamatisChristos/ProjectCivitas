@@ -67,6 +67,17 @@ class Scenario:
     regeneration_rate: float = 0.025
     output_inventory_buffer: float = 0.05
     price_adjustment: float = 0.02
+    portfolio_policy: dict[str, Any] | None = None
+    investment_policy: dict[str, Any] | None = None
+    business_cycle_policy: dict[str, Any] | None = None
+    macro_behaviour_policy: dict[str, Any] | None = None
+    macro_closure_policy: dict[str, Any] | None = None
+    equity_market_policy: dict[str, Any] | None = None
+    quote_policy: dict[str, Any] | None = None
+    wage_policy: dict[str, Any] | None = None
+    price_indices: dict[str, Any] | None = None
+    expectation_policy: dict[str, Any] | None = None
+    nominal_shocks: list | None = None
     price_update_rule: str = "inventory"  # inventory | affordability_guard
     price_affordability_floor: float = 0.25  # minimum end-period affordable household share for a price increase
     price_floor_cents: int = 1
@@ -94,8 +105,32 @@ class Scenario:
     credit_interest_bps: int | None = None
     credit_rate_shock_step: int | None = None
     credit_rate_shock_bps: int | None = None
+    refinancing_orders: list[dict[str, Any]] | None = None
+    integrated_macro_version: int | None = None
+    monetary_regime: str = 'fixed_base'
+    central_bank_enabled: bool = False
+    central_bank_rate_bps: int | None = None
+    central_bank_facility: dict[str, Any] | None = None
+    central_bank_operations: list[dict[str, Any]] | None = None
+    market_rate_policy: dict[str, Any] | None = None
+    central_bank_rule: dict[str, Any] | None = None
+    open_market_policy: dict[str, Any] | None = None
+    deposit_bank_count: int = 1
+    deposit_cross_bank_savings: bool = False
+    deposit_cross_bank_credit: bool = False
+    deposit_prudential: dict[str, Any] | None = None
+    deposit_resolution: dict[str, Any] | None = None
+    contagion_resolution_rounds: int | None = None
+    loan_valuation_marks: list[dict[str, Any]] | None = None
+    crisis_protocol: dict[str, Any] | None = None
+    deposit_run: dict[str, Any] | None = None
+    deposit_funding: dict[str, Any] | None = None
+    loan_loss_provision_bps: int = 0
     banking: dict[str, Any] | None = None
     fiscal: dict[str, Any] | None = None
+    public_budget: dict[str, Any] | None = None
+    tax_policy: dict[str, Any] | None = None
+    fiscal_monetary_regime: dict[str, Any] | None = None
     demography: dict[str, Any] | None = None
     life_course: dict[str, Any] | None = None
     geography: dict[str, Any] | None = None
@@ -185,10 +220,55 @@ class Scenario:
             del data["life_course"]
         if data["demography"] is None:
             del data["demography"]
+        if data["public_budget"] is None:del data["public_budget"]
+        if data["tax_policy"] is None:del data["tax_policy"]
+        if data["fiscal_monetary_regime"] is None:del data["fiscal_monetary_regime"]
         if data["fiscal"] is None:
             del data["fiscal"]
+        if data["open_market_policy"] is None:
+            del data["open_market_policy"]
+        if data["macro_behaviour_policy"] is None:del data["macro_behaviour_policy"]
+        if data["macro_closure_policy"] is None:del data["macro_closure_policy"]
+        for field in ("portfolio_policy","investment_policy","business_cycle_policy","equity_market_policy","quote_policy","wage_policy","price_indices","expectation_policy","nominal_shocks"):
+            if data[field] is None:del data[field]
+        if data["central_bank_rule"] is None:
+            del data["central_bank_rule"]
+        if data["market_rate_policy"] is None:
+            del data["market_rate_policy"]
+        if data["central_bank_operations"] is None:
+            del data["central_bank_operations"]
+        if data["central_bank_facility"] is None:
+            del data["central_bank_facility"]
+        if data["central_bank_rate_bps"] is None:
+            del data["central_bank_rate_bps"]
+        if not data["central_bank_enabled"]:
+            del data["central_bank_enabled"]
+        if data["deposit_funding"] is None:
+            del data["deposit_funding"]
+        if data["deposit_run"] is None:
+            del data["deposit_run"]
+        if data["crisis_protocol"] is None:del data["crisis_protocol"]
+        if data["loan_valuation_marks"] is None:del data["loan_valuation_marks"]
+        if data["contagion_resolution_rounds"] is None:del data["contagion_resolution_rounds"]
+        if data["deposit_resolution"] is None:
+            del data["deposit_resolution"]
+        if data["deposit_prudential"] is None:
+            del data["deposit_prudential"]
+        if not data["deposit_cross_bank_credit"]:
+            del data["deposit_cross_bank_credit"]
+        if not data["deposit_cross_bank_savings"]:
+            del data["deposit_cross_bank_savings"]
+        if data["deposit_bank_count"] == 1:
+            del data["deposit_bank_count"]
+        if data["loan_loss_provision_bps"] == 0:
+            del data["loan_loss_provision_bps"]
+        if data["monetary_regime"] == "fixed_base":
+            del data["monetary_regime"]
+        if data["integrated_macro_version"] is None:
+            del data["integrated_macro_version"]
         if data["banking"] is None:
             del data["banking"]
+        if data["refinancing_orders"] is None:del data["refinancing_orders"]
         if data["credit_rate_shock_step"] is None:
             del data["credit_rate_shock_step"];del data["credit_rate_shock_bps"]
         if data["credit_interest_bps"] is None:
@@ -293,6 +373,124 @@ class Scenario:
         if self.demography is not None:
             from civitas.demography import validate_config
             validate_config(self.demography, self)
+        from civitas.nominal_economy import validate as validate_nominal
+        validate_nominal(self)
+        from civitas.portfolio import validate as validate_portfolio
+        validate_portfolio(self)
+        from civitas.investment_policy import validate as validate_investment
+        validate_investment(self)
+        from civitas.business_cycle import validate as validate_cycle
+        validate_cycle(self)
+        from civitas.macro_behaviour import validate as validate_behaviour
+        validate_behaviour(self)
+        from civitas.macro_closure import validate as validate_closure
+        validate_closure(self)
+        from civitas.equity_market import validate as validate_equity
+        validate_equity(self)
+        if self.integrated_macro_version is not None:
+            if type(self.integrated_macro_version) is not int or self.integrated_macro_version != 1:
+                raise ValueError("unsupported integrated macroeconomic version")
+            if not self.transaction_trace or not self.cost_basis_accounting_enabled:
+                raise ValueError("integrated macro v1 requires transaction tracing and historical-cost accounting")
+            # V1 traces the core economic period. Outer institutions will be
+            # admitted only when their financial boundaries are reconciled.
+            for field_name in ("demography", "life_course", "geography", "public_services",
+                               "governance", "technology", "social", "societies"):
+                if getattr(self, field_name) is not None:
+                    raise ValueError("integrated macro v1 does not yet support outer institution: " + field_name)
+        if (type(self.loan_loss_provision_bps) is not int or not 0<=self.loan_loss_provision_bps<=10000
+                or self.loan_loss_provision_bps and self.monetary_regime!="endogenous_deposit_v1"):
+            raise ValueError("invalid deposit loan loss provision policy")
+        if (type(self.deposit_bank_count) is not int or not 1<=self.deposit_bank_count<=64
+                or self.deposit_bank_count!=1 and self.monetary_regime!="endogenous_deposit_v1"):
+            raise ValueError("invalid deposit bank count")
+        if (type(self.deposit_cross_bank_savings) is not bool
+                or self.deposit_cross_bank_savings and (self.deposit_bank_count<2 or self.savings_emergency_food_enabled)):
+            raise ValueError("cross-bank savings queue requires multiple banks without immediate emergency withdrawal")
+        if (type(self.deposit_cross_bank_credit) is not bool or self.deposit_cross_bank_credit and self.deposit_bank_count<2):
+            raise ValueError("cross-bank credit requires multiple deposit banks")
+        if self.deposit_funding is not None:
+            from civitas.monetary_ledger import bounded
+            raw=self.deposit_funding
+            if (self.monetary_regime!="endogenous_deposit_v1" or self.deposit_bank_count<2
+                    or type(raw) is not dict or set(raw)!={"max_outstanding_minor","term_periods","rate_bps"}):
+                raise ValueError("funding requires an explicit multibank contract")
+            bounded(raw["max_outstanding_minor"],"funding cap",1)
+            bounded(raw["term_periods"],"funding term",1)
+            bounded(raw["rate_bps"],"funding rate",0,10000)
+        if self.deposit_run is not None:
+            from civitas.monetary_ledger import bounded
+            raw=self.deposit_run
+            if (not self.deposit_cross_bank_savings or type(raw) is not dict
+                    or set(raw)!={"step","bank_index","share_bps"}):
+                raise ValueError("deposit run requires cross-bank savings and a dated shock")
+            bounded(raw["step"],"run step")
+            bounded(raw["bank_index"],"run bank",0,self.deposit_bank_count-1)
+            bounded(raw["share_bps"],"run share",1,10000)
+        if self.deposit_resolution is not None:
+            from civitas.monetary_ledger import bounded
+            raw=self.deposit_resolution
+            if (self.monetary_regime!="endogenous_deposit_v1" or self.deposit_bank_count<2
+                    or type(raw) is not dict or set(raw)!={"protected_cap_minor","protection_budget_minor"}):
+                raise ValueError("resolution requires an explicit multibank protection policy")
+            for key in raw:bounded(raw[key],key)
+        if self.crisis_protocol is not None:
+            from civitas.crisis_protocol import validate as validate_crisis
+            validate_crisis(self)
+        if self.loan_valuation_marks is not None:
+            from civitas.financial_network import validate_marks
+            validate_marks(self)
+        if self.contagion_resolution_rounds is not None:
+            from civitas.monetary_ledger import bounded
+            if self.deposit_resolution is None:raise ValueError("contagion requires a resolution policy")
+            bounded(self.contagion_resolution_rounds,"contagion rounds",1,1000)
+        if self.deposit_prudential is not None and self.monetary_regime!="endogenous_deposit_v1":
+            raise ValueError("prudential policy requires endogenous deposits")
+        if (type(self.central_bank_enabled) is not bool or
+                self.central_bank_enabled and self.monetary_regime != "endogenous_deposit_v1"):
+            raise ValueError("central bank requires explicit endogenous deposit mode")
+        if self.central_bank_rate_bps is not None:
+            from civitas.central_bank_policy import validate_rate
+            validate_rate(self.central_bank_rate_bps)
+            if not self.central_bank_enabled:
+                raise ValueError("policy rate requires explicit central bank mode")
+        if self.central_bank_facility is not None:
+            from civitas.central_bank_facility_period import validate_config
+            validate_config(self)
+        if self.open_market_policy is not None:
+            from civitas.open_market_period import validate
+            validate(self)
+        if self.market_rate_policy is not None:
+            from civitas.market_rates import validate
+            validate(self)
+        if self.central_bank_rule is not None:
+            from civitas.monetary_rule import validate
+            validate(self)
+        if self.central_bank_operations is not None:
+            from civitas.central_bank_period import validate_schedule
+            validate_schedule(self)
+        if self.monetary_regime not in ("fixed_base","endogenous_deposit_v1"):
+            raise ValueError("unknown monetary regime")
+        if self.monetary_regime == "endogenous_deposit_v1":
+            if (self.integrated_macro_version != 1 or self.banking is None
+                    or self.fiscal is not None or self.world_genesis is not None
+                    or self.firm_identity_mode != "legal_entity_v1"):
+                raise ValueError("deposit v1 requires traced deposit-funded legal firms without fiscal bonds or world genesis")
+            from civitas.banking import BankConfig
+            deposit_cfg=BankConfig.from_dict(self.banking)
+            from civitas.deposit_settlement import CreditPolicy
+            CreditPolicy.from_scenario(self,deposit_cfg)
+            if self.deposit_bank_count>deposit_cfg.owner_count:
+                raise ValueError('each deposit bank needs funded owners')
+            if (deposit_cfg.deposit_share_bps or deposit_cfg.withdrawal_share_bps
+                    or deposit_cfg.withdrawal_shock_step is not None or deposit_cfg.wind_down_step is not None):
+                raise ValueError("cash-bank deposit and withdrawal policies are not deposit v1 policies")
+        from civitas.public_budget import validate as validate_public_budget
+        validate_public_budget(self)
+        from civitas.tax_policy import validate as validate_tax_policy
+        validate_tax_policy(self)
+        from civitas.fiscal_monetary import validate as validate_fiscal_monetary
+        validate_fiscal_monetary(self)
         if self.fiscal is not None:
             from civitas.fiscal import FiscalConfig
             FiscalConfig.from_dict(self.fiscal)
@@ -301,6 +499,8 @@ class Scenario:
             bank=BankConfig.from_dict(self.banking)
             if self.credit_interest_bps is None or bank.owner_count>(self.population+self.household_size-1)//self.household_size:
                 raise ValueError("banking requires interest credit and funded household investors")
+        from civitas.refinancing import validate as validate_refinancing
+        validate_refinancing(self)
         if (self.credit_rate_shock_step is None)!=(self.credit_rate_shock_bps is None):
             raise ValueError("rate shock requires step and rate")
         if self.credit_rate_shock_step is not None:
@@ -399,7 +599,8 @@ class Scenario:
         if n_firms > (1 << 31) - 1:
             raise ValueError("firm IDs exceed signed int32 employment storage")
         initial_money = (n_households * self.initial_household_cash_cents +
-                         n_firms * self.initial_firm_cash_cents)
+                         n_firms * self.initial_firm_cash_cents +
+                         (self.macro_closure_policy or {}).get("opening_treasury_cents", 0))
         initial_capital = n_firms * (self.initial_capital_units_per_firm if self.capital_enabled else 0)
         for label, value in (("initial_total_money", initial_money),
                              ("initial_capital_stock", initial_capital),

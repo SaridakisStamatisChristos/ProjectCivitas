@@ -33,6 +33,7 @@ class PhysicalOpening:
     resource: int
     logistics: dict | None = None
     environment: dict | None = None
+    public_assets: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -58,6 +59,7 @@ def capture_physical_opening(state: State) -> PhysicalOpening:
         resource=int(state.resource),
         logistics=state.logistics.to_dict() if state.logistics is not None else None,
         environment=state.environment.to_dict() if state.environment is not None else None,
+        public_assets=dict(state.public_assets) if state.public_assets is not None else None,
     )
 
 
@@ -70,6 +72,8 @@ def _integer(event: dict, key: str, *, positive: bool = False) -> int:
 
 def audit_physical_period(opening: PhysicalOpening, closing: State, period: Period,
                           scenario: Scenario) -> PhysicalReport:
+    from civitas.macro_closure import entry_price, unit_fee as fee_at
+    unit_fee = fee_at(scenario, closing.step - 1)
     if not closing.trace_enabled:
         raise PhysicalAuditError("physical audit requires transaction trace")
     events = period.physical_transactions
@@ -90,16 +94,17 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
         raise PhysicalAuditError("opening price list differs from firm count")
     prices=list(opening.prices)
     for event in period.firm_identity_transactions:
-        if event["kind"]=="identity_open" and event["record"]["origin"]=="incorporation":
+        if event["kind"]=="identity_open" and (event["record"]["origin"]=="incorporation" or scenario.monetary_regime=='endogenous_deposit_v1'):
             f=event["record"]["slot"]
-            if scenario.firm_entry_mode!="incorporation_v1" or not 0<=f<nf or any(a[f] for a in (inventory,inv_basis,capital,cap_basis)):
+            if (event["record"]["origin"]=="incorporation" and scenario.firm_entry_mode!="incorporation_v1") or not 0<=f<nf or any(a[f] for a in (inventory,inv_basis,capital,cap_basis)):
                 raise PhysicalAuditError("invalid new firm quote reset")
-            prices[f]=scenario.sectors[f//scenario.firms_per_sector].price_cents
+            prices[f]=entry_price(scenario,prices,f)
     produced = consumed = extracted = regenerated = added = depreciated = 0
     liquidation_inventory = liquidation_capital = liquidation_basis = 0
     prod_sectors = [0] * len(scenario.sectors)
     consumption_sectors = [0] * len(scenario.sectors)
     sales = Counter()
+    public_sales=Counter();public_units=[0]*len(scenario.sectors);public_cogs=0;public_investment=public_basis=0
     purchases = Counter()
     input_cash=Counter()
     input_cost=Counter()
@@ -127,12 +132,15 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
     salvage_pairs=set()
     liquidated=set()
     expenses = Counter()
+    from civitas.foreign import import_cost
+    import_unit = import_cost(scenario, closing.step - 1)
+    imports, exports = Counter(), Counter()
     production_basis_by_firm = Counter()
     consumer_cogs = capital_cogs = depreciation_cogs = 0
     produced_firms = set()
     last_stage = -1
     stage = {"depreciate": 0, "regenerate": 1, "manufacture": 2,
-             "consumer_sale": 3, "convert_capital": 4, "firm_liquidation": 5,
+             "consumer_sale": 3, "export_sale":3, "public_purchase":3, "convert_capital": 4, "firm_liquidation": 5,
              "intermediate_use":2,"input_dispatch":2,"input_delivery":2,"input_consume":2,
              "input_arrival":0,"input_spoilage":0,"input_disposal":5,"shipment_disposal":5,
              "environment_regenerate":0,"environment_sink":0,"environment_extract":2,"environment_emit":2,
@@ -157,6 +165,8 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
             "depreciate": {"kind", "firm", "units", "basis_cents"},
             "manufacture": {"kind", "firm", "units", "resource_units", "basis_cents"},
             "consumer_sale": {"kind", "firm", "household", "units", "basis_cents", "price_cents"},
+            "export_sale":{"kind","firm","units","basis_cents","price_cents"},
+            "public_purchase":{"kind","firm","order","purpose","units","basis_cents","price_cents"},
             "convert_capital": {"kind", "supplier", "buyer", "units", "basis_cents", "capital_cost_cents", "price_cents"},
         }
         if kind not in fields or set(event) != fields[kind]:
@@ -236,7 +246,8 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
             # Identify the legal entity occupying each slot before liquidation.
             if period.firm_period_ids is None or any(period.firm_period_ids[f] is None for f in (seller,buyer)):
                 raise PhysicalAuditError("salvage references vacant legal entity slot")
-            if seller not in {e["firm"] for e in period.lifecycle_transactions if e["kind"]=="firm_liquidation"}:
+            if seller not in ({e["firm"] for e in period.lifecycle_transactions if e["kind"]=="firm_liquidation"}
+                              | {e['firm'] for e in period.metrics.get('firm_liquidation_blocked',[])}):
                 raise PhysicalAuditError("salvage seller is not a liquidated estate")
             salvage_pairs.add((seller,buyer,asset))
             if asset=="inventory":
@@ -248,7 +259,8 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
                 if not scenario.capital_enabled:
                     raise PhysicalAuditError("capital salvage requires productive capital")
                 stocks,bases=capital,cap_basis
-                reference=next(s.price_cents for s in scenario.sectors if s.name==scenario.capital_input_sector)
+                from civitas.macro_closure import plant_price
+                reference=plant_price(scenario,closing.step-1,next(s.price_cents for s in scenario.sectors if s.name==scenario.capital_input_sector))
             price=reference*scenario.salvage_price_bps//10000
             cash=_integer(event,"cash_cents",positive=True)
             removed=_integer(event,"seller_basis_cents")
@@ -302,20 +314,23 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
             produced += units
             prod_sectors[sec] += units
             production_basis_by_firm[f] += basis
-            if scenario.resource_extraction_fee_cents_per_unit and resource_units:
-                expenses[f] += resource_units * scenario.resource_extraction_fee_cents_per_unit
+            if unit_fee and resource_units:
+                expenses[f] += resource_units * unit_fee
+            if import_unit and resource_units:
+                imports[f] += resource_units * import_unit
         elif kind == "consumer_sale":
+            from civitas.macro_closure import basket as consumer_basket
             f = firm("firm")
             h = _integer(event, "household")
             basis = _integer(event, "basis_cents")
             cents = _integer(event, "price_cents", positive=True)
-            if units != 1 or h >= len(closing.household_cash):
+            if units > consumer_basket(scenario) or h >= len(closing.household_cash):
                 raise PhysicalAuditError("consumer sale requires one unit and valid household")
             if inventory[f] < units or inv_basis[f] < basis:
                 raise PhysicalAuditError("consumer sale exceeds firm stock/cost")
             if basis != inv_basis[f] * units // inventory[f]:
                 raise PhysicalAuditError("sale historical-cost allocation incorrect")
-            if cents != prices[f]:
+            if cents != units * prices[f]:
                 raise PhysicalAuditError("sale price differs from period opening quote")
             inventory[f] -= units
             inv_basis[f] -= basis
@@ -323,6 +338,24 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
             consumption_sectors[f // scenario.firms_per_sector] += units
             consumer_cogs += basis
             sales[(h, f, cents)] += 1
+        elif kind == "export_sale":
+            f=firm("firm");basis=_integer(event,"basis_cents");cents=_integer(event,"price_cents",positive=True)
+            if not units or units>inventory[f] or basis!=inv_basis[f]*units//inventory[f] or cents!=units*prices[f]:
+                raise PhysicalAuditError("export stock, cost or quote differs")
+            inventory[f]-=units;inv_basis[f]-=basis;exports[f,cents]+=1
+        elif kind == "public_purchase":
+            f=firm("firm");basis=_integer(event,"basis_cents");cents=_integer(event,"price_cents",positive=True)
+            _integer(event,"order")
+            if scenario.public_budget is None or units>inventory[f] or not units or basis!=inv_basis[f]*units//inventory[f] or cents!=units*prices[f]:
+                raise PhysicalAuditError("public procurement stock, cost or quote differs")
+            inventory[f]-=units;inv_basis[f]-=basis
+            purpose=event['purpose']
+            if purpose=='investment':
+                if scenario.sectors[f//scenario.firms_per_sector].name!=scenario.capital_input_sector:raise PhysicalAuditError('public investment wrong commodity')
+                public_investment+=units;public_basis+=cents
+            elif purpose=='consumption':public_units[f//scenario.firms_per_sector]+=units
+            else:raise PhysicalAuditError('unknown public purpose')
+            public_cogs+=basis;public_sales[(f,cents,purpose)]+=1
         elif kind == "convert_capital":
             supplier, buyer = firm("supplier"), firm("buyer")
             cost = _integer(event, "basis_cents")
@@ -370,6 +403,16 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
 
     monetary_sales = Counter((tx["source_id"], tx["destination_id"], tx["cents"])
                              for tx in period.transactions if tx.get("reason") == "sale")
+    if public_sales!=Counter((tx["destination_id"],tx["cents"],"consumption" if tx["reason"]=="fiscal_procurement" else "investment") for tx in period.transactions if tx["reason"] in ("fiscal_procurement","fiscal_capital_purchase")):
+        raise PhysicalAuditError("public purchases disagree with cash settlement")
+    if scenario.public_budget is not None:
+        if (period.metrics.get("government_final_consumption_units")!=sum(public_units) or
+                period.metrics.get("government_final_consumption_by_sector")!={q.name:public_units[i] for i,q in enumerate(scenario.sectors)} or
+                period.metrics.get("firm_public_procurement_cogs_cents")!=public_cogs or
+                period.metrics.get("government_public_capital_added_units")!=public_investment or
+                closing.public_assets['capital_units']!=opening.public_assets['capital_units']+public_investment or
+                closing.public_assets['capital_basis_cents']!=opening.public_assets['capital_basis_cents']+public_basis):
+            raise PhysicalAuditError("public consumption or cost metrics differ")
     monetary_capital = Counter((tx["source_id"], tx["destination_id"], tx["cents"])
                                for tx in period.transactions if tx.get("reason") == "capital_purchase")
     monetary_fees = Counter((tx["source_id"], tx["cents"])
@@ -387,13 +430,18 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
     fees = {f: cents for f, cents in expenses.items() if cents > 0}
     if Counter({(f, cents): 1 for f, cents in fees.items()}) != monetary_fees:
         raise PhysicalAuditError("resource extraction charges differ from monetary ledger")
+    if Counter({(f, cents): 1 for f, cents in imports.items() if cents}) != Counter(
+            (tx["source_id"], tx["cents"]) for tx in period.transactions if tx["reason"] == "import_payment"):
+        raise PhysicalAuditError("import payments differ from monetary ledger")
+    if exports != Counter((tx["destination_id"], tx["cents"]) for tx in period.transactions if tx["reason"] == "export_sale"):
+        raise PhysicalAuditError("exports disagree with cash settlement")
     wages = Counter()
     for tx in period.transactions:
         if tx.get("reason") == "wages":
             wages[tx["source_id"]] += tx["cents"]
     if scenario.cost_basis_accounting_enabled:
         for f in range(nf):
-            if production_basis_by_firm[f] != (wages[f] + expenses[f] + input_cost[f] if f in produced_firms else 0):
+            if production_basis_by_firm[f] != (wages[f] + expenses[f] + imports[f] + input_cost[f] if f in produced_firms else 0):
                 raise PhysicalAuditError("manufacturing cost basis disagrees with wage and resource expense")
     else:
         if any(x["basis_cents"] for x in events if "basis_cents" in x) or any(
