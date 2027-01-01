@@ -99,6 +99,8 @@ or off separately, so its effect can be measured by ablation:
     former EU debt rule asked (one twentieth a year). Debt is compared with declared trend
     output, so a recession alone does not tighten policy.
 ``foreign``, ``credit_spread`` trade and outside shocks; see ``foreign.py``.
+``support``                   [{"step", "cents"}]: one-off transfers the Treasury adds in given quarters,
+    financed like any other spending. Used to replay the energy aid of 2022-2024.
 ``opening_treasury_cents``    declared opening Treasury deposit. It is an initial
     condition, part of opening money; nothing is added after genesis.
 
@@ -128,7 +130,7 @@ GROUPS["confidence"] = {"persistence_bps": (0, BPS - 1), "consumption_sd_bps": (
 GROUPS["trend"] = {"productivity_bps": (0, 500), "inflation_target_bps": (0, 500)}
 GROUPS["firm_efficiency"] = {"persistence_bps": (0, BPS - 1), "sd_bps": (0, BPS)}
 GROUPS["bank_payout"] = {"capital_target_bps": (0, BPS), "excess_payout_bps": (1, BPS)}
-KEYS = {"schema_version", "spending_rate_response_bps", "energy_surcharge_bps", "accidents", "arrears_limit_quarters", "price_elasticity", "debt_rule", "foreign", "credit_spread", "survey", "basket_units", "entry_utilisation_bps", "owner_wealth_share_bps", "opening_dividends_cents", "price_band_bps", "capital_adjustment_bps", "opening_credit", "stock_adjustment_bps", "opening_treasury_cents", *FLAGS, *GROUPS}
+KEYS = {"schema_version", "support", "spending_rate_response_bps", "energy_surcharge_bps", "accidents", "arrears_limit_quarters", "price_elasticity", "debt_rule", "foreign", "credit_spread", "survey", "basket_units", "entry_utilisation_bps", "owner_wealth_share_bps", "opening_dividends_cents", "price_band_bps", "capital_adjustment_bps", "opening_credit", "stock_adjustment_bps", "opening_treasury_cents", *FLAGS, *GROUPS}
 
 
 def get(c, key):
@@ -166,6 +168,11 @@ def validate(c) -> None:
         bounded(p["energy_surcharge_bps"], "energy surcharge", 0, BPS)
     if p.get("spending_rate_response_bps") is not None:
         bounded(p["spending_rate_response_bps"], "spending response to rates", 0, 1000)
+    for r in p.get("support") or ():
+        if type(r) is not dict or set(r) != {"step", "cents"}:
+            raise ValueError("support needs rows of step and cents")
+        bounded(r["step"], "support step", 0)
+        bounded(r["cents"], "support", 0, 2**62)
     if p.get("price_elasticity") is not None:
         bounded(p["price_elasticity"], "price elasticity", 1, 10)
     if "stock_adjustment_bps" in p:
@@ -567,6 +574,11 @@ def debt_correction(c, s):
     return max(0, debt - output * r["reference_bps"] // BPS) * r["yearly_correction_bps"] // (4 * BPS)
 
 
+def support(c, step):
+    """Cents of one-off support declared for this quarter, paid with the ordinary transfers."""
+    return sum(r["cents"] for r in get(c, "support") or () if r["step"] == step)
+
+
 def bond_income(c, step, households):
     """This quarter's yield on scheduled discount bonds, by holder; None without any."""
     rows = [r for r in (c.open_market_policy or {}).get("requests", ())
@@ -965,7 +977,7 @@ def audit(c, s, period, opening_cash, cycle_rows, opening_banks=None) -> None:
     if get(c, "debt_rule"):
         paid = sum(e["cents"] for e in period.transactions if e["reason"] == "transfer")
         share = Fraction(str(c.redistribution_share)) * m["government_tax_revenue_cents"]
-        require(paid <= max(0, floor(share) - m["fiscal_debt_correction_cents"]) + 1, "transfers exceed the debt rule")
+        require(paid <= max(0, floor(share) - m["fiscal_debt_correction_cents"]) + support(c, s.step - 1) + 1, "transfers exceed the debt rule")
     rows = m.get("unfilled_orders", [])
     require(not rows or get(c, "unfilled_orders_signal") is not None, "orders recorded while the rule is off")
     seen = set()

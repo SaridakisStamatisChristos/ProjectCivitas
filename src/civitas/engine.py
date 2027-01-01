@@ -844,7 +844,7 @@ class Simulation:
         if active_H and tax_revenue and policy_values.get("transfer_recipient_bps",1)>0:
             debt_cut=macro_closure.debt_correction(c,s)
             budget = (tax_revenue*policy_values["redistribution_bps"]//10000 if "redistribution_bps" in policy_values else floor_fraction(tax_revenue, c.redistribution_share))
-            budget = max(0,budget-debt_cut)
+            budget = max(0,budget-debt_cut)+macro_closure.support(c,s.step)
             eligible = ((active_H*policy_values["transfer_recipient_bps"]+9999)//10000 if "transfer_recipient_bps" in policy_values else max(1, math.ceil(active_H * c.transfer_recipient_fraction)))
             # Bottom ranked households by gross wage, stable household-ID tie-break.
             recipients = active_ids[np.argsort(wages[active_ids], kind="stable")[:eligible]]

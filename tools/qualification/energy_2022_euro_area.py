@@ -6,8 +6,11 @@ the control keeps it on trend, the other follows a path whose 2022 average makes
 imports rise from 1.9% of GDP (2021) to 4.0% (2022), as in the ECB Economic Bulletin 6/2023.
 The quarterly shape (a rise from mid-2021, a peak in 2022-Q3, a fall in 2023) is an assumption.
 
+A third run adds the aid that governments paid. Since January 2027 that run is the one judged, against the
+same ranges as before; the run without aid is still reported.
+
 The comparison is with published estimates of what the energy shock did, not with the raw 2022
-outcomes, which also contain the reopening after the pandemic, supply bottlenecks and budget aid.
+outcomes, which also contain the reopening after the pandemic and supply bottlenecks.
 """
 import argparse
 import json
@@ -23,6 +26,10 @@ from civitas.reality_gap import real_gdp
 
 START = 20  # stands for 2021-Q3
 PATH = [13000, 16000, 19000, 21000, 24000, 20000, 15000, 12000, 11000, 10000]  # mean of 2022 (items 3-6) 21000
+# Aid that governments paid, as a share of GDP: 1.9% in 2022, 1.8% in 2023 and 0.5% in 2024 (ECB Economic
+# Bulletin 2/2023, box 9). Little was paid before 2022, and more towards the end of that year; the steps within
+# 2022 are an assumption. All of it is paid to households here, although about half really lowered prices.
+SUPPORT = [0, 0, 0.010, 0.016, 0.022, 0.028] + [0.018] * 4 + [0.005] * 4
 EXPECTED = {
     "energy_bill_change_2022_share_of_gdp": ([0.015, 0.027], "input check: 1.9% to 4.0% of GDP (ECB EB 6/2023)"),
     "trade_balance_change_2022_share_of_gdp": ([-0.030, -0.010],
@@ -79,10 +86,13 @@ def pair(job):
         q = c.macro_closure_policy
         return replace(c, macro_closure_policy=dict(q, foreign=dict(q["foreign"], energy_path=rows)))
     base = observe(path([dict(step=0, bps=10000)]), quick)
-    shock = observe(path([dict(step=0, bps=10000)] + [dict(step=START + i, bps=b) for i, b in enumerate(PATH)]), quick)
+    dear = path([dict(step=0, bps=10000)] + [dict(step=START + i, bps=b) for i, b in enumerate(PATH)])
+    shock = observe(dear, quick)
+    rows = [dict(step=START + i, cents=round(x * base[START + i]["gdp"])) for i, x in enumerate(SUPPORT) if x]
+    aided = observe(replace(dear, macro_closure_policy=dict(dear.macro_closure_policy, support=rows)), quick)
     if base[:START - 1] != shock[:START - 1]:  # quotes for the shock quarter are posted one quarter earlier
         raise AssertionError("the pair differs before the shock")
-    return dict(seed=seed, effects=compare(base, shock))
+    return dict(seed=seed, effects=compare(base, aided), without_support=compare(base, shock))
 
 
 if __name__ == "__main__":
@@ -96,9 +106,12 @@ if __name__ == "__main__":
     a = p.parse_args()
     with ProcessPoolExecutor(a.workers) as pool:
         runs = list(pool.map(pair, [(seed, a.households, a.firms, a.quick) for seed in a.seeds]))
-    mean = {k: fmean(r["effects"][k] for r in runs) for k in EXPECTED}
-    verdict = {k: dict(model=mean[k], expected=lo_hi, basis=why, status="inside" if lo_hi[0] <= mean[k] <= lo_hi[1] else "outside",
-                       by_seed=[r["effects"][k] for r in runs]) for k, (lo_hi, why) in EXPECTED.items()}
+    def verdict(arm):
+        mean = {k: fmean(r[arm][k] for r in runs) for k in EXPECTED}
+        return {k: dict(model=mean[k], expected=lo_hi, basis=why, status="inside" if lo_hi[0] <= mean[k] <= lo_hi[1] else "outside",
+                        by_seed=[r[arm][k] for r in runs]) for k, (lo_hi, why) in EXPECTED.items()}
+    results, without = verdict("effects"), verdict("without_support")
     atomic_json(a.output, dict(schema_version=1, start_quarter=START, energy_path_bps=PATH, seeds=a.seeds,
-                               households=a.households, audited_every_quarter=not a.quick, firms_per_sector=a.firms, results=verdict))
-    print(json.dumps({k: (round(v["model"], 4), v["expected"], v["status"]) for k, v in verdict.items()}, indent=1))
+                               households=a.households, audited_every_quarter=not a.quick, firms_per_sector=a.firms, support_share_of_gdp=SUPPORT, results=results, without_support=without))
+    for name, v in (("with support", results), ("without", without)):
+        print(name, json.dumps({k: (round(x["model"], 4), x["expected"], x["status"]) for k, x in v.items()}))

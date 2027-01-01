@@ -712,10 +712,12 @@ def scenario(*, seed: int = 7, households: int = 1000, firms_per_sector: int = 5
     # Rule parameters follow the M4/M6 qualification scenarios, rescaled to this unit system.
     qp = dict(markup_bps=[3000] * nf, stickiness_bps=[5000] * nf,
               inventory_target_units=[max(1, per_firm[f // firms_per_sector] // 4) for f in range(nf)],
-              shortage_gain_bps=2500, inventory_gain_bps=1000,
+              shortage_gain_bps=2500, inventory_gain_bps=1000 if closure is False else 3000,
               # with 50% stickiness: 15% of the gap to target price per quarter in the R-series;
-              # 25% when closed, i.e. prices fully reset about once a year
-              cost_pass_bps=3000 if closure is False else 5000, competition_bps=1000,
+              # a third when closed: 12.3% of euro-area consumer prices change each month (ECB WP 2669).
+              # Slack moves prices three times as much as in the R-series, set after the first
+              # interest-rate tests, in which inflation reacted too weakly.
+              cost_pass_bps=3000 if closure is False else 6500, competition_bps=1000,
               max_change_bps=2000, cap_cents=prices[2] * 20)
     if closure is not False:
         # Opening quotes are the rest point of the cost-plus rule: markup_k = price_k / unit cost_k - 1,
