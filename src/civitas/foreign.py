@@ -123,7 +123,9 @@ def demand_bps(c, step):
 def spending(c, step, deposit):
     p = policy(c)
     plan = _indexed(c, p["export_budget_cents"], step, True) * demand_bps(c, step) // BPS
-    spare = deposit - _indexed(c, p["opening_cents"], step, True)
+    # Spending comes after this quarter's import payments have arrived.
+    normal = _indexed(c, p["opening_cents"] + p["export_budget_cents"], step, True)
+    spare = deposit - normal
     return max(0, min(deposit, plan + spare * p["recycling_bps"] // BPS))
 
 

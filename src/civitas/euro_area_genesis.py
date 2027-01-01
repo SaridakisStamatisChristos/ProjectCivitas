@@ -167,6 +167,9 @@ CLOSURE_RULES = {
     "orderly_liquidation": True,
     "fund_whole_batch": True,
     "price_elasticity": 3,
+    # Set after the first interest-rate test, in which investment fell too much and household
+    # spending rose: half a percent of spending for each point a year on the policy rate.
+    "spending_rate_response_bps": 50,
     "energy_surcharge_bps": 10000,  # energy is sold at spot prices; added after the first 2022 test
     "own_normal_stock": True,
     "inherit_customers": True,
@@ -198,7 +201,7 @@ CLOSURE_RULES = {
     "payout": {"liquidity_quarters_bps": 20000, "excess_payout_bps": 5000,
                "min_equity_bps": 2500},  # liquidity solved from the plan
     "bank_payout": {"capital_target_bps": 2000, "excess_payout_bps": 2500},  # target solved from sourced stocks
-    "investment_finance": {"debt_share_bps": 6000, "user_cost_elasticity_bps": 5000,
+    "investment_finance": {"debt_share_bps": 6000, "user_cost_elasticity_bps": 3000,
                            "reference_rate_bps": 110, "depreciation_bps": 150},  # about 6% a year; model capital wears
     # faster only because it is counted in single goods
 }

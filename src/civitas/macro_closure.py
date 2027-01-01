@@ -111,7 +111,7 @@ GROUPS["confidence"] = {"persistence_bps": (0, BPS - 1), "consumption_sd_bps": (
 GROUPS["trend"] = {"productivity_bps": (0, 500), "inflation_target_bps": (0, 500)}
 GROUPS["firm_efficiency"] = {"persistence_bps": (0, BPS - 1), "sd_bps": (0, BPS)}
 GROUPS["bank_payout"] = {"capital_target_bps": (0, BPS), "excess_payout_bps": (1, BPS)}
-KEYS = {"schema_version", "energy_surcharge_bps", "accidents", "arrears_limit_quarters", "price_elasticity", "debt_rule", "foreign", "credit_spread", "survey", "basket_units", "entry_utilisation_bps", "owner_wealth_share_bps", "opening_dividends_cents", "price_band_bps", "capital_adjustment_bps", "opening_credit", "stock_adjustment_bps", "opening_treasury_cents", *FLAGS, *GROUPS}
+KEYS = {"schema_version", "spending_rate_response_bps", "energy_surcharge_bps", "accidents", "arrears_limit_quarters", "price_elasticity", "debt_rule", "foreign", "credit_spread", "survey", "basket_units", "entry_utilisation_bps", "owner_wealth_share_bps", "opening_dividends_cents", "price_band_bps", "capital_adjustment_bps", "opening_credit", "stock_adjustment_bps", "opening_treasury_cents", *FLAGS, *GROUPS}
 
 
 def get(c, key):
@@ -147,6 +147,8 @@ def validate(c) -> None:
             raise ValueError("arrears_limit_quarters needs firm exit and interest-bearing credit")
     if p.get("energy_surcharge_bps") is not None:
         bounded(p["energy_surcharge_bps"], "energy surcharge", 0, BPS)
+    if p.get("spending_rate_response_bps") is not None:
+        bounded(p["spending_rate_response_bps"], "spending response to rates", 0, 1000)
     if p.get("price_elasticity") is not None:
         bounded(p["price_elasticity"], "price elasticity", 1, 10)
     if "stock_adjustment_bps" in p:
@@ -473,6 +475,16 @@ def sentiment_factor(c, step, kind):
         return BPS
     x = _sentiment_path(c.seed, g["persistence_bps"], step // 256 + 1)[step]
     return max(0, BPS + round(x * g[kind + "_sd_bps"]))
+
+
+def saving_factor(c, s):
+    """Multiplier in bps on household spending: dearer money makes waiting more attractive."""
+    k = get(c, "spending_rate_response_bps")
+    if k is None or c.central_bank_rule is None:
+        return BPS
+    from civitas.monetary_rule import effective_rate
+    gap = effective_rate(c, s.step, s.deposit_bridge.policy_history) - c.central_bank_rate_bps
+    return max(0, BPS - k * gap * 4 // 100)  # rates are per quarter, the response per point a year
 
 
 @lru_cache(maxsize=256)
