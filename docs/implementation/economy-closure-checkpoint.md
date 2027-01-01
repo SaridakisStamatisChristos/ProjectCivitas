@@ -48,35 +48,40 @@ household-held public debt and one quarter of exports held by foreigners.
 - Household spending that answers to interest rates.
 - Protected jobs, and accidents weighted by jobs instead of companies (about half a percent of jobs a year).
 - Replays of 2008-2009 and 2011-2013.
+- Fear of unemployment: households cut spending 0.4% for each point by which the last year's average unemployment exceeds that of the two
+  years before. Size from IMF WP 12/42: saving rates rose 2.3 points in 2007-2009, two fifths of it out of fear, as unemployment rose about 2.5
+  (the last figure is approximate and was not looked up).
+- Loan refusal: banks refuse 3% of investment loans for each percent of company sales missing. Size from the ECB SAFE survey: 18% of small
+  firms' requests refused in late 2009, with output about 6% below trend. Neither size was chosen by looking at the 2008 replay.
 
 ## Results
 
-400 households, 60 companies, 100 quarters, warmup 16, seeds 1531-1534. These seeds were not used to choose any rule or value.
+400 households, 60 companies, 100 quarters, warmup 16, seeds 1631-1634. These seeds were not used to choose any rule or value.
 
 | Quantity | Target | Model | Inside band |
 |---|---|---|---|
-| Unemployment | 0.065 | 0.045 to 0.050 | 4/4 |
-| Inflation | 0.040 | 0.017 to 0.027 | 4/4 |
-| Consumption share | 0.551 | 0.554 to 0.559 | 4/4 |
-| Investment share | 0.222 | 0.225 to 0.228 | 4/4 |
-| Government consumption share | 0.224 | 0.215 to 0.217 | 4/4 |
-| Government balance | -0.032 | -0.029 to -0.025 | 4/4 |
-| Government revenue | 0.468 | 0.376 to 0.381 | 4/4 |
-| Government spending | 0.501 | 0.401 to 0.406 | 4/4 |
-| Government debt / output | 0.873 | 0.830 to 0.891 | 4/4 |
-| Government debt held by banks / output | 0.312 | 0.384 to 0.435 | 4/4 |
-| Company debt / output | 0.661 | 0.577 to 0.606 | 4/4 |
-| Broad money / output | 1.074 | 0.991 to 1.062 | 4/4 |
-| Bank reserves / output | 0.318 | 0.336 to 0.354 | 4/4 |
-| Bank capital / output | 0.230 | 0.202 to 0.220 | 4/4 |
-| Household saving rate | 0.145 | 0.123 to 0.128 | 4/4 |
-| Household wealth Gini | 0.730 | 0.779 to 0.790 | 4/4 |
-| Company profit share | 0.395 | 0.277 to 0.291 | 4/4 |
+| Unemployment | 0.065 | 0.043 to 0.048 | 4/4 |
+| Inflation | 0.040 | 0.021 to 0.025 | 4/4 |
+| Consumption share | 0.551 | 0.554 to 0.557 | 4/4 |
+| Investment share | 0.222 | 0.227 to 0.229 | 4/4 |
+| Government consumption share | 0.224 | 0.216 to 0.217 | 4/4 |
+| Government balance | -0.032 | -0.028 to -0.023 | 4/4 |
+| Government revenue | 0.468 | 0.378 to 0.382 | 4/4 |
+| Government spending | 0.501 | 0.405 to 0.407 | 4/4 |
+| Government debt / output | 0.873 | 0.776 to 0.893 | 4/4 |
+| Government debt held by banks / output | 0.312 | 0.400 to 0.440 | 4/4 |
+| Company debt / output | 0.661 | 0.573 to 0.605 | 4/4 |
+| Broad money / output | 1.074 | 0.990 to 1.051 | 4/4 |
+| Bank reserves / output | 0.318 | 0.302 to 0.331 | 4/4 |
+| Bank capital / output | 0.230 | 0.205 to 0.218 | 4/4 |
+| Household saving rate | 0.145 | 0.122 to 0.128 | 4/4 |
+| Household wealth Gini | 0.730 | 0.769 to 0.791 | 4/4 |
+| Company profit share | 0.395 | 0.274 to 0.284 | 4/4 |
 
 All four runs have 18 of 18 measurable targets inside (20 are listed; labour share has no source and household debt is not
-modelled). The highest quarterly unemployment was 7.5% to 10.0%. Bands are wide: inside does not mean close.
+modelled). The highest quarterly unemployment was 7.8% to 9.8%. Bands are wide: inside does not mean close.
 
-32 companies failed in the four runs, 0.53% a year. The accident rate is a calibration: insolvencies threaten roughly half a percent
+30 companies failed in the four runs, 0.50% a year. The accident rate is a calibration: insolvencies threaten roughly half a percent
 of western European jobs a year, and each company here stands for an equal share of jobs.
 
 In an earlier version, one run with 1,000 households (seed 1321, 60 quarters): 6.2% mean unemployment, 18/18 targets, 7 failures.
@@ -85,45 +90,45 @@ In an earlier version, one run with 1,000 households (seed 1321, 60 quarters): 6
 
 | Statistic | Data 2000-2019 | Data 2022-2026 | Model | Declared band |
 |---|---|---|---|---|
-| Consumption volatility / output volatility | 0.58 | 1.66 | 0.73 to 1.04 | 0.3 to 1.0 |
-| Investment volatility / output volatility | 4.13 | 4.13 | 3.36 to 3.96 | 2.0 to 8.0 |
-| Correlation of output and consumption growth | 0.71 | 0.68 | 0.01 to 0.32 | 0.3 to 1.0 |
-| Correlation of output and investment growth | 0.39 | 0.02 | 0.04 to 0.45 | 0.1 to 1.0 |
+| Consumption volatility / output volatility | 0.58 | 1.66 | 0.86 to 1.13 | 0.3 to 1.0 |
+| Investment volatility / output volatility | 4.13 | 4.13 | 3.70 to 4.14 | 2.0 to 8.0 |
+| Correlation of output and consumption growth | 0.71 | 0.68 | 0.23 to 0.43 | 0.3 to 1.0 |
+| Correlation of output and investment growth | 0.39 | 0.02 | 0.17 to 0.38 | 0.1 to 1.0 |
 
-The weak spot is how closely output and consumption move together from one quarter to the next: three of four runs are below the band.
-On development seeds the link over four quarters is 0.52, against 0.83 in the data. One run is also just outside on consumption volatility and another on the
-link between output and investment. With 60 companies a single failure is still visible in total output.
+The weak spot is household spending from quarter to quarter: it follows output too loosely in two of four runs, and is more volatile than output
+in two (the data say about 0.6). On development seeds the link between output and spending over four quarters is 0.61, against 0.83 in the
+data. A first version of the fear rule reacted to each quarter's unemployment and made spending too jumpy; it now uses a year's average.
 
 ### The 2022 energy shock
 
 Matched pairs; only the price of imported energy differs. Expected ranges were committed before the first run. Each column uses new
-seeds. The last two columns add the aid governments paid (1.9% of GDP in 2022, 1.8% in 2023, 0.5% in 2024, from the ECB); the last one
-is the current model.
+seeds. The last three columns add the aid
+governments paid (1.9% of GDP in 2022, 1.8% in 2023, 0.5% in 2024, from the ECB); the last one is the current model.
 
-| Effect | Expected | First run | Second | Third | Fourth | With aid | Latest |
-|---|---|---|---|---|---|---|---|
-| Energy bill, share of GDP (input check) | 0.015 to 0.027 | 0.0211 | 0.0203 | 0.0206 | 0.0206 | 0.0196 | 0.0190 |
-| Trade balance, share of GDP | -0.03 to -0.01 | -0.0130 | -0.0060 (outside) | -0.0146 | -0.0125 | -0.0122 | -0.0118 |
-| Real GDP, worst year | -0.02 to -0.003 | -0.0164 | -0.0224 (outside) | -0.0318 (outside) | -0.0290 (outside) | -0.0193 | -0.0170 |
-| Consumer price level, peak | 0.02 to 0.065 | 0.0083 (outside) | 0.0238 | 0.0232 | 0.0232 | 0.0212 | 0.0202 |
-| Real wages, 2022 | -0.06 to -0.01 | -0.0048 (outside) | -0.0111 | -0.0106 | -0.0106 | -0.0094 (outside) | -0.0119 |
-| Unemployment rate, worst year | 0 to 0.015 | 0.0134 | 0.0170 (outside) | 0.0216 (outside) | 0.0202 (outside) | 0.0177 (outside) | 0.0150 |
+| Effect | Expected | First run | Second | Third | Fourth | With aid | Before fear and refusal | Latest |
+|---|---|---|---|---|---|---|---|---|
+| Energy bill, share of GDP (input check) | 0.015 to 0.027 | 0.0211 | 0.0203 | 0.0206 | 0.0206 | 0.0196 | 0.0190 | 0.0196 |
+| Trade balance, share of GDP | -0.03 to -0.01 | -0.0130 | -0.0060 (outside) | -0.0146 | -0.0125 | -0.0122 | -0.0118 | -0.0124 |
+| Real GDP, worst year | -0.02 to -0.003 | -0.0164 | -0.0224 (outside) | -0.0318 (outside) | -0.0290 (outside) | -0.0193 | -0.0170 | -0.0184 |
+| Consumer price level, peak | 0.02 to 0.065 | 0.0083 (outside) | 0.0238 | 0.0232 | 0.0232 | 0.0212 | 0.0202 | 0.0190 (outside) |
+| Real wages, 2022 | -0.06 to -0.01 | -0.0048 (outside) | -0.0111 | -0.0106 | -0.0106 | -0.0094 (outside) | -0.0119 | -0.0109 |
+| Unemployment rate, worst year | 0 to 0.015 | 0.0134 | 0.0170 (outside) | 0.0216 (outside) | 0.0202 (outside) | 0.0177 (outside) | 0.0150 | 0.0129 |
 
-All six are inside, prices and unemployment only just. This model has been corrected after earlier runs of this test, so it is no longer a
-blind test. Without aid the same seeds lose 2.7% of output. Output still falls almost twice as much as the 0.9 points in ECB models.
+Five of six are inside; the price peak is just below its range. This model has been corrected after earlier runs of this test, so it is no
+longer a blind test. Without aid the same seeds lose 2.8% of output. Output still falls about twice as much as the 0.9 points in ECB models.
 All aid is paid to households here; about half of the real aid lowered prices instead.
 
 ### Interest rates (tested last)
 
 Policy rate one point a year higher for four quarters, then back over four more; six new seeds per column.
 
-| Effect | Expected | First run | Second | Third | Latest |
-|---|---|---|---|---|---|
-| Real GDP at the trough | -0.0161 to -0.0037 | -0.0159 | -0.0130 | -0.0112 | -0.0137 |
-| Quarter of the trough | 2 to 8 | 6.0000 | 7.0000 | 6.0000 | 6.0000 |
-| Yearly inflation, largest change | -0.006 to -0.001 | -0.0010 (outside) | -0.0009 (outside) | -0.0026 | -0.0025 |
-| Investment response / consumption response | 1.5 to 20 | -26.2669 (outside) | 10.7675 | 26.5854 (outside) | 14.5556 |
-| Unemployment rate, peak change | 0.001 to 0.01 | 0.0120 (outside) | 0.0103 (outside) | 0.0090 | 0.0065 |
+| Effect | Expected | First run | Second | Third | Before fear and refusal | Latest |
+|---|---|---|---|---|---|---|
+| Real GDP at the trough | -0.0161 to -0.0037 | -0.0159 | -0.0130 | -0.0112 | -0.0137 | -0.0117 |
+| Quarter of the trough | 2 to 8 | 6.0000 | 7.0000 | 6.0000 | 6.0000 | 6.0000 |
+| Yearly inflation, largest change | -0.006 to -0.001 | -0.0010 (outside) | -0.0009 (outside) | -0.0026 | -0.0025 | -0.0025 |
+| Investment response / consumption response | 1.5 to 20 | -26.2669 (outside) | 10.7675 | 26.5854 (outside) | 14.5556 | 11.1787 |
+| Unemployment rate, peak change | 0.001 to 0.01 | 0.0120 (outside) | 0.0103 (outside) | 0.0090 | 0.0065 | 0.0047 |
 
 After the first run the investment elasticity was cut from 0.5 to 0.3 and household spending was made to answer to rates. After the
 second, costs reach prices faster (a third of the gap a quarter, in line with the 12.3% of prices that change each month, ECB WP 2669)
@@ -138,26 +143,28 @@ Causes from outside are imposed; the response is the model's own. Expected range
 the Economic Sentiment Indicator was added after it. The size of the model's mood shock had been set earlier, from ordinary years. The
 index partly follows the recession itself, so part of the fall is given to the model, not explained by it.
 
-| 2008-2009 | Expected | First, blind run | With measured confidence, new seeds |
-|---|---|---|---|
-| Household spending, worst year | -0.039 to -0.015 | -0.0058 (outside) | -0.0084 (outside) |
-| Yearly inflation, largest fall | -0.0375 to -0.01 | -0.0093 (outside) | -0.0075 (outside) |
-| Investment, worst year | -0.21 to -0.085 | -0.0149 (outside) | -0.0774 (outside) |
-| Government balance, share of GDP | -0.054 to -0.021 | -0.0154 (outside) | -0.0246 |
-| Real GDP, worst year | -0.08 to -0.032 | -0.0185 (outside) | -0.0385 |
-| Unemployment rate, worst year | 0.013 to 0.033 | 0.0117 (outside) | 0.0218 |
+| 2008-2009 | Expected | First, blind run | With measured confidence | Also fear and loan refusal |
+|---|---|---|---|---|
+| Household spending, worst year | -0.039 to -0.015 | -0.0058 (outside) | -0.0084 (outside) | -0.0092 (outside) |
+| Yearly inflation, largest fall | -0.0375 to -0.01 | -0.0093 (outside) | -0.0075 (outside) | -0.0074 (outside) |
+| Investment, worst year | -0.21 to -0.085 | -0.0149 (outside) | -0.0774 (outside) | -0.0958 |
+| Government balance, share of GDP | -0.054 to -0.021 | -0.0154 (outside) | -0.0246 | -0.0262 |
+| Real GDP, worst year | -0.08 to -0.032 | -0.0185 (outside) | -0.0385 | -0.0408 |
+| Unemployment rate, worst year | 0.013 to 0.033 | 0.0117 (outside) | 0.0218 | 0.0245 |
 
-| 2011-2013 | Expected | First, blind run | With measured confidence, new seeds |
-|---|---|---|---|
-| Household spending, worst year | -0.046 to -0.018 | -0.0252 | -0.0272 |
-| Investment, worst year | -0.088 to -0.035 | -0.0302 (outside) | -0.0599 |
-| Government balance, share of GDP | 0.005 to 0.04 | 0.0182 | 0.0145 |
-| Real GDP, worst year | -0.038 to -0.015 | -0.0201 | -0.0319 |
-| Unemployment rate, worst year | 0.01 to 0.026 | 0.0196 | 0.0280 (outside) |
+| 2011-2013 | Expected | First, blind run | With measured confidence | Also fear and loan refusal |
+|---|---|---|---|---|
+| Household spending, worst year | -0.046 to -0.018 | -0.0252 | -0.0272 | -0.0349 |
+| Investment, worst year | -0.088 to -0.035 | -0.0302 (outside) | -0.0599 | -0.0729 |
+| Government balance, share of GDP | 0.005 to 0.04 | 0.0182 | 0.0145 | 0.0155 |
+| Real GDP, worst year | -0.038 to -0.015 | -0.0201 | -0.0319 | -0.0355 |
+| Unemployment rate, worst year | 0.01 to 0.026 | 0.0196 | 0.0280 (outside) | 0.0262 (outside) |
 
-In 2008 the recession is about 60% as deep as the real one. Without the fall in confidence, the export slump alone costs 2 to 3% of
-output: the central bank cuts rates at once and cheaper loans raise company investment. Households cut back too little, because tax and benefits
-protect their income and no one saves more out of fear. A rule for that was tried and dropped. Banks here do not ration credit.
+Each column uses new seeds. In 2008 the recession is about two thirds as deep as the real one. In one traced run banks refuse up to 13% of
+loans at the worst point. Household spending falls about a third as much as it did. On two development seeds, traced one cause at a time before
+these two rules, cheaper energy and the stimulus each lifted spending by more than 1% at their best, which hides most of the cut. The stimulus is
+paid to households in full here, while part of the real one went to firms and public works. Food prices, which also fell, are not modelled,
+and wages and prices move slowly, so inflation falls too little.
 
 ### Policy replays (earlier version; seeds 1401-1402, shock at quarter 16, 44 quarters)
 
@@ -215,10 +222,10 @@ and payment, 25 older scenarios, the final exam, and the 2022 and interest-rate 
 ## Reproduce
 
 ```sh
-python tools/qualification/closure_euro_area.py --seeds 1531 1532 1533 1534 --output results/long_runs.json
-python tools/qualification/energy_2022_euro_area.py --seeds 1511 1512 1513 1514 --output results/energy.json
-python tools/qualification/rate_shock_euro_area.py --seeds 1521 1522 1523 1524 1525 1526 --output results/rates.json
-python tools/qualification/crises_euro_area.py --seeds 1501 1502 1503 1504 --output results/crises.json
+python tools/qualification/closure_euro_area.py --seeds 1631 1632 1633 1634 --output results/long_runs.json
+python tools/qualification/energy_2022_euro_area.py --seeds 1611 1612 1613 1614 --output results/energy.json
+python tools/qualification/rate_shock_euro_area.py --seeds 1621 1622 1623 1624 1625 1626 --output results/rates.json
+python tools/qualification/crises_euro_area.py --seeds 1601 1602 1603 1604 --output results/crises.json
 python tools/qualification/policy_replays_euro_area.py --closure --seeds 1401 1402 --households 400 --firms 20 --steps 44 \
   --arms spending_up austerity tax_cut --output results/policy.json
 ```
