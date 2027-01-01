@@ -56,8 +56,8 @@ def energy_arm(c):
     return ("switch", c, replace(c, resource_extraction_fee_cents_per_unit=round(c.resource_extraction_fee_cents_per_unit * 1.5)))
 
 
-def arms(seed, households, steps, params, closure=False):
-    c = scenario(seed=seed, households=households, firms_per_sector=5, steps=steps, params=params, closure=closure)
+def arms(seed, households, steps, params, closure=False, firms=5):
+    c = scenario(seed=seed, households=households, firms_per_sector=firms, steps=steps, params=params, closure=closure)
     neutral = c.central_bank_rate_bps
     hike = quarterly_rate_bps(0.0275 + 0.0025) - neutral
     yield "fiscal", "control", c
@@ -139,6 +139,7 @@ if __name__ == "__main__":
     p.add_argument("--calibration", type=Path)
     p.add_argument("--seeds", type=int, nargs="+", default=[301, 302, 303])
     p.add_argument("--households", type=int, default=600)
+    p.add_argument("--firms", type=int, default=5, help="companies per industry")
     p.add_argument("--steps", type=int, default=36)
     p.add_argument("--closure", action="store_true", help="use the closed genesis (macro_closure rules)")
     p.add_argument("--arms", nargs="+", help="run only these arms besides the controls")
@@ -153,7 +154,7 @@ if __name__ == "__main__":
             done[(r["seed"], r["family"], r["name"], r["households"], r["steps"])] = r["result"]
     for seed in a.seeds:
         group = {}
-        for family, name, c in arms(seed, a.households, a.steps, params, a.closure):
+        for family, name, c in arms(seed, a.households, a.steps, params, a.closure, a.firms):
             if a.arms and name != "control" and name not in a.arms:
                 continue
             key = (seed, family, name, a.households, a.steps)
@@ -174,9 +175,9 @@ if __name__ == "__main__":
         records[str(seed)] = {f"{f}:{n}": v for (f, n), v in group.items()}
     ranges = {arm: {k: dict(min=min(d[k] for d in rows), median=median(d[k] for d in rows), max=max(d[k] for d in rows))
                     for k in rows[0]} for arm, rows in deltas.items()}
-    result = dict(schema_version=1, shock_quarter=SHOCK, seeds=a.seeds, households=a.households, steps=a.steps,
+    result = dict(schema_version=1, shock_quarter=SHOCK, seeds=a.seeds, households=a.households, steps=a.steps, firms_per_sector=a.firms,
                   closure=a.closure, params=params, paired_delta_ranges=ranges, records=records,
-                  not_run={"imported_energy_shock": "needs a rest-of-world sector (not implemented); a domestic "
+                  not_run={"imported_energy_shock": "see energy_2022_euro_area.py for the closed genesis; here a domestic "
                                                     "energy-cost arm is run instead"},
                   limitations="Synthetic matched replays; seed ranges are descriptive, not probabilities or "
                               "empirical multipliers. Directions are findings, not requirements.")

@@ -1,1 +1,2744 @@
-{"households": 400, "rules": {"bank_payout": {"capital_target_bps": 2000, "excess_payout_bps": 2500}, "basket_units": 8, "capital_adjustment_bps": 1000, "confidence": {"consumption_sd_bps": 75, "investment_sd_bps": 500, "persistence_bps": 9000}, "disposable_income_budget": true, "entry_utilisation_bps": 9000, "fair_input_rationing": true, "firm_entry": true, "investment_finance": {"debt_share_bps": 5000, "depreciation_bps": 150, "reference_rate_bps": 110, "user_cost_elasticity_bps": 5000}, "low_stock_raises_price": true, "monetary_rule": true, "opening_investment_plan": true, "owner_wealth_share_bps": 2000, "payout": {"excess_payout_bps": 5000, "liquidity_quarters_bps": 20000, "min_equity_bps": 2500}, "price_band_bps": 1000, "public_goods_priority": true, "stock_adjustment_bps": 2500, "thrift_by_wealth": true, "trend": {"inflation_target_bps": 50, "productivity_bps": 25}, "unfilled_orders_signal": true, "wage_slack": {"normal_unemployment_bps": 650}}, "runs": [{"completed": 100, "cycle_moments": {"consumption_rel_vol": {"band": [0.3, 1.0], "data_holdout": 1.6577869133337872, "data_train": 0.5820345546923733, "model": 0.8049850923746167, "status": "inside"}, "corr_y_c": {"band": [0.3, 1.0], "data_holdout": 0.6783428893003801, "data_train": 0.7054885443948277, "model": 0.6972946584440133, "status": "inside"}, "corr_y_i": {"band": [0.1, 1.0], "data_holdout": 0.017381857753175595, "data_train": 0.38772706862233525, "model": 0.4616383273434229, "status": "inside"}, "investment_rel_vol": {"band": [2.0, 8.0], "data_holdout": 4.125683132058441, "data_train": 4.133529202011078, "model": 3.725801196082039, "status": "inside"}}, "error": null, "facts": {"consumption_less_volatile_than_output": "holds", "employment_procyclical": "holds", "investment_more_volatile_than_output": "holds", "investment_procyclical": "holds", "unemployment_countercyclical_okun": "holds"}, "firm_exits": 0, "last10_unemployment": 0.047125, "mean_unemployment": 0.06613095238095237, "name": "closed", "path": [{"government_units": 2063, "mean_wage_offer": 100000.0, "unemployment": 0.05125}, {"government_units": 2068, "mean_wage_offer": 100887.0, "unemployment": 0.06375}, {"government_units": 2073, "mean_wage_offer": 101711.0, "unemployment": 0.0575}, {"government_units": 2079, "mean_wage_offer": 102636.0, "unemployment": 0.0575}, {"government_units": 2084, "mean_wage_offer": 103600.0, "unemployment": 0.0625}, {"government_units": 2089, "mean_wage_offer": 104480.0, "unemployment": 0.06625}, {"government_units": 2094, "mean_wage_offer": 105323.0, "unemployment": 0.065}, {"government_units": 2099, "mean_wage_offer": 106197.0, "unemployment": 0.05625}, {"government_units": 2105, "mean_wage_offer": 107166.0, "unemployment": 0.06375}, {"government_units": 2110, "mean_wage_offer": 108063.0, "unemployment": 0.06125}, {"government_units": 2115, "mean_wage_offer": 108908.0, "unemployment": 0.05875}, {"government_units": 2120, "mean_wage_offer": 109809.0, "unemployment": 0.07}, {"government_units": 2126, "mean_wage_offer": 110605.0, "unemployment": 0.08}, {"government_units": 2131, "mean_wage_offer": 111329.0, "unemployment": 0.07625}, {"government_units": 2136, "mean_wage_offer": 112127.0, "unemployment": 0.0875}, {"government_units": 2142, "mean_wage_offer": 112799.0, "unemployment": 0.075}, {"government_units": 2147, "mean_wage_offer": 113639.0, "unemployment": 0.07125}, {"government_units": 2152, "mean_wage_offer": 114516.0, "unemployment": 0.0725}, {"government_units": 2158, "mean_wage_offer": 115392.0, "unemployment": 0.07625}, {"government_units": 2163, "mean_wage_offer": 116225.0, "unemployment": 0.08625}, {"government_units": 2169, "mean_wage_offer": 116942.0, "unemployment": 0.0875}, {"government_units": 2174, "mean_wage_offer": 117538.0, "unemployment": 0.0825}, {"government_units": 2179, "mean_wage_offer": 118231.0, "unemployment": 0.085}, {"government_units": 2185, "mean_wage_offer": 118899.0, "unemployment": 0.07625}, {"government_units": 2190, "mean_wage_offer": 119674.0, "unemployment": 0.07375}, {"government_units": 2196, "mean_wage_offer": 120472.0, "unemployment": 0.0725}, {"government_units": 2201, "mean_wage_offer": 121279.0, "unemployment": 0.0725}, {"government_units": 2207, "mean_wage_offer": 122085.0, "unemployment": 0.07}, {"government_units": 2212, "mean_wage_offer": 122927.0, "unemployment": 0.07125}, {"government_units": 2218, "mean_wage_offer": 123772.0, "unemployment": 0.07875}, {"government_units": 2223, "mean_wage_offer": 124530.0, "unemployment": 0.08375}, {"government_units": 2229, "mean_wage_offer": 125230.0, "unemployment": 0.08625}, {"government_units": 2235, "mean_wage_offer": 125909.0, "unemployment": 0.08}, {"government_units": 2240, "mean_wage_offer": 126670.0, "unemployment": 0.06875}, {"government_units": 2246, "mean_wage_offer": 127572.0, "unemployment": 0.07625}, {"government_units": 2251, "mean_wage_offer": 128366.0, "unemployment": 0.0775}, {"government_units": 2257, "mean_wage_offer": 129155.0, "unemployment": 0.08625}, {"government_units": 2263, "mean_wage_offer": 129836.0, "unemployment": 0.095}, {"government_units": 2268, "mean_wage_offer": 130420.0, "unemployment": 0.085}, {"government_units": 2274, "mean_wage_offer": 131072.0, "unemployment": 0.075}, {"government_units": 2280, "mean_wage_offer": 131884.0, "unemployment": 0.0725}, {"government_units": 2285, "mean_wage_offer": 132754.0, "unemployment": 0.08375}, {"government_units": 2291, "mean_wage_offer": 133467.0, "unemployment": 0.07625}, {"government_units": 2297, "mean_wage_offer": 134257.0, "unemployment": 0.07875}, {"government_units": 2303, "mean_wage_offer": 135025.0, "unemployment": 0.075}, {"government_units": 2308, "mean_wage_offer": 135841.0, "unemployment": 0.075}, {"government_units": 2314, "mean_wage_offer": 136642.0, "unemployment": 0.07375}, {"government_units": 2320, "mean_wage_offer": 137492.0, "unemployment": 0.06625}, {"government_units": 2326, "mean_wage_offer": 138437.0, "unemployment": 0.0675}, {"government_units": 2331, "mean_wage_offer": 139350.0, "unemployment": 0.06875}, {"government_units": 2337, "mean_wage_offer": 140252.0, "unemployment": 0.06625}, {"government_units": 2343, "mean_wage_offer": 141174.0, "unemployment": 0.06375}, {"government_units": 2349, "mean_wage_offer": 142137.0, "unemployment": 0.07}, {"government_units": 2355, "mean_wage_offer": 143067.0, "unemployment": 0.0625}, {"government_units": 2361, "mean_wage_offer": 144111.0, "unemployment": 0.0575}, {"government_units": 2367, "mean_wage_offer": 145235.0, "unemployment": 0.05625}, {"government_units": 2373, "mean_wage_offer": 146378.0, "unemployment": 0.0575}, {"government_units": 2379, "mean_wage_offer": 147490.0, "unemployment": 0.06375}, {"government_units": 2384, "mean_wage_offer": 148540.0, "unemployment": 0.06375}, {"government_units": 2390, "mean_wage_offer": 149576.0, "unemployment": 0.05375}, {"government_units": 2396, "mean_wage_offer": 150783.0, "unemployment": 0.0475}, {"government_units": 2402, "mean_wage_offer": 152109.0, "unemployment": 0.05}, {"government_units": 2408, "mean_wage_offer": 153394.0, "unemployment": 0.0575}, {"government_units": 2414, "mean_wage_offer": 154598.0, "unemployment": 0.06375}, {"government_units": 2420, "mean_wage_offer": 155707.0, "unemployment": 0.07}, {"government_units": 2427, "mean_wage_offer": 156765.0, "unemployment": 0.0725}, {"government_units": 2433, "mean_wage_offer": 157783.0, "unemployment": 0.065}, {"government_units": 2439, "mean_wage_offer": 158911.0, "unemployment": 0.05625}, {"government_units": 2445, "mean_wage_offer": 160233.0, "unemployment": 0.0675}, {"government_units": 2451, "mean_wage_offer": 161426.0, "unemployment": 0.05875}, {"government_units": 2457, "mean_wage_offer": 162705.0, "unemployment": 0.06125}, {"government_units": 2463, "mean_wage_offer": 163994.0, "unemployment": 0.07}, {"government_units": 2469, "mean_wage_offer": 165158.0, "unemployment": 0.0725}, {"government_units": 2475, "mean_wage_offer": 166281.0, "unemployment": 0.08}, {"government_units": 2482, "mean_wage_offer": 167270.0, "unemployment": 0.08375}, {"government_units": 2488, "mean_wage_offer": 168160.0, "unemployment": 0.0775}, {"government_units": 2494, "mean_wage_offer": 169177.0, "unemployment": 0.0775}, {"government_units": 2500, "mean_wage_offer": 170293.0, "unemployment": 0.0725}, {"government_units": 2507, "mean_wage_offer": 171485.0, "unemployment": 0.06875}, {"government_units": 2513, "mean_wage_offer": 172741.0, "unemployment": 0.06125}, {"government_units": 2519, "mean_wage_offer": 174101.0, "unemployment": 0.06125}, {"government_units": 2525, "mean_wage_offer": 175445.0, "unemployment": 0.06125}, {"government_units": 2532, "mean_wage_offer": 176782.0, "unemployment": 0.05625}, {"government_units": 2538, "mean_wage_offer": 178262.0, "unemployment": 0.05375}, {"government_units": 2544, "mean_wage_offer": 179817.0, "unemployment": 0.0575}, {"government_units": 2551, "mean_wage_offer": 181291.0, "unemployment": 0.05}, {"government_units": 2557, "mean_wage_offer": 182877.0, "unemployment": 0.0475}, {"government_units": 2564, "mean_wage_offer": 184550.0, "unemployment": 0.03875}, {"government_units": 2570, "mean_wage_offer": 186418.0, "unemployment": 0.035}, {"government_units": 2576, "mean_wage_offer": 188394.0, "unemployment": 0.04625}, {"government_units": 2583, "mean_wage_offer": 190235.0, "unemployment": 0.0475}, {"government_units": 2589, "mean_wage_offer": 192070.0, "unemployment": 0.04375}, {"government_units": 2596, "mean_wage_offer": 193976.0, "unemployment": 0.0425}, {"government_units": 2602, "mean_wage_offer": 195944.0, "unemployment": 0.04625}, {"government_units": 2609, "mean_wage_offer": 197878.0, "unemployment": 0.04375}, {"government_units": 2615, "mean_wage_offer": 199871.0, "unemployment": 0.04625}, {"government_units": 2622, "mean_wage_offer": 201854.0, "unemployment": 0.0475}, {"government_units": 2628, "mean_wage_offer": 203811.0, "unemployment": 0.0475}, {"government_units": 2635, "mean_wage_offer": 205737.0, "unemployment": 0.05125}, {"government_units": 2642, "mean_wage_offer": 207624.0, "unemployment": 0.055}], "quarters_without_government_purchases": 0, "seed": 801, "targets": {"annual_consumer_inflation": {"model": 0.023198989858337793, "status": "inside", "target": 0.04}, "bank_capital_to_annual_output": {"model": 0.28943124906908074, "status": "inside", "target": 0.22953124242571138}, "bank_reserves_to_annual_output": {"model": 0.4816918137590256, "status": "inside", "target": 0.31816253817441464}, "broad_money_to_annual_output": {"model": 1.4455388461060936, "status": "inside", "target": 1.0735675505356537}, "consumption_share_of_absorption": {"model": 0.5546876856074553, "status": "inside", "target": 0.5513938815012192}, "government_balance_share": {"model": -0.04927359416943562, "status": "inside", "target": -0.032}, "government_consumption_share_of_absorption": {"model": 0.227205792332098, "status": "inside", "target": 0.22420250873532588}, "government_debt_held_by_mfis_to_annual_output": {"model": 0.9458377027156891, "status": "outside", "target": 0.312}, "government_debt_to_annual_output": {"model": 0.9458377027156891, "status": "inside", "target": 0.873}, "government_expenditure_share": {"model": 0.4210198331127025, "status": "inside", "target": 0.501}, "government_revenue_share": {"model": 0.3717462389432669, "status": "inside", "target": 0.468}, "household_debt_to_income": {"model": null, "status": "not_modelled", "target": 0.803}, "household_gross_saving_rate": {"model": 0.057335174214165334, "status": "inside", "target": 0.145}, "household_wealth_gini": {"model": 0.7721174864995832, "status": "inside", "target": 0.73}, "investment_share_of_absorption": {"model": 0.21810652206044676, "status": "inside", "target": 0.2217641587692617}, "labour_share": {"model": null, "status": "unsourced", "target": null}, "nfc_debt_to_annual_output": {"model": 0.35881363012919687, "status": "inside", "target": 0.661}, "nfc_profit_share": {"model": 0.30814565054629595, "status": "inside", "target": 0.395}, "policy_rate_deposit_facility": {"model": 0.027478699866137157, "status": "inside", "target": 0.0275}, "unemployment_rate": {"model": 0.06613095238095237, "status": "inside", "target": 0.065}}}, {"completed": 100, "cycle_moments": {"consumption_rel_vol": {"band": [0.3, 1.0], "data_holdout": 1.6577869133337872, "data_train": 0.5820345546923733, "model": 0.6867101290692867, "status": "inside"}, "corr_y_c": {"band": [0.3, 1.0], "data_holdout": 0.6783428893003801, "data_train": 0.7054885443948277, "model": 0.7339951674454059, "status": "inside"}, "corr_y_i": {"band": [0.1, 1.0], "data_holdout": 0.017381857753175595, "data_train": 0.38772706862233525, "model": 0.47973706730385335, "status": "inside"}, "investment_rel_vol": {"band": [2.0, 8.0], "data_holdout": 4.125683132058441, "data_train": 4.133529202011078, "model": 3.582728237015273, "status": "inside"}}, "error": null, "facts": {"consumption_less_volatile_than_output": "holds", "employment_procyclical": "holds", "investment_more_volatile_than_output": "holds", "investment_procyclical": "holds", "unemployment_countercyclical_okun": "holds"}, "firm_exits": 0, "last10_unemployment": 0.06225000000000001, "mean_unemployment": 0.07101190476190476, "name": "closed", "path": [{"government_units": 2063, "mean_wage_offer": 100000.0, "unemployment": 0.05125}, {"government_units": 2068, "mean_wage_offer": 100887.0, "unemployment": 0.06375}, {"government_units": 2073, "mean_wage_offer": 101711.0, "unemployment": 0.07}, {"government_units": 2079, "mean_wage_offer": 102499.0, "unemployment": 0.06375}, {"government_units": 2084, "mean_wage_offer": 103398.0, "unemployment": 0.04625}, {"government_units": 2089, "mean_wage_offer": 104434.0, "unemployment": 0.04125}, {"government_units": 2094, "mean_wage_offer": 105501.0, "unemployment": 0.04}, {"government_units": 2099, "mean_wage_offer": 106587.0, "unemployment": 0.04625}, {"government_units": 2105, "mean_wage_offer": 107618.0, "unemployment": 0.0625}, {"government_units": 2110, "mean_wage_offer": 108516.0, "unemployment": 0.07875}, {"government_units": 2115, "mean_wage_offer": 109180.0, "unemployment": 0.085}, {"government_units": 2120, "mean_wage_offer": 109845.0, "unemployment": 0.08}, {"government_units": 2126, "mean_wage_offer": 110597.0, "unemployment": 0.07375}, {"government_units": 2131, "mean_wage_offer": 111429.0, "unemployment": 0.065}, {"government_units": 2136, "mean_wage_offer": 112348.0, "unemployment": 0.0625}, {"government_units": 2142, "mean_wage_offer": 113297.0, "unemployment": 0.07125}, {"government_units": 2147, "mean_wage_offer": 114155.0, "unemployment": 0.07625}, {"government_units": 2152, "mean_wage_offer": 114962.0, "unemployment": 0.07875}, {"government_units": 2158, "mean_wage_offer": 115758.0, "unemployment": 0.08}, {"government_units": 2163, "mean_wage_offer": 116550.0, "unemployment": 0.08}, {"government_units": 2169, "mean_wage_offer": 117255.0, "unemployment": 0.08}, {"government_units": 2174, "mean_wage_offer": 117981.0, "unemployment": 0.075}, {"government_units": 2179, "mean_wage_offer": 118783.0, "unemployment": 0.05875}, {"government_units": 2185, "mean_wage_offer": 119771.0, "unemployment": 0.0575}, {"government_units": 2190, "mean_wage_offer": 120878.0, "unemployment": 0.06125}, {"government_units": 2196, "mean_wage_offer": 121920.0, "unemployment": 0.0825}, {"government_units": 2201, "mean_wage_offer": 122706.0, "unemployment": 0.085}, {"government_units": 2207, "mean_wage_offer": 123374.0, "unemployment": 0.0775}, {"government_units": 2212, "mean_wage_offer": 124163.0, "unemployment": 0.08125}, {"government_units": 2218, "mean_wage_offer": 124904.0, "unemployment": 0.09}, {"government_units": 2223, "mean_wage_offer": 125559.0, "unemployment": 0.0875}, {"government_units": 2229, "mean_wage_offer": 126268.0, "unemployment": 0.0775}, {"government_units": 2235, "mean_wage_offer": 127107.0, "unemployment": 0.09}, {"government_units": 2240, "mean_wage_offer": 127780.0, "unemployment": 0.08625}, {"government_units": 2246, "mean_wage_offer": 128415.0, "unemployment": 0.07875}, {"government_units": 2251, "mean_wage_offer": 129143.0, "unemployment": 0.07125}, {"government_units": 2257, "mean_wage_offer": 130063.0, "unemployment": 0.08}, {"government_units": 2263, "mean_wage_offer": 130856.0, "unemployment": 0.07375}, {"government_units": 2268, "mean_wage_offer": 131690.0, "unemployment": 0.07875}, {"government_units": 2274, "mean_wage_offer": 132496.0, "unemployment": 0.0825}, {"government_units": 2280, "mean_wage_offer": 133251.0, "unemployment": 0.08875}, {"government_units": 2285, "mean_wage_offer": 133847.0, "unemployment": 0.0875}, {"government_units": 2291, "mean_wage_offer": 134449.0, "unemployment": 0.0825}, {"government_units": 2297, "mean_wage_offer": 135127.0, "unemployment": 0.06625}, {"government_units": 2303, "mean_wage_offer": 136076.0, "unemployment": 0.0625}, {"government_units": 2308, "mean_wage_offer": 137130.0, "unemployment": 0.06875}, {"government_units": 2314, "mean_wage_offer": 138086.0, "unemployment": 0.07}, {"government_units": 2320, "mean_wage_offer": 139011.0, "unemployment": 0.0775}, {"government_units": 2326, "mean_wage_offer": 139824.0, "unemployment": 0.07875}, {"government_units": 2331, "mean_wage_offer": 140617.0, "unemployment": 0.08375}, {"government_units": 2337, "mean_wage_offer": 141330.0, "unemployment": 0.07875}, {"government_units": 2343, "mean_wage_offer": 142117.0, "unemployment": 0.06875}, {"government_units": 2349, "mean_wage_offer": 143044.0, "unemployment": 0.065}, {"government_units": 2355, "mean_wage_offer": 144016.0, "unemployment": 0.06375}, {"government_units": 2361, "mean_wage_offer": 144998.0, "unemployment": 0.06625}, {"government_units": 2367, "mean_wage_offer": 145951.0, "unemployment": 0.06125}, {"government_units": 2373, "mean_wage_offer": 146983.0, "unemployment": 0.065}, {"government_units": 2379, "mean_wage_offer": 147960.0, "unemployment": 0.06625}, {"government_units": 2384, "mean_wage_offer": 148955.0, "unemployment": 0.05875}, {"government_units": 2390, "mean_wage_offer": 150060.0, "unemployment": 0.05875}, {"government_units": 2396, "mean_wage_offer": 151234.0, "unemployment": 0.065}, {"government_units": 2402, "mean_wage_offer": 152300.0, "unemployment": 0.07}, {"government_units": 2408, "mean_wage_offer": 153289.0, "unemployment": 0.07}, {"government_units": 2414, "mean_wage_offer": 154300.0, "unemployment": 0.0675}, {"government_units": 2420, "mean_wage_offer": 155356.0, "unemployment": 0.05875}, {"government_units": 2427, "mean_wage_offer": 156563.0, "unemployment": 0.06}, {"government_units": 2433, "mean_wage_offer": 157776.0, "unemployment": 0.06}, {"government_units": 2439, "mean_wage_offer": 159014.0, "unemployment": 0.0625}, {"government_units": 2445, "mean_wage_offer": 160206.0, "unemployment": 0.0575}, {"government_units": 2451, "mean_wage_offer": 161487.0, "unemployment": 0.055}, {"government_units": 2457, "mean_wage_offer": 162803.0, "unemployment": 0.055}, {"government_units": 2463, "mean_wage_offer": 164137.0, "unemployment": 0.06375}, {"government_units": 2469, "mean_wage_offer": 165347.0, "unemployment": 0.0775}, {"government_units": 2475, "mean_wage_offer": 166330.0, "unemployment": 0.07625}, {"government_units": 2482, "mean_wage_offer": 167365.0, "unemployment": 0.0775}, {"government_units": 2488, "mean_wage_offer": 168394.0, "unemployment": 0.07375}, {"government_units": 2494, "mean_wage_offer": 169501.0, "unemployment": 0.07125}, {"government_units": 2500, "mean_wage_offer": 170691.0, "unemployment": 0.06875}, {"government_units": 2507, "mean_wage_offer": 171932.0, "unemployment": 0.08}, {"government_units": 2513, "mean_wage_offer": 172997.0, "unemployment": 0.06875}, {"government_units": 2519, "mean_wage_offer": 174229.0, "unemployment": 0.065}, {"government_units": 2525, "mean_wage_offer": 175535.0, "unemployment": 0.06}, {"government_units": 2532, "mean_wage_offer": 176939.0, "unemployment": 0.06625}, {"government_units": 2538, "mean_wage_offer": 178226.0, "unemployment": 0.06875}, {"government_units": 2544, "mean_wage_offer": 179469.0, "unemployment": 0.07625}, {"government_units": 2551, "mean_wage_offer": 180577.0, "unemployment": 0.07875}, {"government_units": 2557, "mean_wage_offer": 181628.0, "unemployment": 0.08}, {"government_units": 2564, "mean_wage_offer": 182681.0, "unemployment": 0.08}, {"government_units": 2570, "mean_wage_offer": 183777.0, "unemployment": 0.0725}, {"government_units": 2576, "mean_wage_offer": 185017.0, "unemployment": 0.0675}, {"government_units": 2583, "mean_wage_offer": 186349.0, "unemployment": 0.0625}, {"government_units": 2589, "mean_wage_offer": 187774.0, "unemployment": 0.065}, {"government_units": 2596, "mean_wage_offer": 189229.0, "unemployment": 0.06}, {"government_units": 2602, "mean_wage_offer": 190742.0, "unemployment": 0.0625}, {"government_units": 2609, "mean_wage_offer": 192182.0, "unemployment": 0.05875}, {"government_units": 2615, "mean_wage_offer": 193695.0, "unemployment": 0.06375}, {"government_units": 2622, "mean_wage_offer": 195123.0, "unemployment": 0.06625}, {"government_units": 2628, "mean_wage_offer": 196493.0, "unemployment": 0.06625}, {"government_units": 2635, "mean_wage_offer": 197883.0, "unemployment": 0.06}, {"government_units": 2642, "mean_wage_offer": 199377.0, "unemployment": 0.0575}], "quarters_without_government_purchases": 0, "seed": 802, "targets": {"annual_consumer_inflation": {"model": 0.017716369976345625, "status": "inside", "target": 0.04}, "bank_capital_to_annual_output": {"model": 0.2928069013531162, "status": "inside", "target": 0.22953124242571138}, "bank_reserves_to_annual_output": {"model": 0.4558139221589649, "status": "inside", "target": 0.31816253817441464}, "broad_money_to_annual_output": {"model": 1.4953208773208737, "status": "inside", "target": 1.0735675505356537}, "consumption_share_of_absorption": {"model": 0.5521383610623721, "status": "inside", "target": 0.5513938815012192}, "government_balance_share": {"model": -0.052637937041715786, "status": "inside", "target": -0.032}, "government_consumption_share_of_absorption": {"model": 0.22805748998814168, "status": "inside", "target": 0.22420250873532588}, "government_debt_held_by_mfis_to_annual_output": {"model": 1.0155701938166108, "status": "outside", "target": 0.312}, "government_debt_to_annual_output": {"model": 1.0155701938166108, "status": "inside", "target": 0.873}, "government_expenditure_share": {"model": 0.4223295033886216, "status": "inside", "target": 0.501}, "government_revenue_share": {"model": 0.3696915663469058, "status": "inside", "target": 0.468}, "household_debt_to_income": {"model": null, "status": "not_modelled", "target": 0.803}, "household_gross_saving_rate": {"model": 0.06132082194627425, "status": "inside", "target": 0.145}, "household_wealth_gini": {"model": 0.7606581252744644, "status": "inside", "target": 0.73}, "investment_share_of_absorption": {"model": 0.21980414894948624, "status": "inside", "target": 0.2217641587692617}, "labour_share": {"model": null, "status": "unsourced", "target": null}, "nfc_debt_to_annual_output": {"model": 0.37229842196948054, "status": "inside", "target": 0.661}, "nfc_profit_share": {"model": 0.31142101833999686, "status": "inside", "target": 0.395}, "policy_rate_deposit_facility": {"model": 0.027478699866137157, "status": "inside", "target": 0.0275}, "unemployment_rate": {"model": 0.07101190476190476, "status": "inside", "target": 0.065}}}, {"completed": 100, "cycle_moments": {"consumption_rel_vol": {"band": [0.3, 1.0], "data_holdout": 1.6577869133337872, "data_train": 0.5820345546923733, "model": 0.7115451064876505, "status": "inside"}, "corr_y_c": {"band": [0.3, 1.0], "data_holdout": 0.6783428893003801, "data_train": 0.7054885443948277, "model": 0.7217457086890744, "status": "inside"}, "corr_y_i": {"band": [0.1, 1.0], "data_holdout": 0.017381857753175595, "data_train": 0.38772706862233525, "model": 0.46764342702255096, "status": "inside"}, "investment_rel_vol": {"band": [2.0, 8.0], "data_holdout": 4.125683132058441, "data_train": 4.133529202011078, "model": 3.3326948665037794, "status": "inside"}}, "error": null, "facts": {"consumption_less_volatile_than_output": "holds", "employment_procyclical": "holds", "investment_more_volatile_than_output": "holds", "investment_procyclical": "holds", "unemployment_countercyclical_okun": "holds"}, "firm_exits": 0, "last10_unemployment": 0.05600000000000001, "mean_unemployment": 0.065, "name": "closed", "path": [{"government_units": 2063, "mean_wage_offer": 100000.0, "unemployment": 0.05125}, {"government_units": 2068, "mean_wage_offer": 100887.0, "unemployment": 0.05125}, {"government_units": 2073, "mean_wage_offer": 101837.0, "unemployment": 0.0575}, {"government_units": 2079, "mean_wage_offer": 102748.0, "unemployment": 0.06125}, {"government_units": 2084, "mean_wage_offer": 103670.0, "unemployment": 0.0575}, {"government_units": 2089, "mean_wage_offer": 104587.0, "unemployment": 0.0625}, {"government_units": 2094, "mean_wage_offer": 105455.0, "unemployment": 0.05875}, {"government_units": 2099, "mean_wage_offer": 106375.0, "unemployment": 0.0525}, {"government_units": 2105, "mean_wage_offer": 107380.0, "unemployment": 0.0625}, {"government_units": 2110, "mean_wage_offer": 108303.0, "unemployment": 0.0725}, {"government_units": 2115, "mean_wage_offer": 109050.0, "unemployment": 0.065}, {"government_units": 2120, "mean_wage_offer": 109938.0, "unemployment": 0.06875}, {"government_units": 2126, "mean_wage_offer": 110798.0, "unemployment": 0.06375}, {"government_units": 2131, "mean_wage_offer": 111742.0, "unemployment": 0.0625}, {"government_units": 2136, "mean_wage_offer": 112702.0, "unemployment": 0.0575}, {"government_units": 2142, "mean_wage_offer": 113733.0, "unemployment": 0.05125}, {"government_units": 2147, "mean_wage_offer": 114839.0, "unemployment": 0.04625}, {"government_units": 2152, "mean_wage_offer": 116001.0, "unemployment": 0.05125}, {"government_units": 2158, "mean_wage_offer": 117100.0, "unemployment": 0.05625}, {"government_units": 2163, "mean_wage_offer": 118168.0, "unemployment": 0.06375}, {"government_units": 2169, "mean_wage_offer": 119163.0, "unemployment": 0.0675}, {"government_units": 2174, "mean_wage_offer": 120128.0, "unemployment": 0.06625}, {"government_units": 2179, "mean_wage_offer": 121122.0, "unemployment": 0.05875}, {"government_units": 2185, "mean_wage_offer": 122221.0, "unemployment": 0.06375}, {"government_units": 2190, "mean_wage_offer": 123275.0, "unemployment": 0.06375}, {"government_units": 2196, "mean_wage_offer": 124332.0, "unemployment": 0.06875}, {"government_units": 2201, "mean_wage_offer": 125335.0, "unemployment": 0.06875}, {"government_units": 2207, "mean_wage_offer": 126353.0, "unemployment": 0.06625}, {"government_units": 2212, "mean_wage_offer": 127398.0, "unemployment": 0.07625}, {"government_units": 2218, "mean_wage_offer": 128305.0, "unemployment": 0.07375}, {"government_units": 2223, "mean_wage_offer": 129167.0, "unemployment": 0.0725}, {"government_units": 2229, "mean_wage_offer": 130071.0, "unemployment": 0.0775}, {"government_units": 2235, "mean_wage_offer": 130909.0, "unemployment": 0.08125}, {"government_units": 2240, "mean_wage_offer": 131723.0, "unemployment": 0.08375}, {"government_units": 2246, "mean_wage_offer": 132523.0, "unemployment": 0.08}, {"government_units": 2251, "mean_wage_offer": 133377.0, "unemployment": 0.085}, {"government_units": 2257, "mean_wage_offer": 134163.0, "unemployment": 0.0825}, {"government_units": 2263, "mean_wage_offer": 135001.0, "unemployment": 0.0775}, {"government_units": 2268, "mean_wage_offer": 135905.0, "unemployment": 0.0775}, {"government_units": 2274, "mean_wage_offer": 136815.0, "unemployment": 0.08}, {"government_units": 2280, "mean_wage_offer": 137697.0, "unemployment": 0.07625}, {"government_units": 2285, "mean_wage_offer": 138629.0, "unemployment": 0.06625}, {"government_units": 2291, "mean_wage_offer": 139679.0, "unemployment": 0.06875}, {"government_units": 2297, "mean_wage_offer": 140688.0, "unemployment": 0.0675}, {"government_units": 2303, "mean_wage_offer": 141729.0, "unemployment": 0.08125}, {"government_units": 2308, "mean_wage_offer": 142568.0, "unemployment": 0.08625}, {"government_units": 2314, "mean_wage_offer": 143284.0, "unemployment": 0.0875}, {"government_units": 2320, "mean_wage_offer": 143957.0, "unemployment": 0.0825}, {"government_units": 2326, "mean_wage_offer": 144748.0, "unemployment": 0.07375}, {"government_units": 2331, "mean_wage_offer": 145721.0, "unemployment": 0.06625}, {"government_units": 2337, "mean_wage_offer": 146759.0, "unemployment": 0.0625}, {"government_units": 2343, "mean_wage_offer": 147830.0, "unemployment": 0.0675}, {"government_units": 2349, "mean_wage_offer": 148805.0, "unemployment": 0.07375}, {"government_units": 2355, "mean_wage_offer": 149723.0, "unemployment": 0.08375}, {"government_units": 2361, "mean_wage_offer": 150497.0, "unemployment": 0.07875}, {"government_units": 2367, "mean_wage_offer": 151373.0, "unemployment": 0.07875}, {"government_units": 2373, "mean_wage_offer": 152254.0, "unemployment": 0.07625}, {"government_units": 2379, "mean_wage_offer": 153171.0, "unemployment": 0.07125}, {"government_units": 2384, "mean_wage_offer": 154155.0, "unemployment": 0.06875}, {"government_units": 2390, "mean_wage_offer": 155176.0, "unemployment": 0.0675}, {"government_units": 2396, "mean_wage_offer": 156215.0, "unemployment": 0.06}, {"government_units": 2402, "mean_wage_offer": 157363.0, "unemployment": 0.04875}, {"government_units": 2408, "mean_wage_offer": 158696.0, "unemployment": 0.05125}, {"government_units": 2414, "mean_wage_offer": 160064.0, "unemployment": 0.0525}, {"government_units": 2420, "mean_wage_offer": 161440.0, "unemployment": 0.04875}, {"government_units": 2427, "mean_wage_offer": 162880.0, "unemployment": 0.045}, {"government_units": 2433, "mean_wage_offer": 164386.0, "unemployment": 0.04375}, {"government_units": 2439, "mean_wage_offer": 165935.0, "unemployment": 0.05375}, {"government_units": 2445, "mean_wage_offer": 167316.0, "unemployment": 0.06125}, {"government_units": 2451, "mean_wage_offer": 168566.0, "unemployment": 0.04875}, {"government_units": 2457, "mean_wage_offer": 170078.0, "unemployment": 0.04875}, {"government_units": 2463, "mean_wage_offer": 171612.0, "unemployment": 0.05875}, {"government_units": 2469, "mean_wage_offer": 172972.0, "unemployment": 0.06}, {"government_units": 2475, "mean_wage_offer": 174347.0, "unemployment": 0.0625}, {"government_units": 2482, "mean_wage_offer": 175706.0, "unemployment": 0.05875}, {"government_units": 2488, "mean_wage_offer": 177159.0, "unemployment": 0.0675}, {"government_units": 2494, "mean_wage_offer": 178452.0, "unemployment": 0.075}, {"government_units": 2500, "mean_wage_offer": 179620.0, "unemployment": 0.08}, {"government_units": 2507, "mean_wage_offer": 180697.0, "unemployment": 0.0725}, {"government_units": 2513, "mean_wage_offer": 181925.0, "unemployment": 0.06875}, {"government_units": 2519, "mean_wage_offer": 183230.0, "unemployment": 0.06625}, {"government_units": 2525, "mean_wage_offer": 184581.0, "unemployment": 0.0625}, {"government_units": 2532, "mean_wage_offer": 186057.0, "unemployment": 0.065}, {"government_units": 2538, "mean_wage_offer": 187517.0, "unemployment": 0.06375}, {"government_units": 2544, "mean_wage_offer": 188993.0, "unemployment": 0.06}, {"government_units": 2551, "mean_wage_offer": 190552.0, "unemployment": 0.04625}, {"government_units": 2557, "mean_wage_offer": 192357.0, "unemployment": 0.05}, {"government_units": 2564, "mean_wage_offer": 194059.0, "unemployment": 0.0475}, {"government_units": 2570, "mean_wage_offer": 195863.0, "unemployment": 0.05}, {"government_units": 2576, "mean_wage_offer": 197674.0, "unemployment": 0.04875}, {"government_units": 2583, "mean_wage_offer": 199507.0, "unemployment": 0.0525}, {"government_units": 2589, "mean_wage_offer": 201312.0, "unemployment": 0.0575}, {"government_units": 2596, "mean_wage_offer": 203003.0, "unemployment": 0.06}, {"government_units": 2602, "mean_wage_offer": 204647.0, "unemployment": 0.06125}, {"government_units": 2609, "mean_wage_offer": 206299.0, "unemployment": 0.06375}, {"government_units": 2615, "mean_wage_offer": 207902.0, "unemployment": 0.0575}, {"government_units": 2622, "mean_wage_offer": 209617.0, "unemployment": 0.05375}, {"government_units": 2628, "mean_wage_offer": 211466.0, "unemployment": 0.05375}, {"government_units": 2635, "mean_wage_offer": 213311.0, "unemployment": 0.0525}, {"government_units": 2642, "mean_wage_offer": 215220.0, "unemployment": 0.0475}], "quarters_without_government_purchases": 0, "seed": 803, "targets": {"annual_consumer_inflation": {"model": 0.02157233317881313, "status": "inside", "target": 0.04}, "bank_capital_to_annual_output": {"model": 0.2804749858750302, "status": "inside", "target": 0.22953124242571138}, "bank_reserves_to_annual_output": {"model": 0.4915586607967539, "status": "inside", "target": 0.31816253817441464}, "broad_money_to_annual_output": {"model": 1.4393270322086886, "status": "inside", "target": 1.0735675505356537}, "consumption_share_of_absorption": {"model": 0.5536737380769826, "status": "inside", "target": 0.5513938815012192}, "government_balance_share": {"model": -0.04658311865837777, "status": "inside", "target": -0.032}, "government_consumption_share_of_absorption": {"model": 0.22436828232686434, "status": "inside", "target": 0.22420250873532588}, "government_debt_held_by_mfis_to_annual_output": {"model": 0.8865934391106991, "status": "outside", "target": 0.312}, "government_debt_to_annual_output": {"model": 0.8865934391106991, "status": "inside", "target": 0.873}, "government_expenditure_share": {"model": 0.4179206151426671, "status": "inside", "target": 0.501}, "government_revenue_share": {"model": 0.3713374964842893, "status": "inside", "target": 0.468}, "household_debt_to_income": {"model": null, "status": "not_modelled", "target": 0.803}, "household_gross_saving_rate": {"model": 0.05784742420117928, "status": "inside", "target": 0.145}, "household_wealth_gini": {"model": 0.7625276941334862, "status": "inside", "target": 0.73}, "investment_share_of_absorption": {"model": 0.22195797959615307, "status": "inside", "target": 0.2217641587692617}, "labour_share": {"model": null, "status": "unsourced", "target": null}, "nfc_debt_to_annual_output": {"model": 0.3862434562838768, "status": "inside", "target": 0.661}, "nfc_profit_share": {"model": 0.30634014219140593, "status": "inside", "target": 0.395}, "policy_rate_deposit_facility": {"model": 0.027478699866137157, "status": "inside", "target": 0.0275}, "unemployment_rate": {"model": 0.065, "status": "inside", "target": 0.065}}}, {"completed": 100, "cycle_moments": {"consumption_rel_vol": {"band": [0.3, 1.0], "data_holdout": 1.6577869133337872, "data_train": 0.5820345546923733, "model": 0.6763971653609548, "status": "inside"}, "corr_y_c": {"band": [0.3, 1.0], "data_holdout": 0.6783428893003801, "data_train": 0.7054885443948277, "model": 0.7947889236439417, "status": "inside"}, "corr_y_i": {"band": [0.1, 1.0], "data_holdout": 0.017381857753175595, "data_train": 0.38772706862233525, "model": 0.5638225008901194, "status": "inside"}, "investment_rel_vol": {"band": [2.0, 8.0], "data_holdout": 4.125683132058441, "data_train": 4.133529202011078, "model": 3.8991961634080634, "status": "inside"}}, "error": null, "facts": {"consumption_less_volatile_than_output": "holds", "employment_procyclical": "holds", "investment_more_volatile_than_output": "holds", "investment_procyclical": "holds", "unemployment_countercyclical_okun": "holds"}, "firm_exits": 0, "last10_unemployment": 0.046875, "mean_unemployment": 0.06464285714285714, "name": "closed", "path": [{"government_units": 2063, "mean_wage_offer": 100000.0, "unemployment": 0.05125}, {"government_units": 2068, "mean_wage_offer": 100887.0, "unemployment": 0.05125}, {"government_units": 2073, "mean_wage_offer": 101837.0, "unemployment": 0.05125}, {"government_units": 2079, "mean_wage_offer": 102817.0, "unemployment": 0.0675}, {"government_units": 2084, "mean_wage_offer": 103665.0, "unemployment": 0.0625}, {"government_units": 2089, "mean_wage_offer": 104520.0, "unemployment": 0.06625}, {"government_units": 2094, "mean_wage_offer": 105343.0, "unemployment": 0.07}, {"government_units": 2099, "mean_wage_offer": 106159.0, "unemployment": 0.0725}, {"government_units": 2105, "mean_wage_offer": 106965.0, "unemployment": 0.08125}, {"government_units": 2110, "mean_wage_offer": 107604.0, "unemployment": 0.07375}, {"government_units": 2115, "mean_wage_offer": 108381.0, "unemployment": 0.07}, {"government_units": 2120, "mean_wage_offer": 109210.0, "unemployment": 0.07375}, {"government_units": 2126, "mean_wage_offer": 110004.0, "unemployment": 0.06625}, {"government_units": 2131, "mean_wage_offer": 110892.0, "unemployment": 0.0575}, {"government_units": 2136, "mean_wage_offer": 111873.0, "unemployment": 0.065}, {"government_units": 2142, "mean_wage_offer": 112767.0, "unemployment": 0.06125}, {"government_units": 2147, "mean_wage_offer": 113728.0, "unemployment": 0.065}, {"government_units": 2152, "mean_wage_offer": 114649.0, "unemployment": 0.0775}, {"government_units": 2158, "mean_wage_offer": 115434.0, "unemployment": 0.06875}, {"government_units": 2163, "mean_wage_offer": 116262.0, "unemployment": 0.07}, {"government_units": 2169, "mean_wage_offer": 117157.0, "unemployment": 0.0675}, {"government_units": 2174, "mean_wage_offer": 118100.0, "unemployment": 0.06125}, {"government_units": 2179, "mean_wage_offer": 119118.0, "unemployment": 0.06375}, {"government_units": 2185, "mean_wage_offer": 120091.0, "unemployment": 0.0675}, {"government_units": 2190, "mean_wage_offer": 121033.0, "unemployment": 0.075}, {"government_units": 2196, "mean_wage_offer": 121849.0, "unemployment": 0.0775}, {"government_units": 2201, "mean_wage_offer": 122586.0, "unemployment": 0.0775}, {"government_units": 2207, "mean_wage_offer": 123358.0, "unemployment": 0.08125}, {"government_units": 2212, "mean_wage_offer": 124082.0, "unemployment": 0.08}, {"government_units": 2218, "mean_wage_offer": 124826.0, "unemployment": 0.07625}, {"government_units": 2223, "mean_wage_offer": 125615.0, "unemployment": 0.07}, {"government_units": 2229, "mean_wage_offer": 126513.0, "unemployment": 0.06625}, {"government_units": 2235, "mean_wage_offer": 127439.0, "unemployment": 0.0625}, {"government_units": 2240, "mean_wage_offer": 128426.0, "unemployment": 0.06625}, {"government_units": 2246, "mean_wage_offer": 129379.0, "unemployment": 0.075}, {"government_units": 2251, "mean_wage_offer": 130213.0, "unemployment": 0.06625}, {"government_units": 2257, "mean_wage_offer": 131186.0, "unemployment": 0.07625}, {"government_units": 2263, "mean_wage_offer": 132022.0, "unemployment": 0.07375}, {"government_units": 2268, "mean_wage_offer": 132916.0, "unemployment": 0.0625}, {"government_units": 2274, "mean_wage_offer": 133959.0, "unemployment": 0.065}, {"government_units": 2280, "mean_wage_offer": 134950.0, "unemployment": 0.0725}, {"government_units": 2285, "mean_wage_offer": 135847.0, "unemployment": 0.07375}, {"government_units": 2291, "mean_wage_offer": 136733.0, "unemployment": 0.06875}, {"government_units": 2297, "mean_wage_offer": 137679.0, "unemployment": 0.0725}, {"government_units": 2303, "mean_wage_offer": 138580.0, "unemployment": 0.0725}, {"government_units": 2308, "mean_wage_offer": 139515.0, "unemployment": 0.0725}, {"government_units": 2314, "mean_wage_offer": 140449.0, "unemployment": 0.07125}, {"government_units": 2320, "mean_wage_offer": 141393.0, "unemployment": 0.0725}, {"government_units": 2326, "mean_wage_offer": 142326.0, "unemployment": 0.075}, {"government_units": 2331, "mean_wage_offer": 143229.0, "unemployment": 0.07125}, {"government_units": 2337, "mean_wage_offer": 144206.0, "unemployment": 0.075}, {"government_units": 2343, "mean_wage_offer": 145114.0, "unemployment": 0.07375}, {"government_units": 2349, "mean_wage_offer": 146046.0, "unemployment": 0.07125}, {"government_units": 2355, "mean_wage_offer": 147006.0, "unemployment": 0.06375}, {"government_units": 2361, "mean_wage_offer": 148082.0, "unemployment": 0.06375}, {"government_units": 2367, "mean_wage_offer": 149188.0, "unemployment": 0.06875}, {"government_units": 2373, "mean_wage_offer": 150213.0, "unemployment": 0.05625}, {"government_units": 2379, "mean_wage_offer": 151440.0, "unemployment": 0.06125}, {"government_units": 2384, "mean_wage_offer": 152625.0, "unemployment": 0.0725}, {"government_units": 2390, "mean_wage_offer": 153632.0, "unemployment": 0.08375}, {"government_units": 2396, "mean_wage_offer": 154419.0, "unemployment": 0.08375}, {"government_units": 2402, "mean_wage_offer": 155233.0, "unemployment": 0.08375}, {"government_units": 2408, "mean_wage_offer": 156051.0, "unemployment": 0.075}, {"government_units": 2414, "mean_wage_offer": 157010.0, "unemployment": 0.0725}, {"government_units": 2420, "mean_wage_offer": 158007.0, "unemployment": 0.06}, {"government_units": 2427, "mean_wage_offer": 159207.0, "unemployment": 0.06625}, {"government_units": 2433, "mean_wage_offer": 160357.0, "unemployment": 0.06625}, {"government_units": 2439, "mean_wage_offer": 161499.0, "unemployment": 0.05625}, {"government_units": 2445, "mean_wage_offer": 162795.0, "unemployment": 0.06125}, {"government_units": 2451, "mean_wage_offer": 164044.0, "unemployment": 0.05125}, {"government_units": 2457, "mean_wage_offer": 165434.0, "unemployment": 0.04875}, {"government_units": 2463, "mean_wage_offer": 166910.0, "unemployment": 0.05375}, {"government_units": 2469, "mean_wage_offer": 168299.0, "unemployment": 0.06125}, {"government_units": 2475, "mean_wage_offer": 169590.0, "unemployment": 0.06}, {"government_units": 2482, "mean_wage_offer": 170921.0, "unemployment": 0.0575}, {"government_units": 2488, "mean_wage_offer": 172296.0, "unemployment": 0.06375}, {"government_units": 2494, "mean_wage_offer": 173583.0, "unemployment": 0.06625}, {"government_units": 2500, "mean_wage_offer": 174802.0, "unemployment": 0.06625}, {"government_units": 2507, "mean_wage_offer": 176047.0, "unemployment": 0.07}, {"government_units": 2513, "mean_wage_offer": 177235.0, "unemployment": 0.065}, {"government_units": 2519, "mean_wage_offer": 178519.0, "unemployment": 0.0575}, {"government_units": 2525, "mean_wage_offer": 179938.0, "unemployment": 0.05875}, {"government_units": 2532, "mean_wage_offer": 181408.0, "unemployment": 0.06375}, {"government_units": 2538, "mean_wage_offer": 182791.0, "unemployment": 0.06125}, {"government_units": 2544, "mean_wage_offer": 184221.0, "unemployment": 0.05625}, {"government_units": 2551, "mean_wage_offer": 185754.0, "unemployment": 0.05375}, {"government_units": 2557, "mean_wage_offer": 187356.0, "unemployment": 0.055}, {"government_units": 2564, "mean_wage_offer": 188976.0, "unemployment": 0.055}, {"government_units": 2570, "mean_wage_offer": 190591.0, "unemployment": 0.0525}, {"government_units": 2576, "mean_wage_offer": 192306.0, "unemployment": 0.05375}, {"government_units": 2583, "mean_wage_offer": 194012.0, "unemployment": 0.04875}, {"government_units": 2589, "mean_wage_offer": 195840.0, "unemployment": 0.05}, {"government_units": 2596, "mean_wage_offer": 197680.0, "unemployment": 0.04375}, {"government_units": 2602, "mean_wage_offer": 199602.0, "unemployment": 0.03875}, {"government_units": 2609, "mean_wage_offer": 201652.0, "unemployment": 0.04}, {"government_units": 2615, "mean_wage_offer": 203739.0, "unemployment": 0.04375}, {"government_units": 2622, "mean_wage_offer": 205771.0, "unemployment": 0.04125}, {"government_units": 2628, "mean_wage_offer": 207833.0, "unemployment": 0.04375}, {"government_units": 2635, "mean_wage_offer": 209916.0, "unemployment": 0.055}, {"government_units": 2642, "mean_wage_offer": 211794.0, "unemployment": 0.06375}], "quarters_without_government_purchases": 0, "seed": 804, "targets": {"annual_consumer_inflation": {"model": 0.02340240911646929, "status": "inside", "target": 0.04}, "bank_capital_to_annual_output": {"model": 0.2867616572547834, "status": "inside", "target": 0.22953124242571138}, "bank_reserves_to_annual_output": {"model": 0.4892583682035581, "status": "inside", "target": 0.31816253817441464}, "broad_money_to_annual_output": {"model": 1.435829139689911, "status": "inside", "target": 1.0735675505356537}, "consumption_share_of_absorption": {"model": 0.5541543311108914, "status": "inside", "target": 0.5513938815012192}, "government_balance_share": {"model": -0.04695371734807564, "status": "inside", "target": -0.032}, "government_consumption_share_of_absorption": {"model": 0.22596786149496434, "status": "inside", "target": 0.22420250873532588}, "government_debt_held_by_mfis_to_annual_output": {"model": 0.8999786082386244, "status": "outside", "target": 0.312}, "government_debt_to_annual_output": {"model": 0.8999786082386244, "status": "inside", "target": 0.873}, "government_expenditure_share": {"model": 0.4201105498945309, "status": "inside", "target": 0.501}, "government_revenue_share": {"model": 0.37315683254645526, "status": "inside", "target": 0.468}, "household_debt_to_income": {"model": null, "status": "not_modelled", "target": 0.803}, "household_gross_saving_rate": {"model": 0.057639898604557295, "status": "inside", "target": 0.145}, "household_wealth_gini": {"model": 0.7628902525243362, "status": "inside", "target": 0.73}, "investment_share_of_absorption": {"model": 0.21987780739414423, "status": "inside", "target": 0.2217641587692617}, "labour_share": {"model": null, "status": "unsourced", "target": null}, "nfc_debt_to_annual_output": {"model": 0.3837721261823706, "status": "inside", "target": 0.661}, "nfc_profit_share": {"model": 0.30448582746354597, "status": "inside", "target": 0.395}, "policy_rate_deposit_facility": {"model": 0.027478699866137157, "status": "inside", "target": 0.0275}, "unemployment_rate": {"model": 0.06464285714285714, "status": "inside", "target": 0.065}}}], "schema_version": 1, "steps": 100, "warmup": 16}
+{
+ "firms_per_sector": 20,
+ "households": 400,
+ "rules": {
+  "accidents": {
+   "quarterly_hazard_bps": 25
+  },
+  "arrears_limit_quarters": 2,
+  "bank_payout": {
+   "capital_target_bps": 2000,
+   "excess_payout_bps": 2500
+  },
+  "basket_units": 8,
+  "capital_adjustment_bps": 1000,
+  "confidence": {
+   "consumption_sd_bps": 75,
+   "investment_sd_bps": 500,
+   "persistence_bps": 9000
+  },
+  "credit_spread": {
+   "persistence_bps": 9000,
+   "sd_bps": 12
+  },
+  "debt_rule": {
+   "yearly_correction_bps": 500
+  },
+  "disposable_income_budget": true,
+  "energy_surcharge_bps": 10000,
+  "entry_utilisation_bps": 8500,
+  "fair_input_rationing": true,
+  "firm_efficiency": {
+   "persistence_bps": 9700,
+   "sd_bps": 1000
+  },
+  "firm_entry": true,
+  "foreign_shocks": {
+   "demand_persistence_bps": 9000,
+   "demand_sd_bps": 300,
+   "energy_persistence_bps": 9000,
+   "energy_sd_bps": 3000,
+   "recycling_bps": 1000
+  },
+  "fund_whole_batch": true,
+  "household_bonds": true,
+  "housing_share": 0.26,
+  "inherit_customers": true,
+  "investment_finance": {
+   "debt_share_bps": 6000,
+   "depreciation_bps": 150,
+   "reference_rate_bps": 110,
+   "user_cost_elasticity_bps": 3000
+  },
+  "low_stock_raises_price": true,
+  "monetary_rule": true,
+  "no_prepayment": true,
+  "opening_investment_plan": true,
+  "orderly_liquidation": true,
+  "own_normal_stock": true,
+  "owner_wealth_share_bps": 2000,
+  "payout": {
+   "excess_payout_bps": 5000,
+   "liquidity_quarters_bps": 20000,
+   "min_equity_bps": 2500
+  },
+  "price_band_bps": 1000,
+  "price_elasticity": 3,
+  "public_goods_priority": true,
+  "spending_rate_response_bps": 50,
+  "split_input_orders": true,
+  "staggered_loans": true,
+  "stock_adjustment_bps": 2500,
+  "thrift_by_wealth": true,
+  "trade": {
+   "energy_share": 0.019,
+   "import_share": 0.19,
+   "opening_quarters": 1.0
+  },
+  "trend": {
+   "inflation_target_bps": 50,
+   "productivity_bps": 25
+  },
+  "unfilled_orders_signal": true,
+  "wage_slack": {
+   "normal_unemployment_bps": 650
+  }
+ },
+ "runs": [
+  {
+   "completed": 100,
+   "cycle_moments": {
+    "consumption_rel_vol": {
+     "band": [
+      0.3,
+      1.0
+     ],
+     "data_holdout": 1.6577869133337872,
+     "data_train": 0.5820345546923733,
+     "model": 0.5150904375288148,
+     "status": "inside"
+    },
+    "corr_y_c": {
+     "band": [
+      0.3,
+      1.0
+     ],
+     "data_holdout": 0.6783428893003801,
+     "data_train": 0.7054885443948277,
+     "model": 0.5510699243483739,
+     "status": "inside"
+    },
+    "corr_y_i": {
+     "band": [
+      0.1,
+      1.0
+     ],
+     "data_holdout": 0.017381857753175595,
+     "data_train": 0.38772706862233525,
+     "model": 0.3016041085026062,
+     "status": "inside"
+    },
+    "investment_rel_vol": {
+     "band": [
+      2.0,
+      8.0
+     ],
+     "data_holdout": 4.125683132058441,
+     "data_train": 4.133529202011078,
+     "model": 2.1015011114739215,
+     "status": "inside"
+    }
+   },
+   "error": null,
+   "facts": {
+    "consumption_less_volatile_than_output": "holds",
+    "employment_procyclical": "holds",
+    "investment_more_volatile_than_output": "holds",
+    "investment_procyclical": "holds",
+    "unemployment_countercyclical_okun": "holds"
+   },
+   "firm_exits": 21,
+   "last10_unemployment": 0.050875000000000004,
+   "mean_unemployment": 0.06126488095238095,
+   "name": "closed",
+   "path": [
+    {
+     "government_units": 1701,
+     "mean_wage_offer": 100000.0,
+     "unemployment": 0.0075
+    },
+    {
+     "government_units": 1705,
+     "mean_wage_offer": 101325.0,
+     "unemployment": 0.02125
+    },
+    {
+     "government_units": 1710,
+     "mean_wage_offer": 102877.0,
+     "unemployment": 0.03625
+    },
+    {
+     "government_units": 1714,
+     "mean_wage_offer": 104006.0,
+     "unemployment": 0.06375
+    },
+    {
+     "government_units": 1718,
+     "mean_wage_offer": 104695.0,
+     "unemployment": 0.05625
+    },
+    {
+     "government_units": 1722,
+     "mean_wage_offer": 105629.0,
+     "unemployment": 0.055
+    },
+    {
+     "government_units": 1727,
+     "mean_wage_offer": 106727.0,
+     "unemployment": 0.04875
+    },
+    {
+     "government_units": 1731,
+     "mean_wage_offer": 107807.0,
+     "unemployment": 0.06875
+    },
+    {
+     "government_units": 1735,
+     "mean_wage_offer": 108591.0,
+     "unemployment": 0.06375
+    },
+    {
+     "government_units": 1740,
+     "mean_wage_offer": 109093.0,
+     "unemployment": 0.06
+    },
+    {
+     "government_units": 1744,
+     "mean_wage_offer": 110080.0,
+     "unemployment": 0.05125
+    },
+    {
+     "government_units": 1748,
+     "mean_wage_offer": 110781.0,
+     "unemployment": 0.05
+    },
+    {
+     "government_units": 1753,
+     "mean_wage_offer": 111805.0,
+     "unemployment": 0.0475
+    },
+    {
+     "government_units": 1757,
+     "mean_wage_offer": 112788.0,
+     "unemployment": 0.045
+    },
+    {
+     "government_units": 1762,
+     "mean_wage_offer": 113983.0,
+     "unemployment": 0.05125
+    },
+    {
+     "government_units": 1766,
+     "mean_wage_offer": 115313.0,
+     "unemployment": 0.06625
+    },
+    {
+     "government_units": 1770,
+     "mean_wage_offer": 116203.0,
+     "unemployment": 0.0575
+    },
+    {
+     "government_units": 1775,
+     "mean_wage_offer": 117301.0,
+     "unemployment": 0.055
+    },
+    {
+     "government_units": 1779,
+     "mean_wage_offer": 118550.0,
+     "unemployment": 0.05
+    },
+    {
+     "government_units": 1784,
+     "mean_wage_offer": 119729.0,
+     "unemployment": 0.065
+    },
+    {
+     "government_units": 1788,
+     "mean_wage_offer": 120944.0,
+     "unemployment": 0.0525
+    },
+    {
+     "government_units": 1793,
+     "mean_wage_offer": 121911.0,
+     "unemployment": 0.07
+    },
+    {
+     "government_units": 1797,
+     "mean_wage_offer": 122807.0,
+     "unemployment": 0.07125
+    },
+    {
+     "government_units": 1802,
+     "mean_wage_offer": 123970.0,
+     "unemployment": 0.065
+    },
+    {
+     "government_units": 1806,
+     "mean_wage_offer": 124738.0,
+     "unemployment": 0.06125
+    },
+    {
+     "government_units": 1811,
+     "mean_wage_offer": 125776.0,
+     "unemployment": 0.05625
+    },
+    {
+     "government_units": 1815,
+     "mean_wage_offer": 126735.0,
+     "unemployment": 0.04875
+    },
+    {
+     "government_units": 1820,
+     "mean_wage_offer": 128005.0,
+     "unemployment": 0.0325
+    },
+    {
+     "government_units": 1824,
+     "mean_wage_offer": 129419.0,
+     "unemployment": 0.03125
+    },
+    {
+     "government_units": 1829,
+     "mean_wage_offer": 130819.0,
+     "unemployment": 0.0475
+    },
+    {
+     "government_units": 1833,
+     "mean_wage_offer": 132022.0,
+     "unemployment": 0.05375
+    },
+    {
+     "government_units": 1838,
+     "mean_wage_offer": 133220.0,
+     "unemployment": 0.05625
+    },
+    {
+     "government_units": 1842,
+     "mean_wage_offer": 134522.0,
+     "unemployment": 0.05375
+    },
+    {
+     "government_units": 1847,
+     "mean_wage_offer": 135870.0,
+     "unemployment": 0.0475
+    },
+    {
+     "government_units": 1852,
+     "mean_wage_offer": 137249.0,
+     "unemployment": 0.06
+    },
+    {
+     "government_units": 1856,
+     "mean_wage_offer": 138456.0,
+     "unemployment": 0.095
+    },
+    {
+     "government_units": 1861,
+     "mean_wage_offer": 139425.0,
+     "unemployment": 0.10625
+    },
+    {
+     "government_units": 1866,
+     "mean_wage_offer": 139895.0,
+     "unemployment": 0.07
+    },
+    {
+     "government_units": 1870,
+     "mean_wage_offer": 140503.0,
+     "unemployment": 0.05625
+    },
+    {
+     "government_units": 1875,
+     "mean_wage_offer": 141532.0,
+     "unemployment": 0.04125
+    },
+    {
+     "government_units": 1880,
+     "mean_wage_offer": 142858.0,
+     "unemployment": 0.03375
+    },
+    {
+     "government_units": 1884,
+     "mean_wage_offer": 144440.0,
+     "unemployment": 0.03875
+    },
+    {
+     "government_units": 1889,
+     "mean_wage_offer": 146083.0,
+     "unemployment": 0.0425
+    },
+    {
+     "government_units": 1894,
+     "mean_wage_offer": 147609.0,
+     "unemployment": 0.04875
+    },
+    {
+     "government_units": 1899,
+     "mean_wage_offer": 149022.0,
+     "unemployment": 0.0525
+    },
+    {
+     "government_units": 1903,
+     "mean_wage_offer": 150333.0,
+     "unemployment": 0.0725
+    },
+    {
+     "government_units": 1908,
+     "mean_wage_offer": 151347.0,
+     "unemployment": 0.09125
+    },
+    {
+     "government_units": 1913,
+     "mean_wage_offer": 152099.0,
+     "unemployment": 0.08875
+    },
+    {
+     "government_units": 1918,
+     "mean_wage_offer": 152673.0,
+     "unemployment": 0.08875
+    },
+    {
+     "government_units": 1922,
+     "mean_wage_offer": 153394.0,
+     "unemployment": 0.08625
+    },
+    {
+     "government_units": 1927,
+     "mean_wage_offer": 154348.0,
+     "unemployment": 0.105
+    },
+    {
+     "government_units": 1932,
+     "mean_wage_offer": 154895.0,
+     "unemployment": 0.10875
+    },
+    {
+     "government_units": 1937,
+     "mean_wage_offer": 155100.0,
+     "unemployment": 0.09625
+    },
+    {
+     "government_units": 1942,
+     "mean_wage_offer": 155491.0,
+     "unemployment": 0.08125
+    },
+    {
+     "government_units": 1947,
+     "mean_wage_offer": 156847.0,
+     "unemployment": 0.06
+    },
+    {
+     "government_units": 1951,
+     "mean_wage_offer": 157960.0,
+     "unemployment": 0.06375
+    },
+    {
+     "government_units": 1956,
+     "mean_wage_offer": 159030.0,
+     "unemployment": 0.065
+    },
+    {
+     "government_units": 1961,
+     "mean_wage_offer": 160668.0,
+     "unemployment": 0.04
+    },
+    {
+     "government_units": 1966,
+     "mean_wage_offer": 161969.0,
+     "unemployment": 0.0575
+    },
+    {
+     "government_units": 1971,
+     "mean_wage_offer": 163386.0,
+     "unemployment": 0.0675
+    },
+    {
+     "government_units": 1976,
+     "mean_wage_offer": 164211.0,
+     "unemployment": 0.0775
+    },
+    {
+     "government_units": 1981,
+     "mean_wage_offer": 165229.0,
+     "unemployment": 0.11
+    },
+    {
+     "government_units": 1986,
+     "mean_wage_offer": 165782.0,
+     "unemployment": 0.095
+    },
+    {
+     "government_units": 1991,
+     "mean_wage_offer": 166237.0,
+     "unemployment": 0.08125
+    },
+    {
+     "government_units": 1996,
+     "mean_wage_offer": 167080.0,
+     "unemployment": 0.0675
+    },
+    {
+     "government_units": 2001,
+     "mean_wage_offer": 168383.0,
+     "unemployment": 0.04375
+    },
+    {
+     "government_units": 2006,
+     "mean_wage_offer": 169986.0,
+     "unemployment": 0.03
+    },
+    {
+     "government_units": 2011,
+     "mean_wage_offer": 172008.0,
+     "unemployment": 0.02125
+    },
+    {
+     "government_units": 2016,
+     "mean_wage_offer": 174257.0,
+     "unemployment": 0.03875
+    },
+    {
+     "government_units": 2021,
+     "mean_wage_offer": 176108.0,
+     "unemployment": 0.02875
+    },
+    {
+     "government_units": 2026,
+     "mean_wage_offer": 178067.0,
+     "unemployment": 0.03625
+    },
+    {
+     "government_units": 2031,
+     "mean_wage_offer": 179958.0,
+     "unemployment": 0.04
+    },
+    {
+     "government_units": 2036,
+     "mean_wage_offer": 181856.0,
+     "unemployment": 0.04125
+    },
+    {
+     "government_units": 2041,
+     "mean_wage_offer": 183551.0,
+     "unemployment": 0.04625
+    },
+    {
+     "government_units": 2046,
+     "mean_wage_offer": 185189.0,
+     "unemployment": 0.0675
+    },
+    {
+     "government_units": 2051,
+     "mean_wage_offer": 186633.0,
+     "unemployment": 0.07125
+    },
+    {
+     "government_units": 2056,
+     "mean_wage_offer": 188065.0,
+     "unemployment": 0.07875
+    },
+    {
+     "government_units": 2062,
+     "mean_wage_offer": 189094.0,
+     "unemployment": 0.06875
+    },
+    {
+     "government_units": 2067,
+     "mean_wage_offer": 190904.0,
+     "unemployment": 0.0625
+    },
+    {
+     "government_units": 2072,
+     "mean_wage_offer": 192660.0,
+     "unemployment": 0.0625
+    },
+    {
+     "government_units": 2077,
+     "mean_wage_offer": 194374.0,
+     "unemployment": 0.0725
+    },
+    {
+     "government_units": 2082,
+     "mean_wage_offer": 195637.0,
+     "unemployment": 0.07625
+    },
+    {
+     "government_units": 2087,
+     "mean_wage_offer": 196668.0,
+     "unemployment": 0.0775
+    },
+    {
+     "government_units": 2093,
+     "mean_wage_offer": 197690.0,
+     "unemployment": 0.0875
+    },
+    {
+     "government_units": 2098,
+     "mean_wage_offer": 198668.0,
+     "unemployment": 0.0825
+    },
+    {
+     "government_units": 2103,
+     "mean_wage_offer": 199422.0,
+     "unemployment": 0.0675
+    },
+    {
+     "government_units": 2108,
+     "mean_wage_offer": 200778.0,
+     "unemployment": 0.07
+    },
+    {
+     "government_units": 2114,
+     "mean_wage_offer": 202494.0,
+     "unemployment": 0.055
+    },
+    {
+     "government_units": 2119,
+     "mean_wage_offer": 203962.0,
+     "unemployment": 0.04625
+    },
+    {
+     "government_units": 2124,
+     "mean_wage_offer": 205976.0,
+     "unemployment": 0.04125
+    },
+    {
+     "government_units": 2130,
+     "mean_wage_offer": 207896.0,
+     "unemployment": 0.04625
+    },
+    {
+     "government_units": 2135,
+     "mean_wage_offer": 209793.0,
+     "unemployment": 0.0475
+    },
+    {
+     "government_units": 2140,
+     "mean_wage_offer": 211796.0,
+     "unemployment": 0.04625
+    },
+    {
+     "government_units": 2146,
+     "mean_wage_offer": 213876.0,
+     "unemployment": 0.04375
+    },
+    {
+     "government_units": 2151,
+     "mean_wage_offer": 215731.0,
+     "unemployment": 0.03875
+    },
+    {
+     "government_units": 2156,
+     "mean_wage_offer": 217979.0,
+     "unemployment": 0.04375
+    },
+    {
+     "government_units": 2162,
+     "mean_wage_offer": 219946.0,
+     "unemployment": 0.06
+    },
+    {
+     "government_units": 2167,
+     "mean_wage_offer": 221716.0,
+     "unemployment": 0.05875
+    },
+    {
+     "government_units": 2173,
+     "mean_wage_offer": 223417.0,
+     "unemployment": 0.0625
+    },
+    {
+     "government_units": 2178,
+     "mean_wage_offer": 225025.0,
+     "unemployment": 0.06125
+    }
+   ],
+   "quarters_without_government_purchases": 0,
+   "seed": 1301,
+   "targets": {
+    "annual_consumer_inflation": {
+     "model": 0.016905551973731336,
+     "status": "inside",
+     "target": 0.04
+    },
+    "bank_capital_to_annual_output": {
+     "model": 0.24278903716077302,
+     "status": "inside",
+     "target": 0.22953124242571138
+    },
+    "bank_reserves_to_annual_output": {
+     "model": 0.43202266452133314,
+     "status": "inside",
+     "target": 0.31816253817441464
+    },
+    "broad_money_to_annual_output": {
+     "model": 1.135569902068614,
+     "status": "inside",
+     "target": 1.0735675505356537
+    },
+    "consumption_share_of_absorption": {
+     "model": 0.554227956256664,
+     "status": "inside",
+     "target": 0.5513938815012192
+    },
+    "government_balance_share": {
+     "model": -0.03001654604372074,
+     "status": "inside",
+     "target": -0.032
+    },
+    "government_consumption_share_of_absorption": {
+     "model": 0.2220655289527995,
+     "status": "inside",
+     "target": 0.22420250873532588
+    },
+    "government_debt_held_by_mfis_to_annual_output": {
+     "model": 0.4804593286219469,
+     "status": "inside",
+     "target": 0.312
+    },
+    "government_debt_to_annual_output": {
+     "model": 0.9882098047897633,
+     "status": "inside",
+     "target": 0.873
+    },
+    "government_expenditure_share": {
+     "model": 0.4104269777328729,
+     "status": "inside",
+     "target": 0.501
+    },
+    "government_revenue_share": {
+     "model": 0.3804104316891522,
+     "status": "inside",
+     "target": 0.468
+    },
+    "household_debt_to_income": {
+     "model": null,
+     "status": "not_modelled",
+     "target": 0.803
+    },
+    "household_gross_saving_rate": {
+     "model": 0.12861331033237422,
+     "status": "inside",
+     "target": 0.145
+    },
+    "household_wealth_gini": {
+     "model": 0.7641448380883897,
+     "status": "inside",
+     "target": 0.73
+    },
+    "investment_share_of_absorption": {
+     "model": 0.22370651479053652,
+     "status": "inside",
+     "target": 0.2217641587692617
+    },
+    "labour_share": {
+     "model": null,
+     "status": "unsourced",
+     "target": null
+    },
+    "nfc_debt_to_annual_output": {
+     "model": 0.5921250209885388,
+     "status": "inside",
+     "target": 0.661
+    },
+    "nfc_profit_share": {
+     "model": 0.28892302208643,
+     "status": "inside",
+     "target": 0.395
+    },
+    "policy_rate_deposit_facility": {
+     "model": 0.027478699866137157,
+     "status": "inside",
+     "target": 0.0275
+    },
+    "unemployment_rate": {
+     "model": 0.06126488095238095,
+     "status": "inside",
+     "target": 0.065
+    }
+   }
+  },
+  {
+   "completed": 100,
+   "cycle_moments": {
+    "consumption_rel_vol": {
+     "band": [
+      0.3,
+      1.0
+     ],
+     "data_holdout": 1.6577869133337872,
+     "data_train": 0.5820345546923733,
+     "model": 0.6947735695845356,
+     "status": "inside"
+    },
+    "corr_y_c": {
+     "band": [
+      0.3,
+      1.0
+     ],
+     "data_holdout": 0.6783428893003801,
+     "data_train": 0.7054885443948277,
+     "model": 0.2597950094406175,
+     "status": "outside"
+    },
+    "corr_y_i": {
+     "band": [
+      0.1,
+      1.0
+     ],
+     "data_holdout": 0.017381857753175595,
+     "data_train": 0.38772706862233525,
+     "model": 0.15803206309397827,
+     "status": "inside"
+    },
+    "investment_rel_vol": {
+     "band": [
+      2.0,
+      8.0
+     ],
+     "data_holdout": 4.125683132058441,
+     "data_train": 4.133529202011078,
+     "model": 2.7665589739239578,
+     "status": "inside"
+    }
+   },
+   "error": null,
+   "facts": {
+    "consumption_less_volatile_than_output": "holds",
+    "employment_procyclical": "holds",
+    "investment_more_volatile_than_output": "holds",
+    "investment_procyclical": "holds",
+    "unemployment_countercyclical_okun": "holds"
+   },
+   "firm_exits": 10,
+   "last10_unemployment": 0.07225000000000001,
+   "mean_unemployment": 0.05400297619047619,
+   "name": "closed",
+   "path": [
+    {
+     "government_units": 1701,
+     "mean_wage_offer": 100000.0,
+     "unemployment": 0.0075
+    },
+    {
+     "government_units": 1705,
+     "mean_wage_offer": 101325.0,
+     "unemployment": 0.0175
+    },
+    {
+     "government_units": 1710,
+     "mean_wage_offer": 102844.0,
+     "unemployment": 0.04125
+    },
+    {
+     "government_units": 1714,
+     "mean_wage_offer": 104204.0,
+     "unemployment": 0.05375
+    },
+    {
+     "government_units": 1718,
+     "mean_wage_offer": 105191.0,
+     "unemployment": 0.055
+    },
+    {
+     "government_units": 1722,
+     "mean_wage_offer": 106048.0,
+     "unemployment": 0.04875
+    },
+    {
+     "government_units": 1727,
+     "mean_wage_offer": 107052.0,
+     "unemployment": 0.05625
+    },
+    {
+     "government_units": 1731,
+     "mean_wage_offer": 108002.0,
+     "unemployment": 0.0725
+    },
+    {
+     "government_units": 1735,
+     "mean_wage_offer": 108779.0,
+     "unemployment": 0.10375
+    },
+    {
+     "government_units": 1740,
+     "mean_wage_offer": 109091.0,
+     "unemployment": 0.08875
+    },
+    {
+     "government_units": 1744,
+     "mean_wage_offer": 109710.0,
+     "unemployment": 0.06125
+    },
+    {
+     "government_units": 1748,
+     "mean_wage_offer": 110447.0,
+     "unemployment": 0.05375
+    },
+    {
+     "government_units": 1753,
+     "mean_wage_offer": 111465.0,
+     "unemployment": 0.045
+    },
+    {
+     "government_units": 1757,
+     "mean_wage_offer": 112847.0,
+     "unemployment": 0.055
+    },
+    {
+     "government_units": 1762,
+     "mean_wage_offer": 113704.0,
+     "unemployment": 0.04875
+    },
+    {
+     "government_units": 1766,
+     "mean_wage_offer": 114991.0,
+     "unemployment": 0.0525
+    },
+    {
+     "government_units": 1770,
+     "mean_wage_offer": 116083.0,
+     "unemployment": 0.05375
+    },
+    {
+     "government_units": 1775,
+     "mean_wage_offer": 117165.0,
+     "unemployment": 0.0525
+    },
+    {
+     "government_units": 1779,
+     "mean_wage_offer": 118049.0,
+     "unemployment": 0.04125
+    },
+    {
+     "government_units": 1784,
+     "mean_wage_offer": 119149.0,
+     "unemployment": 0.045
+    },
+    {
+     "government_units": 1788,
+     "mean_wage_offer": 120453.0,
+     "unemployment": 0.05125
+    },
+    {
+     "government_units": 1793,
+     "mean_wage_offer": 121714.0,
+     "unemployment": 0.04875
+    },
+    {
+     "government_units": 1797,
+     "mean_wage_offer": 123080.0,
+     "unemployment": 0.04125
+    },
+    {
+     "government_units": 1802,
+     "mean_wage_offer": 124338.0,
+     "unemployment": 0.04625
+    },
+    {
+     "government_units": 1806,
+     "mean_wage_offer": 125466.0,
+     "unemployment": 0.045
+    },
+    {
+     "government_units": 1811,
+     "mean_wage_offer": 126595.0,
+     "unemployment": 0.04875
+    },
+    {
+     "government_units": 1815,
+     "mean_wage_offer": 127959.0,
+     "unemployment": 0.0525
+    },
+    {
+     "government_units": 1820,
+     "mean_wage_offer": 129027.0,
+     "unemployment": 0.04625
+    },
+    {
+     "government_units": 1824,
+     "mean_wage_offer": 130514.0,
+     "unemployment": 0.05125
+    },
+    {
+     "government_units": 1829,
+     "mean_wage_offer": 131861.0,
+     "unemployment": 0.045
+    },
+    {
+     "government_units": 1833,
+     "mean_wage_offer": 133159.0,
+     "unemployment": 0.05125
+    },
+    {
+     "government_units": 1838,
+     "mean_wage_offer": 134593.0,
+     "unemployment": 0.0475
+    },
+    {
+     "government_units": 1842,
+     "mean_wage_offer": 136154.0,
+     "unemployment": 0.045
+    },
+    {
+     "government_units": 1847,
+     "mean_wage_offer": 137372.0,
+     "unemployment": 0.04
+    },
+    {
+     "government_units": 1852,
+     "mean_wage_offer": 138738.0,
+     "unemployment": 0.04125
+    },
+    {
+     "government_units": 1856,
+     "mean_wage_offer": 140045.0,
+     "unemployment": 0.04625
+    },
+    {
+     "government_units": 1861,
+     "mean_wage_offer": 141434.0,
+     "unemployment": 0.045
+    },
+    {
+     "government_units": 1866,
+     "mean_wage_offer": 142777.0,
+     "unemployment": 0.04125
+    },
+    {
+     "government_units": 1870,
+     "mean_wage_offer": 144386.0,
+     "unemployment": 0.04625
+    },
+    {
+     "government_units": 1875,
+     "mean_wage_offer": 145884.0,
+     "unemployment": 0.03875
+    },
+    {
+     "government_units": 1880,
+     "mean_wage_offer": 147499.0,
+     "unemployment": 0.04
+    },
+    {
+     "government_units": 1884,
+     "mean_wage_offer": 149040.0,
+     "unemployment": 0.04625
+    },
+    {
+     "government_units": 1889,
+     "mean_wage_offer": 150549.0,
+     "unemployment": 0.0475
+    },
+    {
+     "government_units": 1894,
+     "mean_wage_offer": 152024.0,
+     "unemployment": 0.04
+    },
+    {
+     "government_units": 1899,
+     "mean_wage_offer": 154007.0,
+     "unemployment": 0.035
+    },
+    {
+     "government_units": 1903,
+     "mean_wage_offer": 155908.0,
+     "unemployment": 0.0375
+    },
+    {
+     "government_units": 1908,
+     "mean_wage_offer": 157560.0,
+     "unemployment": 0.04
+    },
+    {
+     "government_units": 1913,
+     "mean_wage_offer": 159222.0,
+     "unemployment": 0.05375
+    },
+    {
+     "government_units": 1918,
+     "mean_wage_offer": 160571.0,
+     "unemployment": 0.05875
+    },
+    {
+     "government_units": 1922,
+     "mean_wage_offer": 161755.0,
+     "unemployment": 0.06625
+    },
+    {
+     "government_units": 1927,
+     "mean_wage_offer": 163053.0,
+     "unemployment": 0.06875
+    },
+    {
+     "government_units": 1932,
+     "mean_wage_offer": 164491.0,
+     "unemployment": 0.0675
+    },
+    {
+     "government_units": 1937,
+     "mean_wage_offer": 165963.0,
+     "unemployment": 0.06625
+    },
+    {
+     "government_units": 1942,
+     "mean_wage_offer": 167576.0,
+     "unemployment": 0.0675
+    },
+    {
+     "government_units": 1947,
+     "mean_wage_offer": 168916.0,
+     "unemployment": 0.06125
+    },
+    {
+     "government_units": 1951,
+     "mean_wage_offer": 170651.0,
+     "unemployment": 0.0575
+    },
+    {
+     "government_units": 1956,
+     "mean_wage_offer": 172417.0,
+     "unemployment": 0.05625
+    },
+    {
+     "government_units": 1961,
+     "mean_wage_offer": 173964.0,
+     "unemployment": 0.0575
+    },
+    {
+     "government_units": 1966,
+     "mean_wage_offer": 175416.0,
+     "unemployment": 0.05875
+    },
+    {
+     "government_units": 1971,
+     "mean_wage_offer": 177235.0,
+     "unemployment": 0.06
+    },
+    {
+     "government_units": 1976,
+     "mean_wage_offer": 178635.0,
+     "unemployment": 0.0625
+    },
+    {
+     "government_units": 1981,
+     "mean_wage_offer": 179751.0,
+     "unemployment": 0.06875
+    },
+    {
+     "government_units": 1986,
+     "mean_wage_offer": 180851.0,
+     "unemployment": 0.06875
+    },
+    {
+     "government_units": 1991,
+     "mean_wage_offer": 181958.0,
+     "unemployment": 0.0625
+    },
+    {
+     "government_units": 1996,
+     "mean_wage_offer": 183304.0,
+     "unemployment": 0.05375
+    },
+    {
+     "government_units": 2001,
+     "mean_wage_offer": 184939.0,
+     "unemployment": 0.04
+    },
+    {
+     "government_units": 2006,
+     "mean_wage_offer": 186936.0,
+     "unemployment": 0.04375
+    },
+    {
+     "government_units": 2011,
+     "mean_wage_offer": 188894.0,
+     "unemployment": 0.03875
+    },
+    {
+     "government_units": 2016,
+     "mean_wage_offer": 190834.0,
+     "unemployment": 0.0575
+    },
+    {
+     "government_units": 2021,
+     "mean_wage_offer": 192770.0,
+     "unemployment": 0.07625
+    },
+    {
+     "government_units": 2026,
+     "mean_wage_offer": 194172.0,
+     "unemployment": 0.08625
+    },
+    {
+     "government_units": 2031,
+     "mean_wage_offer": 195341.0,
+     "unemployment": 0.07375
+    },
+    {
+     "government_units": 2036,
+     "mean_wage_offer": 196400.0,
+     "unemployment": 0.06625
+    },
+    {
+     "government_units": 2041,
+     "mean_wage_offer": 197927.0,
+     "unemployment": 0.0575
+    },
+    {
+     "government_units": 2046,
+     "mean_wage_offer": 199263.0,
+     "unemployment": 0.055
+    },
+    {
+     "government_units": 2051,
+     "mean_wage_offer": 201106.0,
+     "unemployment": 0.085
+    },
+    {
+     "government_units": 2056,
+     "mean_wage_offer": 202071.0,
+     "unemployment": 0.09
+    },
+    {
+     "government_units": 2062,
+     "mean_wage_offer": 203232.0,
+     "unemployment": 0.05125
+    },
+    {
+     "government_units": 2067,
+     "mean_wage_offer": 204629.0,
+     "unemployment": 0.03875
+    },
+    {
+     "government_units": 2072,
+     "mean_wage_offer": 206455.0,
+     "unemployment": 0.00625
+    },
+    {
+     "government_units": 2077,
+     "mean_wage_offer": 209206.0,
+     "unemployment": 0.0075
+    },
+    {
+     "government_units": 2082,
+     "mean_wage_offer": 211967.0,
+     "unemployment": 0.00125
+    },
+    {
+     "government_units": 2087,
+     "mean_wage_offer": 215289.0,
+     "unemployment": 0.01125
+    },
+    {
+     "government_units": 2093,
+     "mean_wage_offer": 218695.0,
+     "unemployment": 0.015
+    },
+    {
+     "government_units": 2098,
+     "mean_wage_offer": 222019.0,
+     "unemployment": 0.02625
+    },
+    {
+     "government_units": 2103,
+     "mean_wage_offer": 225044.0,
+     "unemployment": 0.04625
+    },
+    {
+     "government_units": 2108,
+     "mean_wage_offer": 227547.0,
+     "unemployment": 0.06375
+    },
+    {
+     "government_units": 2114,
+     "mean_wage_offer": 229543.0,
+     "unemployment": 0.07625
+    },
+    {
+     "government_units": 2119,
+     "mean_wage_offer": 231017.0,
+     "unemployment": 0.08625
+    },
+    {
+     "government_units": 2124,
+     "mean_wage_offer": 232212.0,
+     "unemployment": 0.1
+    },
+    {
+     "government_units": 2130,
+     "mean_wage_offer": 233001.0,
+     "unemployment": 0.10375
+    },
+    {
+     "government_units": 2135,
+     "mean_wage_offer": 233880.0,
+     "unemployment": 0.10375
+    },
+    {
+     "government_units": 2140,
+     "mean_wage_offer": 234996.0,
+     "unemployment": 0.09375
+    },
+    {
+     "government_units": 2146,
+     "mean_wage_offer": 236376.0,
+     "unemployment": 0.0825
+    },
+    {
+     "government_units": 2151,
+     "mean_wage_offer": 237687.0,
+     "unemployment": 0.07625
+    },
+    {
+     "government_units": 2156,
+     "mean_wage_offer": 239107.0,
+     "unemployment": 0.0675
+    },
+    {
+     "government_units": 2162,
+     "mean_wage_offer": 241533.0,
+     "unemployment": 0.0625
+    },
+    {
+     "government_units": 2167,
+     "mean_wage_offer": 243308.0,
+     "unemployment": 0.0475
+    },
+    {
+     "government_units": 2173,
+     "mean_wage_offer": 245315.0,
+     "unemployment": 0.0425
+    },
+    {
+     "government_units": 2178,
+     "mean_wage_offer": 247866.0,
+     "unemployment": 0.0425
+    }
+   ],
+   "quarters_without_government_purchases": 0,
+   "seed": 1302,
+   "targets": {
+    "annual_consumer_inflation": {
+     "model": 0.01913260859658994,
+     "status": "inside",
+     "target": 0.04
+    },
+    "bank_capital_to_annual_output": {
+     "model": 0.21285069945892102,
+     "status": "inside",
+     "target": 0.22953124242571138
+    },
+    "bank_reserves_to_annual_output": {
+     "model": 0.4005999370867194,
+     "status": "inside",
+     "target": 0.31816253817441464
+    },
+    "broad_money_to_annual_output": {
+     "model": 1.0500132792362753,
+     "status": "inside",
+     "target": 1.0735675505356537
+    },
+    "consumption_share_of_absorption": {
+     "model": 0.5557838806853963,
+     "status": "inside",
+     "target": 0.5513938815012192
+    },
+    "government_balance_share": {
+     "model": -0.024623070041323695,
+     "status": "inside",
+     "target": -0.032
+    },
+    "government_consumption_share_of_absorption": {
+     "model": 0.21818468940790078,
+     "status": "inside",
+     "target": 0.22420250873532588
+    },
+    "government_debt_held_by_mfis_to_annual_output": {
+     "model": 0.3793907250910174,
+     "status": "inside",
+     "target": 0.312
+    },
+    "government_debt_to_annual_output": {
+     "model": 0.842371117349909,
+     "status": "inside",
+     "target": 0.873
+    },
+    "government_expenditure_share": {
+     "model": 0.40723419047510223,
+     "status": "inside",
+     "target": 0.501
+    },
+    "government_revenue_share": {
+     "model": 0.38261112043377854,
+     "status": "inside",
+     "target": 0.468
+    },
+    "household_debt_to_income": {
+     "model": null,
+     "status": "not_modelled",
+     "target": 0.803
+    },
+    "household_gross_saving_rate": {
+     "model": 0.12783549518862855,
+     "status": "inside",
+     "target": 0.145
+    },
+    "household_wealth_gini": {
+     "model": 0.7826992701032038,
+     "status": "inside",
+     "target": 0.73
+    },
+    "investment_share_of_absorption": {
+     "model": 0.22603142990670289,
+     "status": "inside",
+     "target": 0.2217641587692617
+    },
+    "labour_share": {
+     "model": null,
+     "status": "unsourced",
+     "target": null
+    },
+    "nfc_debt_to_annual_output": {
+     "model": 0.5937444097572605,
+     "status": "inside",
+     "target": 0.661
+    },
+    "nfc_profit_share": {
+     "model": 0.27841304514446913,
+     "status": "inside",
+     "target": 0.395
+    },
+    "policy_rate_deposit_facility": {
+     "model": 0.027478699866137157,
+     "status": "inside",
+     "target": 0.0275
+    },
+    "unemployment_rate": {
+     "model": 0.05400297619047619,
+     "status": "inside",
+     "target": 0.065
+    }
+   }
+  },
+  {
+   "completed": 100,
+   "cycle_moments": {
+    "consumption_rel_vol": {
+     "band": [
+      0.3,
+      1.0
+     ],
+     "data_holdout": 1.6577869133337872,
+     "data_train": 0.5820345546923733,
+     "model": 0.6907397048449362,
+     "status": "inside"
+    },
+    "corr_y_c": {
+     "band": [
+      0.3,
+      1.0
+     ],
+     "data_holdout": 0.6783428893003801,
+     "data_train": 0.7054885443948277,
+     "model": 0.04108532949777395,
+     "status": "outside"
+    },
+    "corr_y_i": {
+     "band": [
+      0.1,
+      1.0
+     ],
+     "data_holdout": 0.017381857753175595,
+     "data_train": 0.38772706862233525,
+     "model": 0.10535892484135033,
+     "status": "inside"
+    },
+    "investment_rel_vol": {
+     "band": [
+      2.0,
+      8.0
+     ],
+     "data_holdout": 4.125683132058441,
+     "data_train": 4.133529202011078,
+     "model": 2.426831310070548,
+     "status": "inside"
+    }
+   },
+   "error": null,
+   "facts": {
+    "consumption_less_volatile_than_output": "holds",
+    "employment_procyclical": "holds",
+    "investment_more_volatile_than_output": "holds",
+    "investment_procyclical": "holds",
+    "unemployment_countercyclical_okun": "holds"
+   },
+   "firm_exits": 13,
+   "last10_unemployment": 0.08275,
+   "mean_unemployment": 0.05970238095238095,
+   "name": "closed",
+   "path": [
+    {
+     "government_units": 1701,
+     "mean_wage_offer": 100000.0,
+     "unemployment": 0.0075
+    },
+    {
+     "government_units": 1705,
+     "mean_wage_offer": 101325.0,
+     "unemployment": 0.02125
+    },
+    {
+     "government_units": 1710,
+     "mean_wage_offer": 102953.0,
+     "unemployment": 0.035
+    },
+    {
+     "government_units": 1714,
+     "mean_wage_offer": 103982.0,
+     "unemployment": 0.04375
+    },
+    {
+     "government_units": 1718,
+     "mean_wage_offer": 105164.0,
+     "unemployment": 0.045
+    },
+    {
+     "government_units": 1722,
+     "mean_wage_offer": 106089.0,
+     "unemployment": 0.03875
+    },
+    {
+     "government_units": 1727,
+     "mean_wage_offer": 107311.0,
+     "unemployment": 0.05125
+    },
+    {
+     "government_units": 1731,
+     "mean_wage_offer": 108295.0,
+     "unemployment": 0.06125
+    },
+    {
+     "government_units": 1735,
+     "mean_wage_offer": 109321.0,
+     "unemployment": 0.0625
+    },
+    {
+     "government_units": 1740,
+     "mean_wage_offer": 109949.0,
+     "unemployment": 0.075
+    },
+    {
+     "government_units": 1744,
+     "mean_wage_offer": 111202.0,
+     "unemployment": 0.09375
+    },
+    {
+     "government_units": 1748,
+     "mean_wage_offer": 111760.0,
+     "unemployment": 0.08375
+    },
+    {
+     "government_units": 1753,
+     "mean_wage_offer": 112204.0,
+     "unemployment": 0.075
+    },
+    {
+     "government_units": 1757,
+     "mean_wage_offer": 113101.0,
+     "unemployment": 0.06875
+    },
+    {
+     "government_units": 1762,
+     "mean_wage_offer": 114274.0,
+     "unemployment": 0.07625
+    },
+    {
+     "government_units": 1766,
+     "mean_wage_offer": 115202.0,
+     "unemployment": 0.0775
+    },
+    {
+     "government_units": 1770,
+     "mean_wage_offer": 115818.0,
+     "unemployment": 0.1025
+    },
+    {
+     "government_units": 1775,
+     "mean_wage_offer": 116327.0,
+     "unemployment": 0.1025
+    },
+    {
+     "government_units": 1779,
+     "mean_wage_offer": 117158.0,
+     "unemployment": 0.08125
+    },
+    {
+     "government_units": 1784,
+     "mean_wage_offer": 117963.0,
+     "unemployment": 0.08
+    },
+    {
+     "government_units": 1788,
+     "mean_wage_offer": 118570.0,
+     "unemployment": 0.075
+    },
+    {
+     "government_units": 1793,
+     "mean_wage_offer": 119067.0,
+     "unemployment": 0.075
+    },
+    {
+     "government_units": 1797,
+     "mean_wage_offer": 120507.0,
+     "unemployment": 0.08375
+    },
+    {
+     "government_units": 1802,
+     "mean_wage_offer": 121251.0,
+     "unemployment": 0.08125
+    },
+    {
+     "government_units": 1806,
+     "mean_wage_offer": 121648.0,
+     "unemployment": 0.0775
+    },
+    {
+     "government_units": 1811,
+     "mean_wage_offer": 122900.0,
+     "unemployment": 0.07
+    },
+    {
+     "government_units": 1815,
+     "mean_wage_offer": 123661.0,
+     "unemployment": 0.06375
+    },
+    {
+     "government_units": 1820,
+     "mean_wage_offer": 124455.0,
+     "unemployment": 0.05625
+    },
+    {
+     "government_units": 1824,
+     "mean_wage_offer": 125466.0,
+     "unemployment": 0.0475
+    },
+    {
+     "government_units": 1829,
+     "mean_wage_offer": 126275.0,
+     "unemployment": 0.05
+    },
+    {
+     "government_units": 1833,
+     "mean_wage_offer": 127398.0,
+     "unemployment": 0.04125
+    },
+    {
+     "government_units": 1838,
+     "mean_wage_offer": 129006.0,
+     "unemployment": 0.05125
+    },
+    {
+     "government_units": 1842,
+     "mean_wage_offer": 130234.0,
+     "unemployment": 0.0525
+    },
+    {
+     "government_units": 1847,
+     "mean_wage_offer": 131314.0,
+     "unemployment": 0.0675
+    },
+    {
+     "government_units": 1852,
+     "mean_wage_offer": 132430.0,
+     "unemployment": 0.07125
+    },
+    {
+     "government_units": 1856,
+     "mean_wage_offer": 133287.0,
+     "unemployment": 0.04875
+    },
+    {
+     "government_units": 1861,
+     "mean_wage_offer": 134863.0,
+     "unemployment": 0.0525
+    },
+    {
+     "government_units": 1866,
+     "mean_wage_offer": 135517.0,
+     "unemployment": 0.055
+    },
+    {
+     "government_units": 1870,
+     "mean_wage_offer": 136838.0,
+     "unemployment": 0.06375
+    },
+    {
+     "government_units": 1875,
+     "mean_wage_offer": 137860.0,
+     "unemployment": 0.06125
+    },
+    {
+     "government_units": 1880,
+     "mean_wage_offer": 138835.0,
+     "unemployment": 0.065
+    },
+    {
+     "government_units": 1884,
+     "mean_wage_offer": 140153.0,
+     "unemployment": 0.06125
+    },
+    {
+     "government_units": 1889,
+     "mean_wage_offer": 141207.0,
+     "unemployment": 0.05625
+    },
+    {
+     "government_units": 1894,
+     "mean_wage_offer": 142417.0,
+     "unemployment": 0.06
+    },
+    {
+     "government_units": 1899,
+     "mean_wage_offer": 143777.0,
+     "unemployment": 0.05125
+    },
+    {
+     "government_units": 1903,
+     "mean_wage_offer": 145175.0,
+     "unemployment": 0.05
+    },
+    {
+     "government_units": 1908,
+     "mean_wage_offer": 146481.0,
+     "unemployment": 0.05625
+    },
+    {
+     "government_units": 1913,
+     "mean_wage_offer": 147978.0,
+     "unemployment": 0.0525
+    },
+    {
+     "government_units": 1918,
+     "mean_wage_offer": 149013.0,
+     "unemployment": 0.04875
+    },
+    {
+     "government_units": 1922,
+     "mean_wage_offer": 150074.0,
+     "unemployment": 0.0625
+    },
+    {
+     "government_units": 1927,
+     "mean_wage_offer": 151612.0,
+     "unemployment": 0.0725
+    },
+    {
+     "government_units": 1932,
+     "mean_wage_offer": 152855.0,
+     "unemployment": 0.07
+    },
+    {
+     "government_units": 1937,
+     "mean_wage_offer": 153886.0,
+     "unemployment": 0.06125
+    },
+    {
+     "government_units": 1942,
+     "mean_wage_offer": 154651.0,
+     "unemployment": 0.05375
+    },
+    {
+     "government_units": 1947,
+     "mean_wage_offer": 156185.0,
+     "unemployment": 0.06625
+    },
+    {
+     "government_units": 1951,
+     "mean_wage_offer": 156876.0,
+     "unemployment": 0.0525
+    },
+    {
+     "government_units": 1956,
+     "mean_wage_offer": 157864.0,
+     "unemployment": 0.05
+    },
+    {
+     "government_units": 1961,
+     "mean_wage_offer": 159205.0,
+     "unemployment": 0.045
+    },
+    {
+     "government_units": 1966,
+     "mean_wage_offer": 160972.0,
+     "unemployment": 0.0325
+    },
+    {
+     "government_units": 1971,
+     "mean_wage_offer": 162372.0,
+     "unemployment": 0.025
+    },
+    {
+     "government_units": 1976,
+     "mean_wage_offer": 164653.0,
+     "unemployment": 0.01875
+    },
+    {
+     "government_units": 1981,
+     "mean_wage_offer": 167184.0,
+     "unemployment": 0.0225
+    },
+    {
+     "government_units": 1986,
+     "mean_wage_offer": 169307.0,
+     "unemployment": 0.02625
+    },
+    {
+     "government_units": 1991,
+     "mean_wage_offer": 171241.0,
+     "unemployment": 0.035
+    },
+    {
+     "government_units": 1996,
+     "mean_wage_offer": 173467.0,
+     "unemployment": 0.0475
+    },
+    {
+     "government_units": 2001,
+     "mean_wage_offer": 174455.0,
+     "unemployment": 0.0575
+    },
+    {
+     "government_units": 2006,
+     "mean_wage_offer": 176051.0,
+     "unemployment": 0.0575
+    },
+    {
+     "government_units": 2011,
+     "mean_wage_offer": 177344.0,
+     "unemployment": 0.06625
+    },
+    {
+     "government_units": 2016,
+     "mean_wage_offer": 179015.0,
+     "unemployment": 0.06125
+    },
+    {
+     "government_units": 2021,
+     "mean_wage_offer": 179923.0,
+     "unemployment": 0.0675
+    },
+    {
+     "government_units": 2026,
+     "mean_wage_offer": 181443.0,
+     "unemployment": 0.07625
+    },
+    {
+     "government_units": 2031,
+     "mean_wage_offer": 182282.0,
+     "unemployment": 0.07125
+    },
+    {
+     "government_units": 2036,
+     "mean_wage_offer": 183781.0,
+     "unemployment": 0.05875
+    },
+    {
+     "government_units": 2041,
+     "mean_wage_offer": 185173.0,
+     "unemployment": 0.05
+    },
+    {
+     "government_units": 2046,
+     "mean_wage_offer": 186895.0,
+     "unemployment": 0.0425
+    },
+    {
+     "government_units": 2051,
+     "mean_wage_offer": 188614.0,
+     "unemployment": 0.0375
+    },
+    {
+     "government_units": 2056,
+     "mean_wage_offer": 190405.0,
+     "unemployment": 0.04125
+    },
+    {
+     "government_units": 2062,
+     "mean_wage_offer": 192056.0,
+     "unemployment": 0.0375
+    },
+    {
+     "government_units": 2067,
+     "mean_wage_offer": 194293.0,
+     "unemployment": 0.03375
+    },
+    {
+     "government_units": 2072,
+     "mean_wage_offer": 196376.0,
+     "unemployment": 0.03125
+    },
+    {
+     "government_units": 2077,
+     "mean_wage_offer": 198619.0,
+     "unemployment": 0.02625
+    },
+    {
+     "government_units": 2082,
+     "mean_wage_offer": 200957.0,
+     "unemployment": 0.02375
+    },
+    {
+     "government_units": 2087,
+     "mean_wage_offer": 203815.0,
+     "unemployment": 0.05625
+    },
+    {
+     "government_units": 2093,
+     "mean_wage_offer": 205725.0,
+     "unemployment": 0.08
+    },
+    {
+     "government_units": 2098,
+     "mean_wage_offer": 207319.0,
+     "unemployment": 0.07
+    },
+    {
+     "government_units": 2103,
+     "mean_wage_offer": 208511.0,
+     "unemployment": 0.05375
+    },
+    {
+     "government_units": 2108,
+     "mean_wage_offer": 210455.0,
+     "unemployment": 0.04625
+    },
+    {
+     "government_units": 2114,
+     "mean_wage_offer": 212301.0,
+     "unemployment": 0.05875
+    },
+    {
+     "government_units": 2119,
+     "mean_wage_offer": 214036.0,
+     "unemployment": 0.07375
+    },
+    {
+     "government_units": 2124,
+     "mean_wage_offer": 215389.0,
+     "unemployment": 0.055
+    },
+    {
+     "government_units": 2130,
+     "mean_wage_offer": 217392.0,
+     "unemployment": 0.06
+    },
+    {
+     "government_units": 2135,
+     "mean_wage_offer": 219598.0,
+     "unemployment": 0.09
+    },
+    {
+     "government_units": 2140,
+     "mean_wage_offer": 220959.0,
+     "unemployment": 0.05625
+    },
+    {
+     "government_units": 2146,
+     "mean_wage_offer": 222875.0,
+     "unemployment": 0.08
+    },
+    {
+     "government_units": 2151,
+     "mean_wage_offer": 224245.0,
+     "unemployment": 0.09875
+    },
+    {
+     "government_units": 2156,
+     "mean_wage_offer": 224833.0,
+     "unemployment": 0.085
+    },
+    {
+     "government_units": 2162,
+     "mean_wage_offer": 225900.0,
+     "unemployment": 0.09
+    },
+    {
+     "government_units": 2167,
+     "mean_wage_offer": 226905.0,
+     "unemployment": 0.09375
+    },
+    {
+     "government_units": 2173,
+     "mean_wage_offer": 228056.0,
+     "unemployment": 0.09
+    },
+    {
+     "government_units": 2178,
+     "mean_wage_offer": 228694.0,
+     "unemployment": 0.08375
+    }
+   ],
+   "quarters_without_government_purchases": 0,
+   "seed": 1303,
+   "targets": {
+    "annual_consumer_inflation": {
+     "model": 0.011136204038664,
+     "status": "inside",
+     "target": 0.04
+    },
+    "bank_capital_to_annual_output": {
+     "model": 0.23945855531705248,
+     "status": "inside",
+     "target": 0.22953124242571138
+    },
+    "bank_reserves_to_annual_output": {
+     "model": 0.3865997701640421,
+     "status": "inside",
+     "target": 0.31816253817441464
+    },
+    "broad_money_to_annual_output": {
+     "model": 1.1396127851690658,
+     "status": "inside",
+     "target": 1.0735675505356537
+    },
+    "consumption_share_of_absorption": {
+     "model": 0.5510886752254277,
+     "status": "inside",
+     "target": 0.5513938815012192
+    },
+    "government_balance_share": {
+     "model": -0.033235126351717284,
+     "status": "inside",
+     "target": -0.032
+    },
+    "government_consumption_share_of_absorption": {
+     "model": 0.22343101281765837,
+     "status": "inside",
+     "target": 0.22420250873532588
+    },
+    "government_debt_held_by_mfis_to_annual_output": {
+     "model": 0.5327370029360089,
+     "status": "outside",
+     "target": 0.312
+    },
+    "government_debt_to_annual_output": {
+     "model": 1.0358219631963617,
+     "status": "inside",
+     "target": 0.873
+    },
+    "government_expenditure_share": {
+     "model": 0.41337103362878114,
+     "status": "inside",
+     "target": 0.501
+    },
+    "government_revenue_share": {
+     "model": 0.3801359072770638,
+     "status": "inside",
+     "target": 0.468
+    },
+    "household_debt_to_income": {
+     "model": null,
+     "status": "not_modelled",
+     "target": 0.803
+    },
+    "household_gross_saving_rate": {
+     "model": 0.12808984105580218,
+     "status": "inside",
+     "target": 0.145
+    },
+    "household_wealth_gini": {
+     "model": 0.7673100789788281,
+     "status": "inside",
+     "target": 0.73
+    },
+    "investment_share_of_absorption": {
+     "model": 0.2254803119569139,
+     "status": "inside",
+     "target": 0.2217641587692617
+    },
+    "labour_share": {
+     "model": null,
+     "status": "unsourced",
+     "target": null
+    },
+    "nfc_debt_to_annual_output": {
+     "model": 0.5746555453312446,
+     "status": "inside",
+     "target": 0.661
+    },
+    "nfc_profit_share": {
+     "model": 0.2857457151980815,
+     "status": "inside",
+     "target": 0.395
+    },
+    "policy_rate_deposit_facility": {
+     "model": 0.027478699866137157,
+     "status": "inside",
+     "target": 0.0275
+    },
+    "unemployment_rate": {
+     "model": 0.05970238095238095,
+     "status": "inside",
+     "target": 0.065
+    }
+   }
+  },
+  {
+   "completed": 100,
+   "cycle_moments": {
+    "consumption_rel_vol": {
+     "band": [
+      0.3,
+      1.0
+     ],
+     "data_holdout": 1.6577869133337872,
+     "data_train": 0.5820345546923733,
+     "model": 0.5607824755059415,
+     "status": "inside"
+    },
+    "corr_y_c": {
+     "band": [
+      0.3,
+      1.0
+     ],
+     "data_holdout": 0.6783428893003801,
+     "data_train": 0.7054885443948277,
+     "model": 0.3201419493236428,
+     "status": "inside"
+    },
+    "corr_y_i": {
+     "band": [
+      0.1,
+      1.0
+     ],
+     "data_holdout": 0.017381857753175595,
+     "data_train": 0.38772706862233525,
+     "model": 0.3037990604647354,
+     "status": "inside"
+    },
+    "investment_rel_vol": {
+     "band": [
+      2.0,
+      8.0
+     ],
+     "data_holdout": 4.125683132058441,
+     "data_train": 4.133529202011078,
+     "model": 2.401148061410425,
+     "status": "inside"
+    }
+   },
+   "error": null,
+   "facts": {
+    "consumption_less_volatile_than_output": "holds",
+    "employment_procyclical": "holds",
+    "investment_more_volatile_than_output": "holds",
+    "investment_procyclical": "holds",
+    "unemployment_countercyclical_okun": "holds"
+   },
+   "firm_exits": 16,
+   "last10_unemployment": 0.08299999999999999,
+   "mean_unemployment": 0.06538690476190476,
+   "name": "closed",
+   "path": [
+    {
+     "government_units": 1701,
+     "mean_wage_offer": 100000.0,
+     "unemployment": 0.0075
+    },
+    {
+     "government_units": 1705,
+     "mean_wage_offer": 101325.0,
+     "unemployment": 0.0275
+    },
+    {
+     "government_units": 1710,
+     "mean_wage_offer": 102814.0,
+     "unemployment": 0.03
+    },
+    {
+     "government_units": 1714,
+     "mean_wage_offer": 104294.0,
+     "unemployment": 0.04625
+    },
+    {
+     "government_units": 1718,
+     "mean_wage_offer": 105256.0,
+     "unemployment": 0.04125
+    },
+    {
+     "government_units": 1722,
+     "mean_wage_offer": 106179.0,
+     "unemployment": 0.04625
+    },
+    {
+     "government_units": 1727,
+     "mean_wage_offer": 107105.0,
+     "unemployment": 0.0625
+    },
+    {
+     "government_units": 1731,
+     "mean_wage_offer": 107977.0,
+     "unemployment": 0.055
+    },
+    {
+     "government_units": 1735,
+     "mean_wage_offer": 108916.0,
+     "unemployment": 0.065
+    },
+    {
+     "government_units": 1740,
+     "mean_wage_offer": 109776.0,
+     "unemployment": 0.06125
+    },
+    {
+     "government_units": 1744,
+     "mean_wage_offer": 110667.0,
+     "unemployment": 0.03875
+    },
+    {
+     "government_units": 1748,
+     "mean_wage_offer": 111671.0,
+     "unemployment": 0.03
+    },
+    {
+     "government_units": 1753,
+     "mean_wage_offer": 112944.0,
+     "unemployment": 0.04
+    },
+    {
+     "government_units": 1757,
+     "mean_wage_offer": 114293.0,
+     "unemployment": 0.03875
+    },
+    {
+     "government_units": 1762,
+     "mean_wage_offer": 115615.0,
+     "unemployment": 0.0475
+    },
+    {
+     "government_units": 1766,
+     "mean_wage_offer": 116696.0,
+     "unemployment": 0.05625
+    },
+    {
+     "government_units": 1770,
+     "mean_wage_offer": 117544.0,
+     "unemployment": 0.06625
+    },
+    {
+     "government_units": 1775,
+     "mean_wage_offer": 118551.0,
+     "unemployment": 0.0775
+    },
+    {
+     "government_units": 1779,
+     "mean_wage_offer": 119564.0,
+     "unemployment": 0.1025
+    },
+    {
+     "government_units": 1784,
+     "mean_wage_offer": 120185.0,
+     "unemployment": 0.115
+    },
+    {
+     "government_units": 1788,
+     "mean_wage_offer": 120731.0,
+     "unemployment": 0.09625
+    },
+    {
+     "government_units": 1793,
+     "mean_wage_offer": 121198.0,
+     "unemployment": 0.0875
+    },
+    {
+     "government_units": 1797,
+     "mean_wage_offer": 121670.0,
+     "unemployment": 0.095
+    },
+    {
+     "government_units": 1802,
+     "mean_wage_offer": 122065.0,
+     "unemployment": 0.09125
+    },
+    {
+     "government_units": 1806,
+     "mean_wage_offer": 122489.0,
+     "unemployment": 0.0675
+    },
+    {
+     "government_units": 1811,
+     "mean_wage_offer": 123266.0,
+     "unemployment": 0.05625
+    },
+    {
+     "government_units": 1815,
+     "mean_wage_offer": 124286.0,
+     "unemployment": 0.0475
+    },
+    {
+     "government_units": 1820,
+     "mean_wage_offer": 125454.0,
+     "unemployment": 0.0425
+    },
+    {
+     "government_units": 1824,
+     "mean_wage_offer": 126708.0,
+     "unemployment": 0.0625
+    },
+    {
+     "government_units": 1829,
+     "mean_wage_offer": 127911.0,
+     "unemployment": 0.04875
+    },
+    {
+     "government_units": 1833,
+     "mean_wage_offer": 129154.0,
+     "unemployment": 0.05375
+    },
+    {
+     "government_units": 1838,
+     "mean_wage_offer": 130261.0,
+     "unemployment": 0.0425
+    },
+    {
+     "government_units": 1842,
+     "mean_wage_offer": 131348.0,
+     "unemployment": 0.06625
+    },
+    {
+     "government_units": 1847,
+     "mean_wage_offer": 132428.0,
+     "unemployment": 0.06125
+    },
+    {
+     "government_units": 1852,
+     "mean_wage_offer": 133543.0,
+     "unemployment": 0.07625
+    },
+    {
+     "government_units": 1856,
+     "mean_wage_offer": 134240.0,
+     "unemployment": 0.07125
+    },
+    {
+     "government_units": 1861,
+     "mean_wage_offer": 135162.0,
+     "unemployment": 0.0725
+    },
+    {
+     "government_units": 1866,
+     "mean_wage_offer": 136175.0,
+     "unemployment": 0.065
+    },
+    {
+     "government_units": 1870,
+     "mean_wage_offer": 137475.0,
+     "unemployment": 0.05625
+    },
+    {
+     "government_units": 1875,
+     "mean_wage_offer": 138756.0,
+     "unemployment": 0.05125
+    },
+    {
+     "government_units": 1880,
+     "mean_wage_offer": 140174.0,
+     "unemployment": 0.04625
+    },
+    {
+     "government_units": 1884,
+     "mean_wage_offer": 141551.0,
+     "unemployment": 0.045
+    },
+    {
+     "government_units": 1889,
+     "mean_wage_offer": 142994.0,
+     "unemployment": 0.045
+    },
+    {
+     "government_units": 1894,
+     "mean_wage_offer": 144309.0,
+     "unemployment": 0.03875
+    },
+    {
+     "government_units": 1899,
+     "mean_wage_offer": 145798.0,
+     "unemployment": 0.0525
+    },
+    {
+     "government_units": 1903,
+     "mean_wage_offer": 147394.0,
+     "unemployment": 0.05125
+    },
+    {
+     "government_units": 1908,
+     "mean_wage_offer": 148893.0,
+     "unemployment": 0.0425
+    },
+    {
+     "government_units": 1913,
+     "mean_wage_offer": 150180.0,
+     "unemployment": 0.05125
+    },
+    {
+     "government_units": 1918,
+     "mean_wage_offer": 151452.0,
+     "unemployment": 0.07375
+    },
+    {
+     "government_units": 1922,
+     "mean_wage_offer": 152531.0,
+     "unemployment": 0.08375
+    },
+    {
+     "government_units": 1927,
+     "mean_wage_offer": 153434.0,
+     "unemployment": 0.08
+    },
+    {
+     "government_units": 1932,
+     "mean_wage_offer": 154086.0,
+     "unemployment": 0.05625
+    },
+    {
+     "government_units": 1937,
+     "mean_wage_offer": 155422.0,
+     "unemployment": 0.055
+    },
+    {
+     "government_units": 1942,
+     "mean_wage_offer": 156766.0,
+     "unemployment": 0.05375
+    },
+    {
+     "government_units": 1947,
+     "mean_wage_offer": 158125.0,
+     "unemployment": 0.065
+    },
+    {
+     "government_units": 1951,
+     "mean_wage_offer": 159619.0,
+     "unemployment": 0.0675
+    },
+    {
+     "government_units": 1956,
+     "mean_wage_offer": 161079.0,
+     "unemployment": 0.0475
+    },
+    {
+     "government_units": 1961,
+     "mean_wage_offer": 162488.0,
+     "unemployment": 0.0525
+    },
+    {
+     "government_units": 1966,
+     "mean_wage_offer": 163893.0,
+     "unemployment": 0.05125
+    },
+    {
+     "government_units": 1971,
+     "mean_wage_offer": 165265.0,
+     "unemployment": 0.05
+    },
+    {
+     "government_units": 1976,
+     "mean_wage_offer": 166603.0,
+     "unemployment": 0.0525
+    },
+    {
+     "government_units": 1981,
+     "mean_wage_offer": 168177.0,
+     "unemployment": 0.055
+    },
+    {
+     "government_units": 1986,
+     "mean_wage_offer": 169799.0,
+     "unemployment": 0.0625
+    },
+    {
+     "government_units": 1991,
+     "mean_wage_offer": 171106.0,
+     "unemployment": 0.05875
+    },
+    {
+     "government_units": 1996,
+     "mean_wage_offer": 172573.0,
+     "unemployment": 0.0625
+    },
+    {
+     "government_units": 2001,
+     "mean_wage_offer": 173729.0,
+     "unemployment": 0.0725
+    },
+    {
+     "government_units": 2006,
+     "mean_wage_offer": 174762.0,
+     "unemployment": 0.075
+    },
+    {
+     "government_units": 2011,
+     "mean_wage_offer": 176361.0,
+     "unemployment": 0.0775
+    },
+    {
+     "government_units": 2016,
+     "mean_wage_offer": 177419.0,
+     "unemployment": 0.07125
+    },
+    {
+     "government_units": 2021,
+     "mean_wage_offer": 178691.0,
+     "unemployment": 0.06625
+    },
+    {
+     "government_units": 2026,
+     "mean_wage_offer": 179883.0,
+     "unemployment": 0.0925
+    },
+    {
+     "government_units": 2031,
+     "mean_wage_offer": 181115.0,
+     "unemployment": 0.0925
+    },
+    {
+     "government_units": 2036,
+     "mean_wage_offer": 181975.0,
+     "unemployment": 0.07125
+    },
+    {
+     "government_units": 2041,
+     "mean_wage_offer": 183289.0,
+     "unemployment": 0.06625
+    },
+    {
+     "government_units": 2046,
+     "mean_wage_offer": 184649.0,
+     "unemployment": 0.05625
+    },
+    {
+     "government_units": 2051,
+     "mean_wage_offer": 186195.0,
+     "unemployment": 0.05875
+    },
+    {
+     "government_units": 2056,
+     "mean_wage_offer": 187763.0,
+     "unemployment": 0.0575
+    },
+    {
+     "government_units": 2062,
+     "mean_wage_offer": 189143.0,
+     "unemployment": 0.05125
+    },
+    {
+     "government_units": 2067,
+     "mean_wage_offer": 190783.0,
+     "unemployment": 0.0525
+    },
+    {
+     "government_units": 2072,
+     "mean_wage_offer": 192271.0,
+     "unemployment": 0.0575
+    },
+    {
+     "government_units": 2077,
+     "mean_wage_offer": 193549.0,
+     "unemployment": 0.055
+    },
+    {
+     "government_units": 2082,
+     "mean_wage_offer": 195261.0,
+     "unemployment": 0.04375
+    },
+    {
+     "government_units": 2087,
+     "mean_wage_offer": 196964.0,
+     "unemployment": 0.04875
+    },
+    {
+     "government_units": 2093,
+     "mean_wage_offer": 198840.0,
+     "unemployment": 0.055
+    },
+    {
+     "government_units": 2098,
+     "mean_wage_offer": 200361.0,
+     "unemployment": 0.055
+    },
+    {
+     "government_units": 2103,
+     "mean_wage_offer": 201923.0,
+     "unemployment": 0.055
+    },
+    {
+     "government_units": 2108,
+     "mean_wage_offer": 203033.0,
+     "unemployment": 0.06625
+    },
+    {
+     "government_units": 2114,
+     "mean_wage_offer": 204469.0,
+     "unemployment": 0.06375
+    },
+    {
+     "government_units": 2119,
+     "mean_wage_offer": 206150.0,
+     "unemployment": 0.06375
+    },
+    {
+     "government_units": 2124,
+     "mean_wage_offer": 207835.0,
+     "unemployment": 0.065
+    },
+    {
+     "government_units": 2130,
+     "mean_wage_offer": 209154.0,
+     "unemployment": 0.075
+    },
+    {
+     "government_units": 2135,
+     "mean_wage_offer": 210754.0,
+     "unemployment": 0.0775
+    },
+    {
+     "government_units": 2140,
+     "mean_wage_offer": 212123.0,
+     "unemployment": 0.1
+    },
+    {
+     "government_units": 2146,
+     "mean_wage_offer": 213077.0,
+     "unemployment": 0.0975
+    },
+    {
+     "government_units": 2151,
+     "mean_wage_offer": 214110.0,
+     "unemployment": 0.08625
+    },
+    {
+     "government_units": 2156,
+     "mean_wage_offer": 215292.0,
+     "unemployment": 0.085
+    },
+    {
+     "government_units": 2162,
+     "mean_wage_offer": 216131.0,
+     "unemployment": 0.0875
+    },
+    {
+     "government_units": 2167,
+     "mean_wage_offer": 216638.0,
+     "unemployment": 0.08625
+    },
+    {
+     "government_units": 2173,
+     "mean_wage_offer": 217455.0,
+     "unemployment": 0.07375
+    },
+    {
+     "government_units": 2178,
+     "mean_wage_offer": 218612.0,
+     "unemployment": 0.06125
+    }
+   ],
+   "quarters_without_government_purchases": 0,
+   "seed": 1304,
+   "targets": {
+    "annual_consumer_inflation": {
+     "model": 0.008016600944102281,
+     "status": "inside",
+     "target": 0.04
+    },
+    "bank_capital_to_annual_output": {
+     "model": 0.2343869469834167,
+     "status": "inside",
+     "target": 0.22953124242571138
+    },
+    "bank_reserves_to_annual_output": {
+     "model": 0.4063272685691458,
+     "status": "inside",
+     "target": 0.31816253817441464
+    },
+    "broad_money_to_annual_output": {
+     "model": 1.1162526073974528,
+     "status": "inside",
+     "target": 1.0735675505356537
+    },
+    "consumption_share_of_absorption": {
+     "model": 0.5559251773250822,
+     "status": "inside",
+     "target": 0.5513938815012192
+    },
+    "government_balance_share": {
+     "model": -0.03269620658374814,
+     "status": "inside",
+     "target": -0.032
+    },
+    "government_consumption_share_of_absorption": {
+     "model": 0.22272676829943128,
+     "status": "inside",
+     "target": 0.22420250873532588
+    },
+    "government_debt_held_by_mfis_to_annual_output": {
+     "model": 0.5046192838891305,
+     "status": "outside",
+     "target": 0.312
+    },
+    "government_debt_to_annual_output": {
+     "model": 0.9911341835925329,
+     "status": "inside",
+     "target": 0.873
+    },
+    "government_expenditure_share": {
+     "model": 0.41217463116836384,
+     "status": "inside",
+     "target": 0.501
+    },
+    "government_revenue_share": {
+     "model": 0.3794784245846157,
+     "status": "inside",
+     "target": 0.468
+    },
+    "household_debt_to_income": {
+     "model": null,
+     "status": "not_modelled",
+     "target": 0.803
+    },
+    "household_gross_saving_rate": {
+     "model": 0.13203851159461724,
+     "status": "inside",
+     "target": 0.145
+    },
+    "household_wealth_gini": {
+     "model": 0.7678731661961271,
+     "status": "inside",
+     "target": 0.73
+    },
+    "investment_share_of_absorption": {
+     "model": 0.22134805437548657,
+     "status": "inside",
+     "target": 0.2217641587692617
+    },
+    "labour_share": {
+     "model": null,
+     "status": "unsourced",
+     "target": null
+    },
+    "nfc_debt_to_annual_output": {
+     "model": 0.5756846796520567,
+     "status": "inside",
+     "target": 0.661
+    },
+    "nfc_profit_share": {
+     "model": 0.2877817286829343,
+     "status": "inside",
+     "target": 0.395
+    },
+    "policy_rate_deposit_facility": {
+     "model": 0.027478699866137157,
+     "status": "inside",
+     "target": 0.0275
+    },
+    "unemployment_rate": {
+     "model": 0.06538690476190476,
+     "status": "inside",
+     "target": 0.065
+    }
+   }
+  }
+ ],
+ "schema_version": 1,
+ "steps": 100,
+ "warmup": 16
+}

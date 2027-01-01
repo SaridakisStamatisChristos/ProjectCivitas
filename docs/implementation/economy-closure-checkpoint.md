@@ -17,125 +17,155 @@ in `src/civitas/macro_closure.py`; values are in `CLOSURE_RULES`. Evidence is in
 | Firms closed the whole gap to desired stock or plant at once. | They close 25% (stock) or 10% (plant) a quarter. |
 | Low stock did not raise a price unless a buyer was turned away. | Low stock raises a quote as excess stock lowers it. |
 | Indebted firms paid dividends until a mild recession bankrupted them. | No dividend may push equity below 25% of assets. |
-| A new firm entered a sector with idle plant and bought a whole factory, starving final-goods firms. | Entry needs 90% use of sector capacity; plant is built over about a year. |
+| A new firm entered a sector with idle plant and bought a whole factory, starving final-goods firms. | Entry needs 85% use of sector capacity; plant is built over about a year. |
 | One bank bought every small bond issue and ran out of reserves. | Issues are shared pro rata; debt matures in 1-20 quarters. |
 | Suppliers held no safety stock and sold out every quarter, so more investment meant fewer final goods. | Firms aim for 1.25 quarters of stock. |
 | Households bought about three whole goods a quarter; rounding moved total consumption by 1% a quarter. | Goods are eight times smaller and cheaper, bought in baskets. |
-| There were no outside shocks, so there was no business cycle to measure. | One seeded confidence shock scales household budgets and investment orders; firms read it in the same quarter. |
+| There were no shocks, so there was no business cycle to measure. | One seeded confidence shock scales household budgets and investment orders; firms read it in the same quarter. |
 | No growth; whole-cent rounding froze prices. | Trend productivity 0.25% and target inflation 0.5% a quarter; the closed genesis uses a 100 times finer money unit. |
 | The policy rate was fixed. | A Taylor rule (1.5 on inflation, 0.5 on the output gap) sets it. |
+| **The opening plan assumed thriftier households than it gave them: the cap on spending propensities (100% of income) was applied in two different ways.** Households saved about 3 points of income too much, so demand sagged, and government debt and money grew for decades. | Plan and behaviour use the same formula. |
+| Opening company loans were all brand new, so repayments were too small for years and then too large. | Opening loans have mixed ages. |
+| Firms spent all their cash on wages, then could not pay for inputs or fees. | Payroll leaves cash for the whole batch. |
+| A seller 9% dearer lost nothing and one 11% dearer lost everything. | Orders shift gradually with price (elasticity 3). |
+| A firm judged its shelves by the size it had at genesis, so a shrinking firm kept raising prices. | It uses its own expected sales. |
+| A failed firm's plant was mostly scrapped, or bought by firms that then could not meet payroll. | Same-industry survivors share it and spend at most a quarter of their cash on it. |
+| Foreign buyers ran out of money after about 25 quarters. | They save when short as well as spend when flush. |
 
-No money is created to support the economy and no rule reads an outcome target. New opening stocks are declared: a Treasury
-deposit of one quarter of spending, and the sourced company loans.
+No money is created to support the economy and no rule reads an outcome target. The gradual debt rule and the interest-rate rule
+are declared policies. New opening stocks are declared: a Treasury deposit of one quarter of spending, the sourced company loans,
+household-held public debt and one quarter of exports held by foreigners.
+
+## Added in this round
+
+- Foreign trade: imports of 19% of GDP including energy, exports that answer to price, and an audited external deposit.
+- Shocks to the energy price, foreign demand and bank lending rates, each a function of the seed alone.
+- Bankruptcies: uninsured losses, unpaid interest, orderly sale of assets, and entry of new companies.
+- Housing investment, household-held government bonds, a gradual public-debt rule and a gradual Taylor rule.
+- Household spending that answers to interest rates.
 
 ## Results
 
-400 households, 100 quarters, warmup 16, seeds 801-804. These seeds were not used to choose any rule or value.
+400 households, 60 companies, 100 quarters, warmup 16, seeds 1301-1304. These seeds were not used to choose any rule or value.
 
 | Quantity | Target | Model | Inside band |
 |---|---|---|---|
-| Unemployment | 0.065 | 0.065 to 0.071 | 4/4 |
-| Inflation | 0.040 | 0.018 to 0.023 | 4/4 |
-| Consumption share | 0.551 | 0.552 to 0.555 | 4/4 |
-| Investment share | 0.222 | 0.218 to 0.222 | 4/4 |
-| Government consumption share | 0.224 | 0.224 to 0.228 | 4/4 |
-| Government balance | -0.032 | -0.053 to -0.047 | 4/4 |
-| Government debt / output | 0.873 | 0.887 to 1.016 | 4/4 |
-| Company debt / output | 0.661 | 0.359 to 0.386 | 4/4 |
-| Broad money / output | 1.074 | 1.436 to 1.495 | 4/4 |
-| Bank reserves / output | 0.318 | 0.456 to 0.492 | 4/4 |
-| Bank capital / output | 0.230 | 0.280 to 0.293 | 4/4 |
-| Household saving rate | 0.145 | 0.057 to 0.061 | 4/4 |
-| Household wealth Gini | 0.730 | 0.761 to 0.772 | 4/4 |
+| Unemployment | 0.065 | 0.054 to 0.065 | 4/4 |
+| Inflation | 0.040 | 0.008 to 0.019 | 4/4 |
+| Consumption share | 0.551 | 0.551 to 0.556 | 4/4 |
+| Investment share | 0.222 | 0.221 to 0.226 | 4/4 |
+| Government consumption share | 0.224 | 0.218 to 0.223 | 4/4 |
+| Government balance | -0.032 | -0.033 to -0.025 | 4/4 |
+| Government revenue | 0.468 | 0.379 to 0.383 | 4/4 |
+| Government spending | 0.501 | 0.407 to 0.413 | 4/4 |
+| Government debt / output | 0.873 | 0.842 to 1.036 | 4/4 |
+| Government debt held by banks / output | 0.312 | 0.379 to 0.533 | 2/4 |
+| Company debt / output | 0.661 | 0.575 to 0.594 | 4/4 |
+| Broad money / output | 1.074 | 1.050 to 1.140 | 4/4 |
+| Bank reserves / output | 0.318 | 0.387 to 0.432 | 4/4 |
+| Bank capital / output | 0.230 | 0.213 to 0.243 | 4/4 |
+| Household saving rate | 0.145 | 0.128 to 0.132 | 4/4 |
+| Household wealth Gini | 0.730 | 0.764 to 0.783 | 4/4 |
+| Company profit share | 0.395 | 0.278 to 0.289 | 4/4 |
 
-All four runs have 17 of 20 targets inside. Of the other three, labour share has no source, household debt is not modelled, and
-the bank-held share of government debt cannot fit while banks are the only bondholders. Unemployment stayed between
-3.5% and 9.5%. No firm failed. The bands are wide: government deficit is about one and a half times the target, household saving is under
-half, money is a third above, and all still count as inside.
+Runs have 17 to 18 of 18 measurable targets inside (20 are listed; labour share has no source and household debt is not
+modelled). The highest quarterly unemployment was 10.2% to 11.5%. Bands are wide: inside does not mean close.
 
-A run with 1,000 households (seed 805, 60 quarters) gave 7.4% mean unemployment and 17 targets.
+60 companies failed in the four runs, 1.0% a year. Germany had 77 insolvencies per 10,000 companies in 2025 (CRIF) and Luxembourg,
+the highest in Western Europe, 243 (Creditreform). The accident rate was set to give about this, so the failure rate is a calibration,
+not a finding. What the model shows is that the economy absorbs it.
+
+One run with 1,000 households (seed 1321, 60 quarters): 6.2% mean unemployment, 18/18 targets, 7 failures.
 
 ### Business cycle (same runs)
 
 | Statistic | Data 2000-2019 | Data 2022-2026 | Model | Declared band |
 |---|---|---|---|---|
-| Consumption volatility / output volatility | 0.58 | 1.66 | 0.68 to 0.80 | 0.3 to 1.0 |
-| Investment volatility / output volatility | 4.13 | 4.13 | 3.33 to 3.90 | 2.0 to 8.0 |
-| Correlation of output and consumption growth | 0.71 | 0.68 | 0.70 to 0.79 | 0.3 to 1.0 |
-| Correlation of output and investment growth | 0.39 | 0.02 | 0.46 to 0.56 | 0.1 to 1.0 |
+| Consumption volatility / output volatility | 0.58 | 1.66 | 0.52 to 0.69 | 0.3 to 1.0 |
+| Investment volatility / output volatility | 4.13 | 4.13 | 2.10 to 2.77 | 2.0 to 8.0 |
+| Correlation of output and consumption growth | 0.71 | 0.68 | 0.04 to 0.55 | 0.3 to 1.0 |
+| Correlation of output and investment growth | 0.39 | 0.02 | 0.11 to 0.30 | 0.1 to 1.0 |
 
-All five stylised facts hold in all four runs. The two shock sizes were set to match the quarterly variation of consumption
-and investment growth in 2000-2019, so the volatility ratios are partly built in. The correlations were not targets, but one
-common shock makes positive correlations likely.
+All five stylised facts hold in all four runs, but the co-movement of output and consumption is weaker than in the data and falls below
+its band in some runs. With 60 companies a single failure is still visible in total output.
 
-Earlier rule versions also passed on their own fresh seeds (401-404 and 601-604). Each change was followed by a test on new seeds.
+### The 2022 energy shock
 
-### Policy replays (seeds 901-904, shock at quarter 16, 48 quarters)
+Matched pairs; only the price of imported energy differs. Expected ranges were committed before the first run. Each column uses new seeds.
 
-Differences from the matched control, range over seeds. In the rate arms both runs use a fixed rate path, not the Taylor rule.
-
-| Arm | Unemployment, quarters 5-8 (points) | Unemployment, quarters 17-32 (points) | Investment, first 8 quarters |
-|---|---|---|---|
-| Spending +20% | -6.5 to -5.8 | -4.3 to -2.1 | -8.8 to -7.4% |
-| Spending -20% | +6.4 to +7.1 | +8.2 to +8.9 | +4.5 to +6.4% |
-| Income tax -5 points | -1.0 to -0.7 | -1.7 to -1.1 | -1.7 to -1.4% |
-| Policy rate +100 bps a quarter, 8 quarters | +4.0 to +4.7 | -3.4 to -2.8 | -23.7 to -23.5% |
-| Policy rate +200 bps a quarter, 8 quarters | +9.4 to +11.0 | +0.2 to +3.3 | -46.9 to -46.5% |
-| Policy rate to zero, 8 quarters | -3.5 to -2.9 | +1.7 to +1.8 | +16.5 to +16.7% |
-
-Signs agree across seeds in every arm. Sizes are not calibrated: 100 bps a quarter is about 4 points a year, and the
-response depends on an assumed investment elasticity.
-
-### One rule removed (seed 201, 60 quarters)
-
-One seed only, so small differences mean nothing.
-
-| Removed | Quarters completed | Mean unemployment | Last 10 | Firm failures | Targets inside |
+| Effect | Expected | First run | Second | Third | Final |
 |---|---|---|---|---|---|
-| (nothing removed) | 60 | 7.2% | 6.6% | 0 | 17 |
-| disposable_income_budget | 60 | 8.7% | 7.9% | 0 | 17 |
-| opening_investment_plan | 60 | 6.8% | 6.1% | 0 | 17 |
-| unfilled_orders_signal | 60 | 7.2% | 6.6% | 0 | 17 |
-| public_goods_priority | 60 | 7.3% | 6.5% | 0 | 17 |
-| owner_wealth_share_bps | 60 | 7.0% | 6.4% | 0 | 15 |
-| thrift_by_wealth | 60 | 7.1% | 1.5% | 0 | 16 |
-| price_band_bps | 60 | 24.2% | 17.6% | 0 | 8 |
-| basket_units | 60 | 7.3% | 6.3% | 0 | 17 |
-| low_stock_raises_price | 60 | 7.4% | 6.3% | 0 | 16 |
-| fair_input_rationing | 60 | 7.2% | 6.6% | 0 | 17 |
-| stock_adjustment_bps | 60 | 9.6% | 12.0% | 1 | 15 |
-| capital_adjustment_bps | 60 | 11.2% | 13.6% | 0 | 13 |
-| confidence | 60 | 7.0% | 6.5% | 0 | 17 |
-| firm_entry | 60 | 7.2% | 6.6% | 0 | 17 |
-| entry_utilisation_bps | 60 | 7.2% | 6.6% | 0 | 17 |
-| monetary_rule | 60 | 7.4% | 4.5% | 0 | 16 |
-| trend | 60 | 5.0% | 4.4% | 0 | 14 |
-| wage_slack | 60 | 1.6% | 0.0% | 0 | 13 |
-| payout | 60 | 10.0% | 4.0% | 0 | 14 |
-| bank_payout | 60 | 9.4% | 7.7% | 0 | 14 |
-| investment_finance | 60 | 36.4% | 83.1% | 0 | 7 |
+| Energy bill, share of GDP (input check) | 0.015 to 0.027 | 0.0211 | 0.0203 | 0.0206 | 0.0206 |
+| Trade balance, share of GDP | -0.03 to -0.01 | -0.0130 | -0.0060 (outside) | -0.0146 | -0.0125 |
+| Real GDP, worst year | -0.02 to -0.003 | -0.0164 | -0.0224 (outside) | -0.0318 (outside) | -0.0290 (outside) |
+| Consumer price level, peak | 0.02 to 0.065 | 0.0083 (outside) | 0.0238 | 0.0232 | 0.0232 |
+| Real wages, 2022 | -0.06 to -0.01 | -0.0048 (outside) | -0.0111 | -0.0106 | -0.0106 |
+| Unemployment rate, worst year | 0 to 0.015 | 0.0134 | 0.0170 (outside) | 0.0216 (outside) | 0.0202 (outside) |
+
+The first run failed on prices: costs reached them far too slowly. Energy costs now reach quotes at once, so later price results are not an
+untouched test. The third run followed the repair of foreign buyers' money. The final model still loses too much output and too many jobs:
+about three times the 0.9 points in ECB models. The replay contains no government support, which the real episode did. Whether that explains
+the gap has not been tested.
+
+### Interest rates (tested last)
+
+Policy rate one point a year higher for four quarters, then back over four more; six new seeds per column.
+
+| Effect | Expected | First run | Final |
+|---|---|---|---|
+| Real GDP at the trough | -0.0161 to -0.0037 | -0.0159 | -0.0130 |
+| Quarter of the trough | 2 to 8 | 6.0000 | 7.0000 |
+| Yearly inflation, largest change | -0.006 to -0.001 | -0.0010 (outside) | -0.0009 (outside) |
+| Investment response / consumption response | 1.5 to 20 | -26.2669 (outside) | 10.7675 |
+| Unemployment rate, peak change | 0.001 to 0.01 | 0.0120 (outside) | 0.0103 (outside) |
+
+After the first run the investment elasticity was cut from 0.5 to 0.3 and household spending was made to answer to rates. Output now reacts
+within the published range. Inflation reacts about a third as strongly as in ECB models.
+
+### Policy replays (seeds 1401-1402, shock at quarter 16, 44 quarters)
+
+Difference in unemployment from the matched control, points.
+
+| Arm | Quarters 5-12 | All later quarters |
+|---|---|---|
+| Spending +20% | -5.3 to -2.8 | -4.5 to -4.1 |
+| Spending -20% | +6.1 to +6.6 | +5.7 to +5.7 |
+| Income tax -5 points | -1.0 to -1.0 | -1.0 to -0.9 |
+
+These sizes are not calibrated.
+
+### Parts removed (seed 1311, 80 quarters, one seed only)
+
+| Variant | Mean unemployment | Highest | Failures | Targets inside |
+|---|---|---|---|---|
+| All rules | 5.4% | 7.8% | 6 | 18/18 |
+| No accidents | 5.6% | 8.4% | 0 | 18/18 |
+| No energy, credit or foreign-demand shocks | 5.6% | 7.8% | 6 | 18/18 |
+| No foreign trade | 5.6% | 8.5% | 7 | 18/18 |
+
+The one-rule-removed runs of the previous version are in `ablations_and_scale.json`. They were not repeated for this version.
 
 ## Limits
 
-- Rule values are assumptions. `THRIFT_CORRECTION_BPS` (900) and `min_equity_bps` were chosen by comparing runs on
-  seeds 201 and 203; the equity and entry rules were designed after replays on seeds 501-504.
-  A higher offset shrinks the early slump but also lowers saving.
-- The cycle comes from a single confidence shock. There are no supply, energy, credit or foreign shocks.
-- With the shocks, unemployment moves between about 4% and 10%.
-- No firm fails in the baseline, unlike in any real economy.
-- Closed economy, no housing or household debt. No validation against real out-of-sample data. This is not a forecasting tool.
+- Rule values are assumptions. Most were chosen by comparing development runs on seeds 201-214.
+- The euro area's estimated interest-rate rule (ECB NAWM II) was tried and dropped: one development run stagnated for ten years. People
+  and firms here look back, not ahead.
+- With 30 companies instead of 60, clusters of failures pushed unemployment to 15-20% in some development runs.
+- Banks absorb all unplanned government debt, so their holdings run above target.
+- The energy path through 2022 has an assumed quarterly shape. No exchange rate, no household debt, no government energy support.
+- This is not a forecasting tool.
 
 ## Speed
 
 `Simulation(..., history_audit_every=25)` replays the central-bank journal every 25 quarters instead of twice a quarter, and
-`verify_history()` replays the whole run at the end. Results are identical; a 60-quarter run took 57 instead of 134 seconds.
-The default is unchanged. The qualification tools use it.
+`verify_history()` replays the whole run at the end, without a second copy of the journal in memory. The default is unchanged.
 
 ## Reproduce
 
 ```sh
-python tools/qualification/closure_euro_area.py --seeds 801 802 803 804 --output results/long_runs.json
-python tools/qualification/closure_euro_area.py --ablations --steps 60 --seeds 201 --output results/ablations.json
-python tools/qualification/policy_replays_euro_area.py --closure --seeds 901 902 903 904 --households 400 --steps 48 \
-  --arms spending_up austerity tax_cut rate_up_100 rate_up_200 rate_cut_to_zero --output results/policy.json
+python tools/qualification/closure_euro_area.py --seeds 1301 1302 1303 1304 --output results/long_runs.json
+python tools/qualification/energy_2022_euro_area.py --seeds 1121 1122 1123 1124 --output results/energy.json
+python tools/qualification/rate_shock_euro_area.py --seeds 1211 1212 1213 1214 1215 1216 --output results/rates.json
+python tools/qualification/policy_replays_euro_area.py --closure --seeds 1401 1402 --households 400 --firms 20 --steps 44 \
+  --arms spending_up austerity tax_cut --output results/policy.json
 ```

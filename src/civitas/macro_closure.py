@@ -51,6 +51,24 @@ or off separately, so its effect can be measured by ablation:
     company debt melted away and took household income with it.)
 ``orderly_liquidation``       a failed firm's stock and plant are offered in equal parts to the
     survivors of its own industry, plant at today's reference price.
+``firm_efficiency``           {"persistence_bps", "sd_bps"}: each company's output per worker
+    wanders around the trend (AR(1), seeded by company). Everyone opens at the average.
+``accidents``                 {"quarterly_hazard_bps", "assets_cents_by_sector"}: now and then a
+    company owes its customers an uninsured loss of any size up to a normal firm's assets. It pays
+    from its deposit; if it cannot pay in full it is wound up at the end of the quarter.
+``arrears_limit_quarters``    a company with this many quarters of unpaid interest is wound up,
+    even if its plant is worth more on paper than its debts.
+``inherit_customers``         survivors add a failed rival's expected sales to their own forecasts.
+``fund_whole_batch``          payroll is limited to what leaves cash for the inputs, imports and
+    fees those workers will need. (Originally firms spent all cash on wages, then could not
+    produce.)
+``price_elasticity``          buyers spread orders by stock and price, so a dearer seller loses
+    sales gradually. (With the band alone, 9% dearer cost nothing and 11% cost everything.)
+``own_normal_stock``          a firm judges its shelves by its own expected sales, not by the
+    size it had at genesis.
+``energy_surcharge_bps``      share of a change in embodied energy cost that reaches quotes at once.
+``spending_rate_response_bps`` cut in household spending per point a year of policy rate above
+    its opening level.
 ``split_input_orders``        a firm buys inputs from all sellers within the price band, in
     proportion to their stock. (Originally each buyer took everything from one supplier, so
     a supplier's income depended on which buyer it drew.)
@@ -71,8 +89,7 @@ or off separately, so its effect can be measured by ablation:
     of all households, instead of from everyone.
 ``confidence``                {"persistence_bps", "consumption_sd_bps", "investment_sd_bps"}:
     one common AR(1) sentiment shock, a pure function of the scenario seed, scales
-    household budgets and capital orders. It is the only aggregate shock; without it
-    the economy settles close to its trend and has no business cycle to measure.
+    household budgets and capital orders. The other aggregate shocks are in ``foreign.py``.
 ``survey``                    {"consumption_bps_by_sector", "investment_bps_by_sector"}: firms
     read the confidence survey published at the start of the quarter and adjust output to
     how it differs from the average mood already reflected in their sales forecast. The
