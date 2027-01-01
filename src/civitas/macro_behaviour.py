@@ -158,8 +158,8 @@ def budgets(c, s, income: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarra
                 liquid[r["buyer"]] -= r["face"] * r.get("price_bps", 10000) // 10000
     from_income = (inc * mpc_y) // 10000
     from_wealth = (np.maximum(liquid, 0) * mpc_w) // 10000
-    from civitas.macro_closure import saving_factor, sentiment_factor
-    mood = sentiment_factor(c, s.step, "consumption") * saving_factor(c, s) // 10000
+    from civitas.macro_closure import caution_factor, saving_factor, sentiment_factor
+    mood = sentiment_factor(c, s.step, "consumption") * saving_factor(c, s) // 10000 * caution_factor(c, s) // 10000
     if mood != 10000:
         from_income, from_wealth = from_income * mood // 10000, from_wealth * mood // 10000
     return from_income + from_wealth, from_income, from_wealth

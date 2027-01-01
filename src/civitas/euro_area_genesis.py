@@ -175,6 +175,11 @@ CLOSURE_RULES = {
     "homes_apart": True,
     "spread_rounding": True,
     "labour_hoarding_bps": 7500,
+    # Saving rates in advanced economies rose 2.3 points from 2007 to 2009, two fifths of it out of fear for
+    # incomes (Mody, Ohnsorge and Sandri, IMF WP 12/42), while unemployment rose by about 2.5 points.
+    "unemployment_caution_bps": 40,
+    # 18% of small firms' loan requests were refused in late 2009 (ECB SAFE survey), with output about 6% below trend.
+    "loan_refusal_bps": 300,
     "inherit_customers": True,
     "arrears_limit_quarters": 2,
     # Weighted by jobs, not by companies: insolvencies threaten roughly half a percent of western

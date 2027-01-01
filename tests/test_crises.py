@@ -1,5 +1,7 @@
 """Declared episodes, job protection and separate home budgets."""
+from copy import deepcopy
 from dataclasses import replace
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -77,3 +79,38 @@ def test_rounding_is_spread_but_right_on_average():
     assert set(units) == {int(share), int(share) + 1}
     assert abs(float(units.mean()) - share) < 0.01
     assert tolerance(price, c) == price and tolerance(price) == price // 2
+
+
+def test_people_save_more_when_jobs_have_become_less_safe():
+    c = small()
+    k = c.macro_closure_policy["unemployment_caution_bps"]
+    def after(rates):
+        return mc.caution_factor(c, SimpleNamespace(nominal_history=[dict(workforce=1000, employed=1000 - r) for r in rates]))
+    assert after([]) == after([50]) == after([50] * 12) == 10000
+    assert after([50] * 8 + [70] * 4) == 10000 - 2 * k  # two points, for a year
+    assert 10000 - 2 * k < after([50] * 11 + [70]) < 10000  # one bad quarter counts for a quarter of that
+    assert after([70] * 8 + [50] * 4) == 10000 + 2 * k
+
+
+def test_banks_refuse_loans_when_sales_are_missing_and_that_plant_is_postponed():
+    c = with_rules(small())
+    c.macro_closure_policy.pop("trend")
+    def refused(*sales):
+        return mc.refused_loans(c, [{"0": dict(sales=x)} for x in sales])
+    k = c.macro_closure_policy["loan_refusal_bps"]
+    assert refused() == refused(1000) == refused(1000, 1000) == refused(1000, 1200) == 0
+    assert refused(1000, 1000, 960) == 4 * k and refused(1000, 0) == 10000
+    share = c.macro_closure_policy["investment_finance"]["debt_share_bps"]
+    assert mc.funded_need(c, 10000, 0) == 10000 and mc.funded_need(c, 10000, 10000) == 10000 - share
+
+
+def test_altered_refusal_is_rejected():
+    c = episode(small())
+    sim = Simulation(c)
+    for _ in range(5):
+        period = sim.step()
+    assert period.metrics["loan_refusal_bps"] > 0
+    bad = deepcopy(period)
+    bad.metrics["loan_refusal_bps"] += 1
+    with pytest.raises(AssertionError, match="refused loans"):
+        mc.audit(c, sim.state, bad, None, None)

@@ -1069,6 +1069,7 @@ class Simulation:
         capital_purchases = 0
         investment_imputed_value = 0
         investment_plans={} if c.investment_policy is not None else None
+        refused=macro_closure.refused_loans(c,cycle_history)
         # Position of the first cash event of the investment phase: interest paid
         # after it cannot inform this period's investment decisions.
         investment_cash_start=len(s.transaction_events)
@@ -1105,6 +1106,7 @@ class Simulation:
                     need=investment_need(c.investment_policy,int(s.firm_capital[f]),target,int(capital_depreciation_losses[f]),int(production[f]),realized,surplus,c,s.step)
                     rate=c.credit_rate_at(s.step) if market_quotes is None else market_quotes[s.deposit_bridge.credit_bank(f"firm:{s.deposit_bridge.firm_ids[f]}")]["rate_bps"]
                     investment_plans[str(f)]=dict(expected_output=investment_output,target=target,opening_after_depreciation=int(s.firm_capital[f]),depreciated=int(capital_depreciation_losses[f]),produced=int(production[f]),sold=realized,operating_surplus=surplus,rate_bps=rate,requested_units=need,acquired_units=0,acquisition_value=0)
+                need=macro_closure.funded_need(c,need,refused)
                 for supplier in macro_closure.rank_sellers(c,s,suppliers) or suppliers:
                     from civitas.societies import firm_trade
                     if not firm_trade(c,supplier,f,s.step):continue
@@ -1635,6 +1637,7 @@ class Simulation:
             from civitas.equity_market import observations as equity_observations
             metrics.update(equity_market_events=equity_events,equity_market=equity_observations(s,c),equity_primary_subscription_cents=s.journal.get("equity_primary_subscription",{}).get("cents",0),equity_secondary_trade_cents=s.journal.get("equity_secondary_trade",{}).get("cents",0))
         if investment_plans is not None:metrics["investment_plans"]=investment_plans
+        if macro_closure.get(c,"loan_refusal_bps") is not None:metrics["loan_refusal_bps"]=refused
         if bank_payout_decisions is not None:metrics.update(bank_payout_decisions=bank_payout_decisions,bank_owner_dividends_cents=sum(r['paid'] for r in bank_payout_decisions))
         losses=sum(r["paid"] for r in accident_rows)
         if sum(opening_distributions)-losses:metrics['firm_opening_distribution_cents']=sum(opening_distributions)-losses

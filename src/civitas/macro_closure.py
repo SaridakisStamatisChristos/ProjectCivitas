@@ -61,6 +61,10 @@ or off separately, so its effect can be measured by ablation:
 ``labour_hoarding_bps``       share of the staff a firm could spare that it keeps each quarter, paid but
     idle (notice periods, short-time work). Without it unemployment swung with output almost
     one for one; in the euro area it moves about half as much.
+``unemployment_caution_bps``  cut in household spending per point by which last year's average unemployment
+    exceeds that of the two years before.
+``loan_refusal_bps``          share of investment loans refused per percent of company sales missing against
+    the two years before. That part of the plant is not bought.
 ``homes_apart``               money meant for a home that could not be bought is saved, not spent on goods.
 ``spread_rounding``           each household rounds its purchases at its own fixed point. (Most earn the
     same wage, so a common point made thousands of purchases appear or vanish together.)
@@ -137,7 +141,7 @@ GROUPS["confidence"] = {"persistence_bps": (0, BPS - 1), "consumption_sd_bps": (
 GROUPS["trend"] = {"productivity_bps": (0, 500), "inflation_target_bps": (0, 500)}
 GROUPS["firm_efficiency"] = {"persistence_bps": (0, BPS - 1), "sd_bps": (0, BPS)}
 GROUPS["bank_payout"] = {"capital_target_bps": (0, BPS), "excess_payout_bps": (1, BPS)}
-KEYS = {"schema_version", "labour_hoarding_bps", "support", "spending_rate_response_bps", "energy_surcharge_bps", "accidents", "arrears_limit_quarters", "price_elasticity", "debt_rule", "foreign", "credit_spread", "survey", "basket_units", "entry_utilisation_bps", "owner_wealth_share_bps", "opening_dividends_cents", "price_band_bps", "capital_adjustment_bps", "opening_credit", "stock_adjustment_bps", "opening_treasury_cents", *FLAGS, *GROUPS}
+KEYS = {"schema_version", "unemployment_caution_bps", "loan_refusal_bps", "labour_hoarding_bps", "support", "spending_rate_response_bps", "energy_surcharge_bps", "accidents", "arrears_limit_quarters", "price_elasticity", "debt_rule", "foreign", "credit_spread", "survey", "basket_units", "entry_utilisation_bps", "owner_wealth_share_bps", "opening_dividends_cents", "price_band_bps", "capital_adjustment_bps", "opening_credit", "stock_adjustment_bps", "opening_treasury_cents", *FLAGS, *GROUPS}
 
 
 def get(c, key):
@@ -180,7 +184,7 @@ def validate(c) -> None:
             raise ValueError("support needs rows of step and cents")
         bounded(r["step"], "support step", 0)
         bounded(r["cents"], "support", -2**62, 2**62)
-    for k in ("labour_hoarding_bps",):
+    for k in ("labour_hoarding_bps", "unemployment_caution_bps", "loan_refusal_bps"):
         if p.get(k) is not None:
             bounded(p[k], k, 0, BPS - 1)
     if p.get("price_elasticity") is not None:
@@ -745,6 +749,42 @@ def kept_staff(c, prior, slots):
     return slots - (-(prior["hired"] - slots) * k // BPS)  # rounded up: small firms let people go one at a time
 
 
+def caution_factor(c, s):
+    """Multiplier in bps on household spending: when average unemployment over the last year is
+    above that of the two years before, jobs look less safe and people save more; below it, less.
+    A year, because the estimates behind the size use yearly data, and with 800 workers a single
+    failed company moves one quarter's rate by a point."""
+    k = get(c, "unemployment_caution_bps")
+    h = s.nominal_history
+    if k is None or not h or len(h) < 2:
+        return BPS
+    rate = [BPS * (r["workforce"] - r["employed"] - r.get("public_employed", 0)) // max(1, r["workforce"]) for r in h[-12:]]
+    past = rate[:-4] or rate[:1]
+    now = rate[-4:]
+    return max(0, BPS - k * (sum(now) * len(past) - sum(past) * len(now)) // (100 * len(now) * len(past)))
+
+
+def refused_loans(c, history):
+    """Share (bps) of requested investment loans banks turn down. They look at companies' total
+    sales last quarter against the average of the two years before, adjusted for trend growth,
+    and refuse a declared share for every percent missing. Good times bring no extra lending."""
+    k = get(c, "loan_refusal_bps")
+    if k is None or not history or len(history) < 2:
+        return 0
+    total = [sum(r["sales"] for r in rows.values()) for rows in history[-9:]]
+    past, g = total[:-1], get(c, "trend")
+    normal = sum(past) * growth(g["productivity_bps"] if g else 0, (len(past) + 1) // 2) // (len(past) * 10**9)
+    missing = max(0, normal - total[-1]) * BPS // max(1, normal)
+    return min(BPS, k * missing // 100)
+
+
+def funded_need(c, need, refused):
+    """Units still bought when the loans for the financed share of a project are refused: that
+    part is postponed. Companies do not use the cash they need for wages and inputs instead."""
+    g = get(c, "investment_finance")
+    return need - need * g["debt_share_bps"] * refused // BPS**2 if g and refused else need
+
+
 def spendable_on_wages(c, s, f, network, cash, units_per_worker, wage):
     """Cash a firm can put into payroll and still pay for what those workers will use."""
     if not get(c, "fund_whole_batch") or network is None or not wage:
@@ -1005,6 +1045,11 @@ def audit(c, s, period, opening_cash, cycle_rows, opening_banks=None) -> None:
         if e["kind"] == "manufacture":
             made[e["firm"]] += e["units"]
     nf = c.firms_per_sector
+    if get(c, "loan_refusal_bps") is not None:
+        refused = refused_loans(c, s.business_cycle_history[:s.step - 1])
+        require(m["loan_refusal_bps"] == refused, "refused loans differ from sales history")
+        require(all(r["acquired_units"] <= funded_need(c, r["requested_units"], refused) for r in m["investment_plans"].values()),
+                "plant bought with refused loans")
     for e in period.lifecycle_transactions:
         if e["kind"] == "firm_reentry":
             require(entry_room(c, s.business_cycle_history, e["firm"]), "entry into a sector with idle capacity")
