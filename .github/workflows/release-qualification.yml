@@ -39,6 +39,9 @@ jobs:
       - run: python tools/qualification/checkpoint_migration.py --previous development-checkout --output qualification/migration.json
       - run: git worktree add --detach society-checkout ec2ca616bd1b08fbe992394e7def49998f4a184d
       - run: python tools/qualification/society_migration.py --previous society-checkout --output qualification/society-migration.json
+      - run: git worktree add --detach released-checkout 776d1c6082a6d035c2783da6801dad2a87e38c18
+      - run: python tools/qualification/checkpoint_migration.py --previous released-checkout --version 0.3.0rc1 --output qualification/released-migration.json
+      - run: python tools/qualification/society_migration.py --previous released-checkout --version 0.3.0rc1 --output qualification/released-society-migration.json
       - run: python tools/qualification/integrated_release.py --output qualification/integrated
       - run: civitas run --scenario scenarios/market.json --steps 2 --output qualification/fresh
       - run: civitas resume --checkpoint qualification/fresh/checkpoint.npz --steps 2 --output qualification/resumed

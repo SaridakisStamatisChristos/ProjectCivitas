@@ -1,9 +1,9 @@
 # CIVITAS
 **Computational laboratory for reproducible artificial economies and societies**
 
-**v0.3.0rc1 — qualified release candidate** · Python 3.11–3.14 verified · MIT · local-first · CPU-only
+**v0.4.0rc1 — qualified release candidate** · Python 3.11–3.14 verified · MIT · local-first · CPU-only
 
-[![Qualification: 9/9 passed](https://img.shields.io/badge/qualification-9%2F9%20passed-brightgreen)](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47657362760) [![Campaigns: 50/50](https://img.shields.io/badge/campaigns-50%2F50-brightgreen)](docs/implementation/requirements.md) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Qualification: 9/9 passed](https://img.shields.io/badge/qualification-9%2F9%20passed-brightgreen)](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/53169328276) [![Campaigns: 50/50](https://img.shields.io/badge/campaigns-50%2F50-brightgreen)](docs/implementation/requirements.md) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 ![CIVITAS architecture](docs/assets/architecture.svg)
 
@@ -11,7 +11,7 @@ CIVITAS simulates heterogeneous households, firms, markets, production, resource
 
 ## At a glance
 
-| 50/50 campaign gates | 522 distinct tests | 8 native configurations | 9/9 qualification jobs |
+| 50/50 campaign gates | 882 tests | 8 native configurations | 9/9 qualification jobs |
 |---|---|---|---|
 | A1–J5 closed | Per configuration | Ubuntu / Windows, Python 3.11–3.14 | Includes installed Chromium |
 
@@ -19,7 +19,7 @@ CIVITAS simulates heterogeneous households, firms, markets, production, resource
 - **Workflow:** reproducible Genesis, SDK, CLI, editable local browser workstation, resumable experiments and observatory.
 - **Evidence:** integer-account reconciliation, checkpoint migration, source-bound replay, audited event streams and archived synthetic research.
 
-[Final J5 qualification](docs/implementation/J5-qualification.md) · [Qualification run](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/47657362760) · [Release notes](docs/release-notes-v0.3.0rc1.md)
+[Final J5 qualification](docs/implementation/J5-qualification.md) · [v0.4.0rc1 qualification run](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/53169328276) · [Release notes](docs/release-notes-v0.4.0rc1.md)
 
 ## Run locally
 
@@ -75,6 +75,21 @@ The browser's Society template creates an editable integrated configuration. Ins
 | Regional exchange | Settled goods flows, migration costs, knowledge transfers, directional shocks |
 | Observability | Exact checkpoint replay, cohort trajectories, institutional timelines, actual figures |
 
+## Closed euro-area economy
+
+New in v0.4.0rc1 and off by default: households, companies, banks, a central bank, a government and foreign trade, sized on euro-area data, one step per quarter.
+
+```python
+from civitas.engine import Simulation
+from civitas.euro_area_genesis import scenario
+
+run = Simulation(scenario(seed=1, households=400, firms_per_sector=20, steps=40, closure=True))
+for period in run.run(40):
+    print(period.metrics["total_unemployed"] / period.metrics["labor_force"])
+```
+
+It has been compared with euro-area averages, an interest-rate rise and the 2008, 2012 and 2022 crises. [Results, sources and known gaps](docs/implementation/economy-closure-checkpoint.md) · [Release notes](docs/release-notes-v0.4.0rc1.md). It is a research model, not a forecast.
+
 ## Observed research results
 
 ![Historical market topology trajectories](docs/assets/market-topology.svg)
@@ -95,7 +110,9 @@ Monetary values are model units, not real currency forecasts. Physical quantitie
 
 ## Qualification and development
 
-The exact tested executable source is [`5f4e20b`](https://github.com/SaridakisStamatisChristos/ProjectCivitas/commit/5f4e20b22f8cee10465469ea46ec99c9b25c10ac), frozen on `release/v0.3.0rc1`. The final matrix passed 522 tests on each of eight native configurations (4,176 executions, not distinct tests), plus Chromium. It verified built and installed distributions, legacy parity, actual prior-source checkpoint migrations 3–17, exact integrated 12-period restart (5+7), replayed event streams, and CSV/SVG/JSON observatory exports. See the [J5 report](docs/implementation/J5-qualification.md) and [F5 report](docs/implementation/F5-qualification.md). The evidence is specific to the tested source/runtime; subsequent documentation changes do not constitute a fresh qualification.
+**v0.4.0rc1:** [Full check](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/53169328276) of the [exact source](https://github.com/SaridakisStamatisChristos/ProjectCivitas/commit/95f54ae49813f29e246502f91c049a2de444a146): 9 of 9 jobs, covering 882 tests on Ubuntu and Windows with Python 3.11-3.14, and the browser workstation.
+
+**v0.3.0rc1:** The exact tested executable source is [`5f4e20b`](https://github.com/SaridakisStamatisChristos/ProjectCivitas/commit/5f4e20b22f8cee10465469ea46ec99c9b25c10ac), frozen on `release/v0.3.0rc1`. The final matrix passed 522 tests on each of eight native configurations (4,176 executions, not distinct tests), plus Chromium. It verified built and installed distributions, legacy parity, actual prior-source checkpoint migrations 3–17, exact integrated 12-period restart (5+7), replayed event streams, and CSV/SVG/JSON observatory exports. See the [J5 report](docs/implementation/J5-qualification.md) and [F5 report](docs/implementation/F5-qualification.md). The evidence is specific to the tested source/runtime; subsequent documentation changes do not constitute a fresh qualification.
 
 - [Requirements and exact evidence register](docs/implementation/requirements.md)
 - [Durable continuation checkpoint](CHECKPOINT.md)

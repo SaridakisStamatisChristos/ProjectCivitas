@@ -1,3 +1,11 @@
+## 0.4.0rc1 — closed euro-area economy (2027-01-01)
+
+- Opt-in closed economy (`scenario(closure=True)`): deposits, central bank, government debt, foreign trade, growth, shocks and failures, sized on euro-area data.
+- Interest-rate test and replays of 2008-2009, 2011-2013 and 2022, with expected ranges, failures and sources recorded in the [checkpoint](docs/implementation/economy-closure-checkpoint.md).
+- Integrated macroeconomy and euro-area calibration work joins `main`.
+- Saved runs from v0.3.0rc1 (formats 3-17) open and continue exactly. Development saves of the new economy (format 18) are refused.
+- See the [release notes](docs/release-notes-v0.4.0rc1.md).
+
 ## 0.3.0rc1 — qualified integrated candidate (2026-12-06)
 
 - Campaigns G–J: demographic and geographic evolution, institutions and policy, funded research and adoption, bounded social networks, deterministic integrated Genesis, common-currency exchange/shocks and observed society analytics.

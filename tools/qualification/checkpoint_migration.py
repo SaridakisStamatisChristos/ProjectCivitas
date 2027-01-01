@@ -69,6 +69,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--previous",type=Path,required=True)
     parser.add_argument("--output",type=Path,required=True)
+    parser.add_argument("--version",default="0.2.0.dev0",help="version the previous source must report")
     args=parser.parse_args()
     current=Path(__file__).resolve().parents[2]
     with tempfile.TemporaryDirectory() as temp:
@@ -80,7 +81,7 @@ def main():
         for fmt in range(3,14):
             with np.load(root/f"{fmt}.npz",allow_pickle=False) as original:
                 assert int(original["checkpoint_version"])==fmt
-                assert str(original["software_version"])=="0.2.0.dev0"
+                assert str(original["software_version"])==args.version
             with np.load(root/f"{fmt}-old.npz",allow_pickle=False) as a, np.load(root/f"{fmt}-new.npz",allow_pickle=False) as b:
                 assert set(a.files)==set(b.files)
                 for field in a.files:
@@ -88,7 +89,7 @@ def main():
                         assert np.array_equal(a[field],b[field]),(fmt,field)
                 cases.append({"format":fmt,"periods":3,"matched_state_members":len(a.files)-1})
     args.output.parent.mkdir(parents=True,exist_ok=True)
-    args.output.write_text(json.dumps({"status":"PASS","cases":cases},indent=2)+"\n",encoding="utf-8")
+    args.output.write_text(json.dumps({"status":"PASS","previous_version":args.version,"cases":cases},indent=2)+"\n",encoding="utf-8")
     print(args.output.read_text(encoding="utf-8"))
 
 if __name__=="__main__":

@@ -1,8 +1,16 @@
+# CIVITAS — v0.4.0rc1 (2027-01-01)
+
+- The closed euro-area economy, the integrated macroeconomy and the calibration work are in `main` ([PR #5](https://github.com/SaridakisStamatisChristos/ProjectCivitas/pull/5)). Status and open gaps: [economy checkpoint](docs/implementation/economy-closure-checkpoint.md).
+- [Full check](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/53169328276) of the [exact source](https://github.com/SaridakisStamatisChristos/ProjectCivitas/commit/95f54ae49813f29e246502f91c049a2de444a146): 9 of 9 jobs, covering 882 tests on Ubuntu and Windows with Python 3.11-3.14, and the browser workstation.
+- Package version `0.4.0rc1`. See the [release notes](docs/release-notes-v0.4.0rc1.md).
+
+---
+
 # CIVITAS — main consolidation (2026-12-06)
 
 - Owner-authorized integration completed: [PR #2](https://github.com/SaridakisStamatisChristos/ProjectCivitas/pull/2) includes PR #1; [PR #3](https://github.com/SaridakisStamatisChristos/ProjectCivitas/pull/3) preserves final documentation evidence. Consolidated main commit `11ae616a423ec2595b57a7c94b16d5e7c0238d57`.
 - All 50 campaign gates closed. Frozen candidate source and prior evidence remain intact. Historical checkpoints below are preserved as written; their pre-merge status statements are not current instructions.
-- Package version remains `0.3.0rc1`. See [release notes](docs/release-notes-v0.3.0rc1.md) for publication context.
+- Package version at that time: `0.3.0rc1`. See [release notes](docs/release-notes-v0.3.0rc1.md) for publication context.
 
 ---
 
