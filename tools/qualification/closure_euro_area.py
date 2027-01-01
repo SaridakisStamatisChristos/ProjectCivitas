@@ -8,6 +8,7 @@ the engine is pushed towards. Example:
     python tools/qualification/closure_euro_area.py --ablations --steps 60 ...
 """
 import argparse
+import json
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from statistics import fmean
@@ -20,12 +21,15 @@ from civitas.reality_gap import report
 CHECKS = ('money_discrepancy_cents', 'goods_discrepancy_units', 'loan_discrepancy_cents', 'resource_discrepancy_units')
 
 
+# Large per-household and per-bond lists the report does not read; dropping them saves memory.
+DROP = ('macro_chronology', 'fiscal_tax_decisions', 'fiscal_benefit_decisions', 'sovereign_market', 'firm_quote_decisions',
+        'business_cycle_funded_unmet')
 HISTORY = 25  # quarters between full journal replays; the final replay covers the whole run
 
 
 def run(job):
-    name, closure, seed, households, steps, warmup = job
-    c = scenario(seed=seed, households=households, firms_per_sector=5, steps=steps, closure=closure)
+    name, closure, seed, households, steps, warmup, firms = job
+    c = scenario(seed=seed, households=households, firms_per_sector=firms, steps=steps, closure=closure)
     s, metrics, path, error = Simulation(c, history_audit_every=HISTORY), [], [], None
     for _ in range(steps):
         try:
@@ -35,7 +39,7 @@ def run(job):
         except Exception as exc:
             error = f"{type(exc).__name__}: {exc}"
             break
-        metrics.append(m)
+        metrics.append({k: v for k, v in m.items() if k not in DROP})
         path.append(dict(unemployment=m["total_unemployed"] / m["labor_force"],
                          government_units=m["government_final_consumption_units"],
                          mean_wage_offer=fmean(m["wage_market"]["offers"])))
@@ -59,6 +63,8 @@ if __name__ == "__main__":
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--seeds", type=int, nargs="+", default=[201, 202, 203, 204])
     p.add_argument("--households", type=int, default=400)
+    p.add_argument("--firms", type=int, default=20, help="companies per industry")
+    p.add_argument("--variants", type=json.loads, default={}, help='JSON, e.g. {"no_accidents": {"accidents": null}}')
     p.add_argument("--steps", type=int, default=100)
     p.add_argument("--warmup", type=int, default=16)
     p.add_argument("--workers", type=int, default=2)
@@ -70,10 +76,11 @@ if __name__ == "__main__":
         variants["original"] = False
     if a.ablations:
         variants.update({f"without_{k}": {k: None} for k in CLOSURE_RULES})
-    jobs = [(n, v, s, a.households, a.steps, a.warmup) for n, v in variants.items() for s in a.seeds]
+    variants.update(a.variants)
+    jobs = [(n, v, s, a.households, a.steps, a.warmup, a.firms) for n, v in variants.items() for s in a.seeds]
     with ProcessPoolExecutor(a.workers) as pool:
         runs = list(pool.map(run, jobs))
-    atomic_json(a.output, dict(schema_version=1, households=a.households, steps=a.steps, warmup=a.warmup,
+    atomic_json(a.output, dict(schema_version=1, households=a.households, firms_per_sector=a.firms, steps=a.steps, warmup=a.warmup,
                                rules=CLOSURE_RULES, runs=runs))
     for r in runs:
         print(r["name"], r["seed"], r["completed"], r["error"] or "", round(r.get("mean_unemployment", float("nan")), 3),
