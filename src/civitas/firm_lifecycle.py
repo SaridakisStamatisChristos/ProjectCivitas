@@ -42,6 +42,7 @@ class LifecycleFlows:
     capital_scrapped: int = 0
     book_insolvencies: int = 0
     exhausted_closures: int = 0
+    illiquid_closures: int = 0
     settlement_blocked: list = field(default_factory=list)
 
     @classmethod
@@ -225,8 +226,9 @@ def liquidate(state: State, firm: int, *, credit: CreditFlows,
 def close_insolvent(state: State, *, credit: CreditFlows,
                     flows: LifecycleFlows, cost_basis_enabled: bool,
                     firms_per_sector: int, priority_rule: str = 'legacy_fifo',
-                    credit_term: int = 1, scenario: Scenario | None = None) -> None:
-    """Close negative-book-equity or completely exhausted active firm slots."""
+                    credit_term: int = 1, scenario: Scenario | None = None, accidents=()) -> None:
+    """Close negative-book-equity, completely exhausted or (if declared) illiquid firms."""
+    from civitas.macro_closure import illiquid
     for firm, active in enumerate(state.firm_active):
         if not active:
             continue
@@ -234,9 +236,12 @@ def close_insolvent(state: State, *, credit: CreditFlows,
         if cost_basis_enabled:
             equity+=int(state.firm_inventory_basis_cents[firm])+int(state.firm_capital_basis_cents[firm])+state.input_basis(firm)
         exhausted=not(int(state.firm_cash[firm]) or int(state.inventory[firm]) or int(state.firm_capital[firm]) or state.input_basis(firm))
-        if equity<0 or exhausted:
+        late=scenario is not None and illiquid(scenario,[(l.outstanding_cents,l.rate_bps,l.interest_cents) for l in state.loans if l.borrower_firm==firm])
+        ruined=any(r['firm']==firm and r['ruined'] for r in accidents)
+        if equity<0 or exhausted or late or ruined:
             if liquidate(state, firm, credit=credit, flows=flows,
                       cost_basis_enabled=cost_basis_enabled,
                       firms_per_sector=firms_per_sector,priority_rule=priority_rule,scenario=scenario):
                 flows.book_insolvencies+=int(equity<0)
                 flows.exhausted_closures+=int(exhausted and equity>=0)
+                flows.illiquid_closures+=int((late or ruined) and equity>=0 and not exhausted)

@@ -259,7 +259,8 @@ def audit_physical_period(opening: PhysicalOpening, closing: State, period: Peri
                 if not scenario.capital_enabled:
                     raise PhysicalAuditError("capital salvage requires productive capital")
                 stocks,bases=capital,cap_basis
-                reference=next(s.price_cents for s in scenario.sectors if s.name==scenario.capital_input_sector)
+                from civitas.macro_closure import plant_price
+                reference=plant_price(scenario,closing.step-1,next(s.price_cents for s in scenario.sectors if s.name==scenario.capital_input_sector))
             price=reference*scenario.salvage_price_bps//10000
             cash=_integer(event,"cash_cents",positive=True)
             removed=_integer(event,"seller_basis_cents")

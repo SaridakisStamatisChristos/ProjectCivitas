@@ -296,7 +296,8 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
             _require(k == "regenerate", "unknown pre-liquidation physical event")
 
     expected_physical, exits, blocked = [], [], []
-    insolvent = exhausted = 0
+    insolvent = exhausted = overdue = 0
+    from civitas.macro_closure import illiquid
     max_i64 = 2**63 - 1
     def debt(f):
         return sum(x[2]+(x[9] if interest else 0) for x in contracts if x[1] == f)
@@ -307,13 +308,17 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
             continue
         bad = equity(f) < 0
         empty = cash[f] == inv[f] == cap[f] == 0 and (logistics is None or logistics.owned_basis(f)==0)
-        if not (bad or empty):
+        late = interest and illiquid(c, [(x[2], x[8], x[9]) for x in contracts if x[1] == f])
+        late = late or any(r['firm'] == f and r['ruined'] for r in period.metrics.get('accident_claims', []))
+        if not (bad or empty or late):
             continue
         if c.firm_salvage_enabled:
+            from civitas.macro_closure import estate_budget, estate_share
             assets = [("inventory", inv, ib, prices[f])]
             if c.capital_enabled:
                 quote = next(s.price_cents for s in c.sectors if s.name == c.capital_input_sector)
-                assets.append(("capital", cap, cb, quote))
+                from civitas.macro_closure import plant_price
+                assets.append(("capital", cap, cb, plant_price(c, book.step, quote)))
             for kind, stock, basis, quote in assets:
                 price = quote * c.salvage_price_bps // 10000
                 if price == 0:
@@ -323,11 +328,11 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
                         continue
                     if kind == "inventory" and buyer // c.firms_per_sector != f // c.firms_per_sector:
                         continue
-                    budget = max(0, cash[buyer] - c.salvage_buyer_cash_reserve_cents)
+                    budget = max(0, estate_budget(c, cash[buyer]) - c.salvage_buyer_cash_reserve_cents)
                     if book.deposit_banks is not None:
                         a,b=bank.bank_for('firm',buyer),bank.bank_for('firm',f)
                         if a!=b:budget=min(budget,bank.reserve[a],max_i64-bank.reserve[b])
-                    n = min(stock[f], c.salvage_max_units_per_buyer, budget // price,
+                    n = min(stock[f], estate_share(c, active, f, buyer, stock[f]), budget // price,
                             max_i64-stock[buyer], (max_i64-basis[buyer])//price,
                             (max_i64-cash[f])//price)
                     if n <= 0:
@@ -363,6 +368,7 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
                 continue
         insolvent += int(bad)
         exhausted += int(empty and not bad)
+        overdue += int(late and not bad and not empty)
         if logistics is not None:
             for e in period.physical_transactions:
                 if e['kind'] in {'input_disposal','shipment_disposal'} and e['buyer']==f:logistics.apply(e)
@@ -426,5 +432,6 @@ def audit_claims_period(book, opening_contracts, closing, period, scenario):
         "contractual_maturity_default_cents":maturity_losses,
         "liquidation_default_cents":liquidation_losses,
         "book_insolvency_closures":insolvent,"exhaustion_only_closures":exhausted,
+        **({"illiquidity_closures":overdue} if closure_rule(c,"arrears_limit_quarters") else {}),
     }.items():
         _require(period.metrics[key] == expected, f"independent {key} mismatch")

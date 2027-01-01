@@ -37,6 +37,7 @@ TRANSFER_RULES = {
     "dividend": ("firm", "household"),
     "firm_public_dividend": ("firm","government"),
     "firm_opening_distribution": ("firm","household"),
+    "uninsured_loss": ("firm","household"),
     "bank_owner_dividend": ("bank","household"),
     "savings_deposit": ("household", "savings"),
     "savings_withdrawal": ("savings", "household"),
@@ -85,6 +86,7 @@ REASON_METRICS = {
     "dividend": "dividends_cents",
     "firm_public_dividend": "firm_public_dividends_cents",
     "firm_opening_distribution": "firm_opening_distribution_cents",
+    "uninsured_loss": "uninsured_loss_cents",
     "bank_owner_dividend": "bank_owner_dividends_cents",
     "savings_deposit": "household_savings_deposited_cents",
     "savings_withdrawal": "household_savings_withdrawn_cents",
@@ -331,7 +333,7 @@ def audit_period(opening: OpeningLedger, closing: State, period: Period) -> Ledg
         if reason in ('loan_origination','loan_repayment'):measured+=transfer_totals['bank_'+reason]
         if reason=='loan_interest_payment':measured+=transfer_totals['bank_interest_payment']
         if (field not in period.metrics and measured == 0 and
-                (reason.startswith('firm_') or reason.startswith('bank_') or reason.startswith('fiscal_') or reason.startswith('equity_') or reason in ('intermediate_purchase','loan_interest_payment','import_payment','export_sale'))):
+                (reason.startswith('firm_') or reason.startswith('bank_') or reason.startswith('fiscal_') or reason.startswith('equity_') or reason in ('intermediate_purchase','loan_interest_payment','import_payment','export_sale','uninsured_loss'))):
             continue
         if type(period.metrics.get(field)) is not int or period.metrics[field] != measured:
             raise LedgerAuditError(f"metric {field} differs from underlying transactions")

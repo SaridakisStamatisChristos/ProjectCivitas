@@ -126,24 +126,24 @@ def account(state_or_book):
 
 def sell_abroad(s, c, reserved, sold, revenue, cogs):
     """Spend this quarter's foreign budget on final goods at posted prices."""
-    from civitas.macro_closure import competitive, rank_sellers
+    from civitas.macro_closure import rank_sellers, stock_weights
     nf = c.firms_per_sector
     k = len(c.sectors) - 1
     sellers = [f for f in range(k * nf, k * nf + nf) if s.firm_active[f]]
     budget = spending(c, s.step, s.foreign_cash)
     row = dict(opening_cash=s.foreign_cash, budget=budget, paid=0, delivered=0, unfilled=0)
     if sellers and budget:
-        near = competitive(c, s, sellers)
+        near = stock_weights(c, s, sellers, reserved)
         free = {f: max(0, int(s.inventory[f]) - reserved.get(f, 0)) for f in sellers}
         order = (rank_sellers(c, s, sellers) or sorted(sellers, key=lambda f: (int(s.prices[f]), f)))
         for f in [f for f in order if f in near] + [f for f in order if f not in near]:
             price = int(s.prices[f])
             wanted = (budget - row["paid"]) // price
-            left = sum(free[g] for g in near)
+            left = sum(near.values())
             n = min(wanted, free[f])
             if f in near and left:
-                n = min(n, -(-wanted * free[f] // left))
-                near = [g for g in near if g != f]
+                n = min(n, -(-wanted * near[f] // left))
+                near = {g: w for g, w in near.items() if g != f}
             n = min(n, s.deposit_bridge.payment_bound(s, "foreign", 0, "firm", f) // price)
             if n <= 0:
                 continue

@@ -6,6 +6,7 @@ This module is not yet a replacement for the legacy Simulation cash engine.
 """
 from __future__ import annotations
 
+from functools import lru_cache
 from dataclasses import dataclass, fields
 import json
 import re
@@ -37,6 +38,7 @@ def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
+@lru_cache(maxsize=1 << 16)  # one string object per account keeps long journals small
 def equity(owner, currency):
     return f"e|{owner}|{currency}|equity"
 
@@ -45,6 +47,7 @@ def nonfinancial_asset(owner, currency):
     return f"e|{owner}|{currency}|nonfinancial"
 
 
+@lru_cache(maxsize=1 << 16)
 def claim(instrument, side, component="principal"):
     if side not in ("asset", "liability") or component not in ("principal", "interest"):
         raise ValueError("invalid claim account")
@@ -81,13 +84,13 @@ class Account:
     component: str | None = None
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Posting:
     account: str
     delta: int  # positive debit, negative credit, in currency minor units
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class JournalEvent:
     sequence: int
     step: int

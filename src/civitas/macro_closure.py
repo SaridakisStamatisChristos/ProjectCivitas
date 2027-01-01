@@ -49,6 +49,8 @@ or off separately, so its effect can be measured by ablation:
 ``no_prepayment``             firms pay interest and instalments when due but do not repay
     loans early. (Originally a fixed share of cash went to creditors every quarter, so
     company debt melted away and took household income with it.)
+``orderly_liquidation``       a failed firm's stock and plant are offered in equal parts to the
+    survivors of its own industry, plant at today's reference price.
 ``split_input_orders``        a firm buys inputs from all sellers within the price band, in
     proportion to their stock. (Originally each buyer took everything from one supplier, so
     a supplier's income depended on which buyer it drew.)
@@ -98,7 +100,7 @@ from math import ceil, floor
 from civitas.monetary_ledger import bounded
 
 BPS = 10000
-FLAGS = ("split_input_orders", "no_prepayment", "low_stock_raises_price", "fair_input_rationing", "thrift_by_wealth", "disposable_income_budget", "opening_investment_plan", "unfilled_orders_signal",
+FLAGS = ("inherit_customers", "own_normal_stock", "fund_whole_batch", "orderly_liquidation", "split_input_orders", "no_prepayment", "low_stock_raises_price", "fair_input_rationing", "thrift_by_wealth", "disposable_income_budget", "opening_investment_plan", "unfilled_orders_signal",
          "public_goods_priority")
 GROUPS = {"wage_slack": {"normal_unemployment_bps": (0, BPS)},
           "payout": {"liquidity_quarters_bps": (0, 40 * BPS), "excess_payout_bps": (1, BPS), "min_equity_bps": (0, BPS - 1)},
@@ -107,8 +109,9 @@ GROUPS = {"wage_slack": {"normal_unemployment_bps": (0, BPS)},
 OPENING = {"loan_cents_by_sector", "firm_cash_cents_by_sector", "household_receipts_cents"}
 GROUPS["confidence"] = {"persistence_bps": (0, BPS - 1), "consumption_sd_bps": (0, BPS), "investment_sd_bps": (0, BPS)}
 GROUPS["trend"] = {"productivity_bps": (0, 500), "inflation_target_bps": (0, 500)}
+GROUPS["firm_efficiency"] = {"persistence_bps": (0, BPS - 1), "sd_bps": (0, BPS)}
 GROUPS["bank_payout"] = {"capital_target_bps": (0, BPS), "excess_payout_bps": (1, BPS)}
-KEYS = {"schema_version", "debt_rule", "foreign", "credit_spread", "survey", "basket_units", "entry_utilisation_bps", "owner_wealth_share_bps", "opening_dividends_cents", "price_band_bps", "capital_adjustment_bps", "opening_credit", "stock_adjustment_bps", "opening_treasury_cents", *FLAGS, *GROUPS}
+KEYS = {"schema_version", "accidents", "arrears_limit_quarters", "price_elasticity", "debt_rule", "foreign", "credit_spread", "survey", "basket_units", "entry_utilisation_bps", "owner_wealth_share_bps", "opening_dividends_cents", "price_band_bps", "capital_adjustment_bps", "opening_credit", "stock_adjustment_bps", "opening_treasury_cents", *FLAGS, *GROUPS}
 
 
 def get(c, key):
@@ -129,6 +132,21 @@ def validate(c) -> None:
     for k in FLAGS:
         if k in p and type(p[k]) is not bool:
             raise ValueError(f"{k} must be a boolean")
+    if p.get("accidents") is not None:
+        g = p["accidents"]
+        if type(g) is not dict or set(g) != {"quarterly_hazard_bps", "assets_cents_by_sector"} or len(g["assets_cents_by_sector"]) != len(c.sectors):
+            raise ValueError("accidents needs quarterly_hazard_bps and assets_cents_by_sector")
+        bounded(g["quarterly_hazard_bps"], "accident hazard", 0, BPS)
+        for x in g["assets_cents_by_sector"]:
+            bounded(x, "accident size", 0, 2**62)
+        if not c.firm_lifecycle_enabled or c.monetary_regime != "endogenous_deposit_v1":
+            raise ValueError("accidents need firm exit and the deposit economy")
+    if p.get("arrears_limit_quarters") is not None:
+        bounded(p["arrears_limit_quarters"], "arrears limit", 1, 400)
+        if not c.firm_lifecycle_enabled or c.credit_interest_bps is None:
+            raise ValueError("arrears_limit_quarters needs firm exit and interest-bearing credit")
+    if p.get("price_elasticity") is not None:
+        bounded(p["price_elasticity"], "price elasticity", 1, 10)
     if "stock_adjustment_bps" in p:
         bounded(p["stock_adjustment_bps"], "stock adjustment", 1, BPS)
     if "capital_adjustment_bps" in p:
@@ -237,13 +255,40 @@ def productivity(c, step):
     return 1 if g is None else growth(g["productivity_bps"], step) / 10**9
 
 
+@lru_cache(maxsize=4096)
+def _efficiency_path(seed, ordinal, persistence, blocks):
+    import numpy as np
+    shocks = np.random.default_rng(np.random.SeedSequence([seed, 60318, ordinal])).standard_normal(256 * blocks)
+    rho, x, out = persistence / BPS, 0.0, []
+    for e in shocks:
+        out.append(x)
+        x = rho * x + (1 - rho * rho) ** 0.5 * float(e)
+    return tuple(out)
+
+
+def efficiency_bps(c, step, record):
+    """Output per worker of one company relative to trend: a good or bad run of its own.
+    Every company opens at the average; a replacement does not inherit its predecessor's luck."""
+    from math import exp
+    g = get(c, "firm_efficiency")
+    if g is None:
+        return BPS
+    age = step - record.opened_step
+    return max(1, round(BPS * exp(g["sd_bps"] / BPS * _efficiency_path(
+        c.seed, record.firm_id, g["persistence_bps"], age // 256 + 1)[age])))
+
+
+def efficiency(c, s, f):
+    return 1 if get(c, "firm_efficiency") is None else efficiency_bps(c, s.step, s.firm_registry.records[s.firm_registry.active_id(f)]) / BPS
+
+
 def unit_fee(c, step):
     """Per-unit production tax, indexed to the inflation target."""
     g, fee = get(c, "trend"), c.resource_extraction_fee_cents_per_unit
     return fee if g is None else (fee * growth(g["inflation_target_bps"], step) + 5 * 10**8) // 10**9
 
 
-def quote_policy(c, step):
+def quote_policy(c, step, plans=None):
     """Pricing rule with trend inflation expected by price setters (unit costs grow at the
     target when wages follow trend) and the normal stock scaled to trend output."""
     g, p = get(c, "trend"), c.quote_policy
@@ -252,8 +297,109 @@ def quote_policy(c, step):
     if g is None or p is None:
         return p
     x = growth(g["productivity_bps"], step)
-    return dict(p, drift_bps=g["inflation_target_bps"],
-                inventory_target_units=[n * x // 10**9 for n in p["inventory_target_units"]])
+    normal = [n * x // 10**9 for n in p["inventory_target_units"]]
+    if get(c, "own_normal_stock") and plans:
+        # A firm that has grown or shrunk judges its shelves by its own expected sales.
+        buffer = c.business_cycle_policy["inventory_buffer_bps"]
+        normal = [max(1, plans[str(f)]["forecast"] * buffer[f] // BPS**2) if str(f) in plans else n
+                  for f, n in enumerate(normal)]
+    return dict(p, drift_bps=g["inflation_target_bps"], inventory_target_units=normal)
+
+
+def plant_price(c, step, cents):
+    """Reference price of second-hand plant: today's cost of new plant once prices have a trend."""
+    g = get(c, "trend")
+    if g is None or not get(c, "orderly_liquidation"):
+        return cents
+    return cents * growth(g["inflation_target_bps"], step) // 10**9
+
+
+@lru_cache(maxsize=4096)
+def _accident_path(seed, firm_id, blocks):
+    import numpy as np
+    return tuple(map(tuple, np.random.default_rng(np.random.SeedSequence([seed, 60319, firm_id])).random((256 * blocks, 2))))
+
+
+def accident(c, step, record):
+    """Cents one company owes its customers this quarter after an uninsured accident
+    (product failure, fraud, a lost lawsuit). Rare, of any size up to the normal assets of a
+    firm in its industry, and blind to how the company is doing."""
+    g = get(c, "accidents")
+    if g is None:
+        return 0
+    age = step - record.opened_step
+    happens, size = _accident_path(c.seed, record.firm_id, age // 256 + 1)[age]
+    if happens * BPS >= g["quarterly_hazard_bps"]:
+        return 0
+    t = get(c, "trend")
+    rate = t["productivity_bps"] + t["inflation_target_bps"] if t else 0
+    return max(1, int(size * g["assets_cents_by_sector"][record.sector]) * growth(rate, step) // 10**9)
+
+
+def settle_accidents(c, s):
+    """Pay this quarter's accident claims from each company's deposit, in equal parts to all
+    households; returns (rows, cash received by household). A company that cannot pay in full
+    is wound up at the end of the quarter."""
+    rows, received = [], [0] * len(s.household_cash)
+    for f, active in enumerate(s.firm_active):
+        if not active or not (owed := accident(c, s.step, s.firm_registry.records[s.firm_registry.active_id(f)])):
+            continue
+        cash, paid = int(s.firm_cash[f]), 0
+        for h, n in split(min(owed, cash), range(len(received))).items():
+            n = min(n, s.deposit_bridge.payment_bound(s, "firm", f, "household", h))
+            if n:
+                s.transfer("firm", f, "household", h, n, "uninsured_loss")
+                received[h] += n
+                paid += n
+        rows.append(dict(firm=f, owed=owed, cash=cash, paid=paid, ruined=cash < owed))
+    return rows, received
+
+
+def audit_accidents(c, s, period, opening_active, opening_cash):
+    """Claims follow from the seed alone; payments and failures follow from the claims."""
+    rows, step = period.metrics.get("accident_claims", []), s.step - 1
+    due = {}
+    for f, active in enumerate(opening_active):
+        ident = period.firm_period_ids[f]
+        if ident is not None and (n := accident(c, step, s.firm_registry.records[ident])):
+            due[f] = n
+    paid = Counter()
+    for e in period.transactions:
+        if e["reason"] == "uninsured_loss":
+            paid[e["source_id"]] += e["cents"]
+    if {r["firm"]: r["owed"] for r in rows} != due or Counter({r["firm"]: r["paid"] for r in rows if r["paid"]}) != paid:
+        raise AssertionError("accident claims differ from the declared risk or from payments")
+    if any(r["paid"] > min(r["owed"], r["cash"]) or r["ruined"] != (r["cash"] < r["owed"]) for r in rows):
+        raise AssertionError("accident settlement differs from the firm's cash")
+
+
+def illiquid(c, loans):
+    """Whether unpaid interest has piled up for the declared number of quarters: a company that
+    cannot pay its debts as they fall due is wound up, whatever its plant is worth on paper.
+    ``loans`` are (principal, rate, unpaid interest) of one company."""
+    k = get(c, "arrears_limit_quarters")
+    if k is None:
+        return False
+    quarter = sum(p * r for p, r, _ in loans)
+    return quarter > 0 and sum(i for _, _, i in loans) * BPS >= k * quarter
+
+
+def estate_budget(c, cash):
+    """Cash a surviving firm puts into a failed rival's stock, and again into its plant. With
+    orderly liquidation no more than a quarter, so that a bargain never costs it its payroll."""
+    return cash // 4 if get(c, "orderly_liquidation") else cash
+
+
+def estate_share(c, active, seller, buyer, stock):
+    """Most a surviving firm may take of a failed firm's goods or plant: with orderly
+    liquidation an equal part of what is left, for firms of the same industry only."""
+    if not get(c, "orderly_liquidation"):
+        return c.salvage_max_units_per_buyer
+    nf = c.firms_per_sector
+    if buyer // nf != seller // nf:
+        return 0
+    left = sum(1 for f in range(buyer, (seller // nf + 1) * nf) if active[f] and f != seller)
+    return min(c.salvage_max_units_per_buyer, -(-stock // left))
 
 
 def entry_price(c, opening_prices, f):
@@ -336,6 +482,20 @@ def _outlook_path(seed, persistence, sizes, weights, gain, steps, abroad):
         out.append(BPS * level * BPS // max(1, round(average * BPS)))
         average += (level - average) * gain / BPS  # the memory of the sales forecast itself
     return tuple(out)
+
+
+def inherited_sales(c, history, live, f):
+    """Expected sales a surviving firm takes over from rivals wound up last quarter: their
+    customers have to buy somewhere else, and everybody in the industry knows it. ``live``
+    maps active slots to legal identities now."""
+    if not get(c, "inherit_customers") or not history:
+        return 0
+    nf, rows = c.firms_per_sector, history[-1]
+    slots = [g for g in range(f // nf * nf, (f // nf + 1) * nf) if str(g) in rows]
+    stayed = [g for g in slots if live.get(g) == rows[str(g)]["legal_id"]]
+    if f not in stayed:
+        return 0
+    return sum(rows[str(g)]["forecast"] for g in slots if g not in stayed) // len(stayed)
 
 
 def outlook(c, step, f):
@@ -492,6 +652,31 @@ def competitive(c, s, sellers):
     return [f for f in sellers if int(s.prices[f]) * BPS <= low * (BPS + band)]
 
 
+def stock_weights(c, s, sellers, reserved=None):
+    """Relative size of the orders each seller attracts. With a price elasticity, stock counts
+    for less the dearer it is; without one, sellers outside the price band attract nothing."""
+    k = get(c, "price_elasticity")
+    stock = {f: max(0, int(s.inventory[f]) - (reserved or {}).get(f, 0)) for f in sellers}
+    if k is None:
+        return {f: stock[f] for f in competitive(c, s, sellers)} if stock else {}
+    stock = {f: n for f, n in stock.items() if n}
+    low = min((int(s.prices[f]) for f in stock), default=0)
+    return {f: max(1, 1000 * n * low**k // int(s.prices[f])**k) for f, n in stock.items()}
+
+
+def spendable_on_wages(c, s, f, network, cash, units_per_worker, wage):
+    """Cash a firm can put into payroll and still pay for what those workers will use."""
+    if not get(c, "fund_whole_batch") or network is None or not wage:
+        return cash
+    from civitas.foreign import import_cost
+    nf, other = c.firms_per_sector, unit_fee(c, s.step) + import_cost(c, s.step)
+    for inp in network.recipes[f // nf].inputs:
+        k = network.catalog.sector_outputs.index(inp.commodity)
+        quotes = [int(s.prices[g]) for g in range(k * nf, k * nf + nf) if s.firm_active[g]]
+        other += min(quotes, default=0) * inp.numerator / inp.denominator
+    return int(cash * wage / (wage + other * units_per_worker))
+
+
 def input_order(state, c, recipe, sector_of, buyer, requested, made):
     """Unfilled input order rows for one buyer whose batch was cut by missing stock."""
     nf, rows = c.firms_per_sector, []
@@ -571,11 +756,20 @@ def price_pressure(rows, funded_demand=()) -> Counter:
 
 # --- choice of seller ----------------------------------------------------------
 
-def rank_sellers(c, s, sellers, reserved=None):
+def rank_sellers(c, s, sellers, reserved=None, sold=None):
     """Sellers in the order a buyer tries them; None when the rule is off."""
     band = (c.macro_closure_policy or {}).get("price_band_bps")
     if band is None:
         return None
+    if get(c, "price_elasticity"):
+        w = stock_weights(c, s, sellers, reserved)
+        if sold is not None:
+            # Shoppers arrive one by one: the next one goes to the seller furthest below the
+            # share its opening stock and price attract, so sales follow those shares.
+            stock = {f: int(s.inventory[f]) - (reserved or {}).get(f, 0) for f in sellers}
+            return sorted(sellers, key=lambda f: (0, Fraction(int(sold[f]) * stock[f], (stock[f] + int(sold[f])) * w[f]), int(s.prices[f]), f)
+                          if f in w else (1, 0, int(s.prices[f]), f))
+        return sorted(sellers, key=lambda f: (-w.get(f, 0), int(s.prices[f]), (f + s.step) % len(s.prices), f))
     stock = {f: int(s.inventory[f]) - (reserved or {}).get(f, 0) for f in sellers}
     price = {f: int(s.prices[f]) for f in sellers}
     stocked = [price[f] for f in sellers if stock[f] > 0]
@@ -589,9 +783,9 @@ def input_quota(c, s, sellers, buyer, units):
     if not get(c, "split_input_orders"):
         return None
     active = [f for f in sellers if s.firm_active[f] and f != buyer and int(s.inventory[f]) > 0]
-    near = competitive(c, s, active) if active else []
-    stock = sum(int(s.inventory[f]) for f in near)
-    return {f: -(-units * int(s.inventory[f]) // stock) for f in near}
+    weight = stock_weights(c, s, active)
+    total = sum(weight.values())
+    return {f: -(-units * n // total) for f, n in weight.items()} if total else {}
 
 
 # --- scarce goods ------------------------------------------------------------

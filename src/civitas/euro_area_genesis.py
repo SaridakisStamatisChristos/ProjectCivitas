@@ -164,6 +164,13 @@ CLOSURE_RULES = {
     "thrift_by_wealth": True,
     "no_prepayment": True,
     "split_input_orders": True,
+    "orderly_liquidation": True,
+    "fund_whole_batch": True,
+    "price_elasticity": 3,
+    "own_normal_stock": True,
+    "inherit_customers": True,
+    "arrears_limit_quarters": 2,
+    "accidents": {"quarterly_hazard_bps": 25},
     "staggered_loans": True,  # genesis option: opening company loans have mixed ages
     "price_band_bps": 1000,
     "basket_units": 8,  # one visit buys what was one whole good before goods were made smaller
@@ -178,11 +185,12 @@ CLOSURE_RULES = {
     "foreign_shocks": {"recycling_bps": 500, "energy_persistence_bps": 9000, "energy_sd_bps": 3000,
                        "demand_persistence_bps": 9000, "demand_sd_bps": 300},
     "credit_spread": {"persistence_bps": 9000, "sd_bps": 12},  # about 0.5 points a year
+    "firm_efficiency": {"persistence_bps": 9700, "sd_bps": 1000},
     "housing_share": 0.26,  # genesis option: share of investment that is homes bought by households
     "debt_rule": {"yearly_correction_bps": 500},  # reference: debt that the sourced deficit keeps constant on trend
     "household_bonds": True,  # genesis option: savers hold the public debt that banks do not
     "firm_entry": True,  # genesis option
-    "entry_utilisation_bps": 9000,
+    "entry_utilisation_bps": 8500,  # about the rate at which plant runs in normal times
     "monetary_rule": True,  # genesis option: Taylor rule instead of a fixed policy rate
     "trend": {"productivity_bps": 25, "inflation_target_bps": 50},  # about 1% and 2% a year
     "wage_slack": {"normal_unemployment_bps": 650},  # the sourced unemployment rate
@@ -209,6 +217,10 @@ GOODS_SPLIT = 8
 # the technical minimum, because goods are sold from last quarter's stock; the rest is safety stock.
 # Without it every supplier sold out each quarter, and more investment meant fewer final goods.
 STOCK_QUARTERS = 1.25
+
+# What a failed company's stock and plant fetch, as a share of their price new. Kermani and Ma
+# (2023) put the liquidation value of US firms' plant and equipment at about a third of book value.
+SALVAGE_BPS = 3500
 
 # Quarters over which a company loan in the closed genesis is repaid in equal parts.
 LOAN_TERM = 80
@@ -537,8 +549,9 @@ def scenario(*, seed: int = 7, households: int = 1000, firms_per_sector: int = 5
         cost = [o * (w / q + fee + import_unit + up) for o, up in zip(outputs, (0, *prices[:2]), strict=True)]
         working = [round(firm_cash * 3 * x / sum(cost)) for x in cost]
         rules = dict(schema_version=1, opening_treasury_cents=spending, **CLOSURE_RULES)
-        if isinstance(closure, dict) and closure.get("foreign_shocks"):
-            rules["foreign_shocks"] = dict(rules["foreign_shocks"], **closure["foreign_shocks"])
+        for name in ("foreign_shocks", "accidents"):
+            if isinstance(closure, dict) and closure.get(name):
+                rules[name] = dict(rules[name], **closure[name])
         # Opening company debt (sourced stock), spread like the assets it finances (cash, stock at cost, plant), so
         # that no sector opens far more indebted than the others. With it
         # the sourced balance sheet closes: reserves + loans + bonds held by banks are about
@@ -558,6 +571,8 @@ def scenario(*, seed: int = 7, households: int = 1000, firms_per_sector: int = 5
             receipts.append(passed_on * reached // base_total - before)
         wealth = [x - r for x, r in zip(wealth, receipts, strict=True)]
         opening_cash = dict(opening_firm_cash_cents=own)
+        if rules.get("accidents"):
+            rules["accidents"] = dict(rules["accidents"], assets_cents_by_sector=[round(x) for x in assets])
         rules["opening_credit"] = dict(loan_cents_by_sector=loans, firm_cash_cents_by_sector=working,
                                        household_receipts_cents=receipts)
         if rules.pop("staggered_loans", None) and trend:
@@ -629,7 +644,7 @@ def scenario(*, seed: int = 7, households: int = 1000, firms_per_sector: int = 5
                 other_cents_per_unit=import_unit - energy, export_budget_cents=exports, **shocks)
             rules["survey"]["foreign_bps_by_sector"] = [round(10000 * p["export_final_units"] / o) for o in outputs]
         for name, value in (closure if isinstance(closure, dict) else {}).items():
-            if name in ("trade", "foreign_shocks", "household_bonds", "housing_share", "debt_rule") and value:
+            if name in ("trade", "foreign_shocks", "accidents", "household_bonds", "housing_share", "debt_rule") and value:
                 continue  # used above
             if value is None:
                 rules.pop(name, None)
@@ -727,6 +742,7 @@ def scenario(*, seed: int = 7, households: int = 1000, firms_per_sector: int = 5
                    initial_resource=10**15, resource_capacity=10**15, regeneration_rate=0,
                    **dict(dict(credit_interest_bps=ASSUMPTIONS["loan_rate_bps_per_quarter"][0]), **monetary), credit_term_periods=40 if closure is False else LOAN_TERM,
                    resource_extraction_fee_cents_per_unit=unit_tax(unit, params),
+                   **({} if closure is False or not rules.get("orderly_liquidation") else dict(salvage_max_units_per_buyer=10**9, salvage_price_bps=SALVAGE_BPS)),
                    central_bank_enabled=True,
                    central_bank_rate_bps=quarterly_rate_bps(target_value(t, "policy_rate_deposit_facility")),
                    central_bank_operations=sweeps, open_market_policy=market, dividend_share=_free(params, "dividend_share"),

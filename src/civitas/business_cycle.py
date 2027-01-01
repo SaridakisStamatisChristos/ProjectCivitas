@@ -8,7 +8,7 @@ from collections import Counter
 from fractions import Fraction
 from math import ceil
 from civitas.monetary_ledger import bounded
-from civitas.macro_closure import outlook,desired_output, entry_price, investment_basis, opening_plan, unmet_by_firm
+from civitas.macro_closure import inherited_sales,outlook,desired_output, entry_price, investment_basis, opening_plan, unmet_by_firm
 from civitas.numeric import I64_MAX
 
 SCALE = 10000
@@ -44,7 +44,7 @@ def previous(history, slot, legal_id, lag=1):
     return row if row is not None and row['legal_id'] == legal_id else None
 
 
-def plan(p, history, slot, legal_id, baseline, inventory, capital_capacity, recipe_limit, c=None):
+def plan(p, history, slot, legal_id, baseline, inventory, capital_capacity, recipe_limit, c=None, live=None):
     prior = previous(history, slot, legal_id)
     cap = p['forecast_cap_units'] * SCALE
     if prior is None:
@@ -52,7 +52,8 @@ def plan(p, history, slot, legal_id, baseline, inventory, capital_capacity, reci
     else:
         observed = SCALE * (prior['sales'] + prior['unmet'])
         gain = p['expectation_gain_bps'][slot]
-        forecast = min(cap, (prior['forecast'] * (SCALE-gain) + observed*gain)//SCALE)
+        forecast = min(cap, (prior['forecast'] * (SCALE-gain) + observed*gain)//SCALE
+                       + inherited_sales(c, history, live or {}, slot))
     target = ceil(Fraction(forecast*(SCALE+p['inventory_buffer_bps'][slot]), SCALE*SCALE))
     desired = max(0, min(recipe_limit, desired_output(c,forecast,target,inventory,SCALE,outlook(c,len(history),slot))))
     lagged = previous(history, slot, legal_id, p['investment_lag_periods'])
@@ -85,13 +86,13 @@ def observations(period, rows, funded_demand, state):
     return rows
 
 
-def audit_row(c, history, f, row):
+def audit_row(c, history, f, row, live):
     """Independent integer recurrence, not a call to the planning function."""
     p=c.business_cycle_policy
     prior=previous(history,f,row['legal_id'])
     gain=p['expectation_gain_bps'][f]
     x=row['baseline'] if prior is None else (prior['forecast'] +
-        ((SCALE*(prior['sales']+prior['unmet'])-prior['forecast'])*gain)//SCALE)
+        ((SCALE*(prior['sales']+prior['unmet'])-prior['forecast'])*gain)//SCALE + inherited_sales(c,history,live,f))
     x=min(p['forecast_cap_units']*SCALE,x)
     target=(x*(SCALE+p['inventory_buffer_bps'][f])+SCALE*SCALE-1)//(SCALE*SCALE)
     desired=min(row['recipe_limit'],max(0,desired_output(c,x,target,row['inventory'],SCALE,outlook(c,len(history),f))))
@@ -140,7 +141,7 @@ def validate_history(state,c):
             if row['utilization'] is not None and (type(row['utilization']) is not list or
                     len(row['utilization'])!=2 or any(type(v) is not int for v in row['utilization'])):
                 raise ValueError('invalid cycle utilization representation')
-            audit_row(c,h[:t],f,row)
+            audit_row(c,h[:t],f,row,{int(k):r['legal_id'] for k,r in rows.items()})
     if h:
         for key,row in h[-1].items():
             if row['closing_inventory']!=int(state.inventory[int(key)]):
@@ -175,7 +176,7 @@ def audit_period(c, state, period, opening, history, rows, funded_demand):
                 row['inventory']!=opening.inventory[slot] or
                 row['capacity']!=(opening.capital[slot]-dep[slot])*c.capital_output_per_unit):
             raise AssertionError('cycle planning stock or identity differs from physical opening')
-        audit_row(c,history,slot,row)
+        audit_row(c,history,slot,row,{int(k):r['legal_id'] for k,r in rows.items()})
         investment=period.metrics['investment_plans'].get(f)
         if investment is not None and investment['expected_output']!=row['investment_output']:
             raise AssertionError('capital acquisition decision used non-mature forecast')

@@ -541,6 +541,11 @@ class Simulation:
             for f,h,n in transfers:
                 s.transfer("firm",f,"household",h,n,"firm_opening_distribution")
                 opening_distributions[f]+=n;bank_flows.household_cash_delta[h]+=n
+        accident_rows=[]
+        if macro_closure.get(c,"accidents"):
+            accident_rows,received=macro_closure.settle_accidents(c,s)
+            for r in accident_rows:opening_distributions[r["firm"]]+=r["paid"]
+            for h,n in enumerate(received):bank_flows.household_cash_delta[h]+=n
         macro_mark("debt_service")
         if network is not None and network.logistics is not None:
             from civitas.logistics import begin_period
@@ -653,7 +658,7 @@ class Simulation:
                 if supply_caps is not None:recipe_limit=min(recipe_limit,supply_caps[sec])
                 row=plan(c.business_cycle_policy,cycle_history,f,s.firm_registry.active_id(f),
                          baseline_units(base,c.business_cycle_policy['forecast_cap_units']),int(s.inventory[f]),
-                         max(0,int(s.firm_capital[f])-research_capital.get(f,0))*c.capital_output_per_unit,recipe_limit,c)
+                         max(0,int(s.firm_capital[f])-research_capital.get(f,0))*c.capital_output_per_unit,recipe_limit,c,dict(enumerate(s.firm_registry.active_ids)))
                 cycle_rows[str(f)]=row
                 need=row['desired_output']
             desired_output[f] = need
@@ -667,15 +672,16 @@ class Simulation:
                 need = min(need, cap * c.capital_output_per_unit)
             if not need:
                 continue
-            expected_units_per_worker = labor_multiplier(c,f,tech,automation)*macro_closure.productivity(c,s.step)
+            expected_units_per_worker = labor_multiplier(c,f,tech,automation)*macro_closure.productivity(c,s.step)*macro_closure.efficiency(c,s,f)
             wage=sector.wage_cents if wage_offers is None else wage_offers[f]
             slots=math.ceil(need / expected_units_per_worker)
             if cycle_rows is not None:slots=min(slots,cycle_rows[str(f)]['worker_ceiling'])
+            payroll_cash=macro_closure.spendable_on_wages(c,s,f,network,int(s.firm_cash[f]),expected_units_per_worker,wage)
             if funded_slots is not None:
-                funded_slots[f]=min(slots,int(s.firm_cash[f])//wage) if wage else slots
+                funded_slots[f]=min(slots,payroll_cash//wage) if wage else slots
             worker_count = min(exact_sum(candidate),
                                slots,
-                               int(s.firm_cash[f]) // wage if wage else exact_sum(candidate))
+                               payroll_cash // wage if wage else exact_sum(candidate))
             if worker_count <= 0:
                 continue
             available = np.flatnonzero(candidate)
@@ -949,7 +955,7 @@ class Simulation:
                 else:
                     candidates = (by_price if prefers_cheapest[h] else
                                   [favorite] + [f for f in by_price if f != favorite])
-                ranked=macro_closure.rank_sellers(c,s,ids,reserved)
+                ranked=macro_closure.rank_sellers(c,s,ids,reserved,sold)
                 if ranked is not None:candidates=ranked
                 bought = False
                 # One visit buys one unit, or up to one declared basket, possibly from several sellers.
@@ -1259,7 +1265,7 @@ class Simulation:
             close_insolvent(s, credit=credit_flows, flows=lifecycle_flows,
                             cost_basis_enabled=c.cost_basis_accounting_enabled,
                             firms_per_sector=nfirm_sector,priority_rule=c.creditor_priority_rule,
-                            credit_term=c.credit_term_periods,scenario=c)
+                            credit_term=c.credit_term_periods,scenario=c,accidents=accident_rows)
         equity_events=None;equity_household_delta=[0]*H;equity_firm_delta=[0]*nf
         if c.equity_market_policy is not None:
             from civitas.equity_market import settle as settle_equity
@@ -1331,7 +1337,7 @@ class Simulation:
             order_unmet=macro_closure.price_pressure(unfilled_orders,funded_demand)
             cost_forecast=max(0,forecast)*c.expectation_policy['cost_expectation_bps']//10000 if c.expectation_policy is not None else 0
             quote_decisions=quote_rows(c,s,old_prices,sold.astype(object)+public_sales+procurement.sold,[order_unmet[f] for f in range(nf)],production,
-                                       [int(a)+int(b)+int(d) for a,b,d in zip(firm_wages,firm_resource_fees,procurement.input_cost)],cost_forecast)
+                                       [int(a)+int(b)+int(d) for a,b,d in zip(firm_wages,firm_resource_fees,procurement.input_cost)],cost_forecast,cycle_rows)
         for f in range(nf):
             if not bool(s.firm_active[f]):
                 continue
@@ -1555,6 +1561,7 @@ class Simulation:
                 "liquidation_default_cents":credit_flows.liquidation_default_cents,
                 "book_insolvency_closures":lifecycle_flows.book_insolvencies,
                 "exhaustion_only_closures":lifecycle_flows.exhausted_closures,
+                **({"illiquidity_closures":lifecycle_flows.illiquid_closures} if macro_closure.get(c,"arrears_limit_quarters") else {}),
             })
         if s.next_loan_id is not None:
             from civitas.interest import delinquent_principal
@@ -1603,7 +1610,9 @@ class Simulation:
             metrics.update(equity_market_events=equity_events,equity_market=equity_observations(s,c),equity_primary_subscription_cents=s.journal.get("equity_primary_subscription",{}).get("cents",0),equity_secondary_trade_cents=s.journal.get("equity_secondary_trade",{}).get("cents",0))
         if investment_plans is not None:metrics["investment_plans"]=investment_plans
         if bank_payout_decisions is not None:metrics.update(bank_payout_decisions=bank_payout_decisions,bank_owner_dividends_cents=sum(r['paid'] for r in bank_payout_decisions))
-        if any(opening_distributions):metrics['firm_opening_distribution_cents']=sum(opening_distributions)
+        losses=sum(r["paid"] for r in accident_rows)
+        if sum(opening_distributions)-losses:metrics['firm_opening_distribution_cents']=sum(opening_distributions)-losses
+        if macro_closure.get(c,"accidents"):metrics.update(accident_claims=accident_rows,uninsured_loss_cents=losses)
         if behaviour is not None:
             metrics.update(household_consumption_budget_cents=exact_sum(behaviour_budget),
                            household_budget_from_income_cents=exact_sum(behaviour_from_income),
@@ -1803,6 +1812,7 @@ class Simulation:
             period.metrics['business_cycle_funded_unmet']=deepcopy(funded_demand)
             audit_cycle(c,s,period,opening_physical,cycle_history,cycle_rows,funded_demand)
             macro_closure.audit(c,s,period,closure_opening_cash,cycle_rows,closure_opening_banks)
+            if macro_closure.get(c,"accidents"):macro_closure.audit_accidents(c,s,period,period.firm_period_ids,closure_opening_cash)
             foreign.audit(c,s,period,foreign_opening_cash)
             cycle_history.append(deepcopy(cycle_rows))
         if nominal_history is not None:

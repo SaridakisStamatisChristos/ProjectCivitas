@@ -18,12 +18,13 @@ def sell_assets(state: State, seller: int, scenario: Scenario, flows: LifecycleF
     """
     if not scenario.firm_salvage_enabled:
         return
+    from civitas.macro_closure import estate_budget,estate_share,plant_price
     sector=seller//scenario.firms_per_sector
     reference=int(state.prices[seller])
     assets=[("inventory",state.inventory,state.firm_inventory_basis_cents,reference)]
     if scenario.capital_enabled:
         reference=next(s.price_cents for s in scenario.sectors if s.name==scenario.capital_input_sector)
-        assets.append(("capital",state.firm_capital,state.firm_capital_basis_cents,reference))
+        assets.append(("capital",state.firm_capital,state.firm_capital_basis_cents,plant_price(scenario,state.step,reference)))
     for kind,stock,basis,reference in assets:
         unit_price=reference*scenario.salvage_price_bps//10000
         if not unit_price:
@@ -40,10 +41,10 @@ def sell_assets(state: State, seller: int, scenario: Scenario, flows: LifecycleF
                     int(state.firm_capital_basis_cents[buyer])+state.input_basis(buyer)-int(state.firm_loan_liabilities_cents[buyer])-state.firm_interest(buyer))
             if equity<0:
                 continue
-            budget=max(0,int(state.firm_cash[buyer])-scenario.salvage_buyer_cash_reserve_cents)
+            budget=max(0,estate_budget(scenario,int(state.firm_cash[buyer]))-scenario.salvage_buyer_cash_reserve_cents)
             if state.deposit_bridge is not None:
                 budget=min(budget,state.deposit_bridge.payment_bound(state,'firm',buyer,'firm',seller))
-            units=min(int(stock[seller]),scenario.salvage_max_units_per_buyer,budget//unit_price,
+            units=min(int(stock[seller]),estate_share(scenario,state.firm_active,seller,buyer,int(stock[seller])),budget//unit_price,
                       I64_MAX-int(stock[buyer]),(I64_MAX-int(basis[buyer]))//unit_price,
                       (I64_MAX-int(state.firm_cash[seller]))//unit_price)
             if not units:

@@ -110,9 +110,9 @@ def quote(current,stock,sold,unmet,cost,produced,peer,p,f,floor_cents,forecast=0
     return max(floor_cents,min(p['cap_cents'],current+max(-cap,min(cap,move))))
 
 
-def quote_rows(c,state,old_prices,sold,unmet,production,manufacture_cost,forecast):
+def quote_rows(c,state,old_prices,sold,unmet,production,manufacture_cost,forecast,plans=None):
     from civitas.macro_closure import quote_policy
-    p=quote_policy(c,state.step);rows={}
+    p=quote_policy(c,state.step,plans);rows={}
     for f in range(len(old_prices)):
         if not state.firm_active[f]:continue
         k=f//c.firms_per_sector;peers=[int(old_prices[i]) for i in range(k*c.firms_per_sector,(k+1)*c.firms_per_sector) if i!=f and state.firm_active[i]]
@@ -264,7 +264,7 @@ def audit_period(c,state,period,old_prices,history):
             elif e['kind']=='manufacture':produced[e['firm']]=(e['units'],e['basis_cents'])
         require(set(q)=={str(f) for f in range(len(old_prices)) if state.firm_active[f]},'quote decision identity differs')
         from civitas.macro_closure import quote_policy
-        p=quote_policy(c,state.step-1);forecast=opening_forecast(c,history)
+        p=quote_policy(c,state.step-1,m.get('business_cycle_plans'));forecast=opening_forecast(c,history)
         extra=max(0,forecast)*c.expectation_policy['cost_expectation_bps']//10000 if c.expectation_policy is not None else 0
         for key,row in q.items():
             f=int(key);n,cost=produced.get(f,(0,0));k=f//nf
