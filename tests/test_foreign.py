@@ -84,3 +84,16 @@ def test_trade_can_be_removed():
     c = small(closure={"trade": None})
     m = Simulation(c).step().metrics
     assert c.macro_closure_policy.get("foreign") is None and not m.get("export_sales_cents")
+
+
+def test_declared_support_reaches_households_and_is_audited():
+    c = small()
+    aided = replace(c, macro_closure_policy=dict(c.macro_closure_policy, support=[{"step": 2, "cents": 500_000}]))
+    a, b = Simulation(c), Simulation(aided)
+    paid = []
+    for _ in range(3):
+        paid = [sum(e["cents"] for e in s.step().transactions if e["reason"] == "transfer") for s in (a, b)]
+    assert paid[1] - paid[0] == 500_000
+    with pytest.raises(ValueError):
+        replace(c, macro_closure_policy=dict(c.macro_closure_policy, support=[{"step": 2}])).validate()
+
