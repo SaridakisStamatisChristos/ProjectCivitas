@@ -183,7 +183,7 @@ CLOSURE_RULES = {
     # euro-area data for 2000-2019 (0.34% and 2.4%); see the checkpoint.
     "confidence": {"persistence_bps": 9000, "consumption_sd_bps": 75, "investment_sd_bps": 500},
     "trade": TRADE,  # genesis option, with foreign_shocks: the external sector and its shocks
-    "foreign_shocks": {"recycling_bps": 500, "energy_persistence_bps": 9000, "energy_sd_bps": 3000,
+    "foreign_shocks": {"recycling_bps": 1000, "energy_persistence_bps": 9000, "energy_sd_bps": 3000,
                        "demand_persistence_bps": 9000, "demand_sd_bps": 300},
     "credit_spread": {"persistence_bps": 9000, "sd_bps": 12},  # about 0.5 points a year
     "firm_efficiency": {"persistence_bps": 9700, "sd_bps": 1000},
