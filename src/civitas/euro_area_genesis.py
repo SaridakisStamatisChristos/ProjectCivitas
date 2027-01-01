@@ -428,7 +428,7 @@ def scenario(*, seed: int = 7, households: int = 1000, firms_per_sector: int = 5
             return growth(a, k) / 10**9
         def nominal(k):
             return growth(a + b, k) / 10**9
-    template = Path(str(resources.files("civitas"))).parents[1] / "scenarios" / "integrated_two_bank_cross_credit_v1.json"
+    template = Path(str(resources.files("civitas"))) / "euro_area_template_v1.json"
     base = Scenario.from_file(template)
     nf = 3 * firms_per_sector
     q, prices, import_unit = trade_technology(unit, t, trade)

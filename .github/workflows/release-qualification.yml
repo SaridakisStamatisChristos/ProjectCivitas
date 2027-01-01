@@ -30,6 +30,7 @@ jobs:
       - run: python -c "import pathlib; pathlib.Path('qualification').mkdir(exist_ok=True)"
       - run: git rev-parse HEAD
       - run: python -c "from importlib.resources import files; assert files('civitas').joinpath('workstation.html').is_file()"
+      - run: python tools/qualification/installed_economy.py --output qualification/installed-economy
       - run: python -VV
       - run: python -m pip freeze
       - run: python -m pytest -ra --junitxml=qualification/pytest.xml

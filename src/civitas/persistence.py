@@ -240,11 +240,12 @@ def checkpoint_load(path: str | Path) -> tuple[Scenario, State, dict]:
             raise ValueError("unsupported checkpoint format")
         software_version = _scalar_string(z, "software_version")
         expected_version = {1: "0.1.0", 2: "0.2.0.dev0", 3: __version__, 4: __version__, 5: __version__, 6: __version__, 7: __version__, 8: __version__, 9: __version__, 10: __version__, 11: __version__, 12: __version__, 13: __version__, 14: __version__, 15: __version__, 16: __version__, 17: __version__, 18: __version__}[version]
-        historical_economic=3<=version<=13 and software_version in ("0.2.0.dev0","0.2.0rc1") and __version__=="0.4.0rc1"
-        historical_society=3<=version<=17 and software_version in ("0.3.0.dev0","0.3.0rc1") and __version__=="0.4.0rc1"
+        historical_economic=3<=version<=13 and software_version in ("0.2.0.dev0","0.2.0rc1") and __version__=="0.4.0rc2"
+        historical_society=3<=version<=17 and software_version in ("0.3.0.dev0","0.3.0rc1") and __version__=="0.4.0rc2"
         # Format 18 (the deposit economy) was never in a release. Development builds labelled 0.3.0rc1 wrote it
         # under changing rules, so those files are refused.
-        if software_version != expected_version and not (historical_economic or historical_society):
+        same_model=version>=3 and software_version=="0.4.0rc1" and __version__=="0.4.0rc2"  # rc2 only repaired the package
+        if software_version != expected_version and not (historical_economic or historical_society or same_model):
             raise ValueError("checkpoint software version differs; migration required")
         scenario = Scenario.from_dict(_strict_json(_scalar_string(z, "config_json")))
         deposit_mode=version==18
