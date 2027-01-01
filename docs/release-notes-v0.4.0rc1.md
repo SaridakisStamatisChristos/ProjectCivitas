@@ -26,6 +26,9 @@ Ranges are wide, and only the first runs of these tests were blind: the model or
 - Household spending falls too little in 2008 and is too jumpy in some ordinary years.
 - No household debt, no home-grown food prices, and no stimulus paid to companies.
 
+## Checked
+[Full check](https://github.com/SaridakisStamatisChristos/ProjectCivitas/actions/runs/53169328276) of the [exact source](https://github.com/SaridakisStamatisChristos/ProjectCivitas/commit/95f54ae49813f29e246502f91c049a2de444a146): 9 of 9 jobs, covering 882 tests on Ubuntu and Windows with Python 3.11-3.14, and the browser workstation.
+
 ## Upgrading
 - All 17 scenarios from before this work gave identical events and metrics over their first 8 steps.
 - Saved runs from v0.3.0rc1 (formats 3-17) open and continue exactly. This is checked with files written by that release.
